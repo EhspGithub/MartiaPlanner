@@ -1437,7 +1437,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.23.0',
+      version: '1.24.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),

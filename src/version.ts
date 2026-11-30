@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.23.0';
+export const APP_VERSION = '1.24.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.24.0',
+    tag: 'v1.24.0',
+    title: 'سیستم Micro-Celebration (انیمیشن گلبرگ/جشن تکمیل فعالیت و نشان دستاورد هدف روزانه)، Optimistic UI فوری و اسکلتون‌های بارگذاری هماهنگ با تم',
+    changes: [
+      'طراحی و پیاده‌سازی سیستم Micro-Celebration (MicroCelebration.tsx) با انیمیشن سبک ۱.۴ ثانیه‌ای ریزش گلبرگ و ذرات جشن صرفاً در محدوده کارت فعالیت تکمیل‌شده بدون افت سرعت یا تغییر چیدمان',
+      'افزودن نشان دستاورد و آیکون کادوی فنری هنگام رسیدن به هدف روزانه همراه با کارت/مودال جمع‌وجور آمار همان روز (زمان مطالعه، مأموریت‌های تکمیل‌شده، تست‌های حل‌شده و امتیاز روز)',
+      'افزودن تنظیمات «حالت مینیمال / کاهش حرکت (Reduced Motion)» در بخش تنظیمات (SettingsView.tsx و motionPreferences.ts) برای خاموش کردن انیمیشن‌های جشن بدون هیچ تأخیری در ثبت وضعیت',
+      'پیاده‌سازی Optimistic UI در ثبت عملکرد، ایجاد، ویرایش، حذف، تغییر ترتیب و انتقال فعالیت‌ها (اعمال فوری در رابط کاربری و ذخیره غیرمسدودکننده در پس‌زمینه SQLite) به همراه Skeleton Loader هماهنگ با تم (SectionSkeleton.tsx)',
+    ],
+  },
   {
     version: '1.23.0',
     tag: 'v1.23.0',

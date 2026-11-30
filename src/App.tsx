@@ -22,6 +22,7 @@ import {
 } from './config/navigation.ts';
 import type { GuideExternalNavRequest } from './components/MetricsDefinitionsView.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
+import { SectionPageSkeleton } from './components/SectionSkeleton.tsx';
 import type { AnalyticsCoefficientsConfig } from './utils/analyticsCoefficients.ts';
 
 const DashboardView = lazy(() =>
@@ -288,15 +289,7 @@ export default function App() {
           }`}
         >
           <div className="w-full max-w-[1600px] mx-auto">
-            {loading && (
-              <div className="space-y-4 py-6">
-                <div className="h-8 w-64 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="h-44 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse" />
-                  <div className="h-44 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse" />
-                </div>
-              </div>
-            )}
+            {loading && <SectionPageSkeleton menu={activeMenu} />}
 
             {error && !loading && (
               <div className="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-6 text-center space-y-3">
@@ -345,14 +338,7 @@ export default function App() {
               )}
 
             {!loading && bootstrapData && (
-              <Suspense
-                fallback={
-                  <div className="space-y-4 py-6">
-                    <div className="h-8 w-56 bg-slate-200 dark:bg-slate-800 rounded-lg animate-pulse" />
-                    <div className="h-48 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 animate-pulse" />
-                  </div>
-                }
-              >
+              <Suspense fallback={<SectionPageSkeleton menu={activeMenu} />}>
                 {/* Mobile Home Hub (Zero-scroll 3-column circular icon grid for all 7 sections) */}
                 {visitedMenus.has('home') && (
                   <div className={activeMenu === 'home' ? 'block' : 'hidden'}>

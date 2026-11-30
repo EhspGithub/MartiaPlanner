@@ -45,6 +45,11 @@ import {
   setSmartReminderEnabled,
   SMART_REMINDER_EVENT_NAME,
 } from './StudyReminderManager.tsx';
+import {
+  getMicroCelebrationsEnabled,
+  setMicroCelebrationsEnabled,
+  MICRO_CELEBRATION_EVENT_NAME,
+} from '../utils/motionPreferences.ts';
 import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { CloudSyncPanel } from './CloudSyncPanel.tsx';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
@@ -142,6 +147,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const next = !smartReminderEnabledState;
     setSmartReminderEnabledState(next);
     setSmartReminderEnabled(next);
+  };
+
+  // Micro-Celebration & Reduced Motion / Minimal Mode setting
+  const [microCelebrationsEnabledState, setMicroCelebrationsEnabledState] = useState<boolean>(() =>
+    getMicroCelebrationsEnabled()
+  );
+
+  useEffect(() => {
+    const syncMotionHandler = () => {
+      setMicroCelebrationsEnabledState(getMicroCelebrationsEnabled());
+    };
+    window.addEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionHandler);
+    return () => window.removeEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionHandler);
+  }, []);
+
+  const handleToggleMicroCelebrations = () => {
+    const next = !microCelebrationsEnabledState;
+    setMicroCelebrationsEnabledState(next);
+    setMicroCelebrationsEnabled(next);
   };
 
   // Motivational Quotes Bank state
@@ -718,6 +742,50 @@ git push -u origin main`;
             className="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0"
           />
           <span>{smartReminderEnabledState ? 'فعال شد' : 'غیرفعال شد'}</span>
+        </label>
+      </div>
+
+      {/* Section 1-B: Micro-Celebration Animations & Reduced Motion / Minimal Mode Toggle */}
+      <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-gradient-to-l from-emerald-50/70 via-white to-amber-50/35 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/25">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                انیمیشن‌های جشن تکمیل مطالعه و دستاورد روزانه (Micro-Celebration)
+              </h2>
+              <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
+                {microCelebrationsEnabledState
+                  ? 'حالت استاندارد (پویا)'
+                  : 'حالت مینیمال (Reduced Motion)'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-justify">
+              با فعال بودن این گزینه، هنگام تکمیل هر فعالیت یک انیمیشن سبک گلبرگ/جشن در همان کارت و هنگام رسیدن به هدف روزانه نشان دستاورد نمایش داده می‌شود. برای حالت مینیمال (Reduced Motion) می‌توانید آن را خاموش کنید.
+            </p>
+          </div>
+        </div>
+
+        <label
+          className={`inline-flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-all cursor-pointer select-none shrink-0 self-start sm:self-center ${
+            microCelebrationsEnabledState
+              ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+              : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={microCelebrationsEnabledState}
+            onChange={handleToggleMicroCelebrations}
+            className="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
+          />
+          <span>
+            {microCelebrationsEnabledState
+              ? 'انیمیشن‌ها فعال'
+              : 'حالت مینیمال (خاموش)'}
+          </span>
         </label>
       </div>
 

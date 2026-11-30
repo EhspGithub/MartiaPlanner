@@ -72,6 +72,17 @@ import {
   SMART_REMINDER_EVENT_NAME,
 } from './StudyReminderManager.tsx';
 import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
+import {
+  getMicroCelebrationsEnabled,
+  MICRO_CELEBRATION_EVENT_NAME,
+  hasCelebratedDailyGoalForDate,
+  markDailyGoalCelebratedForDate,
+} from '../utils/motionPreferences.ts';
+import {
+  CardMicroConfettiOverlay,
+  DailyGoalAchievementReward,
+} from './MicroCelebration.tsx';
+import { PlannerCardsSkeleton } from './SectionSkeleton.tsx';
 
 interface PlannerViewProps {
   categories: ActivityCategory[];
@@ -163,19 +174,44 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     return unsub;
   }, []);
 
-  // Section 1, 2: Accordion & Smart Reminder visibility states
+  // Section 1, 2: Accordion, Smart Reminder & Micro-Celebration states
   const [smartReminderEnabled, setSmartReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
+  const [microCelebrationsEnabled, setMicroCelebrationsEnabled] = useState<boolean>(() =>
+    getMicroCelebrationsEnabled()
+  );
+  const [celebratingPlanIds, setCelebratingPlanIds] = useState<Record<string, boolean>>({});
+  const [autoPopDailyGoalDate, setAutoPopDailyGoalDate] = useState<string | null>(null);
   const [isBudgetAccordionOpen, setIsBudgetAccordionOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const syncReminderSetting = () => {
       setSmartReminderEnabled(getSmartReminderEnabled());
     };
+    const syncMotionSetting = () => {
+      setMicroCelebrationsEnabled(getMicroCelebrationsEnabled());
+    };
     window.addEventListener(SMART_REMINDER_EVENT_NAME, syncReminderSetting);
-    return () => window.removeEventListener(SMART_REMINDER_EVENT_NAME, syncReminderSetting);
+    window.addEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionSetting);
+    return () => {
+      window.removeEventListener(SMART_REMINDER_EVENT_NAME, syncReminderSetting);
+      window.removeEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionSetting);
+    };
   }, []);
+
+  const triggerCardMicroCelebration = (planId: string) => {
+    if (!getMicroCelebrationsEnabled()) return;
+    setCelebratingPlanIds((prev) => ({ ...prev, [planId]: true }));
+    window.setTimeout(() => {
+      setCelebratingPlanIds((prev) => {
+        if (!prev[planId]) return prev;
+        const copy = { ...prev };
+        delete copy[planId];
+        return copy;
+      });
+    }, 1450);
+  };
 
   const [dailyPlans, setDailyPlans] = useState<DailyPlanItem[]>([]);
   const [weeklyPlans, setWeeklyPlans] = useState<DailyPlanItem[]>([]);
@@ -432,68 +468,179 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       ? formTestRange.trim() || null
       : null;
 
-    try {
-      setFormSubmitting(true);
-      if (editingPlan) {
-        await api.updatePlan(editingPlan.id, {
-          category_id: formCategoryId,
-          subject_id: isFormStudyActivity ? formSubjectId : null,
-          unit_id: isFormStudyActivity ? formUnitId : null,
-          study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-          supplementary_book_snapshot: suppBookPayload,
-          test_range: testRangePayload,
-          priority_code: formPriorityCode,
-          predicted_minutes: mins,
-          target_exercises: parsedTargetEx,
-          reminder_time: formReminderTime.trim() || null,
-          description: formDescription.trim(),
-        });
-      } else {
-        await api.createPlan({
-          plan_date: selectedDate,
-          category_id: formCategoryId,
-          subject_id: isFormStudyActivity ? formSubjectId : null,
-          unit_id: isFormStudyActivity ? formUnitId : null,
-          study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-          supplementary_book_snapshot: suppBookPayload,
-          test_range: testRangePayload,
-          priority_code: formPriorityCode,
-          predicted_minutes: mins,
-          target_exercises: parsedTargetEx,
-          reminder_time: formReminderTime.trim() || null,
-          description: formDescription.trim(),
-        });
-      }
+    const nowIso = new Date().toISOString();
+    const catObj = categories.find((c) => c.id === formCategoryId);
+    const subjObj = isFormStudyActivity ? subjects.find((s) => s.id === formSubjectId) : null;
+    const unitObj =
+      isFormStudyActivity && subjObj
+        ? subjObj.units.find((u) => u.id === formUnitId)
+        : null;
+    const stObj = isFormStudyActivity ? studyTypes.find((st) => st.id === formStudyTypeId) : null;
+    const prioObj = priorities.find((p) => p.code === formPriorityCode);
 
+    if (editingPlan) {
+      const targetId = editingPlan.id;
+      const optimisticUpdated: DailyPlanItem = {
+        ...editingPlan,
+        category_id: formCategoryId,
+        category_title_snapshot: catObj?.title || editingPlan.category_title_snapshot,
+        is_study: Number(catObj?.is_study ?? editingPlan.is_study),
+        activity_group_snapshot: catObj?.activity_group || editingPlan.activity_group_snapshot,
+        subject_id: isFormStudyActivity ? formSubjectId : null,
+        subject_name_snapshot: isFormStudyActivity ? subjObj?.name || null : null,
+        unit_id: isFormStudyActivity ? formUnitId : null,
+        unit_title_snapshot: isFormStudyActivity ? unitObj?.title || null : null,
+        study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+        study_type_title_snapshot: isFormStudyActivity ? stObj?.title || null : null,
+        supplementary_book_snapshot: suppBookPayload,
+        test_range: testRangePayload,
+        priority_code: formPriorityCode,
+        priority_rank: prioObj?.sort_rank ?? editingPlan.priority_rank,
+        predicted_minutes: mins,
+        initial_predicted_minutes: editingPlan.performance
+          ? editingPlan.initial_predicted_minutes
+          : mins,
+        target_exercises: parsedTargetEx,
+        reminder_time: formReminderTime.trim() || null,
+        description: formDescription.trim(),
+        updated_at: nowIso,
+      };
+
+      setDailyPlans((prev) => prev.map((p) => (p.id === targetId ? optimisticUpdated : p)));
+      setWeeklyPlans((prev) => prev.map((p) => (p.id === targetId ? optimisticUpdated : p)));
       setShowPlanForm(false);
       setEditingPlan(null);
-      if (activeTab === 'weekly') {
-        await loadWeeklyPlans();
-      } else {
-        await loadDailyData(selectedDate);
-      }
-      onDataMutated();
-    } catch (err: any) {
-      setFormError(err.message || 'خطا در ذخیره فعالیت');
-    } finally {
-      setFormSubmitting(false);
+
+      // Persist in background without blocking UI
+      void api
+        .updatePlan(targetId, {
+          category_id: formCategoryId,
+          subject_id: isFormStudyActivity ? formSubjectId : null,
+          unit_id: isFormStudyActivity ? formUnitId : null,
+          study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+          supplementary_book_snapshot: suppBookPayload,
+          test_range: testRangePayload,
+          priority_code: formPriorityCode,
+          predicted_minutes: mins,
+          target_exercises: parsedTargetEx,
+          reminder_time: formReminderTime.trim() || null,
+          description: formDescription.trim(),
+        })
+        .then(() => {
+          onDataMutated();
+        })
+        .catch((err: any) => {
+          setError(err.message || 'خطا در ذخیره ویرایش فعالیت');
+          void loadDailyData(selectedDate);
+        });
+      return;
     }
+
+    // Optimistic Create
+    const tempId = `temp-plan-${Date.now()}`;
+    const optimisticNewPlan: DailyPlanItem = {
+      id: tempId,
+      plan_date: selectedDate,
+      category_id: formCategoryId,
+      category_title_snapshot: catObj?.title || 'فعالیت',
+      is_study: Number(catObj?.is_study ?? 1),
+      activity_group_snapshot: catObj?.activity_group || 'educational',
+      subject_id: isFormStudyActivity ? formSubjectId : null,
+      subject_name_snapshot: isFormStudyActivity ? subjObj?.name || null : null,
+      unit_id: isFormStudyActivity ? formUnitId : null,
+      unit_title_snapshot: isFormStudyActivity ? unitObj?.title || null : null,
+      study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+      study_type_title_snapshot: isFormStudyActivity ? stObj?.title || null : null,
+      supplementary_book_snapshot: suppBookPayload,
+      test_range: testRangePayload,
+      priority_code: formPriorityCode,
+      priority_rank: prioObj?.sort_rank ?? 1,
+      initial_predicted_minutes: mins,
+      predicted_minutes: mins,
+      target_exercises: parsedTargetEx,
+      reminder_time: formReminderTime.trim() || null,
+      description: formDescription.trim(),
+      status: 'pending',
+      custom_sort_order: dailyPlans.length + 1,
+      created_at: nowIso,
+      updated_at: nowIso,
+      performance: null,
+    };
+
+    setDailyPlans((prev) =>
+      selectedDate === optimisticNewPlan.plan_date ? [...prev, optimisticNewPlan] : prev
+    );
+    setWeeklyPlans((prev) => [...prev, optimisticNewPlan]);
+    setShowPlanForm(false);
+    setEditingPlan(null);
+
+    void api
+      .createPlan({
+        plan_date: selectedDate,
+        category_id: formCategoryId,
+        subject_id: isFormStudyActivity ? formSubjectId : null,
+        unit_id: isFormStudyActivity ? formUnitId : null,
+        study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+        supplementary_book_snapshot: suppBookPayload,
+        test_range: testRangePayload,
+        priority_code: formPriorityCode,
+        predicted_minutes: mins,
+        target_exercises: parsedTargetEx,
+        reminder_time: formReminderTime.trim() || null,
+        description: formDescription.trim(),
+      })
+      .then((created) => {
+        setDailyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
+        setWeeklyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
+        onDataMutated();
+      })
+      .catch((err: any) => {
+        setDailyPlans((prev) => prev.filter((p) => p.id !== tempId));
+        setWeeklyPlans((prev) => prev.filter((p) => p.id !== tempId));
+        setError(err.message || 'خطا در ثبت فعالیت جدید');
+      });
   };
 
   const handleConfirmDelete = async () => {
     if (!deletingPlan) return;
+    const planToDelete = deletingPlan;
+    setDeletingPlan(null);
+
+    // Optimistic delete
+    setDailyPlans((prev) => prev.filter((p) => p.id !== planToDelete.id));
+    setWeeklyPlans((prev) => prev.filter((p) => p.id !== planToDelete.id));
+
     try {
-      await api.deletePlan(deletingPlan.id);
-      setDeletingPlan(null);
-      if (activeTab === 'weekly') {
-        await loadWeeklyPlans();
-      } else {
-        await loadDailyData(selectedDate);
-      }
+      await api.deletePlan(planToDelete.id);
       onDataMutated();
     } catch (err: any) {
       setError(err.message || 'خطا در حذف فعالیت');
+      if (activeTab === 'weekly') {
+        void loadWeeklyPlans();
+      } else {
+        void loadDailyData(selectedDate);
+      }
     }
+  };
+
+  const isDailyGoalSatisfied = (
+    plansList: DailyPlanItem[],
+    evalResult: ReturnType<typeof evaluateDayPerformance>
+  ): boolean => {
+    if (plansList.length === 0) return false;
+    const allCompleted = plansList.every((p) => p.status === 'completed');
+    const budgetTargetReached =
+      evalResult.budgetMinutes !== null &&
+      evalResult.budgetMinutes > 0 &&
+      evalResult.actualStudyMinutes >= evalResult.budgetMinutes;
+    const goalTargetReached =
+      dailyGoal !== null &&
+      ((dailyGoal.target_study_minutes > 0 &&
+        evalResult.actualStudyMinutes >= dailyGoal.target_study_minutes) ||
+        (dailyGoal.target_completed_tasks > 0 &&
+          plansList.filter((p) => p.status === 'completed').length >=
+            dailyGoal.target_completed_tasks));
+    return allCompleted || Boolean(budgetTargetReached) || Boolean(goalTargetReached);
   };
 
   const handleSavePerformance = async (
@@ -506,58 +653,141 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       notes: string;
     }
   ) => {
-    await api.savePerformance(planId, {
-      ...payload,
-      learning_quality:
-        payload.learning_quality !== null && payload.learning_quality !== undefined
-          ? String(payload.learning_quality)
-          : null,
-    });
-    if (activeTab === 'weekly') {
-      await loadWeeklyPlans();
-    } else {
-      await loadDailyData(selectedDate);
+    const nowIso = new Date().toISOString();
+    const normalizedQuality =
+      payload.learning_quality !== null && payload.learning_quality !== undefined
+        ? String(payload.learning_quality)
+        : null;
+
+    // Check if daily goal was already satisfied before this action
+    const prevWasGoalSatisfied = isDailyGoalSatisfied(dailyPlans, dayEval);
+
+    const applyOptimisticPerf = (list: DailyPlanItem[]): DailyPlanItem[] =>
+      list.map((p) => {
+        if (p.id !== planId) return p;
+        return {
+          ...p,
+          status: payload.completion_status,
+          updated_at: nowIso,
+          performance: {
+            id: p.performance?.id || `perf-opt-${planId}`,
+            plan_id: planId,
+            actual_minutes: payload.actual_minutes,
+            exercises_count: payload.exercises_count,
+            learning_quality: normalizedQuality,
+            completion_status: payload.completion_status,
+            notes: payload.notes,
+            logged_at: p.performance?.logged_at || nowIso,
+            updated_at: nowIso,
+          },
+        };
+      });
+
+    const nextDailyPlans = applyOptimisticPerf(dailyPlans);
+
+    // 1. Instant Optimistic UI Update (0ms latency)
+    setDailyPlans(nextDailyPlans);
+    setWeeklyPlans((prev) => applyOptimisticPerf(prev));
+
+    // 2. Trigger localized Card Micro-Celebration if completed
+    if (payload.completion_status === 'completed') {
+      triggerCardMicroCelebration(planId);
     }
-    onDataMutated();
+
+    // 3. Check if Daily Goal just transitioned to satisfied
+    const nextEval = evaluateDayPerformance({
+      dateIso: selectedDate,
+      plans: nextDailyPlans,
+      budgetConfig: timeBudget,
+      goalConfig: dailyGoal,
+      categoriesMap,
+    });
+    const nextIsGoalSatisfied = isDailyGoalSatisfied(nextDailyPlans, nextEval);
+    if (
+      !prevWasGoalSatisfied &&
+      nextIsGoalSatisfied &&
+      !hasCelebratedDailyGoalForDate(selectedDate)
+    ) {
+      markDailyGoalCelebratedForDate(selectedDate);
+      if (getMicroCelebrationsEnabled()) {
+        setAutoPopDailyGoalDate(selectedDate);
+      }
+    }
+
+    // 4. Persist to SQLite / storage layer in the background
+    void api
+      .savePerformance(planId, {
+        ...payload,
+        learning_quality: normalizedQuality,
+      })
+      .then(() => {
+        onDataMutated();
+      })
+      .catch((err: any) => {
+        setError(err.message || 'خطا در ذخیره عملکرد در پایگاه داده');
+        if (activeTab === 'weekly') {
+          void loadWeeklyPlans();
+        } else {
+          void loadDailyData(selectedDate);
+        }
+      });
   };
 
   const handleResetPerformance = async (planId: string) => {
-    await api.deletePerformance(planId);
-    if (activeTab === 'weekly') {
-      await loadWeeklyPlans();
-    } else {
-      await loadDailyData(selectedDate);
-    }
-    onDataMutated();
+    const nowIso = new Date().toISOString();
+    const stripPerf = (list: DailyPlanItem[]): DailyPlanItem[] =>
+      list.map((p) =>
+        p.id === planId
+          ? { ...p, status: 'pending', performance: null, updated_at: nowIso }
+          : p
+      );
+
+    // Optimistic reset
+    setDailyPlans((prev) => stripPerf(prev));
+    setWeeklyPlans((prev) => stripPerf(prev));
+
+    void api
+      .deletePerformance(planId)
+      .then(() => {
+        onDataMutated();
+      })
+      .catch((err: any) => {
+        setError(err.message || 'خطا در بازنشانی عملکرد');
+        if (activeTab === 'weekly') {
+          void loadWeeklyPlans();
+        } else {
+          void loadDailyData(selectedDate);
+        }
+      });
   };
 
   const handleTransferPlanToNextDay = async (planId: string) => {
-    await api.transferPlanToNextDay(planId);
+    // Optimistically remove from current day view and show instant toast
+    setDailyPlans((prev) => prev.filter((p) => p.id !== planId));
     setTransferToastMessage('فعالیت با موفقیت به برنامه روز بعد منتقل شد.');
     setTimeout(() => {
       setTransferToastMessage((prev) =>
         prev === 'فعالیت با موفقیت به برنامه روز بعد منتقل شد.' ? null : prev
       );
     }, 4500);
-    if (activeTab === 'weekly') {
-      await loadWeeklyPlans();
-    } else {
-      await loadDailyData(selectedDate);
+
+    try {
+      await api.transferPlanToNextDay(planId);
+      if (activeTab === 'weekly') {
+        void loadWeeklyPlans();
+      }
+      onDataMutated();
+    } catch (err: any) {
+      setError(err.message || 'خطا در انتقال فعالیت به روز بعد');
+      void loadDailyData(selectedDate);
     }
-    onDataMutated();
   };
 
   const handleConfirmCardTransfer = async () => {
     if (!transferringPlan) return;
-    try {
-      setTransferSubmitting(true);
-      await handleTransferPlanToNextDay(transferringPlan.id);
-      setTransferringPlan(null);
-    } catch (err: any) {
-      setError(err.message || 'خطا در انتقال فعالیت به روز بعد');
-    } finally {
-      setTransferSubmitting(false);
-    }
+    const targetId = transferringPlan.id;
+    setTransferringPlan(null);
+    await handleTransferPlanToNextDay(targetId);
   };
 
   const sortedDailyPlans = useMemo(() => {
@@ -584,7 +814,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
     setSortBy('custom');
     setDailyPlans(list.map((item, idx) => ({ ...item, custom_sort_order: idx + 1 })));
-    await api.reorderPlans(list.map((item) => item.id));
+    void api.reorderPlans(list.map((item) => item.id));
   };
 
   // Modular Day Evaluation (Sections 5, 6, 7, 8, 9)
@@ -598,6 +828,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         categoriesMap,
       }),
     [selectedDate, dailyPlans, timeBudget, dailyGoal, categoriesMap]
+  );
+
+  const isCurrentDayGoalReached = useMemo(
+    () => isDailyGoalSatisfied(dailyPlans, dayEval),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dailyPlans, dayEval, dailyGoal]
   );
 
   // Summary values for the 9 unified Hero cards (Section 3)
@@ -1228,6 +1464,25 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             </div>
           </div>
 
+          {/* Daily Goal Achievement Spring Gift Badge & Compact Stats Modal */}
+          <DailyGoalAchievementReward
+            stats={{
+              dateIso: selectedDate,
+              completedTasks: daySummary.completedCount,
+              totalTasks: daySummary.totalCount,
+              actualStudyMinutes: daySummary.actualStudyMinutes,
+              predictedStudyMinutes: daySummary.predStudyMinutes,
+              totalExercises: daySummary.totalExercises,
+              finalDailyScoreS: dayEval.finalDailyScoreS,
+              educationalCompositeE: dayEval.educationalCompositeE,
+              learningQuality0To10: dayEval.learningQuality0To10,
+            }}
+            isGoalReached={isCurrentDayGoalReached}
+            celebrationEnabled={microCelebrationsEnabled}
+            autoPopOpen={autoPopDailyGoalDate === selectedDate}
+            onDismissAutoPop={() => setAutoPopDailyGoalDate(null)}
+          />
+
           {transferToastMessage && (
             <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 p-3.5 flex items-center justify-between gap-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 shadow-xs">
               <div className="flex items-center gap-2">
@@ -1251,14 +1506,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           )}
 
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-40 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 animate-pulse"
-                />
-              ))}
-            </div>
+            <PlannerCardsSkeleton count={4} />
           ) : sortedDailyPlans.length === 0 ? (
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center space-y-3">
               <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
@@ -1332,8 +1580,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <div
                     key={plan.id}
                     onClick={() => setActivePerformancePlan(plan)}
-                    className={`group rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden ${gradTheme.borderHover} hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-xs`}
+                    className={`group relative rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden ${gradTheme.borderHover} hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-xs`}
                   >
+                    {/* Localized Card Micro-Celebration (1.35s soft confetti/petal fall inside card) */}
+                    <CardMicroConfettiOverlay
+                      active={Boolean(microCelebrationsEnabled && celebratingPlanIds[plan.id])}
+                    />
                     <div>
                       {/* =========================================================
                           SECTION 4-1: REDESIGNED 2-ROW GRADIENT HEADER
@@ -1804,8 +2056,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             <div
                               key={plan.id}
                               onClick={() => setActivePerformancePlan(plan)}
-                              className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-indigo-400 transition-colors cursor-pointer"
+                              className="relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-indigo-400 transition-colors cursor-pointer"
                             >
+                              <CardMicroConfettiOverlay
+                                active={Boolean(
+                                  microCelebrationsEnabled && celebratingPlanIds[plan.id]
+                                )}
+                              />
                               <div
                                 className={`px-3 py-1.5 ${gradTheme.headerGradient} flex items-center justify-between gap-2`}
                               >
