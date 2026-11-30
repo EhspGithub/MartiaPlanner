@@ -21,6 +21,7 @@ import {
   SearchX,
   Settings2,
   Filter,
+  Library,
 } from 'lucide-react';
 import type { Subject, SubjectUnit } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -188,8 +189,14 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       const hasMatchingUnit = subj.units.some((u) =>
         normalizePersianText(u.title).includes(normQuery)
       );
+      if (hasMatchingUnit) return true;
 
-      return hasMatchingUnit;
+      // Match any supplementary book inside this subject!
+      const hasMatchingBook = (subj.supplementary_books || []).some((b) =>
+        normalizePersianText(b).includes(normQuery)
+      );
+
+      return hasMatchingBook;
     });
   }, [subjects, searchQuery, gradeFilter]);
 
@@ -213,6 +220,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const [newSubjectInitialUnits, setNewSubjectInitialUnits] = useState(
     'درس اول\nدرس دوم\nدرس سوم\nدرس چهارم'
   );
+  const [newSubjectBooksList, setNewSubjectBooksList] = useState<string[]>([]);
+  const [newSubjectBookInput, setNewSubjectBookInput] = useState('');
   const [subjectError, setSubjectError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -231,8 +240,20 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const [editUnitTitle, setEditUnitTitle] = useState('');
   const [deletingUnit, setDeletingUnit] = useState<SubjectUnit | null>(null);
 
+  // Supplementary Books (کتاب‌های کمک‌آموزشی) Management State for Active Subject
+  const [newSupplementaryBookTitle, setNewSupplementaryBookTitle] = useState('');
+  const [editingBookIndex, setEditingBookIndex] = useState<number | null>(null);
+  const [editBookTitle, setEditBookTitle] = useState('');
+
   const activeSubject =
     subjects.find((s) => s.id === selectedSubjectId) || subjects[0] || null;
+
+  // Reset book editing state when switching activeSubject
+  useEffect(() => {
+    setEditingBookIndex(null);
+    setEditBookTitle('');
+    setNewSupplementaryBookTitle('');
+  }, [activeSubject?.id]);
 
   const handleStartEditingSubject = (subj: Subject) => {
     setEditingSubjectId(subj.id);
@@ -240,6 +261,19 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
     setEditSubjectGrade(subj.grade_level);
     setEditSubjectUnitType(subj.unit_type_label);
     setSelectedSubjectId(subj.id);
+  };
+
+  const handleAddBookToNewSubjectModal = () => {
+    const clean = newSubjectBookInput.trim();
+    if (!clean) return;
+    if (!newSubjectBooksList.includes(clean)) {
+      setNewSubjectBooksList((prev) => [...prev, clean]);
+    }
+    setNewSubjectBookInput('');
+  };
+
+  const handleRemoveBookFromNewSubjectModal = (bookToRemove: string) => {
+    setNewSubjectBooksList((prev) => prev.filter((b) => b !== bookToRemove));
   };
 
   const handleCreateSubject = async (e: React.FormEvent) => {
@@ -257,20 +291,96 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         .map((line) => line.trim())
         .filter(Boolean);
 
+      const finalBooks = [...newSubjectBooksList];
+      if (newSubjectBookInput.trim() && !finalBooks.includes(newSubjectBookInput.trim())) {
+        finalBooks.push(newSubjectBookInput.trim());
+      }
+
       const created = await api.createSubject({
         name: newSubjectName.trim(),
         grade_level: newSubjectGrade,
         unit_type_label: newSubjectUnitType,
         color_code: 'indigo',
         initial_units: initialUnits,
+        supplementary_books: finalBooks,
       });
 
       await onRefreshBootstrap();
       setSelectedSubjectId(created.id);
       setShowAddSubjectModal(false);
       setNewSubjectName('');
+      setNewSubjectBooksList([]);
+      setNewSubjectBookInput('');
     } catch (err: any) {
       setSubjectError(err.message || 'خطا در ایجاد درس جدید');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAddSupplementaryBook = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeSubject || !newSupplementaryBookTitle.trim()) return;
+    const cleanTitle = newSupplementaryBookTitle.trim();
+    const currentBooks = activeSubject.supplementary_books || [];
+    if (currentBooks.includes(cleanTitle)) {
+      setNewSupplementaryBookTitle('');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      await api.updateSubject(activeSubject.id, {
+        name: activeSubject.name,
+        grade_level: activeSubject.grade_level,
+        unit_type_label: activeSubject.unit_type_label,
+        supplementary_books: [...currentBooks, cleanTitle],
+      });
+      setNewSupplementaryBookTitle('');
+      await onRefreshBootstrap();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveSupplementaryBookEdit = async (bookIdx: number) => {
+    if (!activeSubject || !editBookTitle.trim()) return;
+    const cleanTitle = editBookTitle.trim();
+    const currentBooks = [...(activeSubject.supplementary_books || [])];
+    if (bookIdx < 0 || bookIdx >= currentBooks.length) return;
+    currentBooks[bookIdx] = cleanTitle;
+    const deduped = Array.from(new Set(currentBooks));
+    try {
+      setSubmitting(true);
+      await api.updateSubject(activeSubject.id, {
+        name: activeSubject.name,
+        grade_level: activeSubject.grade_level,
+        unit_type_label: activeSubject.unit_type_label,
+        supplementary_books: deduped,
+      });
+      setEditingBookIndex(null);
+      setEditBookTitle('');
+      await onRefreshBootstrap();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteSupplementaryBook = async (bookIdx: number) => {
+    if (!activeSubject) return;
+    const currentBooks = [...(activeSubject.supplementary_books || [])];
+    const nextBooks = currentBooks.filter((_, idx) => idx !== bookIdx);
+    try {
+      setSubmitting(true);
+      await api.updateSubject(activeSubject.id, {
+        name: activeSubject.name,
+        grade_level: activeSubject.grade_level,
+        unit_type_label: activeSubject.unit_type_label,
+        supplementary_books: nextBooks,
+      });
+      if (editingBookIndex === bookIdx) {
+        setEditingBookIndex(null);
+      }
+      await onRefreshBootstrap();
     } finally {
       setSubmitting(false);
     }
@@ -382,6 +492,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               setNewSubjectName(searchQuery.trim());
               setNewSubjectUnitType('درس');
               setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
+              setNewSubjectBooksList([]);
+              setNewSubjectBookInput('');
               setSubjectError(null);
               setShowAddSubjectModal(true);
             }}
@@ -623,11 +735,18 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                                   پایه {subj.grade_level}
                                 </span>
                                 <span>·</span>
-                                <span>{subj.unit_type_label}</span>
-                                <span>·</span>
                                 <span>
                                   {toPersianDigits(subj.units.length)} {subj.unit_type_label}
                                 </span>
+                                {(subj.supplementary_books?.length || 0) > 0 && (
+                                  <>
+                                    <span>·</span>
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-violet-50 dark:bg-violet-950/70 text-[10px] font-bold text-violet-700 dark:text-violet-300">
+                                      <Library className="w-2.5 h-2.5" />
+                                      {toPersianDigits(subj.supplementary_books!.length)} کمک‌آموزشی
+                                    </span>
+                                  </>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -861,6 +980,126 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   })}
                 </div>
               )}
+
+              {/* Supplementary Books Section (کتاب‌های کمک‌آموزشی مرتبط با درس) */}
+              <div className="border-t-2 border-slate-200/80 dark:border-slate-800 bg-violet-50/30 dark:bg-violet-950/15">
+                <div className="px-6 py-4 border-b border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                      <Library className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
+                      <span>کتاب‌های کمک‌آموزشی درس «{activeSubject.name}»</span>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-violet-100 dark:bg-violet-950/80 text-violet-700 dark:text-violet-300 tabular-nums">
+                        {toPersianDigits((activeSubject.supplementary_books || []).length)} کتاب
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      کتاب‌های کمک‌آموزشی ثبت‌شده در این بخش، هنگام انتخاب نوع فعالیت درسی «مرور» در فرم برنامه‌ریزی قابل انتخاب خواهند بود.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Add Supplementary Book Form */}
+                <form
+                  onSubmit={handleAddSupplementaryBook}
+                  className="p-4 bg-white/60 dark:bg-slate-900/40 border-b border-slate-200/60 dark:border-slate-800 flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={newSupplementaryBookTitle}
+                    onChange={(e) => setNewSupplementaryBookTitle(e.target.value)}
+                    placeholder={`نام کتاب کمک‌آموزشی برای ${activeSubject.name} (مثلاً: سیر تا پیاز، فرمول بیست، گاج جامع، خیلی سبز...)`}
+                    className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-violet-600 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting || !newSupplementaryBookTitle.trim()}
+                    className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>افزودن کتاب کمک‌آموزشی</span>
+                  </button>
+                </form>
+
+                {/* Supplementary Books List */}
+                {(activeSubject.supplementary_books || []).length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    هنوز کتاب کمک‌آموزشی برای درس «{activeSubject.name}» تعریف نشده است. از کادر بالا کتاب‌های کمک‌آموزشی این درس را اضافه کنید.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    {(activeSubject.supplementary_books || []).map((bookTitle, bIdx) => {
+                      const isEditingBook = editingBookIndex === bIdx;
+                      return (
+                        <div
+                          key={`${bookTitle}-${bIdx}`}
+                          className="px-6 py-3 flex items-center justify-between gap-3 hover:bg-white/70 dark:hover:bg-slate-800/40 transition-colors"
+                        >
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300 text-xs font-black flex items-center justify-center tabular-nums shrink-0">
+                              {toPersianDigits(bIdx + 1)}
+                            </span>
+
+                            {isEditingBook ? (
+                              <div className="flex items-center gap-2 flex-1">
+                                <input
+                                  type="text"
+                                  value={editBookTitle}
+                                  onChange={(e) => setEditBookTitle(e.target.value)}
+                                  className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveSupplementaryBookEdit(bIdx)}
+                                  className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                                  title="ذخیره"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingBookIndex(null)}
+                                  className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                                  title="انصراف"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 truncate">
+                                <HighlightMatch text={bookTitle} query={searchQuery} />
+                              </span>
+                            )}
+                          </div>
+
+                          {!isEditingBook && (
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBookIndex(bIdx);
+                                  setEditBookTitle(bookTitle);
+                                }}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer"
+                                title="ویرایش نام کتاب کمک‌آموزشی"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSupplementaryBook(bIdx)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                                title="حذف کتاب کمک‌آموزشی"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </>
           ) : (
             <div className="p-12 text-center text-sm text-slate-500">
@@ -955,11 +1194,60 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   عناوین اولیه فصل‌ها / درس‌ها (هر خط یک عنوان)
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={newSubjectInitialUnits}
                   onChange={(e) => setNewSubjectInitialUnits(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white leading-relaxed"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs text-slate-900 dark:text-white leading-relaxed"
                 />
+              </div>
+
+              {/* تعریف کتاب‌های کمک‌آموزشی در مودال ایجاد درس */}
+              <div className="rounded-xl bg-violet-50/60 dark:bg-violet-950/25 border border-violet-200/70 dark:border-violet-800/60 p-3 space-y-2.5">
+                <label className="block text-xs font-bold text-violet-950 dark:text-violet-200">
+                  کتاب‌های کمک‌آموزشی این درس (اختیاری - قابل استفاده در فعالیت «مرور»)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSubjectBookInput}
+                    onChange={(e) => setNewSubjectBookInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddBookToNewSubjectModal();
+                      }
+                    }}
+                    placeholder="مثلاً: سیر تا پیاز، فرمول بیست، گاج جامع..."
+                    className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddBookToNewSubjectModal}
+                    className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 cursor-pointer shrink-0"
+                  >
+                    افزودن کتاب
+                  </button>
+                </div>
+
+                {newSubjectBooksList.length > 0 && (
+                  <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                    {newSubjectBooksList.map((book) => (
+                      <span
+                        key={book}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-violet-200 dark:border-violet-700 text-xs font-bold text-violet-800 dark:text-violet-200"
+                      >
+                        <span>{book}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBookFromNewSubjectModal(book)}
+                          className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-2">

@@ -66,6 +66,7 @@ export function initDatabase() {
       color_code TEXT NOT NULL DEFAULT 'indigo',
       sort_order INTEGER NOT NULL DEFAULT 1,
       is_archived INTEGER NOT NULL DEFAULT 0,
+      supplementary_books_json TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL
     );
 
@@ -90,6 +91,8 @@ export function initDatabase() {
       unit_title_snapshot TEXT,
       study_type_id TEXT,
       study_type_title_snapshot TEXT,
+      supplementary_book_snapshot TEXT,
+      test_range TEXT,
       priority_code TEXT NOT NULL,
       initial_predicted_minutes INTEGER NOT NULL,
       predicted_minutes INTEGER NOT NULL,
@@ -145,6 +148,14 @@ export function initDatabase() {
   `);
 
   // Safe migrations for existing databases
+  let addedSupplementaryBooksColumn = false;
+  try {
+    db.exec("ALTER TABLE subjects ADD COLUMN supplementary_books_json TEXT NOT NULL DEFAULT '[]'");
+    addedSupplementaryBooksColumn = true;
+  } catch {
+    // Column already exists
+  }
+
   const safeMigrations = [
     'ALTER TABLE daily_plans ADD COLUMN reminder_time TEXT',
     'ALTER TABLE daily_plans ADD COLUMN activity_group_snapshot TEXT',
@@ -152,6 +163,8 @@ export function initDatabase() {
     'ALTER TABLE daily_plans ADD COLUMN transferred_from_date TEXT',
     'ALTER TABLE daily_plans ADD COLUMN transfer_count INTEGER NOT NULL DEFAULT 0',
     'ALTER TABLE daily_plans ADD COLUMN transfer_history_json TEXT',
+    'ALTER TABLE daily_plans ADD COLUMN supplementary_book_snapshot TEXT',
+    'ALTER TABLE daily_plans ADD COLUMN test_range TEXT',
     "ALTER TABLE activity_categories ADD COLUMN activity_group TEXT NOT NULL DEFAULT 'essential'",
     'ALTER TABLE activity_categories ADD COLUMN impact_weight REAL NOT NULL DEFAULT 1.0',
   ];
@@ -161,6 +174,20 @@ export function initDatabase() {
     } catch {
       // Column already exists
     }
+  }
+
+  if (addedSupplementaryBooksColumn) {
+    try {
+      db.prepare("UPDATE subjects SET supplementary_books_json = ? WHERE id = 'subj-farsi' AND supplementary_books_json = '[]'").run(
+        JSON.stringify(['سیر تا پیاز'])
+      );
+      db.prepare("UPDATE subjects SET supplementary_books_json = ? WHERE id = 'subj-science' AND supplementary_books_json = '[]'").run(
+        JSON.stringify(['فرمول بیست'])
+      );
+      db.prepare("UPDATE subjects SET supplementary_books_json = ? WHERE id = 'subj-math' AND supplementary_books_json = '[]'").run(
+        JSON.stringify(['گاج جامع'])
+      );
+    } catch {}
   }
 
   // Composite & foreign-key indexes for fast range scans, joins, and subject filtering
@@ -197,7 +224,7 @@ export function initDatabase() {
       "UPDATE activity_categories SET title = 'تلویزیون' WHERE id = 'cat-tv' OR title = 'تماشای تلویزیون'"
     ).run();
 
-    // Migrate study_activity_types to include «پیش‌خوانی» (st-preview) at sort_order 4 and «بدون فعالیت» at sort_order 5 (Section 4)
+    // Migrate study_activity_types to include «پیش‌خوانی» (st-preview) at sort_order 4, «مرور» (st-revision) at sort_order 5, and «بدون فعالیت» at sort_order 6
     const existingPreview = db
       .prepare(
         "SELECT id FROM study_activity_types WHERE id = 'st-preview' OR title = 'پیش‌خوانی' LIMIT 1"
@@ -212,8 +239,24 @@ export function initDatabase() {
         "UPDATE study_activity_types SET sort_order = 4, is_active = 1 WHERE id = ?"
       ).run(existingPreview.id);
     }
+
+    const existingRevision = db
+      .prepare(
+        "SELECT id FROM study_activity_types WHERE id = 'st-revision' OR title = 'مرور' LIMIT 1"
+      )
+      .get() as { id: string } | undefined;
+    if (!existingRevision) {
+      db.prepare(
+        "INSERT INTO study_activity_types (id, title, description, badge_color, sort_order, is_active) VALUES ('st-revision', 'مرور', 'مرور مطالب، حل تست از کتاب کمک‌آموزشی و تثبیت یادگیری.', 'violet', 5, 1)"
+      ).run();
+    } else {
+      db.prepare(
+        "UPDATE study_activity_types SET sort_order = 5, is_active = 1 WHERE id = ?"
+      ).run(existingRevision.id);
+    }
+
     db.prepare(
-      "UPDATE study_activity_types SET sort_order = 5 WHERE id = 'st-none' OR title = 'بدون فعالیت'"
+      "UPDATE study_activity_types SET sort_order = 6 WHERE id = 'st-none' OR title = 'بدون فعالیت'"
     ).run();
 
     // Seed initial daily time budgets (360 mins = 6 hours) for today and the past 6 days if empty
@@ -306,11 +349,18 @@ function seedInitialDataIfEmpty() {
         4,
       ],
       [
+        'st-revision',
+        'مرور',
+        'مرور مطالب، حل تست از کتاب کمک‌آموزشی و تثبیت یادگیری.',
+        'violet',
+        5,
+      ],
+      [
         'st-none',
         'بدون فعالیت',
         'معلم هیچ تکلیف یا امتحانی تعیین نکرده است.',
         'slate',
-        5,
+        6,
       ],
     ];
 
@@ -353,8 +403,8 @@ function seedInitialDataIfEmpty() {
   if (countSubjects.cnt === 0) {
     const now = new Date().toISOString();
     const insertSubject = db.prepare(`
-      INSERT INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+      INSERT INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, supplementary_books_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
     `);
     const insertUnit = db.prepare(`
       INSERT INTO subject_units (id, subject_id, title, sort_order, is_archived)
@@ -366,6 +416,7 @@ function seedInitialDataIfEmpty() {
       name: string;
       unitType: string;
       color: string;
+      supplementaryBooks?: string[];
       units: string[];
     }> = [
       {
@@ -373,6 +424,7 @@ function seedInitialDataIfEmpty() {
         name: 'فارسی',
         unitType: 'درس',
         color: 'indigo',
+        supplementaryBooks: ['سیر تا پیاز'],
         units: [
           'درس اول: زیبایی‌های آفرینش',
           'درس دوم: راه خوشبختی',
@@ -387,6 +439,7 @@ function seedInitialDataIfEmpty() {
         name: 'ریاضی',
         unitType: 'فصل',
         color: 'blue',
+        supplementaryBooks: ['گاج جامع'],
         units: [
           'فصل اول: عددهای صحیح و گویا',
           'فصل دوم: عددهای اول',
@@ -400,6 +453,7 @@ function seedInitialDataIfEmpty() {
         name: 'علوم تجربی',
         unitType: 'فصل',
         color: 'emerald',
+        supplementaryBooks: ['فرمول بیست'],
         units: [
           'فصل اول: مخلوط و جداسازی مواد',
           'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
@@ -480,7 +534,16 @@ function seedInitialDataIfEmpty() {
     ];
 
     curriculum.forEach((subj, idx) => {
-      insertSubject.run(subj.id, subj.name, 'هشتم', subj.unitType, subj.color, idx + 1, now);
+      insertSubject.run(
+        subj.id,
+        subj.name,
+        'هشتم',
+        subj.unitType,
+        subj.color,
+        idx + 1,
+        JSON.stringify(subj.supplementaryBooks || []),
+        now
+      );
       subj.units.forEach((unitTitle, uIdx) => {
         insertUnit.run(`${subj.id}-u${uIdx + 1}`, subj.id, unitTitle, uIdx + 1);
       });

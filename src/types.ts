@@ -70,6 +70,8 @@ export interface Subject {
   sort_order: number;
   is_archived: number;
   units: SubjectUnit[];
+  supplementary_books?: string[]; // کتاب‌های کمک‌آموزشی مرتبط با درس (مثلاً سیر تا پیاز، فرمول بیست، گاج جامع)
+  supplementary_books_json?: string;
 }
 
 export interface PerformanceLog {
@@ -97,6 +99,8 @@ export interface DailyPlanItem {
   unit_title_snapshot: string | null;
   study_type_id: string | null;
   study_type_title_snapshot: string | null;
+  supplementary_book_snapshot?: string | null; // کتاب کمک‌آموزشی انتخاب‌شده برای فعالیت «مرور»
+  test_range?: string | null; // شماره تست‌ها یا بازه تست‌ها برای فعالیت «مرور» (مثلاً "۱۰-۲۰، ۲۵، ۳۰-۳۵")
   priority_code: string; // A1..C3
   priority_rank?: number;
   initial_predicted_minutes: number; // Immutable after first performance log!

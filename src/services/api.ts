@@ -249,6 +249,8 @@ export const api = {
     subject_id?: string | null;
     unit_id?: string | null;
     study_type_id?: string | null;
+    supplementary_book_snapshot?: string | null;
+    test_range?: string | null;
     priority_code: string;
     predicted_minutes: number;
     target_exercises?: number | null;
@@ -272,6 +274,8 @@ export const api = {
       subject_id?: string | null;
       unit_id?: string | null;
       study_type_id?: string | null;
+      supplementary_book_snapshot?: string | null;
+      test_range?: string | null;
       priority_code?: string;
       predicted_minutes?: number;
       target_exercises?: number | null;
@@ -379,6 +383,7 @@ export const api = {
     unit_type_label: string;
     color_code: string;
     initial_units?: string[];
+    supplementary_books?: string[];
   }): Promise<Subject> {
     assertWriteAllowed();
     const created = await request(
@@ -392,7 +397,13 @@ export const api = {
 
   async updateSubject(
     id: string,
-    payload: { name: string; grade_level?: string; unit_type_label?: string; color_code?: string }
+    payload: {
+      name: string;
+      grade_level?: string;
+      unit_type_label?: string;
+      color_code?: string;
+      supplementary_books?: string[];
+    }
   ): Promise<Subject> {
     assertWriteAllowed();
     const updated = await request(

@@ -88,6 +88,21 @@ interface SubjectUnitBreakdownItem {
   totalCount: number;
   weightedQuality0To10: number | null;
   hasQualityData: boolean;
+  supplementaryBooks: string[];
+  testRanges: string[];
+}
+
+interface SubjectRevisionSessionItem {
+  id: string;
+  planDate: string;
+  unitTitle: string;
+  studyTypeTitle: string;
+  supplementaryBook: string | null;
+  testRange: string | null;
+  actualMinutes: number;
+  predictedMinutes: number;
+  exercisesCount: number;
+  status: string;
 }
 
 interface SubjectAnalyticalSummary {
@@ -111,6 +126,7 @@ interface SubjectAnalyticalSummary {
   performanceScore0To100: number | null;
   shareOfTotalStudyPct: number;
   unitBreakdown: SubjectUnitBreakdownItem[];
+  revisionSessions: SubjectRevisionSessionItem[];
   dailyTrend: Array<{
     dateIso: string;
     label: string;
@@ -466,6 +482,16 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 
       const unitBreakdown: SubjectUnitBreakdownItem[] = Array.from(unitMap.values()).map((u) => {
         const uQual = calculateWeightedLearningQualityL(u.unitPlans);
+        const booksSet = new Set<string>();
+        const testRangesList: string[] = [];
+        for (const up of u.unitPlans) {
+          if (up.supplementary_book_snapshot && up.supplementary_book_snapshot.trim()) {
+            booksSet.add(up.supplementary_book_snapshot.trim());
+          }
+          if (up.test_range && up.test_range.trim()) {
+            testRangesList.push(up.test_range.trim());
+          }
+        }
         return {
           unitTitle: u.unitTitle,
           predictedMinutes: u.predictedMinutes,
@@ -475,8 +501,34 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           totalCount: u.totalCount,
           weightedQuality0To10: uQual.weightedAverage0To10,
           hasQualityData: uQual.weightedAverage0To10 !== null,
+          supplementaryBooks: Array.from(booksSet),
+          testRanges: testRangesList,
         };
       });
+
+      const revisionSessions: SubjectRevisionSessionItem[] = subjPlans
+        .filter(
+          (p) =>
+            p.study_type_id === 'st-revision' ||
+            (p.study_type_title_snapshot && p.study_type_title_snapshot.trim() === 'مرور') ||
+            Boolean(p.supplementary_book_snapshot) ||
+            Boolean(p.test_range)
+        )
+        .map((p) => ({
+          id: p.id,
+          planDate: p.plan_date,
+          unitTitle: p.unit_title_snapshot || 'عمومی / بدون فصل',
+          studyTypeTitle: p.study_type_title_snapshot || 'مرور',
+          supplementaryBook: p.supplementary_book_snapshot || null,
+          testRange: p.test_range || null,
+          actualMinutes: Math.max(0, Number(p.performance?.actual_minutes || 0)),
+          predictedMinutes: Math.max(
+            0,
+            Number(p.initial_predicted_minutes || p.predicted_minutes || 0)
+          ),
+          exercisesCount: Math.max(0, Number(p.performance?.exercises_count || 0)),
+          status: p.status,
+        }));
 
       const loggedSubjPlans = subjPlans.filter((p) => Boolean(p.performance));
       const hasLogged = loggedSubjPlans.length > 0;
@@ -581,6 +633,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         performanceScore0To100: scoreE,
         shareOfTotalStudyPct,
         unitBreakdown,
+        revisionSessions,
         dailyTrend,
       });
     }
@@ -1887,7 +1940,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               </span>
                             </div>
 
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
+                             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300">
                               <span>
                                 مطالعه:{' '}
                                 <strong className="text-indigo-700 dark:text-indigo-300">
@@ -1906,6 +1959,19 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                                 </strong>
                               </span>
                             </div>
+
+                            {(u.supplementaryBooks.length > 0 || u.testRanges.length > 0) && (
+                              <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                                {u.supplementaryBooks.length > 0 && (
+                                  <span>کتاب کمک‌آموزشی: {u.supplementaryBooks.join('، ')}</span>
+                                )}
+                                {u.testRanges.length > 0 && (
+                                  <span className="text-blue-700 dark:text-blue-300">
+                                    شماره تست‌ها: {toPersianDigits(u.testRanges.join(' | '))}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1919,6 +1985,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               <th className="py-3 px-5">زمان پیش‌بینی</th>
                               <th className="py-3 px-5">زمان واقعی</th>
                               <th className="py-3 px-5">تعداد تست / تمرین</th>
+                              <th className="py-3 px-5">منبع کمک‌آموزشی و شماره تست</th>
                               <th className="py-3 px-5">کیفیت یادگیری</th>
                               <th className="py-3 px-5">وضعیت تکمیل</th>
                             </tr>
@@ -1937,6 +2004,24 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                                 </td>
                                 <td className="py-3.5 px-5 font-bold text-blue-600 dark:text-blue-400">
                                   {toPersianDigits(u.exercisesCount)}
+                                </td>
+                                <td className="py-3.5 px-5 text-xs">
+                                  {u.supplementaryBooks.length > 0 || u.testRanges.length > 0 ? (
+                                    <div className="space-y-0.5">
+                                      {u.supplementaryBooks.length > 0 && (
+                                        <div className="font-bold text-indigo-700 dark:text-indigo-300">
+                                          {u.supplementaryBooks.join('، ')}
+                                        </div>
+                                      )}
+                                      {u.testRanges.length > 0 && (
+                                        <div className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                                          تست: {toPersianDigits(u.testRanges.join(' | '))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-slate-400">—</span>
+                                  )}
                                 </td>
                                 <td className="py-3.5 px-5 font-bold text-purple-700 dark:text-purple-300">
                                   {u.weightedQuality0To10 !== null
@@ -1957,6 +2042,70 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </>
                   )}
                 </div>
+
+                {/* REVISION & TEST RANGE LOGS FOR THIS SUBJECT */}
+                {singleSubjectSummary.revisionSessions.length > 0 && (
+                  <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                    <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5 bg-indigo-50/40 dark:bg-indigo-950/20">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
+                          گزارش جلسات «مرور» و شماره تست‌های درس «{singleSubjectSummary.subjectName}»
+                        </h3>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-extrabold shrink-0 tabular-nums">
+                        {toPersianDigits(singleSubjectSummary.revisionSessions.length)} جلسه
+                      </span>
+                    </div>
+
+                    <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {singleSubjectSummary.revisionSessions.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="p-3.5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-black text-slate-900 dark:text-white">
+                                {rev.unitTitle}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                                {rev.studyTypeTitle}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                {formatJalaliCompact(rev.planDate)}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                              {rev.supplementaryBook && (
+                                <span className="font-bold text-indigo-700 dark:text-indigo-300">
+                                  کتاب کمک‌آموزشی: {rev.supplementaryBook}
+                                </span>
+                              )}
+                              {rev.testRange && (
+                                <span className="font-bold text-blue-700 dark:text-blue-300 tabular-nums">
+                                  شماره تست: {toPersianDigits(rev.testRange)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-3 text-[11px] font-bold tabular-nums shrink-0">
+                            <span className="text-slate-600 dark:text-slate-300">
+                              زمان: {formatDurationPrimePersian(rev.actualMinutes)} /{' '}
+                              {formatDurationPrimePersian(rev.predictedMinutes)}
+                            </span>
+                            {rev.exercisesCount > 0 && (
+                              <span className="px-2 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">
+                                {toPersianDigits(rev.exercisesCount)} تست حل‌شده
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* 3 CHAPTER / UNIT COMPARATIVE BAR CHARTS */}
                 {singleSubjectSummary.unitBreakdown.length > 0 && (

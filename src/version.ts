@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.22.0';
+export const APP_VERSION = '1.23.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.23.0',
+    tag: 'v1.23.0',
+    title: 'افزودن فعالیت درسی «مرور» با تعریف کتاب‌های کمک‌آموزشی و ثبت شماره تست‌ها + بازطراحی جامع سیستم منوها، نوار ناوبری و مرکز فرماندهی «خانه»',
+    changes: [
+      'افزودن نوع فعالیت درسی «مرور» (st-revision) در فرم ثبت و ویرایش فعالیت با نمایش شرطی دو فیلد اختصاصی «کتاب کمک‌آموزشی» و «شماره تست» (مثلاً ۱۰-۲۰، ۲۵، ۳۰-۳۵)',
+      'افزودن بخش تعریف و مدیریت چندگانه «کتاب‌های کمک‌آموزشی» برای هر درس در منوی «ایجاد درس» (SubjectsView.tsx) و اتصال پویا به درس انتخاب‌شده در برنامه‌ریزی، پنجره ثبت عملکرد و کارنامه تخصصی هر درس',
+      'بازطراحی جامع معماری ناوبری به ۵ ایستگاه اصلی (خانه، برنامه‌ریزی، عملکرد، دروس، سایر) با سایدبار تاشوی دسکتاپ (DesktopSidebar.tsx)، داک شناور شیشه‌ای موبایل با شیت بازشونده «سایر» (MobileBottomNav.tsx) و مرکز فرماندهی روز «خانه» (HomeHubView.tsx)',
+      'افزودن سیستم ۲۴ آواتار برداری آفلاین دسته‌بندی‌شده (StudentAvatar.tsx)، پالت رنگی Slate/Indigo، انیمیشن‌های استاندارد و پشتیبانی کامل از حالت تاریک و راست‌به‌چپ',
+    ],
+  },
   {
     version: '1.22.0',
     tag: 'v1.22.0',

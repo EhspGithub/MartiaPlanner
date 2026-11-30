@@ -63,6 +63,33 @@ function saveCachedGitHubToken(token: string) {
 // Persistent + in-memory store for GitHub token
 let storedGitHubToken: string | null = loadCachedGitHubToken();
 
+function parseSupplementaryBooks(raw: any): string[] {
+  if (Array.isArray(raw)) {
+    return Array.from(
+      new Set(
+        raw
+          .map((item) => String(item || '').trim())
+          .filter(Boolean)
+      )
+    );
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return Array.from(
+          new Set(
+            parsed
+              .map((item) => String(item || '').trim())
+              .filter(Boolean)
+          )
+        );
+      }
+    } catch {}
+  }
+  return [];
+}
+
 // ============================================================================
 // 1. BOOTSTRAP & SYSTEM METADATA API
 // ============================================================================
@@ -92,6 +119,7 @@ app.get('/api/bootstrap', (_req, res) => {
     }
     const subjects = subjectsRaw.map((s) => ({
       ...s,
+      supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
       units: unitsBySubject.get(s.id) || [],
     }));
 
@@ -116,7 +144,14 @@ app.get('/api/bootstrap', (_req, res) => {
 // ============================================================================
 app.post('/api/subjects', (req, res) => {
   try {
-    const { name, grade_level = 'هشتم', unit_type_label = 'درس', color_code = 'indigo', initial_units = [] } = req.body;
+    const {
+      name,
+      grade_level = 'هشتم',
+      unit_type_label = 'درس',
+      color_code = 'indigo',
+      initial_units = [],
+      supplementary_books = [],
+    } = req.body;
     if (!name || !String(name).trim()) {
       return res.status(400).json({ error: 'نام درس الزامی است.' });
     }
@@ -124,12 +159,22 @@ app.post('/api/subjects', (req, res) => {
     const id = `subj-${crypto.randomUUID().slice(0, 8)}`;
     const maxSort = (db.prepare('SELECT MAX(sort_order) as m FROM subjects').get() as any)?.m || 0;
     const now = new Date().toISOString();
+    const cleanBooks = parseSupplementaryBooks(supplementary_books);
 
     const createSubjectTx = db.transaction(() => {
       db.prepare(`
-        INSERT INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 0, ?)
-      `).run(id, String(name).trim(), grade_level, unit_type_label, color_code, maxSort + 1, now);
+        INSERT INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, supplementary_books_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+      `).run(
+        id,
+        String(name).trim(),
+        grade_level,
+        unit_type_label,
+        color_code,
+        maxSort + 1,
+        JSON.stringify(cleanBooks),
+        now
+      );
 
       if (Array.isArray(initial_units) && initial_units.length > 0) {
         const insertUnit = db.prepare(`
@@ -147,7 +192,11 @@ app.post('/api/subjects', (req, res) => {
 
     const created = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id) as any;
     const units = db.prepare('SELECT * FROM subject_units WHERE subject_id = ? AND is_archived = 0 ORDER BY sort_order ASC').all(id);
-    res.json({ ...created, units });
+    res.json({
+      ...created,
+      supplementary_books: parseSupplementaryBooks(created?.supplementary_books_json),
+      units,
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -156,20 +205,33 @@ app.post('/api/subjects', (req, res) => {
 app.put('/api/subjects/:id', (req, res) => {
   try {
     const { id } = req.params;
-    const { name, grade_level, unit_type_label, color_code } = req.body;
+    const { name, grade_level, unit_type_label, color_code, supplementary_books } = req.body;
     if (!name || !String(name).trim()) {
       return res.status(400).json({ error: 'نام درس نمی‌تواند خالی باشد.' });
     }
 
+    const supplementaryBooksJson =
+      supplementary_books !== undefined
+        ? JSON.stringify(parseSupplementaryBooks(supplementary_books))
+        : null;
+
     db.prepare(`
       UPDATE subjects
-      SET name = ?, grade_level = COALESCE(?, grade_level), unit_type_label = COALESCE(?, unit_type_label), color_code = COALESCE(?, color_code)
+      SET name = ?,
+          grade_level = COALESCE(?, grade_level),
+          unit_type_label = COALESCE(?, unit_type_label),
+          color_code = COALESCE(?, color_code),
+          supplementary_books_json = COALESCE(?, supplementary_books_json)
       WHERE id = ?
-    `).run(String(name).trim(), grade_level, unit_type_label, color_code, id);
+    `).run(String(name).trim(), grade_level, unit_type_label, color_code, supplementaryBooksJson, id);
 
     const updated = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id) as any;
     const units = db.prepare('SELECT * FROM subject_units WHERE subject_id = ? AND is_archived = 0 ORDER BY sort_order ASC').all(id);
-    res.json({ ...updated, units });
+    res.json({
+      ...updated,
+      supplementary_books: parseSupplementaryBooks(updated?.supplementary_books_json),
+      units,
+    });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -358,6 +420,8 @@ app.post('/api/plans', (req, res) => {
       subject_id,
       unit_id,
       study_type_id,
+      supplementary_book_snapshot = null,
+      test_range = null,
       priority_code = 'A1',
       predicted_minutes,
       target_exercises = null,
@@ -386,6 +450,7 @@ app.post('/api/plans', (req, res) => {
     let subjectNameSnapshot: string | null = null;
     let unitTitleSnapshot: string | null = null;
     let studyTypeTitleSnapshot: string | null = null;
+    let isRevisionStudyType = false;
 
     if (isStudy === 1) {
       if (!subject_id || !unit_id || !study_type_id) {
@@ -400,7 +465,18 @@ app.post('/api/plans', (req, res) => {
       subjectNameSnapshot = subj ? subj.name : 'درس';
       unitTitleSnapshot = unit ? unit.title : '';
       studyTypeTitleSnapshot = stType ? stType.title : '';
+      isRevisionStudyType =
+        study_type_id === 'st-revision' || String(studyTypeTitleSnapshot || '').trim() === 'مرور';
     }
+
+    const finalSupplementaryBook =
+      isStudy === 1 && isRevisionStudyType && supplementary_book_snapshot
+        ? String(supplementary_book_snapshot).trim() || null
+        : null;
+    const finalTestRange =
+      isStudy === 1 && isRevisionStudyType && test_range
+        ? String(test_range).trim() || null
+        : null;
 
     const parsedTargetExercises =
       isStudy === 1 && target_exercises !== null && target_exercises !== undefined && target_exercises !== ''
@@ -418,10 +494,10 @@ app.post('/api/plans', (req, res) => {
       INSERT INTO daily_plans (
         id, plan_date, category_id, category_title_snapshot, is_study, activity_group_snapshot,
         subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
-        study_type_id, study_type_title_snapshot, priority_code,
+        study_type_id, study_type_title_snapshot, supplementary_book_snapshot, test_range, priority_code,
         initial_predicted_minutes, predicted_minutes, target_exercises, reminder_time, description, status,
         custom_sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
     `).run(
       id,
       plan_date,
@@ -435,6 +511,8 @@ app.post('/api/plans', (req, res) => {
       unitTitleSnapshot,
       isStudy ? study_type_id : null,
       studyTypeTitleSnapshot,
+      finalSupplementaryBook,
+      finalTestRange,
       priority_code,
       predMins,
       predMins,
@@ -465,6 +543,8 @@ app.put('/api/plans/:id', (req, res) => {
       subject_id,
       unit_id,
       study_type_id,
+      supplementary_book_snapshot,
+      test_range,
       priority_code = existing.priority_code,
       predicted_minutes = existing.predicted_minutes,
       target_exercises,
@@ -487,6 +567,7 @@ app.put('/api/plans/:id', (req, res) => {
     let subjectNameSnapshot: string | null = null;
     let unitTitleSnapshot: string | null = null;
     let studyTypeTitleSnapshot: string | null = null;
+    let isRevisionStudyType = false;
 
     if (isStudy === 1) {
       const finalSubjId = subject_id ?? existing.subject_id;
@@ -500,7 +581,27 @@ app.put('/api/plans/:id', (req, res) => {
       subjectNameSnapshot = subj ? subj.name : existing.subject_name_snapshot;
       unitTitleSnapshot = unit ? unit.title : existing.unit_title_snapshot;
       studyTypeTitleSnapshot = stType ? stType.title : existing.study_type_title_snapshot;
+      isRevisionStudyType =
+        finalStId === 'st-revision' || String(studyTypeTitleSnapshot || '').trim() === 'مرور';
     }
+
+    const finalSupplementaryBook =
+      isStudy === 1 && isRevisionStudyType
+        ? supplementary_book_snapshot === undefined
+          ? existing.supplementary_book_snapshot ?? null
+          : supplementary_book_snapshot
+          ? String(supplementary_book_snapshot).trim()
+          : null
+        : null;
+
+    const finalTestRange =
+      isStudy === 1 && isRevisionStudyType
+        ? test_range === undefined
+          ? existing.test_range ?? null
+          : test_range
+          ? String(test_range).trim()
+          : null
+        : null;
 
     const now = new Date().toISOString();
 
@@ -557,6 +658,8 @@ app.put('/api/plans/:id', (req, res) => {
             unit_title_snapshot = ?,
             study_type_id = ?,
             study_type_title_snapshot = ?,
+            supplementary_book_snapshot = ?,
+            test_range = ?,
             priority_code = ?,
             initial_predicted_minutes = ?,
             predicted_minutes = ?,
@@ -576,6 +679,8 @@ app.put('/api/plans/:id', (req, res) => {
         unitTitleSnapshot,
         isStudy ? (study_type_id ?? existing.study_type_id) : null,
         studyTypeTitleSnapshot,
+        finalSupplementaryBook,
+        finalTestRange,
         priority_code,
         newInitialPredictedMinutes,
         newPredictedMinutes,
@@ -1332,12 +1437,15 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.22.0',
+      version: '1.23.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
       priority_levels: db.prepare('SELECT * FROM priority_levels ORDER BY sort_rank ASC').all(),
-      subjects: db.prepare('SELECT * FROM subjects ORDER BY sort_order ASC').all(),
+      subjects: (db.prepare('SELECT * FROM subjects ORDER BY sort_order ASC').all() as any[]).map((s) => ({
+        ...s,
+        supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
+      })),
       subject_units: db.prepare('SELECT * FROM subject_units ORDER BY subject_id ASC, sort_order ASC').all(),
       daily_plans: db.prepare('SELECT * FROM daily_plans ORDER BY plan_date ASC, custom_sort_order ASC').all(),
       performance_logs: db.prepare('SELECT * FROM performance_logs ORDER BY logged_at ASC').all(),
@@ -1438,11 +1546,12 @@ app.post('/api/backup/import', (req, res) => {
       }
 
       const insertSubj = db.prepare(`
-        INSERT OR REPLACE INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR REPLACE INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, supplementary_books_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const s of payload.subjects || []) {
         if (!s || !s.id || !s.name) continue;
+        const cleanBooks = parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json);
         insertSubj.run(
           String(s.id),
           String(s.name),
@@ -1451,6 +1560,7 @@ app.post('/api/backup/import', (req, res) => {
           s.color_code || 'indigo',
           Number(s.sort_order ?? 1),
           Number(s.is_archived ?? 0),
+          JSON.stringify(cleanBooks),
           s.created_at || new Date().toISOString()
         );
       }
@@ -1474,11 +1584,11 @@ app.post('/api/backup/import', (req, res) => {
         INSERT OR REPLACE INTO daily_plans (
           id, plan_date, category_id, category_title_snapshot, is_study, activity_group_snapshot,
           subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
-          study_type_id, study_type_title_snapshot, priority_code,
+          study_type_id, study_type_title_snapshot, supplementary_book_snapshot, test_range, priority_code,
           initial_predicted_minutes, predicted_minutes, target_exercises, reminder_time, description, status,
           custom_sort_order, transferred_from_date, transfer_count, transfer_history_json,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const p of payload.daily_plans || []) {
         if (!p || !p.id || !p.plan_date) continue;
@@ -1495,6 +1605,8 @@ app.post('/api/backup/import', (req, res) => {
           p.unit_title_snapshot ?? null,
           p.study_type_id ?? null,
           p.study_type_title_snapshot ?? null,
+          p.supplementary_book_snapshot ?? null,
+          p.test_range ?? null,
           p.priority_code || 'A1',
           Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 30),
           Number(p.predicted_minutes ?? 30),

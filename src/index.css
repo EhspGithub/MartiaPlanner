@@ -35,11 +35,22 @@
  */
 @media (max-width: 767px) {
   .mobile-safe-header {
-    padding-top: max(env(safe-area-inset-top, 0px), 24px);
-    height: calc(4rem + max(env(safe-area-inset-top, 0px), 24px));
+    padding-top: max(env(safe-area-inset-top, 0px), 16px);
+    height: calc(3.5rem + max(env(safe-area-inset-top, 0px), 16px));
   }
 
   .mobile-bottom-nav-shell {
     padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px);
+  }
+
+  .mobile-home-viewport {
+    min-height: calc(
+      100dvh - 3.5rem - max(env(safe-area-inset-top, 0px), 16px) - 5.25rem -
+        max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px)
+    );
+    max-height: calc(
+      100dvh - 3.5rem - max(env(safe-area-inset-top, 0px), 16px) - 5.25rem -
+        max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px)
+    );
   }
 }

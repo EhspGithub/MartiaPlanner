@@ -197,6 +197,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [formSubjectId, setFormSubjectId] = useState<string>(subjects[0]?.id || '');
   const [formUnitId, setFormUnitId] = useState<string>(subjects[0]?.units[0]?.id || '');
   const [formStudyTypeId, setFormStudyTypeId] = useState<string>(studyTypes[0]?.id || '');
+  const [formSupplementaryBook, setFormSupplementaryBook] = useState<string>('');
+  const [formTestRange, setFormTestRange] = useState<string>('');
   const [formPriorityCode, setFormPriorityCode] = useState<string>('A1');
   const [formPredictedMinutes, setFormPredictedMinutes] = useState<string>('60');
   const [formTargetExercises, setFormTargetExercises] = useState<string>('');
@@ -228,6 +230,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     if (!editingPlan && selectedSubjectObj) {
       const firstUnit = selectedSubjectObj.units[0];
       setFormUnitId(firstUnit ? firstUnit.id : '');
+      const books = selectedSubjectObj.supplementary_books || [];
+      setFormSupplementaryBook(books[0] || '');
     }
   }, [formSubjectId, selectedSubjectObj, editingPlan]);
 
@@ -325,6 +329,30 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   );
   const isFormStudyActivity = Number(selectedCategoryObj?.is_study) === 1;
 
+  const selectedStudyTypeObj = useMemo(
+    () => studyTypes.find((st) => st.id === formStudyTypeId) || null,
+    [studyTypes, formStudyTypeId]
+  );
+  const isFormRevisionActivity =
+    isFormStudyActivity &&
+    Boolean(
+      selectedStudyTypeObj &&
+        (selectedStudyTypeObj.id === 'st-revision' ||
+          selectedStudyTypeObj.title.trim() === 'مرور')
+    );
+
+  const availableSupplementaryBooks = useMemo(() => {
+    const baseBooks = [...(selectedSubjectObj?.supplementary_books || [])];
+    if (
+      formSupplementaryBook &&
+      formSupplementaryBook.trim() &&
+      !baseBooks.includes(formSupplementaryBook.trim())
+    ) {
+      baseBooks.push(formSupplementaryBook.trim());
+    }
+    return baseBooks;
+  }, [selectedSubjectObj, formSupplementaryBook]);
+
   const openCreateForm = (targetDate?: string) => {
     if (isReadOnlyObserver) return;
     if (targetDate && activeTab === 'weekly') {
@@ -337,6 +365,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setFormSubjectId(firstSubj?.id || '');
     setFormUnitId(firstSubj?.units[0]?.id || '');
     setFormStudyTypeId(studyTypes[0]?.id || '');
+    setFormSupplementaryBook(firstSubj?.supplementary_books?.[0] || '');
+    setFormTestRange('');
     setFormPriorityCode('A1');
     setFormPredictedMinutes('60');
     setFormTargetExercises('');
@@ -354,6 +384,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setFormSubjectId(subj?.id || '');
       setFormUnitId(plan.unit_id || subj?.units[0]?.id || '');
       setFormStudyTypeId(plan.study_type_id || studyTypes[0]?.id || '');
+      setFormSupplementaryBook(
+        plan.supplementary_book_snapshot || subj?.supplementary_books?.[0] || ''
+      );
+      setFormTestRange(plan.test_range || '');
+    } else {
+      setFormSupplementaryBook('');
+      setFormTestRange('');
     }
     setFormPriorityCode(plan.priority_code);
     setFormPredictedMinutes(String(plan.predicted_minutes));
@@ -388,6 +425,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         ? Math.max(0, Number(formTargetExercises))
         : null;
 
+    const suppBookPayload = isFormRevisionActivity
+      ? formSupplementaryBook.trim() || null
+      : null;
+    const testRangePayload = isFormRevisionActivity
+      ? formTestRange.trim() || null
+      : null;
+
     try {
       setFormSubmitting(true);
       if (editingPlan) {
@@ -396,6 +440,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           subject_id: isFormStudyActivity ? formSubjectId : null,
           unit_id: isFormStudyActivity ? formUnitId : null,
           study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+          supplementary_book_snapshot: suppBookPayload,
+          test_range: testRangePayload,
           priority_code: formPriorityCode,
           predicted_minutes: mins,
           target_exercises: parsedTargetEx,
@@ -409,6 +455,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           subject_id: isFormStudyActivity ? formSubjectId : null,
           unit_id: isFormStudyActivity ? formUnitId : null,
           study_type_id: isFormStudyActivity ? formStudyTypeId : null,
+          supplementary_book_snapshot: suppBookPayload,
+          test_range: testRangePayload,
           priority_code: formPriorityCode,
           predicted_minutes: mins,
           target_exercises: parsedTargetEx,
@@ -1386,6 +1434,30 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                           </div>
                         </div>
 
+                        {isStudy && (plan.supplementary_book_snapshot || plan.test_range) && (
+                          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-indigo-50/75 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 dark:text-indigo-200">
+                            {plan.supplementary_book_snapshot && (
+                              <span className="inline-flex items-center gap-1">
+                                <span className="text-slate-500 dark:text-slate-400">منبع کمک‌آموزشی:</span>
+                                <span className="font-extrabold text-indigo-700 dark:text-indigo-300">
+                                  {plan.supplementary_book_snapshot}
+                                </span>
+                              </span>
+                            )}
+                            {plan.supplementary_book_snapshot && plan.test_range && (
+                              <span className="text-indigo-300 dark:text-indigo-700">•</span>
+                            )}
+                            {plan.test_range && (
+                              <span className="inline-flex items-center gap-1">
+                                <span className="text-slate-500 dark:text-slate-400">شماره تست:</span>
+                                <span className="font-extrabold text-blue-700 dark:text-blue-300 tabular-nums">
+                                  {toPersianDigits(plan.test_range)}
+                                </span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+
                         {plan.transferred_from_date && (
                           <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-300">
                             <span className="inline-flex items-center gap-1 truncate">
@@ -1757,6 +1829,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                     {plan.unit_title_snapshot}
                                   </div>
                                 )}
+                                {isStudy && (plan.supplementary_book_snapshot || plan.test_range) && (
+                                  <div className="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 truncate">
+                                    {[
+                                      plan.supplementary_book_snapshot
+                                        ? `کتاب: ${plan.supplementary_book_snapshot}`
+                                        : '',
+                                      plan.test_range ? `تست: ${toPersianDigits(plan.test_range)}` : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </div>
+                                )}
                                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 tabular-nums">
                                   <span>پیش‌بینی: {toPersianDigits(pred)} د</span>
                                   <span className="font-bold text-slate-700 dark:text-slate-200">
@@ -1849,7 +1933,15 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       </label>
                       <select
                         value={formSubjectId}
-                        onChange={(e) => setFormSubjectId(e.target.value)}
+                        onChange={(e) => {
+                          const newSubjId = e.target.value;
+                          setFormSubjectId(newSubjId);
+                          const subjObj = subjects.find((s) => s.id === newSubjId);
+                          if (subjObj) {
+                            setFormUnitId(subjObj.units[0]?.id || '');
+                            setFormSupplementaryBook(subjObj.supplementary_books?.[0] || '');
+                          }
+                        }}
                         className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
                       >
                         {subjects.map((subj) => (
@@ -1890,7 +1982,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       </label>
                       <select
                         value={formStudyTypeId}
-                        onChange={(e) => setFormStudyTypeId(e.target.value)}
+                        onChange={(e) => {
+                          const newStId = e.target.value;
+                          setFormStudyTypeId(newStId);
+                          const stObj = studyTypes.find((st) => st.id === newStId);
+                          const isRev =
+                            stObj && (stObj.id === 'st-revision' || stObj.title.trim() === 'مرور');
+                          if (isRev && !formSupplementaryBook) {
+                            setFormSupplementaryBook(
+                              selectedSubjectObj?.supplementary_books?.[0] || ''
+                            );
+                          }
+                        }}
                         className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
                       >
                         {studyTypes.map((st) => (
@@ -1900,6 +2003,48 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         ))}
                       </select>
                     </div>
+
+                    {/* فیلدهای اختصاصی فعالیت درسی «مرور» */}
+                    {isFormRevisionActivity && (
+                      <div className="space-y-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-indigo-200 dark:border-indigo-800/70 p-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
+                            کتاب کمک‌آموزشی ({selectedSubjectObj?.name || 'درس انتخاب‌شده'})
+                          </label>
+                          {availableSupplementaryBooks.length > 0 ? (
+                            <select
+                              value={formSupplementaryBook}
+                              onChange={(e) => setFormSupplementaryBook(e.target.value)}
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                            >
+                              <option value="">— بدون انتخاب کتاب کمک‌آموزشی —</option>
+                              {availableSupplementaryBooks.map((bookName) => (
+                                <option key={bookName} value={bookName}>
+                                  {bookName}
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
+                              برای درس «{selectedSubjectObj?.name || ''}» هنوز کتاب کمک‌آموزشی تعریف نشده است. از بخش «تعریف درس‌ها» می‌توانید کتاب‌های کمک‌آموزشی این درس را اضافه کنید.
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
+                            شماره تست
+                          </label>
+                          <input
+                            type="text"
+                            value={formTestRange}
+                            onChange={(e) => setFormTestRange(e.target.value)}
+                            placeholder="مثلاً ۱۰-۲۰، ۲۵، ۳۰-۳۵"
+                            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

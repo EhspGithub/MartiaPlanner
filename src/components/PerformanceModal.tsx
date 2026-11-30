@@ -556,6 +556,31 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 </div>
               </div>
 
+              {isEducational && (plan.supplementary_book_snapshot || plan.test_range) && (
+                <div className="rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-800/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  {plan.supplementary_book_snapshot && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-slate-500 dark:text-slate-400">
+                        کتاب کمک‌آموزشی:
+                      </span>
+                      <span className="font-extrabold text-indigo-700 dark:text-indigo-300">
+                        {plan.supplementary_book_snapshot}
+                      </span>
+                    </div>
+                  )}
+                  {plan.test_range && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-slate-500 dark:text-slate-400">
+                        شماره تست:
+                      </span>
+                      <span className="font-extrabold text-blue-700 dark:text-blue-300 tabular-nums">
+                        {toPersianDigits(plan.test_range)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* 1.4 Completion Status (Two Compact Cards in One Row, No Helper Text Below) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">

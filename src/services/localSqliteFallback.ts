@@ -71,6 +71,33 @@ function uuid(prefix: string): string {
   return `${prefix}-${rand}`;
 }
 
+function parseSupplementaryBooks(raw: any): string[] {
+  if (Array.isArray(raw)) {
+    return Array.from(
+      new Set(
+        raw
+          .map((item) => String(item || '').trim())
+          .filter(Boolean)
+      )
+    );
+  }
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return Array.from(
+          new Set(
+            parsed
+              .map((item) => String(item || '').trim())
+              .filter(Boolean)
+          )
+        );
+      }
+    } catch {}
+  }
+  return [];
+}
+
 function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
   const todayIso = getTodayISO();
   const yesterdayIso = addDaysISO(todayIso, -1);
@@ -93,7 +120,8 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     { id: 'st-exam', title: 'امتحان', description: 'جلسه بعد از این درس امتحان یا پرسش کلاسی گرفته می‌شود.', badge_color: 'rose', sort_order: 2, is_active: 1 },
     { id: 'st-review', title: 'پس‌خوانی', description: 'درس تدریس شده ولی تکلیف یا امتحانی ندارد و باید مرور و مطالعه شود.', badge_color: 'indigo', sort_order: 3, is_active: 1 },
     { id: 'st-preview', title: 'پیش‌خوانی', description: 'پیش‌خوانی و مطالعه اولیه درس پیش از تدریس معلم در کلاس.', badge_color: 'emerald', sort_order: 4, is_active: 1 },
-    { id: 'st-none', title: 'بدون فعالیت', description: 'معلم هیچ تکلیف یا امتحانی تعیین نکرده است.', badge_color: 'slate', sort_order: 5, is_active: 1 },
+    { id: 'st-revision', title: 'مرور', description: 'مرور مطالب، حل تست از کتاب کمک‌آموزشی و تثبیت یادگیری.', badge_color: 'violet', sort_order: 5, is_active: 1 },
+    { id: 'st-none', title: 'بدون فعالیت', description: 'معلم هیچ تکلیف یا امتحانی تعیین نکرده است.', badge_color: 'slate', sort_order: 6, is_active: 1 },
   ];
 
   const priorities: PriorityLevel[] = [
@@ -108,12 +136,20 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     { code: 'C3', group_name: 'C', level_num: 3, label: 'کمترین اولویت (C3)', color_code: 'sky', sort_rank: 9 },
   ];
 
-  const rawCurriculum = [
+  const rawCurriculum: Array<{
+    id: string;
+    name: string;
+    unitType: string;
+    color: string;
+    supplementaryBooks?: string[];
+    units: string[];
+  }> = [
     {
       id: 'subj-farsi',
       name: 'فارسی',
       unitType: 'درس',
       color: 'indigo',
+      supplementaryBooks: ['سیر تا پیاز'],
       units: [
         'درس اول: زیبایی‌های آفرینش',
         'درس دوم: راه خوشبختی',
@@ -127,6 +163,7 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
       name: 'ریاضی',
       unitType: 'فصل',
       color: 'blue',
+      supplementaryBooks: ['گاج جامع'],
       units: [
         'فصل اول: عددهای صحیح و گویا',
         'فصل دوم: عددهای اول',
@@ -139,6 +176,7 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
       name: 'علوم تجربی',
       unitType: 'فصل',
       color: 'emerald',
+      supplementaryBooks: ['فرمول بیست'],
       units: [
         'فصل اول: مخلوط و جداسازی مواد',
         'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
@@ -177,6 +215,7 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
   const units: SubjectUnit[] = [];
 
   rawCurriculum.forEach((sc, idx) => {
+    const books = sc.supplementaryBooks || [];
     subjects.push({
       id: sc.id,
       name: sc.name,
@@ -185,6 +224,8 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
       color_code: sc.color,
       sort_order: idx + 1,
       is_archived: 0,
+      supplementary_books: books,
+      supplementary_books_json: JSON.stringify(books),
       units: [],
     });
     sc.units.forEach((uTitle, uIdx) => {
@@ -534,7 +575,7 @@ function loadDB(): LocalSQLiteDatabaseDump {
           });
         }
       }
-      // Ensure studyTypes includes «پیش‌خوانی» (st-preview) at sort_order 4 and «بدون فعالیت» at sort_order 5 (Section 4)
+      // Ensure studyTypes includes «پیش‌خوانی» (st-preview) at sort_order 4, «مرور» (st-revision) at sort_order 5, and «بدون فعالیت» at sort_order 6
       if (Array.isArray(parsed.studyTypes)) {
         const hasPreview = parsed.studyTypes.some(
           (st) => st.id === 'st-preview' || st.title === 'پیش‌خوانی'
@@ -549,18 +590,53 @@ function loadDB(): LocalSQLiteDatabaseDump {
             is_active: 1,
           });
         }
+        const hasRevision = parsed.studyTypes.some(
+          (st) => st.id === 'st-revision' || st.title === 'مرور'
+        );
+        if (!hasRevision) {
+          parsed.studyTypes.push({
+            id: 'st-revision',
+            title: 'مرور',
+            description: 'مرور مطالب، حل تست از کتاب کمک‌آموزشی و تثبیت یادگیری.',
+            badge_color: 'violet',
+            sort_order: 5,
+            is_active: 1,
+          });
+        }
         parsed.studyTypes = parsed.studyTypes
           .map((st) => {
             if (st.id === 'st-preview' || st.title === 'پیش‌خوانی') {
               return { ...st, sort_order: 4, is_active: 1 };
             }
+            if (st.id === 'st-revision' || st.title === 'مرور') {
+              return { ...st, sort_order: 5, is_active: 1 };
+            }
             if (st.id === 'st-none' || st.title === 'بدون فعالیت') {
-              return { ...st, sort_order: 5 };
+              return { ...st, sort_order: 6 };
             }
             return st;
           })
           .sort((a, b) => a.sort_order - b.sort_order);
       }
+
+      if (Array.isArray(parsed.subjects)) {
+        parsed.subjects = parsed.subjects.map((s) => {
+          const hasExplicitField =
+            s.supplementary_books !== undefined || s.supplementary_books_json !== undefined;
+          let books = parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json);
+          if (!hasExplicitField && books.length === 0) {
+            if (s.id === 'subj-farsi') books = ['سیر تا پیاز'];
+            else if (s.id === 'subj-math') books = ['گاج جامع'];
+            else if (s.id === 'subj-science') books = ['فرمول بیست'];
+          }
+          return {
+            ...s,
+            supplementary_books: books,
+            supplementary_books_json: JSON.stringify(books),
+          };
+        });
+      }
+
       if (!parsed.timeBudgets) {
         parsed.timeBudgets = {};
         const todayIso = getTodayISO();
@@ -610,7 +686,14 @@ function loadDB(): LocalSQLiteDatabaseDump {
           Array.isArray(embedded.priority_levels) && embedded.priority_levels.length > 0
             ? embedded.priority_levels
             : seededDefaults.priorities,
-        subjects: embedded.subjects,
+        subjects: (embedded.subjects as any[]).map((s) => {
+          const books = parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json);
+          return {
+            ...s,
+            supplementary_books: books,
+            supplementary_books_json: JSON.stringify(books),
+          };
+        }),
         units: Array.isArray(embedded.subject_units) ? embedded.subject_units : [],
         plans: embedded.daily_plans,
         performances: Array.isArray(embedded.performance_logs) ? embedded.performance_logs : [],
@@ -671,6 +754,7 @@ export const localSQLiteFallback = {
       .sort((a, b) => a.sort_order - b.sort_order)
       .map((s) => ({
         ...s,
+        supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
         units: unitsBySubject.get(s.id) || [],
       }));
 
@@ -709,6 +793,8 @@ export const localSQLiteFallback = {
     subject_id?: string | null;
     unit_id?: string | null;
     study_type_id?: string | null;
+    supplementary_book_snapshot?: string | null;
+    test_range?: string | null;
     priority_code: string;
     predicted_minutes: number;
     target_exercises?: number | null;
@@ -724,6 +810,7 @@ export const localSQLiteFallback = {
     let subjName: string | null = null;
     let unitTitle: string | null = null;
     let stTitle: string | null = null;
+    let isRevisionStudyType = false;
 
     if (isStudy === 1) {
       const s = db.subjects.find((x) => x.id === payload.subject_id);
@@ -732,6 +819,8 @@ export const localSQLiteFallback = {
       subjName = s?.name || 'درس';
       unitTitle = u?.title || '';
       stTitle = st?.title || '';
+      isRevisionStudyType =
+        payload.study_type_id === 'st-revision' || String(stTitle || '').trim() === 'مرور';
     }
 
     const dayPlans = db.plans.filter((p) => p.plan_date === payload.plan_date);
@@ -751,6 +840,14 @@ export const localSQLiteFallback = {
       unit_title_snapshot: unitTitle,
       study_type_id: isStudy ? payload.study_type_id || null : null,
       study_type_title_snapshot: stTitle,
+      supplementary_book_snapshot:
+        isStudy && isRevisionStudyType && payload.supplementary_book_snapshot
+          ? String(payload.supplementary_book_snapshot).trim() || null
+          : null,
+      test_range:
+        isStudy && isRevisionStudyType && payload.test_range
+          ? String(payload.test_range).trim() || null
+          : null,
       priority_code: payload.priority_code,
       initial_predicted_minutes: Number(payload.predicted_minutes),
       predicted_minutes: Number(payload.predicted_minutes),
@@ -778,6 +875,8 @@ export const localSQLiteFallback = {
       subject_id?: string | null;
       unit_id?: string | null;
       study_type_id?: string | null;
+      supplementary_book_snapshot?: string | null;
+      test_range?: string | null;
       priority_code?: string;
       predicted_minutes?: number;
       target_exercises?: number | null;
@@ -800,14 +899,18 @@ export const localSQLiteFallback = {
     let subjName = existing.subject_name_snapshot;
     let unitTitle = existing.unit_title_snapshot;
     let stTitle = existing.study_type_title_snapshot;
+    let isRevisionStudyType = false;
 
     if (isStudy === 1) {
+      const finalStId = payload.study_type_id ?? existing.study_type_id;
       const s = db.subjects.find((x) => x.id === (payload.subject_id ?? existing.subject_id));
       const u = db.units.find((x) => x.id === (payload.unit_id ?? existing.unit_id));
-      const st = db.studyTypes.find((x) => x.id === (payload.study_type_id ?? existing.study_type_id));
+      const st = db.studyTypes.find((x) => x.id === finalStId);
       if (s) subjName = s.name;
       if (u) unitTitle = u.title;
       if (st) stTitle = st.title;
+      isRevisionStudyType =
+        finalStId === 'st-revision' || String(stTitle || '').trim() === 'مرور';
     }
 
     const updated = {
@@ -822,6 +925,22 @@ export const localSQLiteFallback = {
       unit_title_snapshot: isStudy ? unitTitle : null,
       study_type_id: isStudy ? (payload.study_type_id ?? existing.study_type_id) : null,
       study_type_title_snapshot: isStudy ? stTitle : null,
+      supplementary_book_snapshot:
+        isStudy && isRevisionStudyType
+          ? payload.supplementary_book_snapshot === undefined
+            ? existing.supplementary_book_snapshot ?? null
+            : payload.supplementary_book_snapshot
+            ? String(payload.supplementary_book_snapshot).trim()
+            : null
+          : null,
+      test_range:
+        isStudy && isRevisionStudyType
+          ? payload.test_range === undefined
+            ? existing.test_range ?? null
+            : payload.test_range
+            ? String(payload.test_range).trim()
+            : null
+          : null,
       priority_code: payload.priority_code ?? existing.priority_code,
       initial_predicted_minutes: hasPerf
         ? existing.initial_predicted_minutes
@@ -1053,10 +1172,12 @@ export const localSQLiteFallback = {
     unit_type_label: string;
     color_code: string;
     initial_units?: string[];
+    supplementary_books?: string[];
   }): Subject {
     const db = loadDB();
     const id = uuid('subj');
     const maxSort = db.subjects.reduce((m, s) => Math.max(m, s.sort_order), 0);
+    const cleanBooks = parseSupplementaryBooks(payload.supplementary_books);
     const subj: Subject = {
       id,
       name: payload.name,
@@ -1065,6 +1186,8 @@ export const localSQLiteFallback = {
       color_code: payload.color_code,
       sort_order: maxSort + 1,
       is_archived: 0,
+      supplementary_books: cleanBooks,
+      supplementary_books_json: JSON.stringify(cleanBooks),
       units: [],
     };
     db.subjects.push(subj);
@@ -1090,7 +1213,13 @@ export const localSQLiteFallback = {
 
   updateSubject(
     id: string,
-    payload: { name: string; grade_level?: string; unit_type_label?: string; color_code?: string }
+    payload: {
+      name: string;
+      grade_level?: string;
+      unit_type_label?: string;
+      color_code?: string;
+      supplementary_books?: string[];
+    }
   ): Subject {
     const db = loadDB();
     const s = db.subjects.find((x) => x.id === id);
@@ -1099,9 +1228,15 @@ export const localSQLiteFallback = {
     if (payload.grade_level) s.grade_level = payload.grade_level;
     if (payload.unit_type_label) s.unit_type_label = payload.unit_type_label;
     if (payload.color_code) s.color_code = payload.color_code;
+    if (payload.supplementary_books !== undefined) {
+      const cleanBooks = parseSupplementaryBooks(payload.supplementary_books);
+      s.supplementary_books = cleanBooks;
+      s.supplementary_books_json = JSON.stringify(cleanBooks);
+    }
     saveDB(db);
     return {
       ...s,
+      supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
       units: db.units.filter((u) => u.subject_id === id && u.is_archived === 0),
     };
   },
