@@ -259,6 +259,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                     وزن در E: 40%
                   </span>
                 </div>
+                <div className="text-[10.5px] font-mono text-indigo-200/90 bg-indigo-950/50 px-2 py-1 rounded-lg border border-indigo-500/30" dir="ltr">
+                  <strong>T</strong> = Study <strong>T</strong>ime Fulfillment Index
+                </div>
                 <div className="text-xs text-slate-300">
                   نسبت زمان واقعی مطالعه به پیش‌بینی اولیه (با سقف ۱۰۰٪)
                 </div>
@@ -285,6 +288,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                   <span className="text-xs font-mono font-black text-sky-300" dir="ltr">
                     وزن در E: 30%
                   </span>
+                </div>
+                <div className="text-[10.5px] font-mono text-sky-200/90 bg-sky-950/50 px-2 py-1 rounded-lg border border-sky-500/30" dir="ltr">
+                  <strong>Q</strong> = <strong>Q</strong>uestions &amp; Exercises Index
                 </div>
                 <div className="text-xs text-slate-300">
                   نسبت تست حل‌شده به تست هدف (در روز بدون تست: حذف خودکار از مخرج)
@@ -313,6 +319,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                     وزن در E: 30%
                   </span>
                 </div>
+                <div className="text-[10.5px] font-mono text-purple-200/90 bg-purple-950/50 px-2 py-1 rounded-lg border border-purple-500/30" dir="ltr">
+                  <strong>L</strong> = <strong>L</strong>earning Quality | <strong>Q_w</strong> = <strong>Q</strong>uality <strong>w</strong>eighted
+                </div>
                 <div className="text-xs text-slate-300">
                   میانگین وزنی کیفیت (۰ تا ۱۰) بر اساس دقایق مطالعه واقعی هر درس × ۱۰
                 </div>
@@ -339,6 +348,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                   <span className="text-xs font-mono font-black text-amber-300" dir="ltr">
                     وزن در DS: 20%
                   </span>
+                </div>
+                <div className="text-[10.5px] font-mono text-amber-200/90 bg-amber-950/50 px-2 py-1 rounded-lg border border-amber-500/30" dir="ltr">
+                  <strong>C</strong> = Restricted Activities <strong>C</strong>ontrol Index
                 </div>
                 <div className="text-xs text-slate-300">
                   رعایت سقف مجاز فعالیت‌های محدودشونده (موبایل، بازی، وب‌گردی)
@@ -376,6 +388,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                   وزن در DS: 80%
                 </span>
               </div>
+              <div className="text-[10.5px] font-mono text-indigo-200 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-indigo-500/30" dir="ltr">
+                <strong>E</strong> = Direct <strong>E</strong>ducational Composite Score
+              </div>
               <div
                 dir="ltr"
                 className="bg-slate-950 rounded-xl p-3 font-mono text-xs text-emerald-300 border border-slate-800 space-y-1"
@@ -405,6 +420,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                   0 .. 100%
                 </span>
               </div>
+              <div className="text-[10.5px] font-mono text-emerald-200 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-emerald-500/30" dir="ltr">
+                <strong>DS</strong> = <strong>D</strong>aily <strong>S</strong>core | <strong>S</strong> = Final Daily <strong>S</strong>core
+              </div>
               <div
                 dir="ltr"
                 className="bg-slate-950 rounded-xl p-3 font-mono text-xs text-emerald-300 border border-slate-800 space-y-1"
@@ -430,6 +448,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                 <span className="text-xs font-mono font-bold text-purple-400" dir="ltr">
                   Period Summary
                 </span>
+              </div>
+              <div className="text-[10.5px] font-mono text-purple-200 bg-slate-950/70 px-2.5 py-1 rounded-lg border border-purple-500/30" dir="ltr">
+                <strong>Period_DS</strong> = Mean Daily Score over Active Days
               </div>
               <div
                 dir="ltr"
@@ -475,34 +496,37 @@ export const MetricsInfographicPoster: React.FC = () => {
                     مقیاس ۱/۱۰
                   </span>
                 </div>
+                <div className="text-[10.5px] font-mono text-emerald-200 bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-500/30" dir="ltr">
+                  <strong>XP</strong> = e<strong>X</strong>perience <strong>P</strong>oints (امتیاز تجربه تجمعی)
+                </div>
 
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-                    <span>۱. هر فعالیت تکمیل‌شده (Completed)</span>
+                    <span>۱. هر فعالیت تکمیل‌شده (N_comp)</span>
                     <span className="font-mono font-black text-emerald-400" dir="ltr">
                       count × 5.0 XP
                     </span>
                   </div>
                   <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-                    <span>۲. هر فعالیت ناقص (Partial)</span>
+                    <span>۲. هر فعالیت ناقص (N_part)</span>
                     <span className="font-mono font-black text-emerald-400" dir="ltr">
                       count × 2.5 XP
                     </span>
                   </div>
                   <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-                    <span>۳. زمان مطالعه واقعی درسی</span>
+                    <span>۳. زمان مطالعه واقعی درسی (M_study)</span>
                     <span className="font-mono font-black text-emerald-400" dir="ltr">
                       minutes ÷ 50 (0.02/min)
                     </span>
                   </div>
                   <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-                    <span>۴. هر تست / تمرین حل‌شده</span>
+                    <span>۴. هر تست / تمرین حل‌شده (N_ex)</span>
                     <span className="font-mono font-black text-emerald-400" dir="ltr">
                       exercises × 0.2 XP
                     </span>
                   </div>
                   <div className="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-xl border border-slate-800">
-                    <span>۵. پاداش کیفیت هر جلسه مطالعه</span>
+                    <span>۵. پاداش کیفیت هر جلسه مطالعه (q_i)</span>
                     <span className="font-mono font-black text-emerald-400" dir="ltr">
                       Σ (quality_0_10 × 0.2)
                     </span>
@@ -529,16 +553,19 @@ export const MetricsInfographicPoster: React.FC = () => {
                     60% Time + 40% Tasks
                   </span>
                 </div>
+                <div className="text-[10.5px] font-mono text-amber-200 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-500/30" dir="ltr">
+                  <strong>F_d</strong> = Daily <strong>F</strong>ulfillment Ratio (<strong>d</strong> = daily) | <strong>TR</strong> = <strong>T</strong>ime <strong>R</strong>atio | <strong>CR</strong> = <strong>C</strong>ompletion <strong>R</strong>atio
+                </div>
 
                 <div className="bg-slate-950 rounded-xl p-2.5 border border-slate-800 text-[11px] space-y-1.5 leading-5">
                   <div className="flex items-center justify-between">
-                    <strong className="text-indigo-300">۱. سهم ۶۰٪ تحقق زمان (TimeRatio):</strong>
+                    <strong className="text-indigo-300">۱. سهم ۶۰٪ تحقق زمان (TimeRatio / TR):</strong>
                     <code dir="ltr" className="text-emerald-300">
                       0.60 × min(1, ActMins / PlanMins)
                     </code>
                   </div>
                   <div className="flex items-center justify-between">
-                    <strong className="text-sky-300">۲. سهم ۴۰٪ تکمیل فعالیت (TaskRatio):</strong>
+                    <strong className="text-sky-300">۲. سهم ۴۰٪ تکمیل (TaskRatio / CR):</strong>
                     <code dir="ltr" className="text-emerald-300">
                       0.40 × ((Comp×1 + Part×0.5) / Total)
                     </code>
@@ -579,6 +606,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                     P_d = B × r_d × M_d
                   </span>
                 </div>
+                <div className="text-[10.5px] font-mono text-rose-200 bg-rose-950/40 px-2.5 py-1 rounded-lg border border-rose-500/30" dir="ltr">
+                  <strong>P_d</strong> = Daily <strong>P</strong>enalty | <strong>B</strong> = <strong>B</strong>ase Penalty | <strong>r_d</strong> = Escalation <strong>r</strong>ate | <strong>M_d</strong> = <strong>M</strong>issed Ratio
+                </div>
 
                 <div className="bg-slate-950 rounded-xl p-2.5 border border-slate-800 text-[11px] space-y-1.5 leading-5">
                   <div className="text-amber-300 font-bold">
@@ -592,14 +622,14 @@ export const MetricsInfographicPoster: React.FC = () => {
 
                 <div className="bg-slate-950 rounded-xl p-2.5 border border-slate-800 text-[11px] space-y-1 leading-5">
                   <div>
-                    <strong className="text-rose-300">B (پایه جریمه روزانه):</strong> ۱۰٪ میانگین XP روزهای فعال قبلی، مقید در بازه <code dir="ltr">[1.0 .. 10.0 XP]</code>
+                    <strong className="text-rose-300">B (Base Penalty / پایه جریمه روزانه):</strong> ۱۰٪ میانگین XP روزهای فعال قبلی، مقید در بازه <code dir="ltr">[1.0 .. 10.0 XP]</code>
                   </div>
                   <div>
-                    <strong className="text-rose-300">r_d (ضریب تکرار وقفه با گام +0.50):</strong>{' '}
+                    <strong className="text-rose-300">r_d (Escalation Rate / ضریب تکرار وقفه با گام +0.50):</strong>{' '}
                     <code dir="ltr">[1.0 , 1.5 , 2.0 , 2.5 , 3.0 , 3.5 , 4.0]</code>
                   </div>
                   <div>
-                    <strong className="text-rose-300">M_d (نسبت تعهد انجام‌نشده):</strong>{' '}
+                    <strong className="text-rose-300">M_d (Missed Ratio / نسبت تعهد انجام‌نشده):</strong>{' '}
                     <code dir="ltr">1 - F_d</code>
                   </div>
                 </div>
@@ -646,6 +676,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                   5 Sources + ActiveDays
                 </span>
               </div>
+              <div className="text-[10px] font-mono text-emerald-200 bg-emerald-950/40 px-2 py-1 rounded-lg border border-emerald-500/30" dir="ltr">
+                <strong>XP_raw,s</strong> = <strong>raw</strong> Subject <strong>XP</strong> (<strong>s</strong> = subject)
+              </div>
               <div
                 dir="ltr"
                 className="bg-slate-950 rounded-xl p-2.5 font-mono text-[11px] text-emerald-300 border border-slate-800 leading-5"
@@ -653,7 +686,7 @@ export const MetricsInfographicPoster: React.FC = () => {
                 XP_raw,s = (Comp×5) + (Part×2.5) + (Mins÷50) + (Ex×0.2) + Σ(q×0.2) + (D_active,s × 1.0)
               </div>
               <p className="text-[11px] text-slate-300 leading-5">
-                علاوه بر ۵ منبع پایه فعالیت‌های همان درس، به ازای هر روز مجزایی که آن درس مطالعه شده (<code dir="ltr">D_active,s</code>)، <strong>+۱.۰ واحد XP</strong> پاداش تنوع زمانی اضافه می‌شود (در مثال علوم: <code dir="ltr">15 + 5.90 + 4.60 + 3.00 = 28.50 XP</code> پایه و با پاداش کیفیت <code dir="ltr">+4.60 = 33.10 XP</code>).
+                علاوه بر ۵ منبع پایه فعالیت‌های همان درس، به ازای هر روز مجزایی که آن درس مطالعه شده (<code dir="ltr">D_active,s</code>: Active Days of Subject)، <strong>+۱.۰ واحد XP</strong> پاداش تنوع زمانی اضافه می‌شود (در مثال علوم: <code dir="ltr">15 + 5.90 + 4.60 + 3.00 = 28.50 XP</code> پایه و با پاداش کیفیت <code dir="ltr">+4.60 = 33.10 XP</code>).
               </p>
             </div>
 
@@ -666,6 +699,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                 <span className="text-[10px] font-mono text-cyan-300" dir="ltr">
                   0.75x .. 1.25x (Cap)
                 </span>
+              </div>
+              <div className="text-[10px] font-mono text-cyan-200 bg-cyan-950/40 px-2 py-1 rounded-lg border border-cyan-500/30" dir="ltr">
+                <strong>M_depth</strong> = Learning <strong>depth</strong> <strong>M</strong>ultiplier
               </div>
               <div
                 dir="ltr"
@@ -689,6 +725,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                 <span className="text-[10px] font-mono text-indigo-300" dir="ltr">
                   40% T_s + 30% Q_s + 30% L_s
                 </span>
+              </div>
+              <div className="text-[10px] font-mono text-indigo-200 bg-indigo-950/40 px-2 py-1 rounded-lg border border-indigo-500/30" dir="ltr">
+                <strong>E_s</strong> = Subject <strong>E</strong>ducational Score (<strong>s</strong> = subject)
               </div>
               <div
                 dir="ltr"
@@ -714,6 +753,9 @@ export const MetricsInfographicPoster: React.FC = () => {
                 <span className="text-[10px] font-mono text-rose-300" dir="ltr">
                   Step +0.35 (Max 2.5x)
                 </span>
+              </div>
+              <div className="text-[10px] font-mono text-rose-200 bg-rose-950/40 px-2 py-1 rounded-lg border border-rose-500/30" dir="ltr">
+                <strong>B_s</strong> = Subject <strong>B</strong>ase Penalty | <strong>r_s</strong> = Subject Escalation <strong>r</strong>ate
               </div>
               <div
                 dir="ltr"
@@ -815,7 +857,7 @@ export const MetricsInfographicPoster: React.FC = () => {
           <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
             <div className="text-xs sm:text-sm font-black text-teal-400 flex items-center gap-1.5">
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span>۴-الف) ظرف زمانی روزانه (B_day) و سهم مطالعه</span>
+              <span>۴-الف) ظرف زمانی روزانه (B_day: Daily Time Budget)</span>
             </div>
             <div
               dir="ltr"
@@ -826,14 +868,14 @@ export const MetricsInfographicPoster: React.FC = () => {
               FreeTime = max(0, B_day - (Study + Restricted + Essential))
             </div>
             <p className="text-xs text-slate-400 leading-6">
-              فعالیت‌های روز به ۳ گروه <strong>آموزشی</strong>، <strong>محدودشونده (سرگرمی)</strong> و <strong>ضروری (ورزش/استراحت بدون نمره منفی)</strong> تقسیم شده و سهم هر یک از کل ظرف روز محاسبه می‌شود.
+              فعالیت‌های روز به ۳ گروه <strong>آموزشی</strong>، <strong>محدودشونده (سرگرمی)</strong> و <strong>ضروری (ورزش/استراحت بدون نمره منفی)</strong> تقسیم شده و سهم هر یک از کل ظرف روز (<code dir="ltr">B_day</code>: <strong>B</strong>udget of <strong>day</strong>) محاسبه می‌شود.
             </p>
           </div>
 
           {/* Card 2: XP Velocity & Alignment */}
           <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-2">
             <div className="text-xs sm:text-sm font-black text-cyan-400">
-              ۴-ب) سرعت کسب XP و هم‌راستایی با رشد واقعی
+              ۴-ب) سرعت کسب XP (Rate_7d,eff &amp; ETA)
             </div>
             <div
               dir="ltr"
@@ -841,10 +883,10 @@ export const MetricsInfographicPoster: React.FC = () => {
             >
               Rate_7d = NetXP_7d ÷ 7
               <br />
-              EstDaysToNextStage = ceil(XP_remaining ÷ Rate_7d)
+              ETA (EstDaysToNextStage) = ceil(XP_remaining ÷ Rate_7d,eff)
             </div>
             <p className="text-xs text-slate-400 leading-6">
-              اگر XP بالا برود اما میانگین امتیاز آموزشی هفتگی (<code dir="ltr">E_avg &lt; 62</code>) یا کیفیت (<code dir="ltr">Q_w &lt; 5.5</code>) پایین باشد، سیستم هشدار <strong>«XP صوری / سطحی»</strong> صادر می‌کند.
+              <strong>ETA</strong> (<strong>E</strong>stimated <strong>T</strong>ime of <strong>A</strong>rrival) روزهای تخمینی تا پله بعدی را محاسبه می‌کند. اگر XP بالا برود اما میانگین امتیاز آموزشی هفتگی (<code dir="ltr">E_avg &lt; 62</code>) یا کیفیت (<code dir="ltr">Q_w &lt; 5.5</code>) پایین باشد، سیستم هشدار <strong>«XP صوری / سطحی»</strong> صادر می‌کند.
             </p>
           </div>
 
@@ -858,9 +900,56 @@ export const MetricsInfographicPoster: React.FC = () => {
                 <strong>قفل پیش‌بینی اولیه (<code dir="ltr">initial_predicted_minutes</code>):</strong> ویرایش بعدی زمان پیش‌بینی، مخرج فرمول پایبندی را تغییر نمی‌دهد.
               </li>
               <li>
-                <strong>کلاهک سقف کیفیت/کمیت (Cap / Clamp):</strong> نسبت زمان واقعی به پیش‌بینی روی هر کارت می‌تواند از ۱۰۰٪ عبور کند (مثلاً ۱۱۷٪)، اما شاخص <code dir="ltr">T</code> روزانه در ۱۰۰٪ و ضریب <code dir="ltr">M_depth</code> در ۱.۲۵× سقف دارد.
+                <strong>کلاهک سقف کیفیت/کمیت (Cap / Clamp):</strong> نسبت زمان واقعی به پیش‌بینی روی هر کارت (<code dir="ltr">R_time%</code>) می‌تواند از ۱۰۰٪ عبور کند (مثلاً ۱۱۷٪)، اما شاخص <code dir="ltr">T</code> روزانه در ۱۰۰٪ و ضریب <code dir="ltr">M_depth</code> در ۱.۲۵× سقف دارد.
               </li>
             </ul>
+          </div>
+        </div>
+
+        {/* =====================================================================
+            ACRONYM & SYMBOL ETYMOLOGY LEGEND ON POSTER
+           ===================================================================== */}
+        <div className="rounded-2xl bg-slate-900/95 border border-indigo-500/30 p-4 space-y-3">
+          <div className="text-xs sm:text-sm font-black text-indigo-300">
+            راهنمای سریع نمادها و منشأ اختصارات انگلیسی در پوستر (Acronym &amp; Symbol Etymology Legend)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] leading-5">
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-indigo-300">T</code> : <strong>T</strong>ime (Study Time Fulfillment Index — شاخص تحقق زمان مطالعه)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-sky-300">Q</code> : <strong>Q</strong>uestions (Exercises &amp; Questions Index — شاخص تحقق تست و تمرین)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-purple-300">L / Q_w</code> : <strong>L</strong>earning Quality / <strong>Q</strong>uality <strong>w</strong>eighted (کیفیت یادگیری وزنی)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-indigo-300">E / E_s</code> : <strong>E</strong>ducational Score (امتیاز مستقیم آموزشی روز / درس <code dir="ltr">s</code>)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-amber-300">C / C_i</code> : <strong>C</strong>ontrol Index (شاخص کنترل فعالیت‌های محدودشونده)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-emerald-300">DS (S)</code> : <strong>D</strong>aily <strong>S</strong>core (امتیاز نهایی عملکرد روزانه)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-amber-300">F_d (TR + CR)</code> : Daily <strong>F</strong>ulfillment Ratio (<code dir="ltr">TR</code>=<strong>T</strong>ime <strong>R</strong>atio, <code dir="ltr">CR</code>=<strong>C</strong>ompletion <strong>R</strong>atio)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-rose-300">P_d = B × r_d × M_d</code> : <strong>P</strong>enalty = <strong>B</strong>ase × Escalation <strong>r</strong>ate × <strong>M</strong>issed Ratio
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-cyan-300">M_depth</code> : Learning <strong>depth</strong> <strong>M</strong>ultiplier (ضریب عمق یادگیری / اثربخشی درس)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-emerald-300">XP (raw / gross / net)</code> : e<strong>X</strong>perience <strong>P</strong>oints (امتیاز تجربه خام / ناخالص / خالص)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-teal-300">B_day</code> : Daily Time <strong>B</strong>udget (ظرف زمانی هدف‌گذاری‌شده روزانه)
+            </div>
+            <div className="bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800">
+              <code dir="ltr" className="font-black text-cyan-300">Rate_7d,eff &amp; ETA</code> : 7-Day <strong>eff</strong>ective Velocity &amp; <strong>E</strong>stimated <strong>T</strong>ime of <strong>A</strong>rrival
+            </div>
           </div>
         </div>
       </div>

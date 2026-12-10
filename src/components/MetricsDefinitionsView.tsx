@@ -1404,7 +1404,397 @@ function getMetricIconConfig(id: string): {
   }
 }
 
-export type GuideTabKey = 'definitions' | 'user_guide';
+export interface MetricAcronymEtymologyItem {
+  symbol: string;
+  englishPhrase: string;
+  letterOriginFa: string;
+  persianMeaning: string;
+  roleInSystemFa: string;
+}
+
+const METRIC_ACRONYM_ETYMOLOGY_MAP: Record<string, MetricAcronymEtymologyItem[]> = {
+  'metric-1-study-time-t': [
+    {
+      symbol: 'T',
+      englishPhrase: 'Time Fulfillment Score',
+      letterOriginFa: 'حرف اول واژه Time (زمان)',
+      persianMeaning: 'امتیاز تحقق زمان مطالعه آموزشی روزانه (۰ تا ۱۰۰)',
+      roleInSystemFa: 'وزن پایه ۴۰٪ در امتیاز مستقیم آموزشی (E)؛ یا ۵۷.۱٪ در روزهای بدون تست',
+    },
+    {
+      symbol: 'T_actual',
+      englishPhrase: 'Actual Study Time',
+      letterOriginFa: 'T = Time (زمان) + زیرنویس actual (واقعی انجام‌شده)',
+      persianMeaning: 'مجموع دقایق واقعی مطالعه آموزشی ثبت‌شده در روز',
+      roleInSystemFa: 'صورت کسر در محاسبه T و TR؛ پایه زمانی امتیاز مثبت روزانه و دروس',
+    },
+    {
+      symbol: 'T_planned',
+      englishPhrase: 'Planned Study Time',
+      letterOriginFa: 'T = Time (زمان) + زیرنویس planned (برنامه‌ریزی‌شده)',
+      persianMeaning: 'مجموع دقایق پیش‌بینی‌شده برای فعالیت‌های آموزشی روز',
+      roleInSystemFa: 'مخرج کسر در محاسبه T و TR؛ مبنای تعهد زمانی روزانه',
+    },
+  ],
+  'metric-2-exercises-q': [
+    {
+      symbol: 'Q',
+      englishPhrase: 'Questions / Exercises Fulfillment Score',
+      letterOriginFa: 'حرف اول واژه Questions (سؤالات، تمرین‌ها و تست‌ها)',
+      persianMeaning: 'امتیاز تحقق تعداد تمرین و تست حل‌شده روزانه (۰ تا ۱۰۰)',
+      roleInSystemFa: 'وزن پایه ۳۰٪ در امتیاز مستقیم آموزشی (E)',
+    },
+    {
+      symbol: 'Q_actual',
+      englishPhrase: 'Actual Solved Questions',
+      letterOriginFa: 'Q = Questions (تست‌ها) + زیرنویس actual (واقعی حل‌شده)',
+      persianMeaning: 'مجموع تعداد واقعی تست و تمرین حل‌شده در فعالیت‌های آموزشی روز',
+      roleInSystemFa: 'صورت کسر در فرمول Q و مؤلفه مستقیم حجم تمرین در XP_raw,s هر درس',
+    },
+    {
+      symbol: 'Q_planned',
+      englishPhrase: 'Planned Target Questions',
+      letterOriginFa: 'Q = Questions (تست‌ها) + زیرنویس planned (هدف‌گذاری‌شده)',
+      persianMeaning: 'مجموع تعداد تست و تمرین هدف‌گذاری‌شده در برنامه روزانه',
+      roleInSystemFa: 'مخرج کسر در فرمول Q؛ اگر Q_planned = 0 و Q_actual = 0 باشد، Q از فرمول E حذف و وزن‌ها نرمال می‌شوند',
+    },
+  ],
+  'metric-3-learning-quality-l': [
+    {
+      symbol: 'L (یا Q_w)',
+      englishPhrase: 'Learning Quality Score / Weighted Quality',
+      letterOriginFa: 'L از Learning Quality (کیفیت یادگیری) و Q_w از Quality (کیفیت) + زیرنویس w = Weighted (وزن‌دار زمانی)',
+      persianMeaning: 'امتیاز کیفیت یادگیری وزن‌دار زمانی (تبدیل مقیاس ۰..۱۰ به ۰..۱۰۰)',
+      roleInSystemFa: 'وزن پایه ۳۰٪ در امتیاز مستقیم آموزشی (E)؛ یا ۴۲.۹٪ در روزهای بدون تست',
+    },
+    {
+      symbol: 'q_i',
+      englishPhrase: 'Activity Learning Quality Rating (0–10)',
+      letterOriginFa: 'حرف کوچک q از Quality (کیفیت خودارزیابی) + اندیس i (شماره فعالیت)',
+      persianMeaning: 'نمره کیفیت یادگیری ثبت‌شده برای فعالیت آموزشی i در مقیاس ۰ تا ۱۰',
+      roleInSystemFa: 'در وزن زمانی t_i ضرب می‌شود تا میانگین وزنی کیفیت روز و درس ساخته شود',
+    },
+    {
+      symbol: 't_i',
+      englishPhrase: 'Activity Actual Duration (Minutes)',
+      letterOriginFa: 'حرف کوچک t از Time (مدت‌زمان) + اندیس i (شماره فعالیت)',
+      persianMeaning: 'مدت‌زمان واقعی مطالعه فعالیت آموزشی i بر حسب دقیقه',
+      roleInSystemFa: 'وزن هر فعالیت در میانگین وزنی کیفیت یادگیری (L) و ورودی حجم زمان مطالعه',
+    },
+  ],
+  'metric-4-educational-score-e': [
+    {
+      symbol: 'E',
+      englishPhrase: 'Educational Direct Score',
+      letterOriginFa: 'حرف اول واژه Educational (آموزشی)',
+      persianMeaning: 'امتیاز مستقیم آموزشی روز (ترکیب وزنی کمیت زمان T، تمرین Q و کیفیت L)',
+      roleInSystemFa: 'وزن اصلی ۸۰٪ در فرمول امتیاز نهایی روز (DS = 0.80×E + 0.20×C)',
+    },
+    {
+      symbol: 'w_T, w_Q, w_L',
+      englishPhrase: 'Component Weights (Time 40%, Questions 30%, Learning Quality 30%)',
+      letterOriginFa: 'حرف w از Weight (وزن اهمیت) + زیرنویس مؤلفه‌های T، Q و L',
+      persianMeaning: 'ضرایب وزنی مؤلفه‌های سه‌گانه آموزشی (در روز بدون تست: w’_T = 4/7 ≈ 57.1% و w’_L = 3/7 ≈ 42.9%)',
+      roleInSystemFa: 'تعیین سهم نسبی زمان، تست و کیفیت در امتیاز آموزشی روز و درس',
+    },
+  ],
+  'metric-5-restricted-control-c': [
+    {
+      symbol: 'C',
+      englishPhrase: 'Control of Restricted Entertainment Score',
+      letterOriginFa: 'حرف اول واژه Control (کنترل و خودتنظیمی سرگرمی‌های محدودشونده)',
+      persianMeaning: 'امتیاز کنترل سرگرمی‌های محدودشونده (موبایل، بازی، شبکه اجتماعی) در مقیاس ۰ تا ۱۰۰',
+      roleInSystemFa: 'وزن ۲۰٪ در فرمول امتیاز نهایی روز (DS = 0.80×E + 0.20×C)',
+    },
+    {
+      symbol: 'R_planned',
+      englishPhrase: 'Planned / Allowed Restricted Entertainment Cap',
+      letterOriginFa: 'R از Restricted Entertainment (سرگرمی محدودشونده) + زیرنویس planned (سقف مجاز برنامه‌ریزی‌شده)',
+      persianMeaning: 'سقف زمان مجاز پیش‌بینی‌شده برای فعالیت‌های تفریحی محدودشونده در روز (دقیقه)',
+      roleInSystemFa: 'صورت کسر در نسبت معکوس (R_planned / R_actual) هنگام تخطی از سقف مجاز',
+    },
+    {
+      symbol: 'R_actual',
+      englishPhrase: 'Actual Restricted Entertainment Time',
+      letterOriginFa: 'R از Restricted Entertainment (سرگرمی محدودشونده) + زیرنویس actual (زمان مصرفی واقعی)',
+      persianMeaning: 'مجموع دقایق واقعی صرف‌شده در فعالیت‌های تفریحی محدودشونده در روز',
+      roleInSystemFa: 'مخرج کسر در فرمول C؛ اگر R_actual ≤ R_planned باشد امتیاز C کامل (۱۰۰) است',
+    },
+  ],
+  'metric-6-final-daily-score-ds': [
+    {
+      symbol: 'DS (یا S)',
+      englishPhrase: 'Daily Score / Final Daily Performance Score',
+      letterOriginFa: 'D = Daily (روزانه) + S = Score (امتیاز نهایی عملکرد)',
+      persianMeaning: 'امتیاز نهایی عملکرد روزانه از ترکیب ۸۰٪ امتیاز آموزشی (E) و ۲۰٪ کنترل سرگرمی (C)',
+      roleInSystemFa: 'ورودی مستقیم امتیاز پایه روزانه (B_day) و معیار تشخیص روز تراز اول (DS ≥ 80) برای پاداش استمرار',
+    },
+    {
+      symbol: '0.80 × E + 0.20 × C',
+      englishPhrase: '80% Educational Direct Score + 20% Entertainment Control Score',
+      letterOriginFa: 'ترکیب خطی استاندارد دو ستون «تولید آموزشی (E)» و «حفاظت توجه (C)»',
+      persianMeaning: '۸۰ درصد وزن به عملکرد مستقیم مطالعه و ۲۰ درصد وزن به رعایت سقف سرگرمی (در روز بدون فعالیت تفریحی محدودشونده: DS = E)',
+      roleInSystemFa: 'شاخص مرجع کارنامه روزانه، هفتگی، ماهانه و ورودی موتور XP روزانه',
+    },
+  ],
+  'metric-7-daily-time-budget': [
+    {
+      symbol: 'Cap_day',
+      englishPhrase: 'Daily Available Time Capacity / Budget',
+      letterOriginFa: 'Cap مخفف Capacity (ظرفیت زمانی آزاد روز) + زیرنویس day (روزانه)',
+      persianMeaning: 'ظرف زمانی روز (کل دقایق یا ساعات آزاد قابل برنامه‌ریزی در آن روز، مثلاً ۳۶۰ دقیقه = ۶ ساعت)',
+      roleInSystemFa: 'مخرج کسر برای سنجش درصد پوشش برنامه و درصد بهره‌برداری واقعی از ظرفیت روز',
+    },
+    {
+      symbol: 'Util_planned & Util_actual',
+      englishPhrase: 'Planned Capacity Utilization & Actual Capacity Utilization',
+      letterOriginFa: 'Util مخفف Utilization (بهره‌برداری از ظرفیت) + زیرنویس planned / actual',
+      persianMeaning: 'درصد پر شدن ظرف زمانی روز توسط برنامه پیش‌بینی‌شده و توسط اجرای واقعی فعالیت‌ها',
+      roleInSystemFa: 'جلوگیری از بیش‌برنامه‌ریزی (Over-planning > 100%) یا کم‌برنامه‌ریزی در منوی برنامه‌ریزی',
+    },
+  ],
+  'metric-8-plan-adherence-variance': [
+    {
+      symbol: 'F_d',
+      englishPhrase: 'Daily Plan Fulfillment Ratio',
+      letterOriginFa: 'F از Fulfillment (تحقق برنامه) + زیرنویس d از Daily (روزانه)',
+      persianMeaning: 'نسبت تحقق برنامه روزانه در بازه [0, 1] از ترکیب ۶۰٪ تحقق زمان و ۴۰٪ تکمیل کارت‌ها',
+      roleInSystemFa: 'تعیین‌کننده ضریب نظم اجرای برنامه (M_d = 0.85 + 0.30 × F_d) و شرط روز بدون جریمه (F_d ≥ 0.40)',
+    },
+    {
+      symbol: 'TR',
+      englishPhrase: 'Time Ratio',
+      letterOriginFa: 'T = Time (زمان مطالعه) + R = Ratio (نسبت تحقق)',
+      persianMeaning: 'نسبت تحقق زمان مطالعه روزانه در مقیاس [0, 1] برابر با min(1, T_actual / T_planned)',
+      roleInSystemFa: 'وزن ۶۰٪ (ضریب 0.60) در فرمول F_d = 0.60 × TR + 0.40 × CR',
+    },
+    {
+      symbol: 'CR (N_done / N_planned)',
+      englishPhrase: 'Completion Ratio (Completed Educational Tasks / Planned Educational Tasks)',
+      letterOriginFa: 'C = Completion (تکمیل کارت‌ها) + R = Ratio (نسبت)؛ N = Number of Tasks (تعداد کارت‌های فعالیت)',
+      persianMeaning: 'نسبت تعداد فعالیت‌های آموزشی تکمیل‌شده (N_done) به کل فعالیت‌های آموزشی برنامه‌ریزی‌شده (N_planned)',
+      roleInSystemFa: 'وزن ۴۰٪ (ضریب 0.40) در فرمول F_d؛ تضمین تکمیل واقعی تک‌تک کارت‌های برنامه',
+    },
+    {
+      symbol: 'ΔT',
+      englishPhrase: 'Time Variance / Deviation (Actual minus Planned)',
+      letterOriginFa: 'نماد یونانی Δ (Delta = اختلاف و انحراف) + T = Time (زمان)',
+      persianMeaning: 'انحراف زمانی کل یا هر فعالیت نسبت به برنامه پیش‌بینی‌شده (T_actual - T_planned)',
+      roleInSystemFa: 'تشخیص دقیق کسری زمان (ΔT < 0) یا مازاد مطالعه (ΔT > 0) در جدول انحراف از برنامه',
+    },
+  ],
+  'metric-9-period-aggregation': [
+    {
+      symbol: 'S_period (S̄_active)',
+      englishPhrase: 'Period Aggregated Score (Active-Days Mean)',
+      letterOriginFa: 'S = Score (امتیاز) + زیرنویس period (بازه زمانی) یا نماد میانگین S̄ روی روزهای فعال (active)',
+      persianMeaning: 'میانگین امتیازهای روزانه، کیفیت، زمان و تست صرفاً روی روزهای دارای فعالیت (N_active)',
+      roleInSystemFa: 'محاسبه عادلانه کارنامه هفتگی، ماهانه و بازه دلخواه بدون صفر شدن میانگین به خاطر روزهای خالی',
+    },
+    {
+      symbol: 'N_active',
+      englishPhrase: 'Number of Active Days in Period',
+      letterOriginFa: 'N = Number (تعداد) + زیرنویس active (روزهای دارای حداقل یک فعالیت ثبت‌شده)',
+      persianMeaning: 'تعداد روزهای فعال در بازه انتخابی (هفتگی، ماهانه یا سفارشی)',
+      roleInSystemFa: 'مخرج کسر در فرمول تجمیع بازه‌ای Σ(X_d) / N_active',
+    },
+  ],
+  'metric-10-subject-share-comparison': [
+    {
+      symbol: 'Share_T,s & Share_Q,s',
+      englishPhrase: 'Subject Time Share (%) & Subject Question Share (%)',
+      letterOriginFa: 'Share (سهم درصدی) + زیرنویس T (زمان) یا Q (تست) + اندیس s از Subject (درس)',
+      persianMeaning: 'سهم درصدی هر کتاب درسی از کل دقایق مطالعه (T_s / ΣT) و از کل تست‌های حل‌شده (Q_s / ΣQ)',
+      roleInSystemFa: 'تشخیص تعادل سبد مطالعه بین دروس مختلف و مقایسه هم‌زمان ۲ تا ۵ درس در منوی دروس',
+    },
+  ],
+  'metric-11-positive-xp-formula': [
+    {
+      symbol: 'P_d',
+      englishPhrase: 'Daily Positive XP',
+      letterOriginFa: 'P = Positive XP (امتیاز تجربه مثبت) + زیرنویس d = Daily (روزانه)',
+      persianMeaning: 'امتیاز تجربه مثبت کسب‌شده در روز جاری بر اساس حجم مطالعه، امتیاز روز، نظم برنامه و استمرار',
+      roleInSystemFa: 'ورودی مثبت ترازنامه کل تجربه (XP_net = ΣP_d - ΣPenalty_d)',
+    },
+    {
+      symbol: 'B_day',
+      englishPhrase: 'Daily Base XP',
+      letterOriginFa: 'B = Base XP (امتیاز پایه) + زیرنویس day (روزانه)',
+      persianMeaning: 'امتیاز پایه روزانه پیش از اعمال ضریب حجم و نظم: B_day = round(10 + 0.65 × DS + 0.25 × T_actual)',
+      roleInSystemFa: 'هسته اولیه امتیاز روزانه از ترکیب ثابت پایه (۱۰)، کیفیت روز (DS) و دقایق مطالعه (T_actual)',
+    },
+    {
+      symbol: 'r_d',
+      englishPhrase: 'Daily Study Volume Ratio (Soft Guard Coefficient)',
+      letterOriginFa: 'r = Ratio (ضریب تناسب حجم زمان مطالعه) + زیرنویس d = Daily (روزانه)',
+      persianMeaning: 'ضریب نرم حجم مطالعه نسبت به هدف ۹۰ دقیقه در روز: r_d = min(1, T_actual / 90)',
+      roleInSystemFa: 'ضرب در B_day برای جلوگیری از دریافت XP کاذب در روزهای با مطالعه بسیار کوتاه',
+    },
+    {
+      symbol: 'M_d',
+      englishPhrase: 'Daily Plan Fulfillment Multiplier',
+      letterOriginFa: 'M = Multiplier (ضریب تکثیر نظم) + زیرنویس d = Daily (روزانه)',
+      persianMeaning: 'ضریب نظم اجرای برنامه روزانه در بازه [0.85, 1.15] بر اساس فرمول M_d = 0.85 + 0.30 × F_d',
+      roleInSystemFa: 'پاداش تا +۱۵٪ به تحقق کامل برنامه روزانه و تعدیل تا -۱۵٪ در صورت بی‌نظمی',
+    },
+    {
+      symbol: 'Bonus_streak',
+      englishPhrase: 'Consecutive High-Quality Days Streak Bonus',
+      letterOriginFa: 'Bonus (پاداش تشویقی) + زیرنویس streak (زنجیره روزهای پیوسته با DS ≥ 80)',
+      persianMeaning: 'پاداش پیوستگی روزهای تراز اول (DS ≥ 80) برابر با min(30, 5 × Streak_80)',
+      roleInSystemFa: 'افزوده نهایی به XP مثبت روزانه (حداکثر +۳۰ XP در روز)',
+    },
+  ],
+  'metric-12-negative-xp-penalty-demotion': [
+    {
+      symbol: 'Penalty_d',
+      englishPhrase: 'Daily Inactivity / Neglect XP Penalty',
+      letterOriginFa: 'Penalty (جریمه و کسر امتیاز) + زیرنویس d = Daily (روزانه)',
+      persianMeaning: 'مقدار XP کسرشده در روز به دلیل وقفه ممتد مطالعه (g > 1) یا رها کردن برنامه‌های ثبت‌شده (m)',
+      roleInSystemFa: 'کسر از مجموع XP مثبت در ترازنامه خالص؛ در صورت عبور از آستانه پله باعث تنزل سطح (Demotion) می‌شود',
+    },
+    {
+      symbol: 'g',
+      englishPhrase: 'Inactivity Gap Days (Consecutive Missed Days)',
+      letterOriginFa: 'حرف اول واژه Gap (فاصله و شکاف زمانی عدم مطالعه یا F_d < 0.40)',
+      persianMeaning: 'تعداد روزهای پیاپی بدون مطالعه مؤثر (T_actual < 15 دقیقه و F_d < 0.40)؛ روز اول (g = 1) معاف است',
+      roleInSystemFa: 'محاسبه جریمه وقفه روزانه با فرمول min(90, 18 × (g - 1)) از روز دوم وقفه به بعد',
+    },
+    {
+      symbol: 'm',
+      englishPhrase: 'Missed Planned Activities Count',
+      letterOriginFa: 'حرف اول واژه Missed (فعالیت‌های برنامه‌ریزی‌شده رهاشده و انجام‌نشده)',
+      persianMeaning: 'تعداد کارت‌های آموزشی برنامه‌ریزی‌شده‌ای که در پایان روز بدون اجرا رها شده‌اند',
+      roleInSystemFa: 'محاسبه جریمه بدقولی برنامه‌ریزی با فرمول min(40, 8 × m)',
+    },
+  ],
+  'metric-13-global-39-stages': [
+    {
+      symbol: 'Level (1..13) & Stage (1..39)',
+      englishPhrase: '13 Global Tier Levels & 39 Sub-Stages (I, II, III)',
+      letterOriginFa: 'Level (سطح اصلی از Stone تا Black Diamond) و Stage (پله فرعی I، II و III در هر سطح)',
+      persianMeaning: 'نظام رتبه‌بندی ۳۹ پله‌ای (۱۳ سطح × ۳ پله) بر اساس امتیاز تجربه خالص کل (XP_net)',
+      roleInSystemFa: 'تبدیل XP_net به رتبه، نشان بصری، نوار پیشرفت پله جاری و فاصله تا پله بعدی (ΔXP_next)',
+    },
+    {
+      symbol: 'Step_L',
+      englishPhrase: 'Sub-Stage XP Width in Level L',
+      letterOriginFa: 'Step (گام و پهنای XP هر پله فرعی) + زیرنویس L = Level (شماره سطح)',
+      persianMeaning: 'فاصله XP موردنیاز برای عبور از هر پله فرعی (I به II یا II به III) در سطح L',
+      roleInSystemFa: 'تعیین آستانه دقیق ارتقا (Promotion) به پله بالاتر و آستانه تنزل (Demotion) به پله پایین‌تر',
+    },
+  ],
+  'metric-14-subject-xp-continuity': [
+    {
+      symbol: 'XP_raw,s',
+      englishPhrase: 'Subject Raw Activity XP',
+      letterOriginFa: 'XP (امتیاز تجربه) + زیرنویس raw (خام اولیه) + اندیس s = Subject (درس)',
+      persianMeaning: 'امتیاز خام فعالیت‌های یک درس از ترکیب زمان (0.45×T_s)، تست (1.10×Q_s) و پاداش تکمیل کارت‌ها (6×D_s)',
+      roleInSystemFa: 'پایه حجم تلاش در درس پیش از ضرب در ضریب عمق یادگیری (M_depth)',
+    },
+    {
+      symbol: 'M_depth',
+      englishPhrase: 'Learning Depth Multiplier',
+      letterOriginFa: 'M = Multiplier (ضریب تکثیر) + زیرنویس depth (عمق یادگیری بر اساس نوع مطالعه)',
+      persianMeaning: 'ضریب وزنی نوع مطالعه درس (مرور سریع ۱.۰۰، مطالعه عمیق ۱.۱۵، حل تمرین ۱.۲۰، تست‌زنی زمان‌دار و آزمون ۱.۳۰)',
+      roleInSystemFa: 'ضرب در XP_raw,s برای پاداش دادن به یادگیری فعال و حل مسئله عمیق نسبت به روخوانی سطحی',
+    },
+    {
+      symbol: 'E_s & r_s',
+      englishPhrase: 'Subject Educational Score (E_s) & Subject Volume Guard Ratio (r_s)',
+      letterOriginFa: 'E_s = Educational Score of Subject s (امتیاز آموزشی درس)؛ r_s = Ratio of Subject Time (نسبت زمان درس به ۴۵ دقیقه)',
+      persianMeaning: 'امتیاز آموزشی اختصاصی درس (E_s از ۰ تا ۱۰۰) و ضریب نرم حجم مطالعه درس r_s = min(1, T_s / 45)',
+      roleInSystemFa: 'تشکیل ضریب اثربخشی مطالعه درس: Eff_s = r_s × (0.85 + 0.30 × E_s / 100)',
+    },
+    {
+      symbol: 'XP_pos,s',
+      englishPhrase: 'Subject Positive XP',
+      letterOriginFa: 'XP (امتیاز تجربه) + زیرنویس pos = Positive (مثبت) + اندیس s = Subject (درس)',
+      persianMeaning: 'امتیاز تجربه مثبت نهایی کسب‌شده در درس s پس از اعمال ضریب عمق یادگیری و ضریب اثربخشی',
+      roleInSystemFa: 'ورودی مثبت ترازنامه اختصاصی هر کتاب درسی در منوی «دروس»',
+    },
+  ],
+  'metric-15-xp-daily-velocity': [
+    {
+      symbol: 'Rate_d (ΔXP_d)',
+      englishPhrase: 'Daily Net XP Velocity / Daily XP Change',
+      letterOriginFa: 'Rate (نرخ و سرعت روزانه) یا ΔXP_d (تغییر خالص XP در روز d)',
+      persianMeaning: 'سرعت روزانه کسب امتیاز تجربه خالص برابر با تفاضل XP مثبت روز و جریمه همان روز (P_d - Penalty_d)',
+      roleInSystemFa: 'ورودی مستقیم میانگین متحرک ۷ روزه (Rate_7d) و پایش شتاب لحظه‌ای پیشرفت',
+    },
+  ],
+  'metric-16-xp-weekly-trend-alignment': [
+    {
+      symbol: 'Rate_7d & Rate_prev7d',
+      englishPhrase: '7-Day Moving Average XP Velocity & Previous 7-Day Velocity',
+      letterOriginFa: 'Rate (سرعت روزانه XP) + زیرنویس 7d (۷ روز اخیر) و prev7d (۷ روز ماقبل: روزهای ۸ تا ۱۴ قبل)',
+      persianMeaning: 'میانگین سرعت روزانه کسب XP خالص در ۷ روز اخیر و مقایسه آن با ۷ روز قبلی',
+      roleInSystemFa: 'تشخیص جهت بردار شتاب مطالعه (روند صعودی، باثبات یا نزولی) و هم‌راستایی با برنامه',
+    },
+    {
+      symbol: 'ΔRate_7d',
+      englishPhrase: 'Weekly XP Velocity Acceleration / Differential',
+      letterOriginFa: 'Δ (Delta = تغییر و شتاب) + Rate_7d (سرعت میانگین ۷ روزه)',
+      persianMeaning: 'اختلاف سرعت ۷ روز اخیر نسبت به ۷ روز قبل (Rate_7d - Rate_prev7d)',
+      roleInSystemFa: 'اگر ΔRate_7d > +3 روند صعودی، اگر بین -3 و +3 باثبات، و اگر < -3 هشدار افت شتاب صادر می‌شود',
+    },
+  ],
+  'metric-17-next-level-prediction': [
+    {
+      symbol: 'ETA_next (Days_to_next)',
+      englishPhrase: 'Estimated Time of Arrival to Next Stage / Predicted Days to Next Level',
+      letterOriginFa: 'E = Estimated (تخمینی) + T = Time (زمان) + A = Arrival (رسیدن به پله بعدی)',
+      persianMeaning: 'تخمین تعداد روزهای باقی‌مانده تا صعود به پله بعدی بر اساس سرعت مؤثر ۷ روز اخیر',
+      roleInSystemFa: 'تبدیل فاصله انتزاعی XP به افق زمانی ملموس (مثلاً «۳ روز تا پله بعدی») با فرمول ceil(ΔXP_next / Rate_7d,eff)',
+    },
+    {
+      symbol: 'ΔXP_next & Rate_7d,eff',
+      englishPhrase: 'Remaining XP to Next Stage & Effective 7-Day XP Velocity',
+      letterOriginFa: 'ΔXP_next (فاصله XP تا سقف پله جاری) و Rate_7d,eff (سرعت مؤثر ۷ روزه با لحاظ سقف جریمه احتمالی)',
+      persianMeaning: 'امتیاز تجربه باقی‌مانده تا مرز پله بعدی (صورت کسر) و سرعت روزانه مؤثر (مخرج کسر)',
+      roleInSystemFa: 'اجزای تشکیل‌دهنده فرمول پیش‌بینی هوشمند زمان ارتقا',
+    },
+  ],
+  'metric-18-net-global-level-balance': [
+    {
+      symbol: 'XP_net',
+      englishPhrase: 'Net Cumulative Global Experience Points',
+      letterOriginFa: 'X = Experience (تجربه) + P = Points (امتیازات) + زیرنویس net (خالص تجمعی کل)',
+      persianMeaning: 'تراز خالص کل امتیاز تجربه کاربر: مجموع کل XP مثبت منهای مجموع کل جریمه‌ها با کف صفر',
+      roleInSystemFa: 'تعیین‌کننده یگانه سطح کل کاربر در ۱۳ Level و ۳۹ مرحله در منوی عملکرد و نوار وضعیت بالای برنامه',
+    },
+    {
+      symbol: 'XP_pos,total & XP_neg,total',
+      englishPhrase: 'Total Cumulative Positive XP & Total Cumulative Negative Penalty XP',
+      letterOriginFa: 'XP + زیرنویس pos,total (مجموع کل امتیازهای مثبت) و neg,total (مجموع کل کسر امتیازها)',
+      persianMeaning: 'کل اندوخته مثبت تاریخچه کاربر و کل جریمه‌های وقفه/بدقولی کسرشده در تاریخچه',
+      roleInSystemFa: 'نمایش شفاف ترازنامه حسابداری تجربه (XP_net = max(0, XP_pos,total - XP_neg,total))',
+    },
+  ],
+  'metric-19-subject-net-xp-and-continuity-status': [
+    {
+      symbol: 'XP_net,s',
+      englishPhrase: 'Subject Net Cumulative Experience Points',
+      letterOriginFa: 'XP (امتیاز تجربه) + زیرنویس net (خالص) + اندیس s = Subject (درس)',
+      persianMeaning: 'تراز خالص امتیاز تجربه اختصاصی هر کتاب درسی: max(0, XP_pos,s - Penalty_s)',
+      roleInSystemFa: 'تعیین‌کننده سطح و پله مستقل هر درس (از Stone تا Black Diamond) در منوی «دروس»',
+    },
+    {
+      symbol: 'g_s & m_s',
+      englishPhrase: 'Subject Inactivity Gap Days (g_s) & Subject Missed Planned Sessions (m_s)',
+      letterOriginFa: 'g_s = Gap days of Subject s (روزهای وقفه از آخرین مطالعه درس)؛ m_s = Missed sessions of Subject s (نوبت‌های رهاشده درس)',
+      persianMeaning: 'تعداد روزهای گذشته از آخرین مطالعه مؤثر درس (سقف معافیت ۵ روز) و تعداد نوبت‌های برنامه‌ریزی‌شده انجام‌نشده همان درس',
+      roleInSystemFa: 'تعیین وضعیت ۴ سطحی پیوستگی درس (سبز: عادی ≤۵ روز، زرد: ۶..۷ روز، نارنجی: ۸..۱۰ روز، قرمز: >۱۰ روز) و جریمه درس Penalty_s',
+    },
+  ],
+};
+
+export type GuideTabKey =
+  | 'user_guide'
+  | 'design_philosophy'
+  | 'definitions'
+  | 'sample_calculations'
+  | 'table_and_poster';
 
 export interface GuideExternalNavRequest {
   targetAccordionId: string;
@@ -1419,13 +1809,16 @@ export interface MetricsDefinitionsViewProps {
 }
 
 export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
-  initialTab = 'definitions',
+  initialTab = 'user_guide',
   externalNavRequest,
   onNavigateToCoefficient,
 }) => {
   const [activeGuideTab, setActiveGuideTab] = useState<GuideTabKey>(initialTab);
-  // Single-select accordion state: at most ONE card (definition or weekly sample calculations) can be open at any moment
+  // Single-select accordion state inside «تعریف شاخص‌ها» (metrics 1..19)
   const [openAccordionId, setOpenAccordionId] = useState<string | null>(null);
+  // Open state for the 2 sections inside «جدول و پوستر» tab
+  const [isMasterTableOpen, setIsMasterTableOpen] = useState<boolean>(true);
+  const [isInfographicPosterOpen, setIsInfographicPosterOpen] = useState<boolean>(false);
   const [highlightedTableRowId, setHighlightedTableRowId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -1443,9 +1836,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
   };
 
   const jumpToTableRow = (rowId: string) => {
-    setActiveGuideTab('definitions');
-    setSearchQuery('');
-    setOpenAccordionId(COMPREHENSIVE_TABLE_ACCORDION_ID);
+    setActiveGuideTab('table_and_poster');
+    setIsMasterTableOpen(true);
     setHighlightedTableRowId(rowId);
     window.setTimeout(() => {
       const rowEl = document.getElementById(`master-table-${rowId}`);
@@ -1460,25 +1852,53 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
 
   useEffect(() => {
     if (!externalNavRequest) return;
-    setActiveGuideTab('definitions');
-    setSearchQuery('');
     const normalizedTarget =
       externalNavRequest.targetAccordionId === 'metric-0-comprehensive-table'
         ? COMPREHENSIVE_TABLE_ACCORDION_ID
         : externalNavRequest.targetAccordionId;
+
+    if (
+      normalizedTarget === COMPREHENSIVE_TABLE_ACCORDION_ID ||
+      externalNavRequest.highlightedTableRowId
+    ) {
+      setActiveGuideTab('table_and_poster');
+      setIsMasterTableOpen(true);
+      setHighlightedTableRowId(externalNavRequest.highlightedTableRowId || null);
+      const timer = window.setTimeout(() => {
+        if (externalNavRequest.highlightedTableRowId) {
+          const rowEl = document.getElementById(
+            `master-table-${externalNavRequest.highlightedTableRowId}`
+          );
+          if (rowEl) {
+            rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+          }
+        }
+        const cardEl = document.getElementById(`accordion-card-${COMPREHENSIVE_TABLE_ACCORDION_ID}`);
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 160);
+      return () => window.clearTimeout(timer);
+    }
+
+    if (normalizedTarget === INFOGRAPHIC_POSTER_ACCORDION_ID) {
+      setActiveGuideTab('table_and_poster');
+      setIsInfographicPosterOpen(true);
+      return;
+    }
+
+    if (normalizedTarget === WEEKLY_SAMPLE_ACCORDION_ID) {
+      setActiveGuideTab('sample_calculations');
+      return;
+    }
+
+    setActiveGuideTab('definitions');
+    setSearchQuery('');
     setOpenAccordionId(normalizedTarget);
-    setHighlightedTableRowId(externalNavRequest.highlightedTableRowId || null);
+    setHighlightedTableRowId(null);
 
     const timer = window.setTimeout(() => {
-      if (externalNavRequest.highlightedTableRowId) {
-        const rowEl = document.getElementById(
-          `master-table-${externalNavRequest.highlightedTableRowId}`
-        );
-        if (rowEl) {
-          rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          return;
-        }
-      }
       const cardEl = document.getElementById(`accordion-card-${normalizedTarget}`);
       if (cardEl) {
         cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1490,7 +1910,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
   const normalizedQuery = useMemo(() => normalizeSearchText(searchQuery), [searchQuery]);
   const isSearchActive = normalizedQuery.length > 0;
 
-  // Pre-build normalized searchable text index across all 9 sections (الف through ط) for each metric
+  // Pre-build normalized searchable text index across all sections + Acronym Etymology for each of the 19 metrics
   const searchableMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const item of METRICS_DEFINITIONS_DATA) {
@@ -1512,6 +1932,13 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             ),
           ].join(' ')
         : '';
+      const etymologyItems = METRIC_ACRONYM_ETYMOLOGY_MAP[item.id] || [];
+      const etymologyText = etymologyItems
+        .map(
+          (e) =>
+            `${e.symbol} ${e.englishPhrase} ${e.letterOriginFa} ${e.persianMeaning} ${e.roleInSystemFa}`
+        )
+        .join(' ');
       const fullText = [
         item.title,
         item.codeBadge,
@@ -1526,6 +1953,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
         item.numericalExample.steps.join(' '),
         tableText,
         specialBoxText,
+        etymologyText,
         item.interpretation.join(' '),
         item.xpAndLevelRelation,
       ].join(' ');
@@ -1543,30 +1971,9 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
     });
   }, [isSearchActive, normalizedQuery, searchableMap]);
 
-  const showWeeklyCalculationsCard = useMemo(() => {
-    if (!isSearchActive) return true;
-    const weeklySearchable = normalizeSearchText(
-      'محاسبات داده‌های نمونه یک‌هفته‌ای ۱۶ تا ۲۲ آبان ۱۴۰۵ شاخص‌های روزانه محاسبات دروس امتیاز عملکرد کلی XP و Level ریاضی علوم فارسی عربی زبان مطالعات'
-    );
-    const tokens = normalizedQuery.split(' ').filter(Boolean);
-    return tokens.every((tk) => weeklySearchable.includes(tk));
-  }, [isSearchActive, normalizedQuery]);
-
   // Single-select toggle: opening an item automatically closes any previously open item; clicking the open item closes it
   const toggleAccordion = (id: string) => {
     setOpenAccordionId((prev) => (prev === id ? null : id));
-  };
-
-  const openWeeklySampleCard = () => {
-    setOpenAccordionId(WEEKLY_SAMPLE_ACCORDION_ID);
-  };
-
-  const openInfographicPoster = () => {
-    setOpenAccordionId(INFOGRAPHIC_POSTER_ACCORDION_ID);
-  };
-
-  const openComprehensiveTable = () => {
-    setOpenAccordionId(COMPREHENSIVE_TABLE_ACCORDION_ID);
   };
 
   const collapseAll = () => {
@@ -1576,16 +1983,20 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* =====================================================================
-          SECTION 1: STREAMLINED GUIDE HEADER
-          1. Main Title: «مرجع رسمی مستندات آموزشی و راهنمای سامانه Martia Planner»
-          2. Current App Version
-          3. Main Tabs: «تعاریف» and «راهنما»
+          SECTION 1: GUIDE HEADER & 5-TAB NAVIGATION BAR
+          Main Menu: «راهنما»
+          5 Tabs in exact requested order:
+            1. راهنما ('user_guide' — Default Tab)
+            2. فلسفه طراحی ('design_philosophy')
+            3. تعریف شاخص‌ها ('definitions')
+            4. محاسبات نمونه ('sample_calculations')
+            5. جدول و پوستر ('table_and_poster')
       ===================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-900 via-indigo-800 to-violet-900 text-white p-5 sm:p-6 shadow-lg shadow-indigo-950/15">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-900 via-indigo-800 to-violet-900 text-white p-5 sm:p-6 shadow-lg shadow-indigo-950/15 space-y-4">
         <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-violet-500/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-emerald-400/15 blur-2xl" />
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="inline-flex items-center gap-2 text-sm sm:text-base lg:text-lg font-extrabold text-white tracking-tight">
               <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
@@ -1595,42 +2006,396 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               <span>نسخه {toPersianDigits(APP_VERSION)}</span>
             </span>
           </div>
+          <span className="text-[11px] font-bold text-indigo-200">
+            منوی راهنما • ۵ بخش تخصصی و علمی
+          </span>
+        </div>
 
-          {/* Direct Main Tabs: «تعاریف» and «راهنما» */}
-          <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-950/35 backdrop-blur-md border border-white/15 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveGuideTab('definitions')}
-              className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                activeGuideTab === 'definitions'
-                  ? 'bg-white text-indigo-950 shadow-sm'
-                  : 'text-indigo-100 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <Calculator className="w-4 h-4 shrink-0" />
-              <span>تعاریف</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveGuideTab('user_guide')}
-              className={`flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                activeGuideTab === 'user_guide'
-                  ? 'bg-white text-indigo-950 shadow-sm'
-                  : 'text-indigo-100 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              <HelpCircle className="w-4 h-4 shrink-0" />
-              <span>راهنما</span>
-            </button>
-          </div>
+        {/* 5 Responsive Tabs */}
+        <div
+          role="tablist"
+          aria-label="تب‌های منوی راهنما"
+          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-slate-950/40 backdrop-blur-md border border-white/15"
+        >
+          {/* Tab 1: راهنما (Default) */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGuideTab === 'user_guide'}
+            onClick={() => setActiveGuideTab('user_guide')}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              activeGuideTab === 'user_guide'
+                ? 'bg-white text-indigo-950 shadow-sm'
+                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span>۱. راهنما</span>
+          </button>
+
+          {/* Tab 2: فلسفه طراحی */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGuideTab === 'design_philosophy'}
+            onClick={() => setActiveGuideTab('design_philosophy')}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              activeGuideTab === 'design_philosophy'
+                ? 'bg-white text-indigo-950 shadow-sm'
+                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 shrink-0" />
+            <span>۲. فلسفه طراحی</span>
+          </button>
+
+          {/* Tab 3: تعریف شاخص‌ها */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGuideTab === 'definitions'}
+            onClick={() => setActiveGuideTab('definitions')}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              activeGuideTab === 'definitions'
+                ? 'bg-white text-indigo-950 shadow-sm'
+                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span>۳. تعریف شاخص‌ها (۱۹)</span>
+          </button>
+
+          {/* Tab 4: محاسبات نمونه */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGuideTab === 'sample_calculations'}
+            onClick={() => setActiveGuideTab('sample_calculations')}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              activeGuideTab === 'sample_calculations'
+                ? 'bg-white text-indigo-950 shadow-sm'
+                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Calculator className="w-4 h-4 shrink-0" />
+            <span>۴. محاسبات نمونه</span>
+          </button>
+
+          {/* Tab 5: جدول و پوستر */}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeGuideTab === 'table_and_poster'}
+            onClick={() => setActiveGuideTab('table_and_poster')}
+            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+              activeGuideTab === 'table_and_poster'
+                ? 'bg-white text-indigo-950 shadow-sm'
+                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Table2 className="w-4 h-4 shrink-0" />
+            <span>۵. جدول و پوستر</span>
+          </button>
         </div>
       </div>
 
-      {activeGuideTab === 'definitions' ? (
+      {/* =====================================================================
+          TAB 1 (DEFAULT): «راهنما» — Practical Step-by-Step User Guide
+      ===================================================================== */}
+      {activeGuideTab === 'user_guide' && (
+        <div className="space-y-6">
+          {/* Quick Roadmap Strip: Operational vs Observational Sections */}
+          <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-l from-indigo-50/80 via-white to-violet-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5 text-sm sm:text-base font-black text-slate-900 dark:text-white">
+              <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <span>نقشه راه سریع استفاده از برنامه (از کجا شروع کنم؟)</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              اپلیکیشن به دو دسته بخش‌های <strong>«عملیاتی (ثبت اطلاعات)»</strong> و بخش‌های{' '}
+              <strong>«مشاهده‌ای و تحلیلی (کارنامه‌ها)»</strong> تقسیم می‌شود. شما فقط در بخش‌های عملیاتی فعالیت‌های خود را وارد می‌کنید و تمام نمودارها، امتیازها و گزارش‌ها به‌طور خودکار ساخته می‌شوند:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-indigo-200/70 dark:border-slate-700 p-4 space-y-1.5">
+                <div className="font-black text-indigo-600 dark:text-indigo-400">
+                  گام اول: تعریف درس‌ها (یک‌بار)
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  از منوی <strong>«سایر ← ایجاد درس»</strong>، کتاب‌های درسی (ریاضی، علوم تجربی، فارسی، عربی، زبان انگلیسی و...) و فصل‌های خود را بررسی یا اضافه کنید.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-emerald-200/70 dark:border-slate-700 p-4 space-y-1.5">
+                <div className="font-black text-emerald-600 dark:text-emerald-400">
+                  گام دوم: برنامه‌ریزی، رعایت اولویت و ثبت عملکرد (روزانه)
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  در منوی <strong>«برنامه‌ریزی»</strong>، فعالیت‌ها را به ترتیب اولویت (A، B، C) انجام دهید یا در صورت ناتمام ماندن، با دکمه <strong>«انتقال به روز بعد»</strong> به فردا منتقل کنید.
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-purple-200/70 dark:border-slate-700 p-4 space-y-1.5">
+                <div className="font-black text-purple-600 dark:text-purple-400">
+                  گام سوم: مشاهده کارنامه، XP و سطح در «عملکرد» و «دروس»
+                </div>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                  در منوهای <strong>«عملکرد»</strong> و <strong>«دروس»</strong>، سطح ۳۹ مرحله‌ای، تاریخچه ارتقا/تنزل XP و وضعیت پیوستگی هر درس را دنبال کنید.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Detailed Operational Sections Guide */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {/* ۱. راهنمای بخش برنامه‌ریزی (مهم‌ترین بخش عملیاتی) */}
+            <div className="lg:col-span-2 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+                <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <CalendarCheck2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ۱. منوی «برنامه‌ریزی» (ثبت فعالیت‌ها، کنترل اولویت و انتقال به روز بعد)
+                    </h2>
+                    <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                      بخش عملیاتی و ثبت اطلاعات
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    تمام برنامه‌های مطالعه، استراحت، سرگرمی و گزارش اجرای واقعی آن‌ها در این بخش ثبت می‌شوند.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed">
+                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
+                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <Timer className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <span>الف) تنظیم ظرف زمانی روز</span>
+                  </div>
+                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
+                    <li>
+                      در بالای صفحه برنامه‌ریزی، با کلیک روی <strong>«ظرف زمانی روز»</strong> مشخص کنید امروز در مجموع چند ساعت یا دقیقه وقت آزاد برای برنامه‌ریزی دارید (مثلاً ۶ ساعت).
+                    </li>
+                    <li>
+                      نوارهای مقایسه زیر آن به شما نشان می‌دهند چقدر از ظرفیت روز را برنامه‌ریزی کرده‌اید و چقدر در عمل مطالعه داشته‌اید.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
+                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <PlusCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>ب) ثبت فعالیت و اولویت‌بندی (A، B، C)</span>
+                  </div>
+                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
+                    <li>
+                      روی دکمه زردرنگ <strong>«ثبت فعالیت جدید»</strong> کلیک کنید و درس، فصل، نوع مطالعه، زمان پیش‌بینی‌شده و اولویت (از A1 تا C3) را انتخاب نمایید.
+                    </li>
+                    <li>
+                      هنگام ثبت عملکرد، اگر فعالیت اولویت بالاتر (مثلاً گروه A) هنوز انجام نشده باشد، سامانه <strong>«هشدار ترتیب اولویت فعالیت‌ها»</strong> را به شما نمایش می‌دهد.
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
+                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>ج) ثبت عملکرد، تحلیل درس یا انتقال به روز بعد</span>
+                  </div>
+                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
+                    <li>
+                      پس از انجام هر فعالیت، روی کارت کلیک کرده و زمان واقعی، تعداد تست و کیفیت یادگیری (۰ تا ۱۰) را ثبت کنید.
+                    </li>
+                    <li>
+                      روی کارت‌های درسی، با کلیک بر دکمه <strong>«تحلیل درس»</strong> در پایین راست کارت، مستقیماً به گزارش اختصاصی همان درس در منوی <strong>«دروس»</strong> منتقل می‌شوید.
+                    </li>
+                    <li>
+                      اگر فرصت انجام فعالیتی را در روز جاری نداشتید، با دکمه <strong>«انتقال به روز بعد»</strong> آن را با حفظ تمام مشخصات به فردا منتقل کنید.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* ۲. راهنمای بخش ایجاد درس (در منوی سایر) */}
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ۲. بخش «ایجاد درس» (در زیرمنوی سایر)
+                    </h2>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                      بخش عملیاتی
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    تعریف کتاب‌های درسی، تعیین پایه تحصیلی و ثبت فصل‌های هر درس
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed">
+                <li>
+                  با کلیک روی منوی <strong>«سایر»</strong> و انتخاب گزینه <strong>«ایجاد درس»</strong> وارد این صفحه می‌شوید.
+                </li>
+                <li>
+                  برای افزودن درس جدید، نام درس (مانند ریاضی، علوم تجربی، فارسی، عربی، زبان انگلیسی)، پایه تحصیلی (هفتم، هشتم یا نهم) و رنگ دلخواه کارت درس را انتخاب کرده و آن را ثبت کنید.
+                </li>
+                <li>
+                  در پایین هر کارت درس، می‌توانید <strong>فصل‌ها، بخش‌ها یا درس‌نامه‌های کتاب</strong> را اضافه کنید تا هنگام ثبت برنامه روزانه، به سرعت از لیست انتخاب شوند.
+                </li>
+              </ul>
+            </div>
+
+            {/* ۳. راهنمای بخش تنظیمات (در منوی سایر) */}
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <Settings className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ۳. بخش «تنظیمات» (در زیرمنوی سایر)
+                    </h2>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      پیکربندی و پشتیبان‌گیری
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    مدیریت دسته‌بندی فعالیت‌ها، انواع مطالعه و پشتیبان‌گیری اطلاعات
+                  </p>
+                </div>
+              </div>
+              <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed">
+                <li>
+                  در این بخش می‌توانید دسته‌بندی‌های فعالیت را در ۳ گروه <strong>«آموزشی و مطالعه»</strong>، <strong>«تفریحی محدودشونده (مانند موبایل و بازی)»</strong> و <strong>«ضروری و استراحت»</strong> تعریف یا ویرایش کنید.
+                </li>
+                <li>
+                  امکان فعال‌سازی <strong>یادآور هوشمند مطالعه</strong>، تهیه <strong>نسخه پشتیبان (Backup)</strong> و بازیابی ایمن اطلاعات (Restore) نیز در این صفحه قرار دارد.
+                </li>
+              </ul>
+            </div>
+
+            {/* ۴. معرفی منوی «عملکرد» (بخش مشاهده‌ای) */}
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ۴. منوی «عملکرد» (سطح ۳۹ مرحله‌ای، تاریخچه XP و نمودارها)
+                    </h2>
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      بخش مشاهده‌ای و تحلیلی
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    بررسی خودکار شاخص‌ها، تراز خالص XP، هشدار پسرفت و تاریخچه ارتقا/تنزل
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                در منوی <strong>«عملکرد»</strong>، سیستم به‌طور خودکار <strong>سطح کل در ۱۳ Level و ۳۹ مرحله</strong>، <strong>امتیاز تجربه خالص (XP مثبت منهای کسر امتیاز وقفه)</strong>، <strong>تاریخچه کامل ارتقا، تنزل و تغییرات XP</strong>، <strong>نمودارهای تحلیلی روزانه، هفتگی، ماهانه و بازه دلخواه</strong> و <strong>توصیه‌های مشاوره‌ای</strong> را به شما نمایش می‌دهد.
+              </p>
+            </div>
+
+            {/* ۵. معرفی منوی «دروس» (بخش مشاهده‌ای) */}
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
+                <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                      ۵. منوی «دروس» (سطح مستقل، وضعیت پیوستگی و نقشه پیشرفت دروس)
+                    </h2>
+                    <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      بخش مشاهده‌ای و تحلیلی
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    سطح اختصاصی هر درس، وضعیت استمرار مطالعه، نقشه پلکانی و مقایسه کتاب‌ها
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                در منوی <strong>«دروس»</strong> می‌توانید برای هر کتاب درسی به‌صورت مستقل <strong>سطح و پله اختصاصی (از Stone تا Black Diamond)</strong>، <strong>وضعیت پیوستگی مطالعه (وضعیت عادی، نیازمند توجه، هشدار جدی، استمرار ضعیف)</strong>، <strong>نوبت‌های ازدست‌رفته و تاریخچه امتیاز درس</strong>، <strong>نقشه پلکانی پیشرفت دروس</strong> و مقایسه نموداری بین ۲ تا ۵ درس را مشاهده کنید.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Jump Strip to the other 4 specialized tabs */}
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-1">
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                دسترسی سریع به مستندات علمی و محاسباتی سامانه
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                برای مطالعه رساله ۱۰ فصلی فلسفه طراحی، کالبدشکافی ۱۹ شاخص، محاسبات نمونه یک‌هفته‌ای یا جدول جامع و پوستر اینفوگرافیک از تب‌های تخصصی استفاده کنید:
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveGuideTab('design_philosophy')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/70 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4 shrink-0" />
+                <span>فلسفه طراحی (۱۰ فصل)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveGuideTab('definitions')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/60 dark:hover:bg-violet-900/70 text-violet-800 dark:text-violet-200 border border-violet-200 dark:border-violet-800 text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>تعریف شاخص‌ها (۱۹ شاخص)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveGuideTab('sample_calculations')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                <Calculator className="w-4 h-4 shrink-0" />
+                <span>محاسبات نمونه</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveGuideTab('table_and_poster')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                <Table2 className="w-4 h-4 shrink-0" />
+                <span>جدول و پوستر</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAB 2: «فلسفه طراحی» — Complete 10-Chapter Scientific & Psychological Treatise
+      ===================================================================== */}
+      {activeGuideTab === 'design_philosophy' && (
+        <div className="space-y-6">
+          <EvaluationPhilosophyArticle
+            onSwitchToDefinitionsTab={() => setActiveGuideTab('definitions')}
+            onNavigateToDefinition={jumpToDefinitionAccordion}
+          />
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAB 3: «تعریف شاخص‌ها» — Strictly the 19 Indicator Accordions (1..19)
+      ===================================================================== */}
+      {activeGuideTab === 'definitions' && (
         <>
-          {/* =====================================================================
-              4 TOP OVERVIEW CARDS (PRESERVED PER SECTION 7-1)
-          ===================================================================== */}
+          {/* 4 Top Overview Cards */}
           <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-center">
               <div className="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-3 space-y-1">
@@ -1641,7 +2406,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   T (40%) + Q (30%) + L (30%)
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  زمان مطالعه، تست و کیفیت یادگیری وزنی
+                  زمان مطالعه (Time)، تست (Questions) و کیفیت یادگیری وزنی (Learning Quality)
                 </div>
               </div>
 
@@ -1653,7 +2418,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   E = 0.40×T + 0.30×Q + 0.30×L
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  با نرمال‌سازی خودکار (۵۷.۱٪ T و ۴۲.۹٪ L) در روز بدون تست
+                  Educational Direct Score با نرمال‌سازی خودکار در روز بدون تست
                 </div>
               </div>
 
@@ -1662,10 +2427,10 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   ۳. کنترل سرگرمی‌ها (C)
                 </div>
                 <div className="text-xs font-extrabold text-slate-900 dark:text-white">
-                  نسبت سقف مجاز به زمان واقعی
+                  Control of Restricted Entertainment
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  سنجش رعایت سقف مجاز موبایل و بازی
+                  نسبت سقف مجاز (R_planned) به زمان واقعی (R_actual)
                 </div>
               </div>
 
@@ -1677,27 +2442,21 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   DS = 0.80×E + 0.20×C
                 </div>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                  ترکیب ۸۰٪ عملکرد آموزشی و ۲۰٪ کنترل سرگرمی
+                  Daily Score: ترکیب ۸۰٪ عملکرد آموزشی و ۲۰٪ کنترل سرگرمی
                 </div>
               </div>
             </div>
           </div>
 
-          {/* =====================================================================
-              REDESIGNED CONTROL BAR (SINGLE-SELECT ACCORDION MODE)
-          ===================================================================== */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3">
-            {/* Row 1: Full-Width Search Input */}
-            <div className="relative w-full">
+          {/* Search & Collapse Control Bar for the 19 Definitions */}
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSearchQuery(val);
-                }}
-                placeholder="جستجو در تعاریف، فرمول‌ها، مثال‌ها و محاسبات نمونه یک‌هفته‌ای..."
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="جستجو در ۱۹ شاخص (نام فارسی، عبارت کامل انگلیسی، نماد اختصاری مانند F_d، TR، CR، DS، XP، فرمول یا مثال)..."
                 className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 pr-10 pl-10 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none transition-colors"
               />
               {searchQuery && (
@@ -1712,169 +2471,25 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               )}
             </div>
 
-            {/* Row 2: Action Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              <button
-                type="button"
-                onClick={openComprehensiveTable}
-                className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-violet-50 dark:bg-violet-950/60 hover:bg-violet-100 dark:hover:bg-violet-900/60 text-violet-800 dark:text-violet-200 border border-violet-200 dark:border-violet-800 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer min-h-[42px]"
-              >
-                <Table2 className="w-4 h-4 shrink-0" />
-                <span>جدول جامع شاخص‌ها و روابط محاسباتی</span>
-              </button>
-              <button
-                type="button"
-                onClick={openInfographicPoster}
-                className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer min-h-[42px]"
-              >
-                <Layers className="w-4 h-4 shrink-0" />
-                <span>پوستر اینفوگرافیک شاخص‌ها (در یک نگاه)</span>
-              </button>
-              <button
-                type="button"
-                onClick={openWeeklySampleCard}
-                className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer min-h-[42px]"
-              >
-                <Calculator className="w-4 h-4 shrink-0" />
-                <span>محاسبات داده‌های نمونه یک‌هفته‌ای</span>
-              </button>
-              <button
-                type="button"
-                onClick={collapseAll}
-                disabled={!openAccordionId}
-                className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer min-h-[42px]"
-              >
-                <span>بستن بخش باز</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={collapseAll}
+              disabled={!openAccordionId}
+              className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0"
+            >
+              <span>بستن شاخص باز</span>
+            </button>
           </div>
 
-          {/* =====================================================================
-              COMPREHENSIVE 7-COLUMN MASTER TABLE ACCORDION (SECTION 1)
-          ===================================================================== */}
-          {!isSearchActive && (
-            <div
-              id={`accordion-card-${COMPREHENSIVE_TABLE_ACCORDION_ID}`}
-              className="rounded-3xl border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all scroll-mt-20"
-            >
-              <button
-                type="button"
-                onClick={() => toggleAccordion(COMPREHENSIVE_TABLE_ACCORDION_ID)}
-                aria-expanded={openAccordionId === COMPREHENSIVE_TABLE_ACCORDION_ID}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-violet-50/50 dark:hover:bg-violet-950/25 transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl border border-violet-300 dark:border-violet-700 bg-gradient-to-br from-violet-500/25 to-indigo-500/15 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0 shadow-2xs">
-                    <Table2 className="w-5 h-5 stroke-[2.2]" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                        جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
-                      </h2>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-violet-100 dark:bg-violet-950/80 text-violet-800 dark:text-violet-200 border-violet-300 dark:border-violet-700">
-                        ۷ ستون مرجع کامل + گراف وابستگی و ضرایب زنده
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
-                      فهرست سلسله‌مراتبی تمام شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌ها و ضرایب قابل‌تنظیم به همراه نماد، فرمول، عوامل مؤثر، ارتباط با و مثال
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="hidden sm:inline-block text-xs font-bold text-violet-700 dark:text-violet-400">
-                    {openAccordionId === COMPREHENSIVE_TABLE_ACCORDION_ID
-                      ? 'بستن جدول جامع'
-                      : 'باز کردن جدول جامع'}
-                  </span>
-                  <div
-                    className={`w-8 h-8 rounded-xl bg-violet-50 dark:bg-violet-950 border border-violet-200 dark:border-violet-800 flex items-center justify-center text-violet-700 dark:text-violet-300 transition-transform duration-200 ${
-                      openAccordionId === COMPREHENSIVE_TABLE_ACCORDION_ID ? 'rotate-180' : ''
-                    }`}
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </button>
-
-              {openAccordionId === COMPREHENSIVE_TABLE_ACCORDION_ID && (
-                <div className="px-3 sm:px-5 pb-6 pt-4 border-t border-violet-200/80 dark:border-violet-800/80 bg-slate-50/50 dark:bg-slate-950/40">
-                  <ComprehensiveMetricsTable
-                    highlightedRowId={highlightedTableRowId}
-                    onNavigateToDefinition={jumpToDefinitionAccordion}
-                    onNavigateToCoefficient={onNavigateToCoefficient}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* =====================================================================
-              INFOGRAPHIC POSTER ACCORDION (AT-A-GLANCE VISUAL ARCHITECTURE)
-          ===================================================================== */}
-          {!isSearchActive && (
-            <div className="rounded-3xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all">
-              <button
-                type="button"
-                onClick={() => toggleAccordion(INFOGRAPHIC_POSTER_ACCORDION_ID)}
-                aria-expanded={openAccordionId === INFOGRAPHIC_POSTER_ACCORDION_ID}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl border border-indigo-300 dark:border-indigo-700 bg-gradient-to-br from-indigo-500/25 to-violet-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-2xs">
-                    <Layers className="w-5 h-5 stroke-[2.2]" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                        پوستر اینفوگرافیک معماری شاخص‌ها، ضرایب و ارتباطات (در یک نگاه)
-                      </h2>
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700">
-                        قابل دانلود (HTML) و چاپ (PDF)
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
-                      نقشه کامل ۴ مسیر محاسباتی: فرمول امتیاز روزانه (DS)، ترازنامه XP کل و جریمه، فرمول XP هر درس و ضریب اثربخشی
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="hidden sm:inline-block text-xs font-bold text-indigo-700 dark:text-indigo-400">
-                    {openAccordionId === INFOGRAPHIC_POSTER_ACCORDION_ID
-                      ? 'بستن پوستر'
-                      : 'باز کردن پوستر اینفوگرافیک'}
-                  </span>
-                  <div
-                    className={`w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 transition-transform duration-200 ${
-                      openAccordionId === INFOGRAPHIC_POSTER_ACCORDION_ID ? 'rotate-180' : ''
-                    }`}
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </button>
-
-              {openAccordionId === INFOGRAPHIC_POSTER_ACCORDION_ID && (
-                <div className="px-4 sm:px-6 pb-6 pt-4 border-t border-indigo-200/80 dark:border-indigo-800/80 bg-slate-50/50 dark:bg-slate-950/40">
-                  <MetricsInfographicPoster />
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* =====================================================================
-              COMPREHENSIVE 9-PART METRICS REFERENCE ACCORDIONS (SINGLE-SELECT)
-          ===================================================================== */}
-          {filteredMetrics.length === 0 && !showWeeklyCalculationsCard ? (
+          {/* 19 Indicator Accordions (Strictly Items 1 to 19) */}
+          {filteredMetrics.length === 0 ? (
             <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center space-y-2.5">
               <Search className="w-8 h-8 text-slate-400 mx-auto" />
               <div className="text-sm font-extrabold text-slate-900 dark:text-white">
-                موردی منطبق با عبارت «{searchQuery}» یافت نشد
+                شاخصی منطبق با عبارت «{searchQuery}» یافت نشد
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                عبارت دیگری مانند «کیفیت وزنی»، «XP منفی»، «ضریب عمق یادگیری»، «ریاضی» یا «DS» را جستجو کنید.
+                عبارت دیگری مانند «Time Ratio»، «کیفیت وزنی»، «XP منفی»، «M_depth» یا «DS» را جستجو کنید.
               </p>
             </div>
           ) : (
@@ -1895,6 +2510,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
 
                 const relatedCoeffs = getCoefficientsForDefinitionId(metric.id);
                 const mappedTableRowId = METRIC_DEFINITION_TO_TABLE_ROW_MAP[metric.id];
+                const etymologyList = METRIC_ACRONYM_ETYMOLOGY_MAP[metric.id] || [];
 
                 return (
                   <div
@@ -1926,6 +2542,14 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                             >
                               {metric.codeBadge}
                             </span>
+                            {etymologyList[0] && (
+                              <span
+                                dir="ltr"
+                                className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/90 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                              >
+                                {etymologyList[0].englishPhrase}
+                              </span>
+                            )}
                             <span
                               className={`text-[10px] font-bold px-2.5 py-0.5 rounded-lg border ${badgeColorClass}`}
                             >
@@ -1952,15 +2576,15 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                       </div>
                     </button>
 
-                    {/* Accordion Body: Complete 9-Part Reference Specification */}
+                    {/* Accordion Body: Complete Reference Specification + Acronym Etymology */}
                     {isOpen && (
                       <div className="px-4 sm:px-6 pb-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4 text-xs sm:text-sm leading-relaxed">
-                        {/* Smart Bidirectional Navigation Bar: Jump to Comprehensive Table or Configurable Coefficients */}
+                        {/* Smart Bidirectional Navigation Bar: Jump to Comprehensive Table (in Tab 5) or Configurable Coefficients */}
                         {(mappedTableRowId || (relatedCoeffs.length > 0 && onNavigateToCoefficient)) && (
                           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
                             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
                               <Link2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                              <span>پیوندهای هوشمند به جدول جامع و تنظیم ضرایب این شاخص:</span>
+                              <span>پیوندهای هوشمند به جدول جامع (تب ۵) و تنظیم ضرایب این شاخص:</span>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5">
                               {mappedTableRowId && (
@@ -1991,6 +2615,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                             </div>
                           </div>
                         )}
+
                         {/* الف و ب) عنوان شاخص و تعریف ساده + ج) هدف از محاسبه */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
                           <div className="rounded-2xl bg-indigo-50/55 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-900/50 p-4 space-y-1.5">
@@ -2013,6 +2638,58 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                             </p>
                           </div>
                         </div>
+
+                        {/* کالبدشکافی نمادها، عبارت کامل انگلیسی و منشأ حروف اختصاری (Acronym Etymology & Symbol Anatomy) */}
+                        {etymologyList.length > 0 && (
+                          <div className="rounded-2xl border border-indigo-200/90 dark:border-indigo-800/80 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/50 dark:from-indigo-950/35 dark:via-slate-900 dark:to-violet-950/25 p-4 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-900 dark:text-indigo-200">
+                                <Variable className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                                <span>
+                                  کالبدشکافی نمادها، عبارت کامل انگلیسی و منشأ حروف اختصاری (Acronym &amp; Symbol Etymology)
+                                </span>
+                              </div>
+                              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800">
+                                ریشه‌شناسی دقیق نمادهای ریاضی
+                              </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                              {etymologyList.map((item, eIdx) => (
+                                <div
+                                  key={eIdx}
+                                  className="rounded-xl bg-white dark:bg-slate-900/90 border border-indigo-200/70 dark:border-indigo-900/60 p-3 space-y-1.5 shadow-2xs"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span
+                                      dir="ltr"
+                                      className="text-xs font-mono font-black px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 dark:bg-slate-800"
+                                    >
+                                      {item.symbol}
+                                    </span>
+                                    <span
+                                      dir="ltr"
+                                      className="text-[11px] font-mono font-extrabold text-indigo-700 dark:text-indigo-300"
+                                    >
+                                      {item.englishPhrase}
+                                    </span>
+                                  </div>
+                                  <div className="text-xs text-slate-800 dark:text-slate-200 font-bold">
+                                    معنای فارسی: <span className="font-medium">{item.persianMeaning}</span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                                    <strong className="text-indigo-700 dark:text-indigo-300">منشأ حروف:</strong>{' '}
+                                    {item.letterOriginFa}
+                                  </div>
+                                  <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                                    <strong className="text-emerald-700 dark:text-emerald-300">نقش در معماری:</strong>{' '}
+                                    {item.roleInSystemFa}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
                         {/* د) داده‌های مورد استفاده */}
                         <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 p-4 space-y-2">
@@ -2226,310 +2903,202 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   </div>
                 );
               })}
-
-              {/* ===============================================================
-                  ITEM 20 (AT THE END OF DEFINITIONS): محاسبات داده‌های نمونه یک‌هفته‌ای
-              =============================================================== */}
-              {showWeeklyCalculationsCard && (
-                <div className="rounded-3xl border-2 border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all">
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion(WEEKLY_SAMPLE_ACCORDION_ID)}
-                    aria-expanded={openAccordionId === WEEKLY_SAMPLE_ACCORDION_ID}
-                    className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-emerald-50/50 dark:hover:bg-emerald-950/25 transition-colors cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-gradient-to-br from-emerald-500/25 to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
-                        <Calculator className="w-5 h-5 stroke-[2.2]" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                            محاسبات داده‌های نمونه یک‌هفته‌ای
-                          </h2>
-                          <span
-                            dir="ltr"
-                            className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-900 text-emerald-200"
-                          >
-                            1405/08/16 .. 22
-                          </span>
-                          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700">
-                            گزارش مرجع گام‌به‌گام و راستی‌آزمایی زنده (۱۶ تا ۲۲ آبان ۱۴۰۵)
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
-                          محاسبه عددی و مرحله‌به‌مرحله تمام شاخص‌های روزانه، دروس، امتیاز کل، XP و Level بر اساس داده‌های نمونه یک‌هفته‌ای
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="hidden sm:inline-block text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                        {openAccordionId === WEEKLY_SAMPLE_ACCORDION_ID
-                          ? 'بستن'
-                          : 'مشاهده محاسبات کامل هفتگی'}
-                      </span>
-                      <div
-                        className={`w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300 transition-transform duration-200 ${
-                          openAccordionId === WEEKLY_SAMPLE_ACCORDION_ID ? 'rotate-180' : ''
-                        }`}
-                      >
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
-                    </div>
-                  </button>
-
-                  {openAccordionId === WEEKLY_SAMPLE_ACCORDION_ID && (
-                    <div className="px-4 sm:px-6 pb-6 pt-4 border-t border-emerald-200/80 dark:border-emerald-800/80 bg-slate-50/50 dark:bg-slate-950/40">
-                      <WeeklySampleCalculationsReport />
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           )}
         </>
-      ) : (
-        /* =====================================================================
-           TAB 2: راهنما (Practical Step-by-Step User Guide)
-        ===================================================================== */
-        <div className="space-y-6">
-          {/* Quick Roadmap Strip: Operational vs Observational Sections */}
-          <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-l from-indigo-50/80 via-white to-violet-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-5 sm:p-6 shadow-xs space-y-4">
-            <div className="flex items-center gap-2.5 text-sm sm:text-base font-black text-slate-900 dark:text-white">
-              <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-              <span>نقشه راه سریع استفاده از برنامه (از کجا شروع کنم؟)</span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              اپلیکیشن به دو دسته بخش‌های <strong>«عملیاتی (ثبت اطلاعات)»</strong> و بخش‌های{' '}
-              <strong>«مشاهده‌ای و تحلیلی (کارنامه‌ها)»</strong> تقسیم می‌شود. شما فقط در بخش‌های عملیاتی فعالیت‌های خود را وارد می‌کنید و تمام نمودارها، امتیازها و گزارش‌ها به‌طور خودکار ساخته می‌شوند:
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-indigo-200/70 dark:border-slate-700 p-4 space-y-1.5">
-                <div className="font-black text-indigo-600 dark:text-indigo-400">
-                  گام اول: تعریف درس‌ها (یک‌بار)
-                </div>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  از منوی <strong>«سایر ← ایجاد درس»</strong>، کتاب‌های درسی (ریاضی، علوم تجربی، فارسی، عربی، زبان انگلیسی و...) و فصل‌های خود را بررسی یا اضافه کنید.
-                </p>
+      )}
+
+      {/* =====================================================================
+          TAB 4: «محاسبات نمونه» — 1-Week Sample Data Calculations (16..22 Aban 1405)
+      ===================================================================== */}
+      {activeGuideTab === 'sample_calculations' && (
+        <div className="rounded-3xl border-2 border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-emerald-50/60 dark:bg-emerald-950/30 border-b border-emerald-200/80 dark:border-emerald-800/80">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-11 h-11 rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-gradient-to-br from-emerald-500/25 to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                <Calculator className="w-5 h-5 stroke-[2.2]" />
               </div>
-              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-emerald-200/70 dark:border-slate-700 p-4 space-y-1.5">
-                <div className="font-black text-emerald-600 dark:text-emerald-400">
-                  گام دوم: برنامه‌ریزی، رعایت اولویت و ثبت عملکرد (روزانه)
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                    محاسبات داده‌های نمونه یک‌هفته‌ای (۱۶ تا ۲۲ آبان ۱۴۰۵)
+                  </h2>
+                  <span
+                    dir="ltr"
+                    className="text-[10px] font-black px-2 py-0.5 rounded-md bg-emerald-900 text-emerald-200"
+                  >
+                    1405/08/16 .. 22
+                  </span>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700">
+                    گزارش مرجع گام‌به‌گام و راستی‌آزمایی زنده موتور محاسباتی
+                  </span>
                 </div>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  در منوی <strong>«برنامه‌ریزی»</strong>، فعالیت‌ها را به ترتیب اولویت (A، B، C) انجام دهید یا در صورت ناتمام ماندن، با دکمه <strong>«انتقال به روز بعد»</strong> به فردا منتقل کنید.
-                </p>
-              </div>
-              <div className="rounded-2xl bg-white dark:bg-slate-800/90 border border-purple-200/70 dark:border-slate-700 p-4 space-y-1.5">
-                <div className="font-black text-purple-600 dark:text-purple-400">
-                  گام سوم: مشاهده کارنامه، XP و سطح در «عملکرد» و «دروس»
-                </div>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                  در منوهای <strong>«عملکرد»</strong> و <strong>«دروس»</strong>، سطح ۳۹ مرحله‌ای، تاریخچه ارتقا/تنزل XP و وضعیت پیوستگی هر درس را دنبال کنید.
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  محاسبه عددی و مرحله‌به‌مرحله تمام شاخص‌های روزانه، دروس، امتیاز کل، XP و Level بر اساس داده‌های نمونه یک‌هفته‌ای
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Detailed Operational Sections Guide */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* ۱. راهنمای بخش برنامه‌ریزی (مهم‌ترین بخش عملیاتی) */}
-            <div className="lg:col-span-2 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-4">
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-                <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <CalendarCheck2 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      ۱. منوی «برنامه‌ریزی» (ثبت فعالیت‌ها، کنترل اولویت و انتقال به روز بعد)
-                    </h2>
-                    <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                      بخش عملیاتی و ثبت اطلاعات
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    تمام برنامه‌های مطالعه، استراحت، سرگرمی و گزارش اجرای واقعی آن‌ها در این بخش ثبت می‌شوند.
-                  </p>
-                </div>
+          <div className="px-4 sm:px-6 pb-6 pt-4 bg-slate-50/50 dark:bg-slate-950/40">
+            <WeeklySampleCalculationsReport />
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          TAB 5: «جدول و پوستر» — Two Independent Sections:
+            1. جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
+            2. پوستر اینفوگرافیک معماری شاخص‌ها
+      ===================================================================== */}
+      {activeGuideTab === 'table_and_poster' && (
+        <div className="space-y-5">
+          {/* Quick Toggle Header for the 2 Sections in Tab 5 */}
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                مرجع یکپارچه جدول جامع و پوستر اینفوگرافیک معماری شاخص‌ها
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs leading-relaxed">
-                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
-                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Timer className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>الف) تنظیم ظرف زمانی روز</span>
-                  </div>
-                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
-                    <li>
-                      در بالای صفحه برنامه‌ریزی، با کلیک روی <strong>«ظرف زمانی روز»</strong> مشخص کنید امروز در مجموع چند ساعت یا دقیقه وقت آزاد برای برنامه‌ریزی دارید (مثلاً ۶ ساعت).
-                    </li>
-                    <li>
-                      نوارهای مقایسه زیر آن به شما نشان می‌دهند چقدر از ظرفیت روز را برنامه‌ریزی کرده‌اید و چقدر در عمل مطالعه داشته‌اید.
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
-                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <PlusCircle className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span>ب) ثبت فعالیت و اولویت‌بندی (A، B، C)</span>
-                  </div>
-                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
-                    <li>
-                      روی دکمه زردرنگ <strong>«ثبت فعالیت جدید»</strong> کلیک کنید و درس، فصل، نوع مطالعه، زمان پیش‌بینی‌شده و اولویت (از A1 تا C3) را انتخاب نمایید.
-                    </li>
-                    <li>
-                      هنگام ثبت عملکرد، اگر فعالیت اولویت بالاتر (مثلاً گروه A) هنوز انجام نشده باشد، سامانه <strong>«هشدار ترتیب اولویت فعالیت‌ها»</strong> را به شما نمایش می‌دهد.
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 space-y-2">
-                  <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>ج) ثبت عملکرد، تحلیل درس یا انتقال به روز بعد</span>
-                  </div>
-                  <ul className="space-y-1.5 text-slate-600 dark:text-slate-300 list-disc list-inside">
-                    <li>
-                      پس از انجام هر فعالیت، روی کارت کلیک کرده و زمان واقعی، تعداد تست و کیفیت یادگیری (۰ تا ۱۰) را ثبت کنید.
-                    </li>
-                    <li>
-                      روی کارت‌های درسی، با کلیک بر دکمه <strong>«تحلیل درس»</strong> در پایین راست کارت، مستقیماً به گزارش اختصاصی همان درس در منوی <strong>«دروس»</strong> منتقل می‌شوید.
-                    </li>
-                    <li>
-                      اگر فرصت انجام فعالیتی را در روز جاری نداشتید، با دکمه <strong>«انتقال به روز بعد»</strong> آن را با حفظ تمام مشخصات به فردا منتقل کنید.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            {/* ۲. راهنمای بخش ایجاد درس (در منوی سایر) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <BookOpen className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      ۲. بخش «ایجاد درس» (در زیرمنوی سایر)
-                    </h2>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      بخش عملیاتی
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    تعریف کتاب‌های درسی، تعیین پایه تحصیلی و ثبت فصل‌های هر درس
-                  </p>
-                </div>
-              </div>
-              <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed">
-                <li>
-                  با کلیک روی منوی <strong>«سایر»</strong> و انتخاب گزینه <strong>«ایجاد درس»</strong> وارد این صفحه می‌شوید.
-                </li>
-                <li>
-                  برای افزودن درس جدید، نام درس (مانند ریاضی، علوم تجربی، فارسی، عربی، زبان انگلیسی)، پایه تحصیلی (هفتم، هشتم یا نهم) و رنگ دلخواه کارت درس را انتخاب کرده و آن را ثبت کنید.
-                </li>
-                <li>
-                  در پایین هر کارت درس، می‌توانید <strong>فصل‌ها، بخش‌ها یا درس‌نامه‌های کتاب</strong> را اضافه کنید تا هنگام ثبت برنامه روزانه، به سرعت از لیست انتخاب شوند.
-                </li>
-              </ul>
-            </div>
-
-            {/* ۳. راهنمای بخش تنظیمات (در منوی سایر) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <Settings className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      ۳. بخش «تنظیمات» (در زیرمنوی سایر)
-                    </h2>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                      پیکربندی و پشتیبان‌گیری
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    مدیریت دسته‌بندی فعالیت‌ها، انواع مطالعه و پشتیبان‌گیری اطلاعات
-                  </p>
-                </div>
-              </div>
-              <ul className="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc list-inside leading-relaxed">
-                <li>
-                  در این بخش می‌توانید دسته‌بندی‌های فعالیت را در ۳ گروه <strong>«آموزشی و مطالعه»</strong>، <strong>«تفریحی محدودشونده (مانند موبایل و بازی)»</strong> و <strong>«ضروری و استراحت»</strong> تعریف یا ویرایش کنید.
-                </li>
-                <li>
-                  امکان فعال‌سازی <strong>یادآور هوشمند مطالعه</strong>، تهیه <strong>نسخه پشتیبان (Backup)</strong> و بازیابی ایمن اطلاعات (Restore) نیز در این صفحه قرار دارد.
-                </li>
-              </ul>
-            </div>
-
-            {/* ۴. معرفی منوی «عملکرد» (بخش مشاهده‌ای) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      ۴. منوی «عملکرد» (سطح ۳۹ مرحله‌ای، تاریخچه XP و نمودارها)
-                    </h2>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                      بخش مشاهده‌ای و تحلیلی
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    بررسی خودکار شاخص‌ها، تراز خالص XP، هشدار پسرفت و تاریخچه ارتقا/تنزل
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                در منوی <strong>«عملکرد»</strong>، سیستم به‌طور خودکار <strong>سطح کل در ۱۳ Level و ۳۹ مرحله</strong>، <strong>امتیاز تجربه خالص (XP مثبت منهای کسر امتیاز وقفه)</strong>، <strong>تاریخچه کامل ارتقا، تنزل و تغییرات XP</strong>، <strong>نمودارهای تحلیلی روزانه، هفتگی، ماهانه و بازه دلخواه</strong> و <strong>توصیه‌های مشاوره‌ای</strong> را به شما نمایش می‌دهد.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                هر یک از دو بخش زیر را می‌توانید به‌صورت مستقل باز یا بسته کنید:
               </p>
             </div>
-
-            {/* ۵. معرفی منوی «دروس» (بخش مشاهده‌ای) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
-                <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                  <BarChart3 className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      ۵. منوی «دروس» (سطح مستقل، وضعیت پیوستگی و نقشه پیشرفت دروس)
-                    </h2>
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                      بخش مشاهده‌ای و تحلیلی
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    سطح اختصاصی هر درس، وضعیت استمرار مطالعه، نقشه پلکانی و مقایسه کتاب‌ها
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                در منوی <strong>«دروس»</strong> می‌توانید برای هر کتاب درسی به‌صورت مستقل <strong>سطح و پله اختصاصی (از Stone تا Black Diamond)</strong>، <strong>وضعیت پیوستگی مطالعه (وضعیت عادی، نیازمند توجه، هشدار جدی، استمرار ضعیف)</strong>، <strong>نوبت‌های ازدست‌رفته و تاریخچه امتیاز درس</strong>، <strong>نقشه پلکانی پیشرفت دروس</strong> و مقایسه نموداری بین ۲ تا ۵ درس را مشاهده کنید.
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMasterTableOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                  isMasterTableOpen
+                    ? 'bg-violet-600 text-white border-violet-600'
+                    : 'bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 border-violet-200 dark:border-violet-800'
+                }`}
+              >
+                <Table2 className="w-4 h-4 shrink-0" />
+                <span>{isMasterTableOpen ? 'بستن جدول جامع' : 'باز کردن جدول جامع'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsInfographicPosterOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
+                  isInfographicPosterOpen
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
+                }`}
+              >
+                <Layers className="w-4 h-4 shrink-0" />
+                <span>{isInfographicPosterOpen ? 'بستن پوستر اینفوگرافیک' : 'باز کردن پوستر اینفوگرافیک'}</span>
+              </button>
             </div>
           </div>
 
-          {/* =====================================================================
-              COMPREHENSIVE 10-CHAPTER SCIENTIFIC & PSYCHOLOGICAL TREATISE
-              (Strictly inside «تب راهنما» — never in «تب تعاریف»)
-          ===================================================================== */}
-          <EvaluationPhilosophyArticle
-            onSwitchToDefinitionsTab={() => setActiveGuideTab('definitions')}
-            onNavigateToDefinition={jumpToDefinitionAccordion}
-          />
+          {/* SECTION 1 OF TAB 5: جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی */}
+          <div
+            id={`accordion-card-${COMPREHENSIVE_TABLE_ACCORDION_ID}`}
+            className="rounded-3xl border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all scroll-mt-20"
+          >
+            <button
+              type="button"
+              onClick={() => setIsMasterTableOpen((prev) => !prev)}
+              aria-expanded={isMasterTableOpen}
+              className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-violet-50/50 dark:hover:bg-violet-950/25 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-2xl border border-violet-300 dark:border-violet-700 bg-gradient-to-br from-violet-500/25 to-indigo-500/15 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Table2 className="w-5 h-5 stroke-[2.2]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                      ۱. جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
+                    </h2>
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-violet-100 dark:bg-violet-950/80 text-violet-800 dark:text-violet-200 border-violet-300 dark:border-violet-700">
+                      ۷ ستون مرجع کامل + جست‌وجوی یکپارچه
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
+                    فهرست سلسله‌مراتبی تمام شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌ها و ضرایب قابل‌تنظیم به همراه نماد، فرمول، عوامل مؤثر، ارتباط با و مثال
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden sm:inline-block text-xs font-bold text-violet-700 dark:text-violet-400">
+                  {isMasterTableOpen ? 'بستن جدول جامع' : 'باز کردن جدول جامع'}
+                </span>
+                <div
+                  className={`w-8 h-8 rounded-xl bg-violet-50 dark:bg-violet-950 border border-violet-200 dark:border-violet-800 flex items-center justify-center text-violet-700 dark:text-violet-300 transition-transform duration-200 ${
+                    isMasterTableOpen ? 'rotate-180' : ''
+                  }`}
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+              </div>
+            </button>
+
+            {isMasterTableOpen && (
+              <div className="px-3 sm:px-5 pb-6 pt-4 border-t border-violet-200/80 dark:border-violet-800/80 bg-slate-50/50 dark:bg-slate-950/40">
+                <ComprehensiveMetricsTable
+                  highlightedRowId={highlightedTableRowId}
+                  onNavigateToDefinition={jumpToDefinitionAccordion}
+                  onNavigateToCoefficient={onNavigateToCoefficient}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* SECTION 2 OF TAB 5: پوستر اینفوگرافیک معماری شاخص‌ها */}
+          <div
+            id={`accordion-card-${INFOGRAPHIC_POSTER_ACCORDION_ID}`}
+            className="rounded-3xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all scroll-mt-20"
+          >
+            <button
+              type="button"
+              onClick={() => setIsInfographicPosterOpen((prev) => !prev)}
+              aria-expanded={isInfographicPosterOpen}
+              className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="w-11 h-11 rounded-2xl border border-indigo-300 dark:border-indigo-700 bg-gradient-to-br from-indigo-500/25 to-violet-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Layers className="w-5 h-5 stroke-[2.2]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                      ۲. پوستر اینفوگرافیک معماری شاخص‌ها، ضرایب و ارتباطات (در یک نگاه)
+                    </h2>
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700">
+                      قابل دانلود (HTML)، چاپ (PDF) و نمایش اعداد نمونه یک‌هفته‌ای
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
+                    نقشه کامل ۴ مسیر محاسباتی به همراه عبارت‌های کامل انگلیسی، منشأ حروف اختصاری، فرمول‌ها و اعداد واقعی نمونه
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="hidden sm:inline-block text-xs font-bold text-indigo-700 dark:text-indigo-400">
+                  {isInfographicPosterOpen ? 'بستن پوستر' : 'باز کردن پوستر اینفوگرافیک'}
+                </span>
+                <div
+                  className={`w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 transition-transform duration-200 ${
+                    isInfographicPosterOpen ? 'rotate-180' : ''
+                  }`}
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </div>
+              </div>
+            </button>
+
+            {isInfographicPosterOpen && (
+              <div className="px-4 sm:px-6 pb-6 pt-4 border-t border-indigo-200/80 dark:border-indigo-800/80 bg-slate-50/50 dark:bg-slate-950/40">
+                <MetricsInfographicPoster />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 };
+

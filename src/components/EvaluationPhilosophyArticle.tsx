@@ -702,7 +702,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       </section>
 
       {/* ===================================================================== */}
-      {/* CHAPTER 2: منطق انتخاب شاخص‌ها و فلسفه هرکدام */}
+      {/* CHAPTER 2: منطق انتخاب شاخص‌ها و فلسفه هرکدام (ساختار ۹ بخشی) */}
       {/* ===================================================================== */}
       <section
         id="chapter-2-indicators-philosophy"
@@ -714,7 +714,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               فصل دوم
             </span>
             <h2 className="text-base sm:text-lg font-black text-white">
-              منطق انتخاب شاخص‌ها و فلسفه هرکدام (پاسخ به ۷ پرسش بنیادین طراحی)
+              منطق انتخاب شاخص‌ها و فلسفه هرکدام بر اساس ساختار ۹ بخشی (۷ پرسش بنیادی + کالبدشکافی ریاضی و اختصارات + مثال عددی گام‌به‌گام)
             </h2>
           </div>
           <button
@@ -728,15 +728,17 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
         </div>
 
         <p className="text-xs sm:text-sm text-slate-300 leading-7 text-justify">
-          در مهندسی شاخص‌های آموزشی <strong className="text-white">Martia Planner</strong>، هیچ متغیری به‌صورت تصادفی وارد معادلات نشده است. در این فصل، هر ۵ گروه اصلی شاخص‌های برنامه را بر اساس <strong className="text-emerald-300">۷ پرسش استاندارد طراحی</strong> (۱. چه چیزی را می‌سنجد؟ ۲. چرا مهم است؟ ۳. اگر نباشد چه خطایی رخ می‌دهد؟ ۴. منطق ترکیب و وزن‌دهی چیست؟ ۵. دامنه و سقف/کف آن چقدر است؟ ۶. از چه ورودی‌هایی اثر می‌پذیرد و بر چه خروجی‌هایی اثر می‌گذارد؟ ۷. چگونه تفسیر می‌شود؟) کالبدشکافی می‌کنیم.
+          در مهندسی شاخص‌های آموزشی <strong className="text-white">Martia Planner</strong>، هیچ متغیری به‌صورت تصادفی وارد معادلات نشده است. در این فصل، هر ۵ خانواده اصلی شاخص‌های برنامه را بر اساس یک <strong className="text-emerald-300">چارچوب تحلیلی ۹ بخشی</strong> بررسی می‌کنیم: <strong className="text-white">بخش‌های ۱ تا ۷</strong> به هفت پرسش بنیادی طراحی و روان‌شناختی پاسخ می‌دهند؛ <strong className="text-amber-300">بخش هشتم</strong> تمام فرمول‌های ریاضی خانواده و کالبدشکافی کامل متغیرها، زیرشاخص‌ها و منشأ انگلیسی حروف اختصاری را ارائه می‌دهد؛ و <strong className="text-cyan-300">بخش نهم</strong> یک مثال عددی و کاربردی گام‌به‌گام از داده‌های خام تا خروجی نهایی نمایش می‌دهد.
         </p>
 
-        {/* Group A */}
-        <div className="bg-slate-950/90 border border-indigo-500/30 rounded-2xl p-5 space-y-4">
+        {/* ================================================================= */}
+        {/* FAMILY A: خانواده شاخص‌های تحقق عملکرد و زمان (T, Q, R_time%, F_d) */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/90 border border-indigo-500/35 rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 className="text-sm sm:text-base font-black text-indigo-300 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-indigo-400" />
-              <span>الف) خانواده شاخص‌های تحقق عملکرد و زمان (T، Q، درصد تحقق زمان و F_d)</span>
+              <Clock className="w-4 h-4 text-indigo-400 shrink-0" />
+              <span>الف) خانواده شاخص‌های تحقق عملکرد و زمان (T، Q، درصد تحقق زمان R_time% و نسبت تحقق روزانه F_d)</span>
             </h3>
             {onNavigateToDefinition && (
               <div className="flex flex-wrap gap-1.5">
@@ -758,55 +760,175 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 >
                   تعریف انطباق برنامه
                 </button>
+                <button
+                  onClick={() => onNavigateToDefinition('metric-12-negative-xp-penalty-demotion')}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/25 cursor-pointer"
+                >
+                  تعریف نسبت تحقق F_d
+                </button>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs text-slate-300 leading-6">
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۱. چه چیزی را اندازه‌گیری می‌کنند؟</div>
+          {/* Sections 1 to 7: The 7 Fundamental Questions */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs text-slate-300 leading-6">
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۱ (پرسش اول): این خانواده دقیقاً چه چیزی را اندازه‌گیری می‌کند؟</div>
               <p>
-                • <strong className="text-indigo-300">شاخص زمان مطالعه (<MathFormula tex="T" inline />):</strong> نسبت زمان مطالعه واقعی (<MathFormula tex="M_{\text{actual}}" inline />) به زمان پیش‌بینی‌شده (<MathFormula tex="M_{\text{predicted}}" inline />) یا هدف پایه روزانه.
+                • <strong className="text-white">شاخص زمان مطالعه (<MathFormula tex="T" inline />):</strong> نسبت زمان مطالعه واقعی (<MathFormula tex="M_{\text{actual}}" inline />) به زمان پیش‌بینی‌شده اولیه (<MathFormula tex="M_{\text{predicted}}" inline />) یا هدف پایه روزانه بر مقیاس ۰ تا ۱۰۰.
                 <br />
-                • <strong className="text-indigo-300">شاخص حل تمرین (<MathFormula tex="Q" inline />):</strong> نسبت تمرین/تست حل‌شده واقعی به هدف تمرین روزانه.
+                • <strong className="text-white">شاخص حل تمرین (<MathFormula tex="Q" inline />):</strong> نسبت تعداد تست و تمرین حل‌شده واقعی (<MathFormula tex="N_{\text{ex,actual}}" inline />) به هدف تمرین روزانه (<MathFormula tex="N_{\text{ex,target}}" inline />).
                 <br />
-                • <strong className="text-indigo-300">نسبت تحقق برنامه روز (<MathFormula tex="F_d" inline />):</strong> میزان اجرای واقعی تعهدات روزانه با ترکیب ۶۰٪ تحقق زمان و ۴۰٪ تکمیل تسک‌ها.
+                • <strong className="text-white">درصد تحقق زمانی کارت (<MathFormula tex="R_{\text{time}}\%" inline />):</strong> نسبت خام زمان واقعی به پیش‌بینی‌شده بدون سقف ۱۰۰٪ روی هر کارت فعالیت.
+                <br />
+                • <strong className="text-white">نسبت تحقق برنامه روز (<MathFormula tex="F_d" inline />):</strong> میزان اجرای واقعی تعهدات روزانه با ترکیب ۶۰٪ تحقق زمان و ۴۰٪ تکمیل تسک‌ها در بازه <MathFormula tex="[0, 1]" inline />.
               </p>
             </div>
 
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۲ و ۳. چرا مهم‌اند و در غیاب آن‌ها چه خطایی رخ می‌دهد؟</div>
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۲ (پرسش دوم): چرا وجود این خانواده از نظر علمی و روان‌شناختی مهم است؟</div>
               <p>
-                بدون <MathFormula tex="T" inline /> و <MathFormula tex="Q" inline />، کمیت تلاش روزانه قابل اندازه‌گیری نیست. اما اگر فقط <MathFormula tex="T" inline /> باشد و <MathFormula tex="F_d" inline /> نباشد، دانش‌آموز می‌تواند ۵ تسک ۳۰ دقیقه‌ای را نیمه‌کاره رها کند و فقط ۱ تسک را ۳ ساعت طول بدهد؛ در این حالت ساعت مطالعه پر شده، اما ساختار برنامه روزانه متلاشی شده است.
+                در روان‌شناسی یادگیری خودتنظیم (Self-Regulated Learning)، نخستین گام کالیبراسیون فراشناختی این است که یادگیرنده فاصله بین «قصد برنامه‌ریزی‌شده» (Intention) و «عملکرد اجراشده» (Action) را ببیند. جداسازی زمان مطالعه (<MathFormula tex="T" inline />)، برون‌داد تمرینی (<MathFormula tex="Q" inline />) و بستن پرونده فعالیت‌ها (<MathFormula tex="F_d" inline />) نشان می‌دهد آیا دانش‌آموز فقط ساعت پر کرده یا واقعاً تمرین حل کرده و ساختار برنامه روزانه را به پایان رسانده است.
               </p>
             </div>
 
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۴ و ۵. منطق وزن‌دهی، دامنه و سقف/کف (Clamping)</div>
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۳ (پرسش سوم): در غیاب این شاخص‌ها چه خطای تحلیلی یا رفتاری رخ می‌دهد؟</div>
               <p>
-                در شاخص‌های <MathFormula tex="T" inline /> و <MathFormula tex="Q" inline />، در لایه امتیاز روزانه سقف <strong className="text-emerald-300">۱۰۰٪</strong> و در لایه محاسبه XP سقف پاداش اضافه تا <strong className="text-emerald-300">۱۱۰٪</strong> اعمال می‌شود. چرا؟ زیرا فراتر از ۱۱۰٪ زمان برنامه‌ریزی‌شده، بازده نهایی مطالعه به دلیل خستگی شناختی کاهش می‌یابد و نبودِ سقف باعث تشویق به کم‌برنامه‌ریزی عمدی (Sandbagging) یا فرسودگی مفرط می‌شود. در <MathFormula tex="F_d = 0.60 \times \text{TimeRatio} + 0.40 \times \text{CompletionRatio}" inline /> نیز وزن زمان ۶۰٪ و تکمیل فعالیت‌ها ۴۰٪ است تا هم حجم زمانی و هم بستن پرونده تسک‌ها (Task Closure) سنجیده شود.
+                بدون <MathFormula tex="T" inline /> و <MathFormula tex="Q" inline />، کمیت تلاش روزانه قابل اندازه‌گیری نیست. اما اگر فقط <MathFormula tex="T" inline /> باشد و <MathFormula tex="F_d" inline /> نباشد، دانش‌آموز می‌تواند ۵ تسک ۳۰ دقیقه‌ای را نیمه‌کاره رها کند و فقط ۱ تسک مورد علاقه خود را ۳ ساعت طول بدهد؛ در این حالت ساعت مطالعه پر شده (<MathFormula tex="T=100" inline />)، اما ساختار برنامه روزانه متلاشی شده است. همچنین بدون <MathFormula tex="Q" inline />، مطالعه منفعل و روخوانی بدون حل تست همان امتیازِ مطالعه فعال و تست‌محور را می‌گیرد.
               </p>
             </div>
 
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۶ و ۷. زنجیره اثرگذاری و راهنمای تفسیر</div>
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۴ (پرسش چهارم): منطق ترکیب و وزن‌دهی در این خانواده چیست؟</div>
               <p>
-                • <strong className="text-cyan-300">ورودی‌ها:</strong> مجموع دقایق واقعی، دقایق پیش‌بینی‌شده، تعداد تمرین‌ها و وضعیت جلسات (تکمیل‌شده با وزن ۱.۰ و ناقص با وزن ۰.۵).
-                <br />
-                • <strong className="text-cyan-300">خروجی‌ها:</strong> تغذیه مستقیم شاخص آموزشی <MathFormula tex="E" inline />، امتیاز روزانه <MathFormula tex="DS" inline />، تراز مثبت <MathFormula tex="XP_{\text{pos}}" inline /> و تشخیص روزهای ازدست‌رفته (<MathFormula tex="F_d < 0.25" inline />).
-                <br />
-                • <strong className="text-cyan-300">تفسیر:</strong> <MathFormula tex="T \ge 85" inline /> و <MathFormula tex="F_d \ge 0.80" inline /> نشان‌دهنده انضباط اجرایی استاندارد؛ شکاف بزرگ بین درصد تحقق زمان و درصد تکمیل تسک‌ها نشانه «کش دادن جلسات بدون بستن مباحث» است.
+                در شاخص <MathFormula tex="F_d = 0.60 \times \text{TimeRatio} + 0.40 \times \text{CompletionRatio}" inline />، وزن تحقق زمانی <strong className="text-emerald-300">۶۰٪</strong> و وزن تکمیل فعالیت‌ها <strong className="text-emerald-300">۴۰٪</strong> تعیین شده است تا هم حجم زمان صرف‌شده و هم بستن پرونده تسک‌ها (Task Closure) سنجیده شود. در محاسبه <MathFormula tex="\text{CompletionRatio}" inline /> نیز هر فعالیت تکمیل‌شده (<code dir="ltr">completed</code>) وزن کامل <strong className="text-white">۱.۰</strong> و هر فعالیت ناقص (<code dir="ltr">partial</code>) وزن <strong className="text-amber-300">۰.۵۰</strong> می‌گیرد تا تلاش نیمه‌تمام نادیده گرفته نشود اما جای تکمیل کامل را هم نگیرد.
               </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۵ (پرسش پنجم): دامنه، سقف و کف (Clamping) شاخص‌ها چقدر است و چرا؟</div>
+              <p>
+                شاخص‌های <MathFormula tex="T" inline /> و <MathFormula tex="Q" inline /> در لایه امتیاز روزانه در بازه <MathFormula tex="[0, 100]" inline /> مقید می‌شوند (و در مدل نظری XP سقف پاداش اضافه تا ۱۱۰٪ دارند). چرا سقف ۱۰۰٪؟ زیرا فراتر از زمان برنامه‌ریزی‌شده، بازده نهایی مطالعه به دلیل خستگی شناختی کاهش می‌یابد و نبودِ سقف باعث تشویق به کم‌برنامه‌ریزی عمدی (Sandbagging) یا جبران کمبود تست با ساعت‌سازی کاذب می‌شود. در مقابل، <MathFormula tex="R_{\text{time}}\%" inline /> روی کارت فعالیت سقف ۱۰۰٪ ندارد تا انحراف زمانی واقعی (مثلاً ۱۳۳٪) شفاف دیده شود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-indigo-300">بخش ۶ و ۷ (پرسش ششم و هفتم): زنجیره ورودی/خروجی و راهنمای تفسیر عملیاتی</div>
+              <p>
+                • <strong className="text-cyan-300">ورودی‌ها:</strong> دقایق واقعی مطالعه (<MathFormula tex="M_{\text{study}}" inline />)، دقایق پیش‌بینی اولیه قفل‌شده (<MathFormula tex="M_{\text{predicted}}" inline />)، تعداد تمرین‌های واقعی و هدف (<MathFormula tex="N_{\text{ex}}" inline />) و شمارنده‌های وضعیت جلسات (<MathFormula tex="N_{\text{comp}}, N_{\text{part}}, N_{\text{total}}" inline />).
+                <br />
+                • <strong className="text-cyan-300">خروجی‌ها:</strong> تغذیه مستقیم امتیاز آموزشی <MathFormula tex="E" inline />، امتیاز روزانه <MathFormula tex="DS" inline />، تراز <MathFormula tex="XP_{\text{pos}}" inline /> و تعیین نسبت تعهد انجام‌نشده (<MathFormula tex="M_d = 1 - F_d" inline />) در موتور جریمه وقفه.
+                <br />
+                • <strong className="text-cyan-300">تفسیر:</strong> <MathFormula tex="T \ge 85" inline /> و <MathFormula tex="F_d \ge 0.80" inline /> نشانه انضباط اجرایی استاندارد؛ شکاف بزرگ بین <MathFormula tex="\text{TimeRatio}" inline /> و <MathFormula tex="\text{CompletionRatio}" inline /> نشانه «کش دادن جلسات بدون بستن مباحث» (قانون پارکینسون) است.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 8: Mathematical Formulas & Complete Variable / Acronym Etymology */}
+          <div className="bg-indigo-950/25 border border-indigo-500/40 rounded-xl p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-500/30 pb-2.5">
+              <div className="font-black text-indigo-300 text-xs sm:text-sm">
+                بخش ۸: فرمول‌ها، روابط ریاضی و کالبدشکافی کامل متغیرها و اختصارات خانواده (الف)
+              </div>
+              <span className="text-[11px] font-mono text-indigo-200 bg-indigo-950/80 px-2.5 py-0.5 rounded-md border border-indigo-500/30" dir="ltr">
+                analyticsEngine.ts :: T, Q, R_time%, TimeRatio, CompletionRatio, F_d
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <MathFormula tex="R_{\text{time}}\% = \text{round}\!\left(\frac{M_{\text{actual}}}{M_{\text{predicted}}} \times 100\right) , \quad \Delta M = M_{\text{actual}} - M_{\text{predicted}}" />
+              <MathFormula tex="T = \min\!\left(100,\; \text{round}\!\left(\frac{M_{\text{study}}}{M_{\text{target}}} \times 100\right)\right)" />
+              <MathFormula tex="Q = \min\!\left(100,\; \text{round}\!\left(\frac{N_{\text{ex,actual}}}{N_{\text{ex,target}}} \times 100\right)\right)" />
+              <MathFormula tex="F_d = 0.60 \times \text{TimeRatio} + 0.40 \times \text{CompletionRatio}" />
+              <MathFormula tex="\text{TimeRatio}\;(TR) = \min\!\left(1,\; \frac{M_{\text{study}}}{M_{\text{predicted,study}}}\right)" />
+              <MathFormula tex="\text{CompletionRatio}\;(CR / \text{TaskRatio}) = \frac{N_{\text{comp}} + 0.50 \times N_{\text{part}}}{N_{\text{total}}}" />
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+              <div className="font-black text-white">کالبدشکافی تک‌تک اجزای فرمول <MathFormula tex="F_d" inline />، <MathFormula tex="T" inline /> و <MathFormula tex="Q" inline /> و منشأ انگلیسی حروف:</div>
+              <ul className="space-y-1.5 list-disc list-inside">
+                <li>
+                  <strong className="text-indigo-300">شاخص <code dir="ltr">T</code> (Study Time Fulfillment Index):</strong> حرف <code dir="ltr">T</code> برگرفته از واژه انگلیسی <strong>T</strong>ime (زمان مطالعه) است. از تقسیم مجموع دقایق مطالعه واقعی درسی (<code dir="ltr">M_study</code>) بر مجموع دقایق هدف/پیش‌بینی اولیه (<code dir="ltr">M_target</code>) ضرب در ۱۰۰ با سقف ۱۰۰ به دست می‌آید و با وزن ۴۰٪ وارد شاخص آموزشی <code dir="ltr">E</code> می‌شود.
+                </li>
+                <li>
+                  <strong className="text-sky-300">شاخص <code dir="ltr">Q</code> (Questions &amp; Exercises Fulfillment Index):</strong> حرف <code dir="ltr">Q</code> برگرفته از واژه انگلیسی <strong>Q</strong>uestions (سؤالات، تست‌ها و تمرین‌ها) است. از تقسیم تعداد کل تمرین/تست حل‌شده واقعی (<code dir="ltr">N_ex,actual</code>) بر تعداد تمرین هدف (<code dir="ltr">N_ex,target</code>) ضرب در ۱۰۰ با سقف ۱۰۰ حاصل می‌شود و با وزن ۳۰٪ وارد <code dir="ltr">E</code> می‌گردد (اگر در روزی <code dir="ltr">N_ex,target = 0</code> باشد، مقدار <code dir="ltr">Q = null</code> شده و وزن آن خودکار بین <code dir="ltr">T</code> و <code dir="ltr">L</code> سرشکن می‌شود).
+                </li>
+                <li>
+                  <strong className="text-amber-300">شاخص <code dir="ltr">F_d</code> (Daily Fulfillment Ratio — نسبت تحقق برنامه روز):</strong> حرف <code dir="ltr">F</code> برگرفته از <strong>F</strong>ulfillment (تحقق و ایفای تعهد) و زیرنویس <code dir="ltr">d</code> برگرفته از <strong>d</strong>aily / <strong>d</strong>ay (روزانه) است. عددی پیوسته در بازه <code dir="ltr">[0.00, 1.00]</code> (یا ۰٪ تا ۱۰۰٪) که مشخص می‌کند چه کسری از کل تعهد زمانی و فعالیتی روز به انجام رسیده است.
+                </li>
+                <li>
+                  <strong className="text-emerald-300">مؤلفه اول <code dir="ltr">TimeRatio</code> یا <code dir="ltr">TR</code> چیست و چگونه محاسبه می‌شود؟</strong> <code dir="ltr">TR</code> مخفف <strong>T</strong>ime Fulfillment <strong>R</strong>atio (نسبت تحقق زمان در مقیاس ۰ تا ۱) است. فرمول آن <code dir="ltr">TimeRatio = min(1, M_study / M_predicted,study)</code> است؛ یعنی مجموع دقایق مطالعه واقعی تقسیم بر مجموع دقایق پیش‌بینی‌شده اولیه فعالیت‌های درسی همان روز، با سقف <code dir="ltr">1.0</code>. این مؤلفه با ضریب وزنی <code dir="ltr">w_F,time = 60%</code> (۰.۶۰) در <code dir="ltr">F_d</code> ضرب می‌شود.
+                </li>
+                <li>
+                  <strong className="text-cyan-300">مؤلفه دوم <code dir="ltr">CompletionRatio</code> (یا <code dir="ltr">CR</code> / <code dir="ltr">TaskRatio</code>) چیست و از چه داده‌هایی تشکیل شده است؟</strong> <code dir="ltr">CR</code> مخفف Task <strong>C</strong>ompletion <strong>R</strong>atio (نسبت تکمیل فعالیت‌های برنامه‌ریزی‌شده، که در کد برنامه با نام <code dir="ltr">TaskRatio</code> یا <code dir="ltr">Adherence% ÷ 100</code> نیز شناخته می‌شود) است. فرمول آن <code dir="ltr">CompletionRatio = (N_comp + w_part × N_part) / N_total</code> است و از ۴ داده پایه تشکیل شده است:
+                  <ul className="pr-5 mt-1 space-y-1 list-circle">
+                    <li>
+                      <code dir="ltr" className="text-emerald-300">N_comp</code> (<strong>N</strong>umber of <strong>comp</strong>leted tasks): تعداد فعالیت‌های درسی با وضعیت «تکمیل‌شده» که ضریب کامل <code dir="ltr">1.0</code> می‌گیرند.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-amber-300">N_part</code> (<strong>N</strong>umber of <strong>part</strong>ial tasks): تعداد فعالیت‌های درسی با وضعیت «ناقص / نیمه‌تمام».
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-amber-300">w_part = 0.50</code> (<strong>w</strong>eight of <strong>part</strong>ial completion): ضریب اعتبار فعالیت ناقص که در تنظیمات برنامه پیش‌فرض <code dir="ltr">0.50</code> (۵۰٪ یک فعالیت کامل) است.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-indigo-300">N_total</code> (<strong>N</strong>umber of <strong>total</strong> planned tasks): کل فعالیت‌های درسی برنامه‌ریزی‌شده روز (<code dir="ltr">N_comp + N_part + N_pend</code> که در آن <code dir="ltr">N_pend</code> تعداد فعالیت‌های رهاشده با وزن <code dir="ltr">0</code> است). این نسبت با وزن <code dir="ltr">w_F,task = 40%</code> (۰.۴۰) در <code dir="ltr">F_d</code> مشارکت می‌کند.
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Section 9: Step-by-Step Numerical Example */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs text-slate-200 tabular-nums leading-6">
+            <div className="flex items-center gap-2 font-black text-emerald-300 text-xs sm:text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>بخش ۹: مثال عددی و کاربردی گام‌به‌گام خانواده (الف) — از داده‌های خام تا خروجی نهایی</span>
+            </div>
+            <p className="text-slate-300">
+              فرض کنید دانش‌آموزی برای روز دوشنبه <strong className="text-white">۴ فعالیت درسی</strong> با مجموع زمان پیش‌بینی اولیه <code dir="ltr">M_predicted = 200</code> دقیقه و هدف تمرین <code dir="ltr">N_ex,target = 50</code> تست برنامه‌ریزی کرده است. در پایان روز: <strong className="text-emerald-300">۲ فعالیت را کامل</strong> (<code dir="ltr">N_comp = 2</code>)، <strong className="text-amber-300">۱ فعالیت را ناقص</strong> (<code dir="ltr">N_part = 1</code>) و <strong className="text-rose-300">۱ فعالیت را رها</strong> (<code dir="ltr">N_pend = 1</code>) کرده، در مجموع <code dir="ltr">M_study = 150</code> دقیقه مطالعه واقعی داشته و <code dir="ltr">N_ex,actual = 40</code> تست حل کرده است:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+              <div>
+                <strong className="text-indigo-300">گام ۱ (محاسبه شاخص زمان T و انحراف زمانی):</strong>
+                <br />
+                <code dir="ltr">T = min(100, round((150 ÷ 200) × 100)) = 75%</code>
+                <br />
+                <code dir="ltr">ΔM = 150 - 200 = -50 دقیقه (کسری زمان)</code>
+              </div>
+              <div>
+                <strong className="text-sky-300">گام ۲ (محاسبه شاخص تست و تمرین Q):</strong>
+                <br />
+                <code dir="ltr">Q = min(100, round((40 ÷ 50) × 100)) = 80%</code>
+              </div>
+              <div>
+                <strong className="text-emerald-300">گام ۳ (محاسبه دو زیرشاخص TimeRatio و CompletionRatio):</strong>
+                <br />
+                <code dir="ltr">TimeRatio (TR) = min(1, 150 ÷ 200) = 0.75 (۷۵٪)</code>
+                <br />
+                <code dir="ltr">CompletionRatio (CR) = (2 + 0.50 × 1) ÷ 4 = 2.5 ÷ 4 = 0.625 (۶۲.۵٪)</code>
+              </div>
+              <div>
+                <strong className="text-amber-300">گام ۴ (محاسبه نسبت تحقق روزانه F_d و تعهد انجام‌نشده M_d):</strong>
+                <br />
+                <code dir="ltr">F_d = (0.60 × 0.75) + (0.40 × 0.625) = 0.45 + 0.25 = 0.70 (۷۰٪)</code>
+                <br />
+                <code dir="ltr">M_d = 1 - 0.70 = 0.30</code> (چون <code dir="ltr">F_d = 0.70 ≥ 0.50</code> است، روز «فعال مؤثر» محسوب شده و جریمه وقفه صفر است!).
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Group B */}
-        <div className="bg-slate-950/90 border border-emerald-500/30 rounded-2xl p-5 space-y-4">
+        {/* ================================================================= */}
+        {/* FAMILY B: خانواده شاخص‌های کیفیت و عمق یادگیری (q_i, Q_w, L, Mastery_s, M_depth) */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/90 border border-emerald-500/35 rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 className="text-sm sm:text-base font-black text-emerald-300 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>ب) خانواده شاخص‌های کیفیت و عمق یادگیری (Q_w، L، تسلط درس و M_depth)</span>
+              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>ب) خانواده شاخص‌های کیفیت و عمق یادگیری (q_i، کیفیت وزنی Q_w، شاخص کیفیت L، تسلط درس Mastery_s و ضریب عمق M_depth)</span>
             </h3>
             {onNavigateToDefinition && (
               <div className="flex flex-wrap gap-1.5">
@@ -814,48 +936,156 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                   onClick={() => onNavigateToDefinition('metric-3-learning-quality-l')}
                   className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer"
                 >
-                  تعریف شاخص L
+                  تعریف شاخص L و Q_w
                 </button>
                 <button
                   onClick={() => onNavigateToDefinition('metric-14-subject-xp-continuity')}
                   className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 cursor-pointer"
                 >
-                  تعریف M_depth
+                  تعریف تسلط و M_depth
                 </button>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs text-slate-300 leading-6">
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۱ و ۲. چه چیزی را می‌سنجند و چرا حیاتی‌اند؟</div>
+          {/* Sections 1 to 7: The 7 Fundamental Questions */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs text-slate-300 leading-6">
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۱ (پرسش اول): این خانواده چه چیزی را اندازه‌گیری می‌کند؟</div>
               <p>
-                این گروه «عمق پردازش شناختی» را می‌سنجد. در حالی که <MathFormula tex="L" inline /> میانگین ساده کیفیت جلسات روز را بر مقیاس ۰ تا ۱۰۰ نشان می‌دهد، <strong className="text-emerald-300">کیفیت وزنی (<MathFormula tex="Q_w" inline />)</strong> کیفیت هر جلسه را در مدت‌زمان واقعی آن (<MathFormula tex="m_{i,\text{act}}" inline />) وزن‌دهی می‌کند تا یک جلسه ۱۰ دقیقه‌ای با کیفیت ۵ از ۵، نتواند کیفیت ضعیف یک جلسه ۱۲۰ دقیقه‌ای را پنهان کند. ضریب <MathFormula tex="M_{\text{depth}}" inline /> نیز در سطح هر درس، عمق یادگیری را در بازه <MathFormula tex="[0.75, 1.25]" inline /> خلاصه می‌کند.
+                این خانواده «عمق پردازش شناختی و تمرکز واقعی حین مطالعه» را می‌سنجد:
+                <br />
+                • <strong className="text-white">کیفیت جلسه (<MathFormula tex="q_i" inline />):</strong> نمره کیفیت تمرکز و فهم هر جلسه مطالعه بر مقیاس <code dir="ltr">0..10</code>.
+                <br />
+                • <strong className="text-white">کیفیت وزنی (<MathFormula tex="Q_w" inline />):</strong> میانگین وزنی کیفیت جلسات بر اساس مدت‌زمان مطالعه واقعی هر جلسه (<MathFormula tex="t_i" inline />) بر مقیاس ۰ تا ۱۰.
+                <br />
+                • <strong className="text-white">شاخص کیفیت یادگیری (<MathFormula tex="L" inline />):</strong> معادل صدگان کیفیت وزنی (<MathFormula tex="\text{round}(Q_w \times 10)" inline />) بر مقیاس ۰ تا ۱۰۰.
+                <br />
+                • <strong className="text-white">ضریب عمق یادگیری / اثربخشی درس (<MathFormula tex="M_{\text{depth}}" inline />):</strong> ضریبی که تلاش خام هر درس را بر پایه شاخص تسلط ترکیبی آن درس (<MathFormula tex="\text{Mastery}_s" inline />) تعدیل می‌کند.
               </p>
             </div>
 
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-              <div className="font-black text-white">۳ و ۴. خطای حذف و منطق ترکیب در M_depth</div>
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۲ (پرسش دوم): چرا وزن‌دهی زمانی کیفیت (Q_w) از نظر علمی حیاتی است؟</div>
               <p>
-                بدون <MathFormula tex="Q_w" inline /> و <MathFormula tex="M_{\text{depth}}" inline />، مطالعه سطحی و خواب‌آلود همان قدر XP تولید می‌کند که مطالعه عمیق و متمرکز. در منطق واقعی برنامه، ضریب عمق یادگیری درس (<MathFormula tex="M_{\text{depth}}" inline />) از ۵ مؤلفه ساخته می‌شود: پایه خنثی <MathFormula tex="0.72" inline /> + سهم کیفیت وزنی درس (<MathFormula tex="0.22" inline />) + سهم امتیاز آموزشی درس (<MathFormula tex="0.14" inline />) + سهم انطباق زمانی (<MathFormula tex="0.08" inline />) + سهم تکمیل کامل جلسات (<MathFormula tex="0.06" inline />) + پاداش استمرار تا سقف <MathFormula tex="+0.08" inline />.
+                در میانگین حسابی ساده، یک جلسه مطالعه کوتاه ۱۰ دقیقه‌ای با کیفیت عالی (۱۰ از ۱۰) دقیقاً هم‌وزن یک جلسه سنگین ۱۵۰ دقیقه‌ای با کیفیت ضعیف (۴ از ۱۰) در نظر گرفته می‌شود و میانگین کاذب ۷ از ۱۰ می‌دهد! اما در <strong className="text-emerald-300">کیفیت وزنی (<MathFormula tex="Q_w" inline />)</strong>، هر دقیقه مطالعه واقعی به‌مثابه یک رأی مستقل عمل می‌کند؛ بنابراین کیفیتِ جلسه ۱۵۰ دقیقه‌ای ۱۵ برابرِ جلسه ۱۰ دقیقه‌ای در نمره کیفیت روز وزن دارد.
               </p>
             </div>
 
-            <div className="space-y-2 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 lg:col-span-2">
-              <div className="font-black text-white">۵، ۶ و ۷. چرا بازه [0.75, 1.25]؟ ورودی/خروجی و نحوه تفسیر</div>
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۳ (پرسش سوم): در غیاب Q_w و M_depth چه خطایی رخ می‌دهد؟</div>
               <p>
-                بازه <MathFormula tex="[0.75, 1.25]" inline /> به‌گونه‌ای طراحی شده که کیفیت و عمق بالا بتواند تلاش خام دانش‌آموز را تا <strong className="text-emerald-300">+۲۵٪ تقویت (Boost)</strong> کند و مطالعه سطحی و رهاشده تا <strong className="text-rose-300">۲۵٪ از ارزش XP ناخالص بکاهد</strong>، اما هرگز تلاش دانش‌آموز را صفر نکند (حفظ امنیت روانی). هرگاه <MathFormula tex="M_{\text{depth}} > 1.05" inline /> باشد، مطالعه درس در ناحیه «تثبیت عمیق» قرار دارد و هرگاه <MathFormula tex="M_{\text{depth}} < 0.90" inline /> شود، زنگ هشدار مطالعه سطحی یا جلسات نیمه‌کاره به صدا درمی‌آید.
+                بدون <MathFormula tex="Q_w" inline /> و <MathFormula tex="M_{\text{depth}}" inline />، مطالعه سطحی، خواب‌آلود و همراه با حواس‌پرتی دقیقاً همان قدر امتیاز روزانه و XP تولید می‌کند که مطالعه عمیق و متمرکز (Deep Work). این خطا باعث می‌شود دانش‌آموز به جای بهبود تمرکز و عمق یادگیری، صرفاً به «پر کردن ساعت با حضور فیزیکی پشت میز» روی بیاورد.
               </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۴ (پرسش چهارم): منطق ترکیب چهارگانه در Mastery_s و M_depth چیست؟</div>
+              <p>
+                در موتور محاسباتی واقعی برنامه (<code dir="ltr">analyticsEngine.ts</code>)، شاخص تسلط هر درس (<MathFormula tex="\text{Mastery}_s \in [0, 1]" inline />) از ترکیب خطی ۴ ستون مکمل ساخته می‌شود: <strong className="text-emerald-300">۴۵٪ کیفیت وزنی درس (<MathFormula tex="Q_{w,s}/10" inline />)</strong> + <strong className="text-indigo-300">۳۵٪ امتیاز آموزشی مستقیم درس (<MathFormula tex="E_s/100" inline />)</strong> + <strong className="text-sky-300">۱۰٪ نسبت تکمیل جلسات درس (<MathFormula tex="\text{TaskRatio}_s" inline />)</strong> + <strong className="text-amber-300">۱۰٪ استمرار روزهای مطالعه درس با سقف ۲۵ روز (<MathFormula tex="\min(1, D_{\text{active},s}/25)" inline />)</strong>. سپس این شاخص تسلط به ضریب عمق یادگیری <MathFormula tex="M_{\text{depth}} = 0.28 + 0.97 \times \text{Mastery}_s" inline /> نگاشت می‌شود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۵ (پرسش پنجم): دامنه، سقف و کف در M_depth چقدر است؟</div>
+              <p>
+                در تسلط کامل (<MathFormula tex="\text{Mastery}_s = 1.0" inline />)، ضریب <MathFormula tex="M_{\text{depth}}" inline /> به سقف <strong className="text-emerald-300">۱.۲۵× (+۲۵٪ پاداش عمق یادگیری)</strong> می‌رسد؛ در تسلط استاندارد (<MathFormula tex="\text{Mastery}_s \approx 0.74" inline />) برابر <strong className="text-white">۱.۰۰× (خنثی)</strong> است؛ در تسلط متوسط رو به پایین (<MathFormula tex="0.48" inline />) برابر <strong className="text-amber-300">۰.۷۵×</strong> می‌شود و اگر میانگین کیفیت درس بحرانی باشد (<MathFormula tex="Q_{w,s} < 4.0" inline /> از ۱۰)، ضریب جریمه مطالعه سطحی (<code dir="ltr">× 0.65</code>) نیز اعمال می‌گردد تا XP صوری مهار شود اما هرگز تلاش دانش‌آموز صفر مطلق نشود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-emerald-300">بخش ۶ و ۷ (پرسش ششم و هفتم): زنجیره اثرگذاری و راهنمای تفسیر علمی</div>
+              <p>
+                • <strong className="text-cyan-300">ورودی‌ها:</strong> نمره کیفیت هر جلسه (<MathFormula tex="q_i" inline />) و دقایق مطالعه واقعی هر جلسه (<MathFormula tex="t_i" inline />)، به همراه <MathFormula tex="E_s" inline />، <MathFormula tex="\text{TaskRatio}_s" inline /> و روزهای فعال درس (<MathFormula tex="D_{\text{active},s}" inline />).
+                <br />
+                • <strong className="text-cyan-300">خروجی‌ها:</strong> شاخص <MathFormula tex="L" inline /> با وزن ۳۰٪ وارد <MathFormula tex="E" inline /> می‌شود؛ <MathFormula tex="q_i" inline /> پاداش مستقیم XP کیفیت (<code dir="ltr">0.20 × q_i</code>) می‌سازد؛ و <MathFormula tex="M_{\text{depth}}" inline /> مستقیماً در <MathFormula tex="XP_{\text{raw},s}" inline /> ضرب شده و <MathFormula tex="XP_{\text{gross},s}" inline /> درس را تعیین می‌کند.
+                <br />
+                • <strong className="text-cyan-300">تفسیر:</strong> <MathFormula tex="M_{\text{depth}} \ge 1.05" inline /> ناحیه «تثبیت عمیق و تقویت XP»، بازه <MathFormula tex="[0.90, 1.04]" inline /> ناحیه «تعادل استاندارد»، و <MathFormula tex="M_{\text{depth}} < 0.90" inline /> هشدار «مطالعه سطحی یا رهاسازی جلسات درس» است.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 8: Mathematical Formulas & Complete Variable / Acronym Etymology */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/30 pb-2.5">
+              <div className="font-black text-emerald-300 text-xs sm:text-sm">
+                بخش ۸: فرمول‌ها، روابط ریاضی و کالبدشکافی کامل متغیرها و اختصارات خانواده (ب)
+              </div>
+              <span className="text-[11px] font-mono text-emerald-200 bg-emerald-950/80 px-2.5 py-0.5 rounded-md border border-emerald-500/30" dir="ltr">
+                analyticsEngine.ts :: q_i, Q_w, L, Mastery_s, M_depth
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <MathFormula tex="Q_w = \text{round}_1\!\left(\frac{\sum_{i=1}^{n} (t_i \times q_i)}{\sum_{i=1}^{n} t_i}\right) \in [0, 10]" />
+              <MathFormula tex="L = \min\!\left(100,\; \max\!\left(0,\; \text{round}(Q_w \times 10)\right)\right) \in [0, 100]" />
+              <MathFormula tex="\text{Mastery}_s = 0.45\left(\frac{Q_{w,s}}{10}\right) + 0.35\left(\frac{E_s}{100}\right) + 0.10\,\text{TaskRatio}_s + 0.10\,\min\!\left(1, \frac{D_{\text{active},s}}{25}\right)" />
+              <MathFormula tex="M_{\text{depth}} = \text{round}_2\!\left(\left(0.28 + 0.97 \times \text{Mastery}_s\right) \times \begin{cases} 0.65 & Q_{w,s} < 4.0 \\ 1.00 & Q_{w,s} \ge 4.0 \end{cases}\right)" />
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+              <div className="font-black text-white">کالبدشکافی کامل متغیرها، زیرشاخص‌ها و منشأ انگلیسی حروف اختصاری:</div>
+              <ul className="space-y-1.5 list-disc list-inside">
+                <li>
+                  <strong className="text-emerald-300">متغیر <code dir="ltr">q_i</code> (Session Learning Quality Score):</strong> حرف کوچک <code dir="ltr">q</code> از واژه <strong>q</strong>uality (کیفیت) و زیرنویس <code dir="ltr">i</code> از <strong>i</strong>ndex (شمارنده جلسه <code dir="ltr">i</code>ام مطالعه در روز یا درس) گرفته شده است. عددی بین <code dir="ltr">0</code> تا <code dir="ltr">10</code> است که دانش‌آموز پس از مطالعه هر فعالیت ثبت می‌کند.
+                </li>
+                <li>
+                  <strong className="text-emerald-300">متغیر <code dir="ltr">t_i</code> (Session Actual Study Time):</strong> حرف <code dir="ltr">t</code> از <strong>t</strong>ime (مدت‌زمان مطالعه واقعی به دقیقه در جلسه <code dir="ltr">i</code>ام) گرفته شده است و به عنوان وزن در صورت و مخرج <code dir="ltr">Q_w</code> قرار می‌گیرد.
+                </li>
+                <li>
+                  <strong className="text-purple-300">شاخص <code dir="ltr">Q_w</code> (Time-Weighted Learning Quality — کیفیت یادگیری وزنی):</strong> حرف بزرگ <code dir="ltr">Q</code> از <strong>Q</strong>uality (کیفیت یادگیری) و زیرنویس <code dir="ltr">w</code> از <strong>w</strong>eighted (وزن‌دهی‌شده با زمان مطالعه واقعی) گرفته شده است. خروجی آن با ۱ رقم اعشار در بازه <code dir="ltr">0.0</code> تا <code dir="ltr">10.0</code> گزارش می‌شود.
+                </li>
+                <li>
+                  <strong className="text-purple-300">شاخص <code dir="ltr">L</code> (Learning Quality Index — شاخص صدگان کیفیت یادگیری):</strong> حرف <code dir="ltr">L</code> برگرفته از واژه انگلیسی <strong>L</strong>earning Quality است. در کد برنامه دقیقاً از رابطه <code dir="ltr">L = round(Q_w × 10)</code> محاسبه می‌شود تا کیفیت وزنی از مقیاس ۰ تا ۱۰ به مقیاس استاندارد ۰ تا ۱۰۰ تبدیل شود و بتواند در کنار <code dir="ltr">T</code> و <code dir="ltr">Q</code> وارد معادله <code dir="ltr">E</code> گردد.
+                </li>
+                <li>
+                  <strong className="text-cyan-300">شاخص <code dir="ltr">Mastery_s</code> (Subject Mastery Composite Index — شاخص ترکیبی تسلط درس):</strong> واژه <strong>Mastery</strong> به معنای تسلط و چیرگی علمی و زیرنویس <code dir="ltr">s</code> مخفف <strong>s</strong>ubject (درس خاص) است. از ۴ زیرشاخص نرمال‌شده در بازه ۰ تا ۱ تشکیل شده است: (۱) <code dir="ltr">Q_w,s / 10</code> با وزن ۴۵٪، (۲) <code dir="ltr">E_s / 100</code> با وزن ۳۵٪ (که تعریف کامل <code dir="ltr">E_s</code> در خانواده ج آمده است: <code dir="ltr">0.40 T_s + 0.30 Q_s + 0.30 L_s</code>)، (۳) <code dir="ltr">TaskRatio_s</code> با وزن ۱۰٪ (نسبت تکمیل جلسات همان درس)، و (۴) <code dir="ltr">min(1, D_active,s / 25)</code> با وزن ۱۰٪ (که <code dir="ltr">D_active,s</code> تعداد روزهای متمایز مطالعه آن درس و عدد <code dir="ltr">25</code> سقف اشباع استمرار روزهاست).
+                </li>
+                <li>
+                  <strong className="text-cyan-300">ضریب <code dir="ltr">M_depth</code> (Learning Depth Multiplier / Effectiveness Multiplier — ضریب عمق یادگیری و اثربخشی درس):</strong> حرف <code dir="ltr">M</code> از <strong>M</strong>ultiplier (ضریب فزاینده/تعدیل‌گر) و زیرنویس <code dir="ltr">depth</code> به معنای «عمق یادگیری» است. در رابط کاربری برنامه با عنوان «ضریب اثربخشی» نیز نمایش داده می‌شود و مستقیماً در تلاش خام درس (<code dir="ltr">XP_raw,s</code>) ضرب می‌گردد.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Section 9: Step-by-Step Numerical Example */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs text-slate-200 tabular-nums leading-6">
+            <div className="flex items-center gap-2 font-black text-emerald-300 text-xs sm:text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>بخش ۹: مثال عددی و کاربردی گام‌به‌گام خانواده (ب) — محاسبه Q_w، L، Mastery_s و M_depth</span>
+            </div>
+            <p className="text-slate-300">
+              فرض کنید دانش‌آموزی در درس فیزیک طی دوره ۳ جلسه مطالعه ثبت کرده است: جلسه اول <code dir="ltr">t_1 = 90</code> دقیقه با کیفیت <code dir="ltr">q_1 = 9</code>، جلسه دوم <code dir="ltr">t_2 = 60</code> دقیقه با کیفیت <code dir="ltr">q_2 = 8</code>، و جلسه سوم <code dir="ltr">t_3 = 50</code> دقیقه با کیفیت <code dir="ltr">q_3 = 7</code> (مجموع زمان <code dir="ltr">200</code> دقیقه در <code dir="ltr">D_active,s = 3</code> روز مجزا؛ هر ۳ جلسه تکمیل‌شده <code dir="ltr">TaskRatio_s = 1.0</code> و امتیاز آموزشی درس <code dir="ltr">E_s = 88%</code>):
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+              <div>
+                <strong className="text-emerald-300">گام ۱ (محاسبه کیفیت وزنی Q_w و شاخص L):</strong>
+                <br />
+                <code dir="ltr">Σ(t_i × q_i) = (90×9) + (60×8) + (50×7) = 810 + 480 + 350 = 1640</code>
+                <br />
+                <code dir="ltr">Q_w = 1640 ÷ 200 = 8.2 از ۱۰</code> ← <code dir="ltr">L = round(8.2 × 10) = 82%</code>
+              </div>
+              <div>
+                <strong className="text-cyan-300">گام ۲ (محاسبه شاخص تسلط درس Mastery_s و ضریب M_depth):</strong>
+                <br />
+                <code dir="ltr">Mastery_s = 0.45×(8.2/10) + 0.35×(88/100) + 0.10×(1.0) + 0.10×min(1, 3/25)</code>
+                <br />
+                <code dir="ltr">Mastery_s = 0.369 + 0.308 + 0.100 + 0.012 = 0.789</code>
+                <br />
+                <code dir="ltr">M_depth = round2(0.28 + 0.97 × 0.789) = round2(1.0453) = 1.05x (+۵٪ تقویت XP درس)</code>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Group C */}
-        <div className="bg-slate-950/90 border border-purple-500/30 rounded-2xl p-5 space-y-4">
+        {/* ================================================================= */}
+        {/* FAMILY C: خانواده شاخص‌های عملکرد ترکیبی آموزشی و خودتنظیمی (E, C_i, C, DS) */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/90 border border-purple-500/35 rounded-2xl p-5 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
             <h3 className="text-sm sm:text-base font-black text-purple-300 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-purple-400" />
-              <span>ج) خانواده شاخص‌های عملکرد ترکیبی آموزشی و خودتنظیمی (E، C و امتیاز نهایی روزانه DS)</span>
+              <Activity className="w-4 h-4 text-purple-400 shrink-0" />
+              <span>ج) خانواده شاخص‌های عملکرد ترکیبی آموزشی و خودتنظیمی دیجیتال (E، C_i، C و امتیاز نهایی روزانه DS / S)</span>
             </h3>
             {onNavigateToDefinition && (
               <div className="flex flex-wrap gap-1.5">
@@ -881,63 +1111,644 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
             )}
           </div>
 
-          <div className="space-y-3 text-xs text-slate-300 leading-6">
-            <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-black text-purple-300">فرمول‌های هسته مرکزی عملکرد روزانه در کد برنامه:</span>
-                <div className="flex flex-wrap gap-3">
-                  <MathFormula tex="E = 0.40\,T + 0.30\,Q + 0.30\,L" />
-                  <MathFormula tex="DS = 0.80\,E + 0.20\,C = 0.32\,T + 0.24\,Q + 0.24\,L + 0.20\,C" />
-                </div>
-              </div>
+          {/* Sections 1 to 7: The 7 Fundamental Questions */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs text-slate-300 leading-6">
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۱ (پرسش اول): این خانواده دقیقاً چه چیزی را اندازه‌گیری می‌کند؟</div>
               <p>
-                • <strong className="text-white">چرا در شاخص آموزشی مستقیم (<MathFormula tex="E" inline />) وزن‌ها ۴۰٪، ۳۰٪ و ۳۰٪ است؟</strong> زمان مطالعه (<MathFormula tex="T" inline /> با وزن ۴۰٪) بستر لازم برای وقوع یادگیری است؛ اما بدون تثبیت تمرینی (<MathFormula tex="Q" inline /> با وزن ۳۰٪) و کیفیت تمرکز (<MathFormula tex="L" inline /> با وزن ۳۰٪)، زمان صرف‌شده به یادگیری پایدار تبدیل نمی‌شود. بنابراین ۶۰٪ وزن <MathFormula tex="E" inline /> به «خروجی تمرینی و کیفی» اختصاص یافته است.
+                • <strong className="text-white">امتیاز مستقیم آموزشی روز (<MathFormula tex="E" inline />):</strong> سنتز سه‌بعدی عملکرد درسی روزانه از ترکیب تحقق زمان (<MathFormula tex="T" inline />)، تحقق تمرین (<MathFormula tex="Q" inline />) و کیفیت یادگیری (<MathFormula tex="L" inline />).
                 <br />
-                • <strong className="text-white">چرا در <MathFormula tex="DS" inline />، ۸۰٪ وزن به <MathFormula tex="E" inline /> و ۲۰٪ به کنترل فعالیت‌های محدود (<MathFormula tex="C" inline />) داده شده است؟</strong> پژوهش‌های علوم اعصاب شناختی نشان می‌دهند که استفاده بی‌رویه از شبکه‌های اجتماعی و محرک‌های دوپامینی سریع (کسر ۱ امتیاز به ازای هر ۶ دقیقه مازاد بر سقف مجاز <MathFormula tex="M_{\max}" inline /> در شاخص <MathFormula tex="C" inline />)، توجه پایدار (Sustained Attention) و تثبیت حافظه در هیپوکامپ را مختل می‌کند. اختصاص ۲۰٪ وزن روزانه به <MathFormula tex="C" inline />، بهداشت دیجیتال را به بخشی جدایی‌ناپذیر از عملکرد تحصیلی تبدیل می‌کند.
+                • <strong className="text-white">شاخص کنترل فعالیت‌های محدودشونده (<MathFormula tex="C" inline /> و <MathFormula tex="C_i" inline />):</strong> میزان پایبندی دانش‌آموز به سقف مجاز روزانه در فعالیت‌های پرریسک و حواس‌پرت‌کن (شبکه‌های اجتماعی، بازی ویدیویی، وب‌گردی غیرضروری).
+                <br />
+                • <strong className="text-white">امتیاز نهایی عملکرد روزانه (<MathFormula tex="DS" inline /> یا <MathFormula tex="S" inline />):</strong> نمره جامع ۰ تا ۱۰۰ روز که ۸۰٪ عملکرد آموزشی (<MathFormula tex="E" inline />) را با ۲۰٪ خودتنظیمی دیجیتال (<MathFormula tex="C" inline />) یکپارچه می‌سازد.
               </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۲ (پرسش دوم): چرا ترکیب عملکرد آموزشی (E) با کنترل محرک‌ها (C) ضروری است؟</div>
+              <p>
+                پژوهش‌های علوم اعصاب شناختی نشان می‌دهند که تثبیت حافظه بلندمدت (Memory Consolidation) در هیپوکامپ نه فقط در حین مطالعه، بلکه در ساعات پس از مطالعه رخ می‌دهد. بمباران مغز با محرک‌های دوپامینی سریع (اسکرول شبکه‌های اجتماعی و بازی‌های سنگین بیش از سقف مجاز) توجه پایدار را متلاشی کرده و تداخل پس‌نگر (Retroactive Interference) ایجاد می‌کند. بنابراین بهداشت دیجیتال بخشی جدایی‌ناپذیر از کیفیت روز تحصیلی است.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۳ (پرسش سوم): در غیاب E، C یا DS چه خطایی رخ می‌دهد؟</div>
+              <p>
+                اگر شاخص ترکیبی <MathFormula tex="E" inline /> نباشد، کاربر با سه عدد پراکنده (<MathFormula tex="T, Q, L" inline />) روبه‌روست و نمی‌تواند برآیند آموزشی روز یا درس (<MathFormula tex="E_s" inline />) را در یک نگاه بسنجد. اگر شاخص <MathFormula tex="C" inline /> در <MathFormula tex="DS" inline /> حضور نداشته باشد، دانش‌آموزی که ۴ ساعت درس خوانده اما ۶ ساعت در شبکه‌های اجتماعی غرق شده و چرخه خواب و تمرکز خود را تخریب کرده، نمره روزانه کاذب ۱۰۰ دریافت می‌کند!
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۴ (پرسش چهارم): منطق وزن‌دهی ۴۰/۳۰/۳۰ در E و ۸۰/۲۰ در DS چیست؟</div>
+              <p>
+                • در <MathFormula tex="E = 0.40\,T + 0.30\,Q + 0.30\,L" inline />، زمان مطالعه (<MathFormula tex="T" inline /> با وزن ۴۰٪) بستر لازم برای یادگیری است؛ اما ۶۰٪ وزن به «خروجی تمرینی (<MathFormula tex="Q" inline />: ۳۰٪) و کیفیت تمرکز (<MathFormula tex="L" inline />: ۳۰٪)» داده شده تا کمیتِ صرف هرگز نتواند به تنهایی نمره آموزشی بالا بسازد. همچنین اگر در روزی هدف تست وجود نداشته باشد (<MathFormula tex="Q = \text{null}" inline />)، مخرج وزن‌ها به‌طور خودکار نرمال‌سازی شده (<MathFormula tex="0.40 + 0.30 = 0.70" inline />) تا دانش‌آموز ناعادلانه جریمه نشود.
+                <br />
+                • در <MathFormula tex="DS = 0.80\,E + 0.20\,C" inline />، هسته اصلی روز همچنان مطالعه است (۸۰٪)، اما ۲۰٪ وزن به کنترل سرگرمی‌ها اختصاص یافته تا نقش یک «تعدیل‌گر انضباطی» را ایفا کند.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۵ (پرسش پنجم): دامنه، سقف و کف در E، C_i و DS چگونه تعریف شده است؟</div>
+              <p>
+                هر سه شاخص <MathFormula tex="E" inline />، <MathFormula tex="C" inline /> و <MathFormula tex="DS" inline /> در بازه استاندارد <MathFormula tex="[0, 100]" inline /> قرار دارند. در شاخص کنترل هر فعالیت محدودشونده (<MathFormula tex="C_i = \min(100, \text{round}((M_{\text{allowed},i} / M_{\text{actual},i}) \times 100))" inline />)، تا زمانی که زمان مصرفی واقعی کمتر یا مساوی سقف مجاز باشد (<MathFormula tex="M_{\text{actual},i} \le M_{\text{allowed},i}" inline />)، نمره کامل <strong className="text-emerald-300">۱۰۰٪</strong> اعطا می‌شود؛ و با عبور از سقف مجاز، نمره به صورت نسبت معکوس کاهش می‌یابد (مثلاً مصرف ۱۲۰ دقیقه در برابر سقف ۶۰ دقیقه ← <MathFormula tex="C_i = 50\%" inline />).
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-purple-300">بخش ۶ و ۷ (پرسش ششم و هفتم): زنجیره اثرگذاری و راهنمای تفسیر</div>
+              <p>
+                • <strong className="text-cyan-300">ورودی‌ها:</strong> شاخص‌های پایه <MathFormula tex="T, Q, L" inline />، وزن‌های قابل‌تنظیم <MathFormula tex="w_T, w_Q, w_L" inline />، دقایق مجاز (<MathFormula tex="M_{\text{allowed},i}" inline />) و دقایق واقعی (<MathFormula tex="M_{\text{actual},i}" inline />) فعالیت‌های محدودشونده و وزن‌های <MathFormula tex="w_E, w_C" inline />.
+                <br />
+                • <strong className="text-cyan-300">خروجی‌ها:</strong> تغذیه مستقیم میانگین عملکرد دوره (<MathFormula tex="\text{Period\_DS}" inline />)، شاخص تسلط درس (<MathFormula tex="E_s \to \text{Mastery}_s" inline />) و ماژول هم‌سنجی رشد XP با رشد آموزشی (<MathFormula tex="\Delta E" inline />).
+                <br />
+                • <strong className="text-cyan-300">تفسیر:</strong> <MathFormula tex="DS \ge 85" inline /> روز تراز اول؛ <MathFormula tex="E \ge 85" inline /> اما <MathFormula tex="C < 60" inline /> نشانه «مطالعه خوب اما نشت شدید تمرکز در سرگرمی‌های دیجیتال» است.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 8: Mathematical Formulas & Complete Variable / Acronym Etymology */}
+          <div className="bg-purple-950/25 border border-purple-500/40 rounded-xl p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-purple-500/30 pb-2.5">
+              <div className="font-black text-purple-300 text-xs sm:text-sm">
+                بخش ۸: فرمول‌ها، روابط ریاضی و کالبدشکافی کامل متغیرها و اختصارات خانواده (ج)
+              </div>
+              <span className="text-[11px] font-mono text-purple-200 bg-purple-950/80 px-2.5 py-0.5 rounded-md border border-purple-500/30" dir="ltr">
+                analyticsEngine.ts :: E, E_s, C_i, C, DS (S)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <MathFormula tex="E = \text{round}\!\left(\frac{w_T \cdot T + w_Q \cdot Q + w_L \cdot L}{\sum w_{\text{active}}}\right) = 0.40\,T + 0.30\,Q + 0.30\,L" />
+              <MathFormula tex="C_i = \begin{cases} 100 & M_{\text{actual},i} = 0, M_{\text{allowed},i} > 0 \\ 0 & M_{\text{allowed},i} = 0, M_{\text{actual},i} > 0 \\ \min\!\left(100, \text{round}\!\left(\frac{M_{\text{allowed},i}}{M_{\text{actual},i}} \times 100\right)\right) & \text{otherwise} \end{cases}" />
+              <MathFormula tex="C = \text{round}\!\left(\frac{\sum (C_i \times w_i)}{\sum w_i}\right) , \quad w_i = \max(1, M_{\text{allowed},i} \text{ or } M_{\text{actual},i}) \times \text{impactWeight}_i" />
+              <MathFormula tex="DS\;\text{(یا } S\text{)} = \text{round}\!\left(\frac{w_E \cdot E + w_C \cdot C}{w_E + w_C}\right) = \text{round}(0.80\,E + 0.20\,C)" />
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+              <div className="font-black text-white">کالبدشکافی کامل متغیرها، زیرشاخص‌ها و منشأ انگلیسی حروف اختصاری:</div>
+              <ul className="space-y-1.5 list-disc list-inside">
+                <li>
+                  <strong className="text-indigo-300">شاخص <code dir="ltr">E</code> و <code dir="ltr">E_s</code> (Direct Educational Composite Score):</strong> حرف <code dir="ltr">E</code> برگرفته از واژه انگلیسی <strong>E</strong>ducational (آموزشی) است. <code dir="ltr">E</code> امتیاز مستقیم آموزشی کل روز و <code dir="ltr">E_s</code> امتیاز مستقیم آموزشی درس <code dir="ltr">s</code> است. از ۳ زیرشاخص <code dir="ltr">T</code> (تحقق زمان، تعریف‌شده در خانواده الف)، <code dir="ltr">Q</code> (تحقق تمرین، خانواده الف) و <code dir="ltr">L</code> (کیفیت یادگیری وزنی، خانواده ب) با ضرایب پیش‌فرض <code dir="ltr">w_T = 40%</code>، <code dir="ltr">w_Q = 30%</code> و <code dir="ltr">w_L = 30%</code> تشکیل شده است. <code dir="ltr">Σw_active</code> مجموع وزن مؤلفه‌هایی است که در آن روز مقدار غیرتهی (<code dir="ltr">non-null</code>) دارند.
+                </li>
+                <li>
+                  <strong className="text-amber-300">شاخص <code dir="ltr">C_i</code> و <code dir="ltr">C</code> (Restricted Activities Control Index):</strong> حرف <code dir="ltr">C</code> برگرفته از واژه انگلیسی <strong>C</strong>ontrol (کنترل و مهار محرک‌های محدودشونده) است. در فرمول <code dir="ltr">C_i</code>، متغیر <code dir="ltr">M_allowed,i</code> سقف دقایق مجاز پیش‌بینی‌شده برای فعالیت محدودشونده <code dir="ltr">i</code>ام و <code dir="ltr">M_actual,i</code> دقایق مصرف‌شده واقعی است. شاخص کل <code dir="ltr">C</code> میانگین وزنی <code dir="ltr">C_i</code>ها بر اساس حجم زمانی و ضریب اثرگذاری (<code dir="ltr">impactWeight_i</code>) هر فعالیت محدودشونده است. (نکته تطبیقی: در پیاده‌سازی واقعی کد <code dir="ltr">analyticsEngine.ts</code> از فرمول نسبتی <code dir="ltr">min(100, (M_allowed / M_actual) × 100)</code> استفاده می‌شود که در مقادیر بسیار بزرگ نیز هرگز منفی نمی‌شود و به‌صورت مجانبی به ۰ میل می‌کند؛ در حالی که رابطه خطی «کسر ۱ امتیاز به ازای هر ۶ دقیقه مازاد» یک تقریب مفهومی حول نقطه سقف مجاز ۶۰ دقیقه‌ای است).
+                </li>
+                <li>
+                  <strong className="text-emerald-300">شاخص <code dir="ltr">DS</code> یا <code dir="ltr">S</code> (Final Daily Score — امتیاز نهایی عملکرد روزانه):</strong> حروف <code dir="ltr">DS</code> برگرفته از <strong>D</strong>aily <strong>S</strong>core (و نماد تک‌حرفی <code dir="ltr">S</code> برگرفته از Final Daily <strong>S</strong>core) است. با ترکیب <code dir="ltr">w_E = 80%</code> از امتیاز آموزشی <code dir="ltr">E</code> و <code dir="ltr">w_C = 20%</code> از شاخص کنترل <code dir="ltr">C</code> محاسبه می‌شود (اگر در روزی فقط فعالیت درسی ثبت شده باشد و هیچ فعالیت محدودشونده‌ای تعریف نشده باشد، <code dir="ltr">C = null</code> بوده و <code dir="ltr">DS = E</code> خواهد بود).
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Section 9: Step-by-Step Numerical Example */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs text-slate-200 tabular-nums leading-6">
+            <div className="flex items-center gap-2 font-black text-emerald-300 text-xs sm:text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>بخش ۹: مثال عددی و کاربردی گام‌به‌گام خانواده (ج) — محاسبه E، C و امتیاز نهایی روزانه DS</span>
+            </div>
+            <p className="text-slate-300">
+              در ادامه مثال روز دوشنبه (خانواده الف و ب)، دیدیم که دانش‌آموز به <code dir="ltr">T = 75%</code>، <code dir="ltr">Q = 80%</code> و <code dir="ltr">L = 82%</code> دست یافته است. حال فرض کنید او برای فعالیت محدودشونده «موبایل و شبکه اجتماعی» سقف مجاز <code dir="ltr">M_allowed = 60</code> دقیقه تعیین کرده اما در عمل <code dir="ltr">M_actual = 80</code> دقیقه در موبایل وقت گذرانده است:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+              <div>
+                <strong className="text-indigo-300">گام ۱ (محاسبه امتیاز مستقیم آموزشی E):</strong>
+                <br />
+                <code dir="ltr">E = round(0.40×75 + 0.30×80 + 0.30×82)</code>
+                <br />
+                <code dir="ltr">E = round(30.0 + 24.0 + 24.6) = round(78.6) = 79%</code>
+              </div>
+              <div>
+                <strong className="text-amber-300">گام ۲ (محاسبه شاخص کنترل سرگرمی C):</strong>
+                <br />
+                <code dir="ltr">C = min(100, round((60 ÷ 80) × 100))</code>
+                <br />
+                <code dir="ltr">C = round(0.75 × 100) = 75%</code>
+              </div>
+              <div>
+                <strong className="text-emerald-300">گام ۳ (محاسبه امتیاز نهایی عملکرد روزانه DS):</strong>
+                <br />
+                <code dir="ltr">DS = round((0.80 × 79) + (0.20 × 75))</code>
+                <br />
+                <code dir="ltr">DS = round(63.2 + 15.0) = round(78.2) = 78%</code>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Group D & E */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="bg-slate-950/90 border border-amber-500/30 rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <h3 className="text-sm font-black text-amber-300 flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-400" />
-                <span>د) خانواده شاخص‌های XP و پاداش عملکرد</span>
-              </h3>
-              {onNavigateToDefinition && (
+        {/* ================================================================= */}
+        {/* FAMILY D: خانواده شاخص‌های XP، پاداش عملکرد و جریمه وقفه (XP_pos, XP_raw,s, P_d, P_s, XP_net) */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/90 border border-amber-500/35 rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 className="text-sm sm:text-base font-black text-amber-300 flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>د) خانواده شاخص‌های امتیاز تجربه (XP)، پاداش ۵ منبعی، جریمه هوشمند وقفه (P_d, P_s) و تراز خالص (XP_net)</span>
+            </h3>
+            {onNavigateToDefinition && (
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => onNavigateToDefinition('metric-11-positive-xp-formula')}
                   className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 cursor-pointer"
                 >
-                  فرمول XP مثبت
+                  فرمول XP مثبت (۱۱)
                 </button>
-              )}
-            </div>
-            <p>
-              <strong className="text-white">فلسفه جداسازی XP از نمره روزانه (<MathFormula tex="DS" inline />):</strong> نمره <MathFormula tex="DS" inline /> یک شاخص «وضعیت لحظه‌ای» (State Indicator) بین ۰ تا ۱۰۰ است که هر روز از صفر شروع می‌شود؛ اما <strong className="text-amber-300">XP (امتیاز تجربه)</strong> یک شاخص «انباشتی و تاریخی» (Cumulative Asset) است. در فرمول <MathFormula tex="XP_{\text{pos}}" inline />، عملکرد چندبعدی (<MathFormula tex="S_{\text{core}}" inline /> با وزن‌های ۳۴٪ زمان، ۲۶٪ تمرین، ۲۲٪ کیفیت وزنی و ۱۸٪ کنترل محدودها) در ضریب انطباق برنامه (<MathFormula tex="M_{\text{plan}} \in [0.85, 1.10]" inline />) و ضریب حجم روزانه (<MathFormula tex="M_{\text{volume}} \in [0.60, 1.15]" inline />) ضرب می‌شود تا کسی نتواند با ثبت یک برنامه ۱۰ دقیقه‌ای در روز، XP کامل یک روز استاندارد را دریافت کند!
-            </p>
+                <button
+                  onClick={() => onNavigateToDefinition('metric-12-negative-xp-penalty-demotion')}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 cursor-pointer"
+                >
+                  فرمول جریمه وقفه (۱۲)
+                </button>
+                <button
+                  onClick={() => onNavigateToDefinition('metric-18-net-global-level-balance')}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 cursor-pointer"
+                >
+                  تراز خالص XP کل (۱۸)
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="bg-slate-950/90 border border-cyan-500/30 rounded-2xl p-5 space-y-3 text-xs text-slate-300 leading-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <h3 className="text-sm font-black text-cyan-300 flex items-center gap-2">
-                <Award className="w-4 h-4 text-cyan-400" />
-                <span>هـ) سیستم سطح‌بندی ۱۳ سطحی و ۳۹ مرحله‌ای (کل و دروس)</span>
-              </h3>
-              {onNavigateToDefinition && (
+          {/* Sections 1 to 7: The 7 Fundamental Questions */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs text-slate-300 leading-6">
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۱ (پرسش اول): این خانواده دقیقاً چه چیزی را اندازه‌گیری می‌کند؟</div>
+              <p>
+                این خانواده «سرمایه انباشتی تلاش، عمق یادگیری و استمرار تاریخی دانش‌آموز» را در قالب امتیاز تجربه (<strong className="text-amber-300">XP: eXperience Points</strong>) می‌سنجد:
+                <br />
+                • <strong className="text-white">XP مثبت روزانه (<MathFormula tex="XP_{\text{pos}}" inline />) و تلاش خام درس (<MathFormula tex="XP_{\text{raw},s}" inline />):</strong> مجموع پاداش حاصل از ۵ منبع رفتاری (تکمیل کامل، تکمیل ناقص، دقایق مطالعه، تعداد تست حل‌شده و کیفیت جلسات) به علاوه پاداش روز فعال در سطح تک‌درس.
+                <br />
+                • <strong className="text-white">جریمه وقفه روزانه (<MathFormula tex="P_d" inline />) و جریمه نوبت ازدست‌رفته درس (<MathFormula tex="P_s" inline />):</strong> کسر امتیاز هوشمند در روزها یا نوبت‌هایی که دانش‌آموز برنامه ثبت‌شده را رها کرده است.
+                <br />
+                • <strong className="text-white">تراز خالص (<MathFormula tex="XP_{\text{net}}" inline /> و <MathFormula tex="XP_{\text{net},s}" inline />):</strong> تفاضل XP ناخالص و مجموع جریمه‌ها با کف صفر.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۲ (پرسش دوم): چرا جداسازی XP از نمره روزانه (DS) ضرورت دارد؟</div>
+              <p>
+                نمره روزانه (<MathFormula tex="DS \in [0, 100]" inline />) یک «شاخص وضعیت لحظه‌ای» (State Indicator) است که هر صبح از صفر شروع می‌شود؛ اگر دانش‌آموز با یک برنامه سبک ۶۰ دقیقه‌ای ۱۰۰٪ برنامه را اجرا کند، <MathFormula tex="DS=100" inline /> می‌گیرد. اما <strong className="text-amber-300">XP</strong> یک «دارایی تجمعی و حجم‌حساس» (Volume-Sensitive Cumulative Asset) است؛ کسی که ۳۰۰ دقیقه مطالعه عمیق و ۱۰۰ تست ثبت کرده، XP بسیار بیشتری نسبت به برنامه سبک ۶۰ دقیقه‌ای ذخیره می‌کند.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۳ (پرسش سوم): در غیاب تراز دوطرفه (+XP و -XP) چه خطایی رخ می‌دهد؟</div>
+              <p>
+                اگر فقط XP مثبت وجود داشته باشد و جریمه وقفه (<MathFormula tex="P_d, P_s" inline />) وجود نداشته باشد، سطح دانش‌آموز هرگز در اثر رها کردن دوهفته‌ای درس کاهش نمی‌یابد و تراز XP به یک «عدد تاریخی راکد» تبدیل می‌شود که هیچ حساسیتی به قطع زنجیره مطالعه ندارد. برعکس، اگر جریمه بدون سقف و بدون شرط معافیت باشد، باعث دلسردی و رهاسازی کامل برنامه (What-the-Hell Effect) می‌گردد.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۴ (پرسش چهارم): منطق ضرایب ۵ منبع XP مثبت و ۳ عامل جریمه چیست؟</div>
+              <p>
+                در موتور واقعی برنامه (<code dir="ltr">analyticsEngine.ts</code>)، مقیاس ۱/۱۰ کالیبره شده است: هر فعالیت کامل <strong className="text-emerald-300">+۵.۰ XP</strong>، هر فعالیت ناقص <strong className="text-emerald-300">+۲.۵ XP</strong>، هر ۵۰ دقیقه مطالعه <strong className="text-emerald-300">+۱.۰ XP</strong> (<code dir="ltr">0.02 XP/min</code>)، هر تست حل‌شده <strong className="text-emerald-300">+۰.۲۰ XP</strong> (هر ۵ تست = ۱ XP) و هر نمره کیفیت جلسه <strong className="text-emerald-300">+۰.۲۰ × q_i XP</strong> تولید می‌کند تا بین بستن تسک‌ها، حجم زمان، حجم تست و کیفیت تعادل برقرار شود. در جریمه <MathFormula tex="P_d = B \times r_d(k) \times M_d" inline /> نیز پایه جریمه (<MathFormula tex="B" inline />) درون‌فردی است، <MathFormula tex="r_d(k)" inline /> تکرار غیبت را تشدید می‌کند و <MathFormula tex="M_d = 1 - F_d" inline /> به اندازه بخش انجام‌شده برنامه تخفیف می‌دهد.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۵ (پرسش پنجم): دامنه، سقف، کف و شروط معافیت (Grace Thresholds) چیست؟</div>
+              <p>
+                • <strong className="text-emerald-300">شرط معافیت روز فعال مؤثر:</strong> هرگاه در یک روز <MathFormula tex="F_d \ge 0.50" inline /> باشد <strong>یا</strong> حداقل ۳۰ دقیقه مطالعه واقعی با کیفیت <MathFormula tex="\ge 4" inline /> ثبت شود، جریمه آن روز <strong className="text-emerald-300">صفر (<MathFormula tex="P_d = 0" inline />)</strong> است و شمارنده غیبت متوالی (<MathFormula tex="k" inline />) صفر می‌شود.
+                <br />
+                • <strong className="text-rose-300">سقف و کف پایه جریمه و ضریب تکرار:</strong> در سطح کل، پایه جریمه <MathFormula tex="B = \text{clamp}(0.10 \times \text{AvgActiveXP}, 1.0, 10.0)" inline /> و ضریب تشدید <MathFormula tex="r_d(k) = \min(4.0, 1.0 + 0.50(k-1))" inline /> سقف دارد. در سطح تک‌درس نیز <MathFormula tex="B_s \in [0.60, 4.50]" inline /> و <MathFormula tex="r_s(k_s) \in [1.00, 2.50]" inline /> با گام <code dir="ltr">+0.35</code> مقید شده و <MathFormula tex="XP_{\text{net}} \ge 0" inline /> هرگز منفی نمی‌شود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-amber-300">بخش ۶ و ۷ (پرسش ششم و هفتم): زنجیره اثرگذاری و راهنمای تفسیر</div>
+              <p>
+                • <strong className="text-cyan-300">ورودی‌ها:</strong> شمارنده‌های فعالیت (<MathFormula tex="N_{\text{comp}}, N_{\text{part}}" inline />)، دقایق مطالعه (<MathFormula tex="M_{\text{study}}" inline />)، تعداد تست (<MathFormula tex="N_{\text{ex}}" inline />)، نمرات کیفیت (<MathFormula tex="q_i" inline />)، ضریب عمق درس (<MathFormula tex="M_{\text{depth}}" inline />) و نسبت تحقق (<MathFormula tex="F_d, F_s" inline />).
+                <br />
+                • <strong className="text-cyan-300">خروجی‌ها:</strong> تعیین مستقیم مرحله ۱ تا ۳۹ در سطح کل و سطح هر درس، تشخیص تنزل مرحله (Demotion) و محاسبه سرعت هفتگی کسب XP.
+                <br />
+                • <strong className="text-cyan-300">تفسیر:</strong> فاصله صفر بین <MathFormula tex="XP_{\text{gross}}" inline /> و <MathFormula tex="XP_{\text{net}}" inline /> نشانه پیوستگی کامل بدون روز ازدست‌رفته است؛ رشد <MathFormula tex="XP_{\text{neg}}" inline /> بیش از ۱۵٪ کل XP ناخالص نشانه الگوی مطالعه مقطعی و پرنوسان است.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 8: Mathematical Formulas & Complete Variable / Acronym Etymology */}
+          <div className="bg-amber-950/25 border border-amber-500/40 rounded-xl p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/30 pb-2.5">
+              <div className="font-black text-amber-300 text-xs sm:text-sm">
+                بخش ۸: فرمول‌ها، روابط ریاضی و کالبدشکافی کامل متغیرها و اختصارات خانواده (د)
+              </div>
+              <span className="text-[11px] font-mono text-amber-200 bg-amber-950/80 px-2.5 py-0.5 rounded-md border border-amber-500/30" dir="ltr">
+                analyticsEngine.ts :: XP_pos, XP_raw,s, XP_gross,s, P_d, P_s, XP_net
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <MathFormula tex="XP_{\text{pos}} = 5.0\,N_{\text{comp}} + 2.5\,N_{\text{part}} + \frac{M_{\text{study}}}{50} + 0.20\,N_{\text{ex}} + \sum_{i} (0.20\,q_i)" />
+              <MathFormula tex="XP_{\text{raw},s} = 5.0\,N_{\text{comp},s} + 2.5\,N_{\text{part},s} + \frac{M_{\text{study},s}}{50} + 0.20\,N_{\text{ex},s} + \sum_{i} (0.20\,q_{i,s}) + 1.0\,D_{\text{active},s}" />
+              <MathFormula tex="XP_{\text{gross},s} = \text{round}_2\!\left(XP_{\text{raw},s} \times M_{\text{depth}}\right)" />
+              <MathFormula tex="P_d = B \times r_d(k) \times M_d , \quad B = \text{clamp}(0.10\,\overline{XP}_{\text{active}}, 1.0, 10.0) , \quad M_d = 1 - F_d" />
+              <MathFormula tex="r_d(k) = \min\!\left(4.0,\; 1.0 + 0.50\,(k - 1)\right) \in \{1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0\}" />
+              <MathFormula tex="P_s = B_s \times r_s(k_s) \times M_s , \quad B_s = \text{clamp}(0.12\,\overline{XP}_{\text{session},s}, 0.60, 4.50) , \quad r_s(k_s) = \min(2.50, 1.0 + 0.35(k_s-1))" />
+              <MathFormula tex="XP_{\text{net}} = \max\!\left(0,\; XP_{\text{gross}} - \sum P_d\right) , \quad XP_{\text{net},s} = \max\!\left(0,\; XP_{\text{gross},s} - \sum P_s\right)" />
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+              <div className="font-black text-white">کالبدشکافی کامل متغیرها، زیرشاخص‌ها و منشأ انگلیسی حروف اختصاری:</div>
+              <ul className="space-y-1.5 list-disc list-inside">
+                <li>
+                  <strong className="text-amber-300">نماد <code dir="ltr">XP</code> (eXperience Points):</strong> حروف <code dir="ltr">XP</code> اختصار جهانی <strong>eX</strong>perience <strong>P</strong>oints (امتیاز تجربه) است. زیرنویس‌های <code dir="ltr">pos</code> از <strong>pos</strong>itive (مثبت)، <code dir="ltr">raw</code> از <strong>raw</strong> (تلاش خام پیش از ضریب عمق)، <code dir="ltr">gross</code> از <strong>gross</strong> (ناخالص پیش از کسر جریمه وقفه) و <code dir="ltr">net</code> از <strong>net</strong> (خالص نهایی پس از کسر جریمه‌ها) گرفته شده‌اند.
+                </li>
+                <li>
+                  <strong className="text-emerald-300">متغیر <code dir="ltr">D_active,s</code> (Active Study Days of Subject s):</strong> حرف <code dir="ltr">D</code> از <strong>D</strong>ays (روزها)، <code dir="ltr">active</code> به معنای فعال و <code dir="ltr">s</code> به معنای <strong>s</strong>ubject (درس) است. تعداد روزهای تقویمی متمایزی که درس <code dir="ltr">s</code> در آن‌ها مطالعه شده است؛ هر روز مجزا <code dir="ltr">+1.0 XP</code> پاداش توزیع زمانی به <code dir="ltr">XP_raw,s</code> اضافه می‌کند تا مطالعه درس در چند روز هفته به جای فشرده‌سازی در یک روز تشویق شود.
+                </li>
+                <li>
+                  <strong className="text-rose-300">متغیرهای فرمول جریمه <code dir="ltr">P_d = B × r_d(k) × M_d</code> و همتای درسی <code dir="ltr">P_s = B_s × r_s(k_s) × M_s</code>:</strong>
+                  <ul className="pr-5 mt-1 space-y-1 list-circle">
+                    <li>
+                      <code dir="ltr" className="text-rose-300">P_d / P_s</code> (<strong>P</strong>enalty of <strong>d</strong>ay / <strong>s</strong>ubject): مقدار XP کسرشده در روز غیرفعال یا نوبت ازدست‌رفته درس.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-rose-300">B / B_s</code> (<strong>B</strong>ase Penalty): پایه جریمه درون‌فردی؛ در سطح کل برابر ۱۰٪ میانگین XP روزهای فعال قبلی دانش‌آموز (<code dir="ltr">clamp(0.10 × AvgActiveXP, 1.0, 10.0)</code>) و در سطح تک‌درس برابر ۱۲٪ میانگین XP هر نوبت فعال همان درس (<code dir="ltr">clamp(0.12 × AvgSessionXP_s, 0.60, 4.50)</code>).
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-rose-300">k / k_s</code> (Streak Counter of Consecutive Missed Days / Sessions): شمارنده تعداد روزهای متوالی وقفه در سطح کل (<code dir="ltr">k</code>) یا نوبت‌های برنامه‌ریزی‌شده ازدست‌رفته متوالی در درس (<code dir="ltr">k_s</code>).
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-rose-300">r_d(k) / r_s(k_s)</code> (Escalation <strong>r</strong>ate): نرخ تشدید جریمه بر حسب تکرار وقفه؛ در سطح کل با گام <code dir="ltr">+0.50</code> تا سقف <code dir="ltr">4.0x</code> و در سطح درس با گام <code dir="ltr">+0.35</code> تا سقف <code dir="ltr">2.50x</code> افزایش می‌یابد.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-rose-300">M_d / M_s</code> (<strong>M</strong>issed / Unfulfilled Commitment Ratio): نسبت تعهد انجام‌نشده که دقیقاً از <code dir="ltr">M_d = 1 - F_d</code> و <code dir="ltr">M_s = 1 - F_s</code> به دست می‌آید (که در آن <code dir="ltr">F_d</code> همان نسبت تحقق برنامه روزانه تعریف‌شده در خانواده الف است).
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  <strong className="text-indigo-300">یادداشت شفاف‌سازی و تطبیق فرمول موتور واقعی با مدل مفهومی:</strong> در کد اجرایی برنامه (<code dir="ltr">src/utils/analyticsEngine.ts</code> و <code dir="ltr">analyticsCoefficients.ts</code>)، محاسبه <code dir="ltr">XP_pos</code> دقیقاً بر اساس <strong className="text-white">مدل جمعی ۵ منبعی بالا</strong> (تکمیل، ناقص، زمان، تست و کیفیت) و جریمه با ضرایب <code dir="ltr">10%</code> پایه و گام <code dir="ltr">+0.50</code> (سقف ۴.۰) اجرا می‌شود تا کاربر بتواند به ازای هر دقیقه مطالعه و هر تست حل‌شده، افزایش لحظه‌ای XP خود را ببیند و در جدول ضرایب تنظیم کند. اشاره به صورت ضربی <code dir="ltr">S_core × M_plan × M_volume</code> یا پایه جریمه ۱۵٪ در مباحث نظری، بیانگر چارچوب مفهومی اولیه طراحی است، اما مبنای ۱۰۰٪ محاسبات برنامه در تمام صفحات همان فرمول‌های ۵ منبعیِ جدول بالا در <code dir="ltr">analyticsEngine.ts</code> است.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Section 9: Step-by-Step Numerical Example */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs text-slate-200 tabular-nums leading-6">
+            <div className="flex items-center gap-2 font-black text-emerald-300 text-xs sm:text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>بخش ۹: مثال عددی و کاربردی گام‌به‌گام خانواده (د) — محاسبه XP مثبت، جریمه روز وقفه و XP خالص</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+              <div>
+                <strong className="text-emerald-300">بخش الف) محاسبه XP مثبت روز دوشنبه (روز فعال):</strong>
+                <br />
+                داده‌های روز دوشنبه: <code dir="ltr">N_comp = 2</code>، <code dir="ltr">N_part = 1</code>، زمان مطالعه <code dir="ltr">M_study = 150</code> دقیقه، تعداد تست <code dir="ltr">N_ex = 40</code>، و ۳ جلسه با نمرات کیفیت <code dir="ltr">q = [9, 8, 7]</code> (مجموع کیفیت = ۲۴):
+                <br />
+                • پاداش تکمیل کامل: <code dir="ltr">2 × 5.0 = +10.00 XP</code>
+                <br />
+                • پاداش تکمیل ناقص: <code dir="ltr">1 × 2.5 = +2.50 XP</code>
+                <br />
+                • پاداش زمان مطالعه: <code dir="ltr">150 ÷ 50 = +3.00 XP</code>
+                <br />
+                • پاداش حل تست: <code dir="ltr">40 × 0.20 = +8.00 XP</code>
+                <br />
+                • پاداش کیفیت جلسات: <code dir="ltr">(9 + 8 + 7) × 0.20 = 24 × 0.20 = +4.80 XP</code>
+                <br />
+                • <strong className="text-amber-300">جمع XP مثبت روز دوشنبه:</strong> <code dir="ltr">10 + 2.5 + 3.0 + 8.0 + 4.8 = +28.30 XP</code>
+              </div>
+              <div>
+                <strong className="text-rose-300">بخش ب) محاسبه جریمه روز سه‌شنبه (روز دارای تعهد رهاشده) و تراز خالص:</strong>
+                <br />
+                فرض کنید میانگین XP روزهای فعال قبلی دانش‌آموز <code dir="ltr">42.7 XP</code> بوده است (<code dir="ltr">B = clamp(0.10 × 42.7, 1, 10) = 4.27 XP</code>). در روز سه‌شنبه او برنامه ۱۸۰ دقیقه‌ای با ۳ فعالیت داشته اما فقط ۲۵ دقیقه در ۱ فعالیت ناقص درس خوانده است:
+                <br />
+                • نسبت تحقق سه‌شنبه: <code dir="ltr">TimeRatio = 25/180 = 0.1389</code> و <code dir="ltr">CompletionRatio = 0.5/3 = 0.1667</code>
+                <br />
+                • <code dir="ltr">F_d = round2(0.60×0.1389 + 0.40×0.1667) = 0.15 (۱۵٪)</code> ← چون <code dir="ltr">F_d &lt; 0.50</code> و زمان &lt; ۳۰ دقیقه است، روز غیرفعال محسوب می‌شود (<code dir="ltr">k = 1 → r_d(1) = 1.0</code>).
+                <br />
+                • نسبت انجام‌نشده: <code dir="ltr">M_d = 1 - 0.15 = 0.85</code>
+                <br />
+                • <strong className="text-rose-300">جریمه روز سه‌شنبه:</strong> <code dir="ltr">P_d = 4.27 × 1.0 × 0.85 = 3.63 XP</code>
+                <br />
+                • اگر کل XP مثبت هفته <code dir="ltr">262.40 XP</code> باشد، <strong className="text-emerald-300">تراز خالص نهایی:</strong> <code dir="ltr">XP_net = 262.40 - 3.63 = 258.77 XP</code> خواهد بود.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* FAMILY E: سیستم سطح‌بندی ۱۳ سطحی و ۳۹ مرحله‌ای، سرعت هفتگی و پیش‌بینی صعود */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/90 border border-cyan-500/35 rounded-2xl p-5 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <h3 className="text-sm sm:text-base font-black text-cyan-300 flex items-center gap-2">
+              <Award className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>هـ) خانواده سیستم سطح‌بندی ۱۳ سطحی و ۳۹ مرحله‌ای (کل و دروس)، سرعت مؤثر هفتگی (Rate_7d,eff) و پیش‌بینی زمان صعود (ETA)</span>
+            </h3>
+            {onNavigateToDefinition && (
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => onNavigateToDefinition('metric-13-global-39-stages')}
                   className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 cursor-pointer"
                 >
-                  جدول ۳۹ مرحله
+                  جدول ۳۹ مرحله کل (۱۳)
                 </button>
-              )}
+                <button
+                  onClick={() => onNavigateToDefinition('metric-15-xp-daily-velocity')}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 cursor-pointer"
+                >
+                  سرعت کسب XP (۱۵)
+                </button>
+                <button
+                  onClick={() => onNavigateToDefinition('metric-17-next-level-prediction')}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 cursor-pointer"
+                >
+                  پیش‌بینی صعود ETA (۱۷)
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Sections 1 to 7: The 7 Fundamental Questions */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 text-xs text-slate-300 leading-6">
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۱ (پرسش اول): این خانواده دقیقاً چه چیزی را اندازه‌گیری و مدل‌سازی می‌کند؟</div>
+              <p>
+                این خانواده «جایگاه تکاملی بلندمدت دانش‌آموز و شتاب حرکت او به سوی مراحل بالاتر» را مدل‌سازی می‌کند:
+                <br />
+                • <strong className="text-white">معماری ۱۳ سطح اصلی (<MathFormula tex="\text{Level} \in \{1..13\}" inline />) و ۳۹ مرحله (<MathFormula tex="\text{Stage} \in \{1..39\}" inline />):</strong> نگاشت غیرخطی <MathFormula tex="XP_{\text{net}}" inline /> کل (۰ تا ۱۵٬۰۰۰ XP) و <MathFormula tex="XP_{\text{net},s}" inline /> هر درس (۰ تا ۲٬۰۰۰ XP) به ۱۳ نماد فلزی/کیهانی که هرکدام ۳ پله (ساده، پلاس <code dir="ltr">+</code> و ستاره <code dir="ltr">★</code>) دارند.
+                <br />
+                • <strong className="text-white">نرخ مؤثر سرعت هفتگی (<MathFormula tex="\text{Rate}_{7d,\text{eff}}" inline />) و روزهای تخمینی تا پله بعد (<MathFormula tex="\text{ETA}" inline />):</strong> سنجش شتاب واقعی کسب XP و زمان باقی‌مانده تا ارتقای بعدی.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۲ (پرسش دوم): چرا ساختار ۱۳ سطح × ۳ پله با آستانه‌های تصاعدی طراحی شده است؟</div>
+              <p>
+                بر اساس «فرشته گرادیان هدف» (Goal-Gradient Hypothesis) در روان‌شناسی انگیزش، هرچه فرد به یک نقطه عطف (Milestone) نزدیک‌تر شود، تلاش خود را افزایش می‌دهد؛ اما اگر فاصله دو سطح بیش از حد طولانی باشد، «خستگی میانه مسیر» رخ می‌دهد. تقسیم هر سطح به ۳ پله کوتاه‌مدت (Micro-Stages) و کوچک گرفتن آستانه‌های اولیه (مثلاً ۰، ۱۰، ۲۰، ۳۵، ۵۵ XP در شروع) باعث می‌شود دانش‌آموز در هفته‌های اول سریعاً طعم ارتقا را بچشد و عادت ثبت برنامه در او تثبیت شود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۳ (پرسش سوم): در غیاب سیستم ۳۹ پله‌ای دوگانه (کل + تک‌درس) و نرخ ترکیبی چه خطایی رخ می‌دهد؟</div>
+              <p>
+                بدون سطح‌بندی مجزای تک‌درس (۰ تا ۲٬۰۰۰ XP)، دانش‌آموز فقط یک سطح کل می‌بیند و متوجه نمی‌شود که در درس ادبیات در سطح «نقره» است اما در درس عربی هنوز در پله اول «سنگ» درجا می‌زند. همچنین اگر در پیش‌بینی روزهای صعود (<MathFormula tex="\text{ETA}" inline />) به جای نرخ ترکیبی از میانگین ساده روزهای فعال استفاده شود، غیبت‌های تقویمی نادیده گرفته شده و زمان صعود به‌طور کاذب کوتاه تخمین زده می‌شود.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۴ (پرسش چهارم): منطق ترکیب سه‌گانه در سرعت مؤثر هفتگی (Rate_7d,eff) چیست؟</div>
+              <p>
+                برای پیش‌بینی مقاوم و واقع‌بینانه، نرخ مؤثر ۷ روزه از ترکیب سه نماینده آماری با وزن‌های <strong className="text-cyan-300">۴۵٪، ۳۵٪ و ۲۰٪</strong> ساخته می‌شود: <strong className="text-white">۴۵٪ نرخ تقویمی (<MathFormula tex="\text{Rate}_{\text{cal}} = \Delta XP_{7d}/7" inline />)</strong> که اثر روزهای بدون مطالعه را لحاظ می‌کند + <strong className="text-white">۳۵٪ نرخ روزهای دارای مسئولیت (<MathFormula tex="\text{Rate}_{\text{acc}}" inline />)</strong> که توان تولید XP در روزهای برنامه‌دار را می‌سنجد + <strong className="text-white">۲۰٪ میانگین پیراسته (<MathFormula tex="\text{TrimmedMean}_{7d}" inline />)</strong> که با حذف بهترین و بدترین روز هفته، شوک‌های تک‌روزه را فیلتر می‌کند.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۵ (پرسش پنجم): دامنه، سقف و کف آستانه‌ها در سطح کل و تک‌درس چقدر است؟</div>
+              <p>
+                در <strong className="text-amber-300">سطح کل دانش‌آموز</strong>، آستانه ۳۹ پله از <code dir="ltr">0 XP</code> (پله ۱: سنگ ساده) آغاز شده و در پله ۳۹ (اسطوره مارتیا ★) به <code dir="ltr">15,000 XP</code> می‌رسد (معادل یک سال تحصیلی کامل مطالعه عمیق و پیوسته). در <strong className="text-emerald-300">سطح اختصاصی هر درس</strong>، آستانه ۳۹ پله از <code dir="ltr">0 XP</code> آغاز شده و در پله ۳۹ به <code dir="ltr">2,000 XP</code> می‌رسد (متناسب با سهم یک درس از سبد ۷ تا ۸ درسی سالانه). درصد پیشرفت داخل هر پله نیز مقید در بازه <MathFormula tex="[0, 100\%]" inline /> است.
+              </p>
+            </div>
+
+            <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
+              <div className="font-black text-cyan-300">بخش ۶ و ۷ (پرسش ششم و هفتم): زنجیره اثرگذاری و راهنمای تفسیر</div>
+              <p>
+                • <strong className="text-cyan-300">ورودی‌ها:</strong> تراز خالص <MathFormula tex="XP_{\text{net}}" inline /> کل و دروس، جدول آستانه‌های ۳۹ مرحله‌ای (<code dir="ltr">GLOBAL_39_STAGES</code> و <code dir="ltr">SUBJECT_39_STAGES</code>) و بردار XP خالص روزانه در ۱۴ روز اخیر.
+                <br />
+                • <strong className="text-cyan-300">خروجی‌ها:</strong> سطح فعلی (<code dir="ltr">1..13</code>)، شماره مرحله (<code dir="ltr">1..39</code>)، لقب افتخاری، درصد پر شدن نوار پله فعلی، <MathFormula tex="\text{ETA}_{\text{days}}" inline /> و شاخص شتاب هفتگی (<MathFormula tex="\Delta W\%" inline />).
+                <br />
+                • <strong className="text-cyan-300">تفسیر:</strong> <MathFormula tex="\Delta W\% \ge +10\%" inline /> نشان‌دهنده شتاب مثبت هفتگی؛ و <MathFormula tex="\text{Stage}_{\text{net}} < \text{Stage}_{\text{gross}}" inline /> نشان‌دهنده وقوع «تنزل پله (Demotion) در اثر غیبت‌های متوالی» است که با یک روز فعال مؤثر قابل بازیابی است.
+              </p>
+            </div>
+          </div>
+
+          {/* Section 8: Mathematical Formulas & Complete Variable / Acronym Etymology */}
+          <div className="bg-cyan-950/25 border border-cyan-500/40 rounded-xl p-4 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/30 pb-2.5">
+              <div className="font-black text-cyan-300 text-xs sm:text-sm">
+                بخش ۸: فرمول‌ها، روابط ریاضی و کالبدشکافی کامل متغیرها و اختصارات خانواده (هـ)
+              </div>
+              <span className="text-[11px] font-mono text-cyan-200 bg-cyan-950/80 px-2.5 py-0.5 rounded-md border border-cyan-500/30" dir="ltr">
+                analyticsEngine.ts :: Stage(1..39), Level(1..13), Progress%, Rate_7d,eff, ETA, ΔW%
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <MathFormula tex="\text{Level} = \left\lfloor \frac{\text{Stage} - 1}{3} \right\rfloor + 1 \in \{1..13\} , \quad \text{Step} = ((\text{Stage} - 1) \bmod 3) + 1 \in \{1, 2, 3\}" />
+              <MathFormula tex="\text{Progress}\% = \text{round}\!\left(\frac{XP_{\text{net}} - XP_{\text{stage\_start}}}{XP_{\text{next\_stage}} - XP_{\text{stage\_start}}} \times 100\right)" />
+              <MathFormula tex="\text{Rate}_{7d,\text{eff}} = \text{round}_1\!\left(0.45\,\text{Rate}_{\text{cal}} + 0.35\,\text{Rate}_{\text{acc}} + 0.20\,\text{TrimmedMean}_{7d}\right)" />
+              <MathFormula tex="\text{Rate}_{\text{cal}} = \frac{\max(0, \Delta XP_{\text{net},7d})}{7} , \quad \text{Rate}_{\text{acc}} = \frac{\max(0, \Delta XP_{\text{net},7d})}{\max(1, D_{\text{active},7d} + D_{\text{missed},7d})}" />
+              <MathFormula tex="\text{ETA}_{\text{days}} = \left\lceil \frac{XP_{\text{next\_stage}} - XP_{\text{net}}}{\text{Rate}_{7d,\text{eff}}} \right\rceil , \quad \Delta W\% = \text{round}\!\left(\frac{W_{\text{curr}} - W_{\text{prev}}}{\max(1, |W_{\text{prev}}|)} \times 100\right)" />
+            </div>
+
+            <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+              <div className="font-black text-white">کالبدشکافی کامل متغیرها، زیرشاخص‌ها و منشأ انگلیسی حروف اختصاری:</div>
+              <ul className="space-y-1.5 list-disc list-inside">
+                <li>
+                  <strong className="text-cyan-300">متغیرهای <code dir="ltr">Stage</code>، <code dir="ltr">Level</code> و <code dir="ltr">Step</code>:</strong> <code dir="ltr">Stage</code> شماره پله سراسری از ۱ تا ۳۹ است؛ <code dir="ltr">Level</code> شماره سطح اصلی از ۱ تا ۱۳ (سنگ، چوب، مس، آهن، برنز، نقره، طلا، پلاتین، زمرد، یاقوت، الماس، استادی، اسطوره مارتیا) است که از تقسیم صحیح <code dir="ltr">(Stage - 1) ÷ 3 + 1</code> به دست می‌آید؛ و <code dir="ltr">Step</code> زیرپله ۱ (ساده)، ۲ (پلاس <code dir="ltr">+</code>) یا ۳ (ستاره <code dir="ltr">★</code>) در داخل همان سطح است.
+                </li>
+                <li>
+                  <strong className="text-cyan-300">متغیرهای <code dir="ltr">XP_stage_start</code> و <code dir="ltr">XP_next_stage</code>:</strong> به ترتیب آستانه XP شروعِ پله فعلی و آستانه XP لازم برای ورود به پله بعدی در جدول ۳۹ مرحله‌ای هستند. تفاضل <code dir="ltr">XP_remaining = XP_next_stage - XP_net</code> مقدار XP باقی‌مانده تا ارتقای بعدی است.
+                </li>
+                <li>
+                  <strong className="text-emerald-300">شاخص <code dir="ltr">Rate_7d,eff</code> و سه مؤلفه آن (<code dir="ltr">Rate_cal</code>، <code dir="ltr">Rate_acc</code>، <code dir="ltr">TrimmedMean_7d</code>):</strong>
+                  <ul className="pr-5 mt-1 space-y-1 list-circle">
+                    <li>
+                      <code dir="ltr" className="text-cyan-300">Rate_7d,eff</code>: واژه <strong>Rate</strong> به معنای نرخ سرعت روزانه، زیرنویس <code dir="ltr">7d</code> از <strong>7</strong>-<strong>d</strong>ay (پنجره ۷ روز اخیر) و <code dir="ltr">eff</code> از <strong>eff</strong>ective (نرخ مؤثر ترکیبی) گرفته شده است.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-cyan-300">Rate_cal</code> (<strong>cal</strong>endar daily rate): سرعت تقویمی؛ مجموع XP خالص کسب‌شده در ۷ روز اخیر (<code dir="ltr">ΔXP_net,7d</code>) تقسیم بر عدد ثابت <code dir="ltr">7</code>.
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-cyan-300">Rate_acc</code> (<strong>acc</strong>ountable days rate): سرعت روزهای دارای مسئولیت؛ تقسیم <code dir="ltr">ΔXP_net,7d</code> بر مجموع روزهای فعال (<code dir="ltr">D_active,7d</code>) و روزهای دارای برنامه اجرانشده (<code dir="ltr">D_missed,7d</code>) در آن ۷ روز (روزهای استراحت مجاز بدون برنامه از مخرج خارج می‌شوند).
+                    </li>
+                    <li>
+                      <code dir="ltr" className="text-cyan-300">TrimmedMean_7d</code> (<strong>Trimmed Mean</strong> over 7 days): میانگین پیراسته ۷ روزه؛ پس از مرتب‌سازی مقادیر XP خالص ۷ روز اخیر از کم به زیاد، کمترین روز و بیشترین روز حذف شده و میانگین ۵ روز میانی محاسبه می‌شود.
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  <strong className="text-amber-300">شاخص <code dir="ltr">ETA</code> یا <code dir="ltr">ETA_days</code> (Estimated Time of Arrival):</strong> حروف <code dir="ltr">ETA</code> سرواژه عبارت انگلیسی <strong>E</strong>stimated <strong>T</strong>ime of <strong>A</strong>rrival (زمان تخمینی رسیدن به مرحله/سطح بعدی بر حسب روز) است که با گرد کردن رو به بالا (<code dir="ltr">ceil</code>) از تقسیم XP باقی‌مانده بر <code dir="ltr">Rate_7d,eff</code> حاصل می‌شود.
+                </li>
+                <li>
+                  <strong className="text-purple-300">شاخص <code dir="ltr">ΔW%</code> (Weekly Velocity Change Percentage):</strong> حرف یونانی <code dir="ltr">Δ</code> (Delta) نماد تفاضل و تغییرات، و حرف <code dir="ltr">W</code> برگرفته از <strong>W</strong>eekly XP (مجموع XP خالص هفتگی در هفته جاری <code dir="ltr">W_curr</code> در مقایسه با هفته قبل <code dir="ltr">W_prev</code>) است.
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Section 9: Step-by-Step Numerical Example */}
+          <div className="bg-emerald-950/25 border border-emerald-500/40 rounded-xl p-4 space-y-2.5 text-xs text-slate-200 tabular-nums leading-6">
+            <div className="flex items-center gap-2 font-black text-emerald-300 text-xs sm:text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>بخش ۹: مثال عددی و کاربردی گام‌به‌گام خانواده (هـ) — تعیین سطح ۳۹ پله‌ای، محاسبه Rate_7d,eff و پیش‌بینی ETA</span>
+            </div>
+            <p className="text-slate-300">
+              در هفته نمونه (۱۶ تا ۲۲ آبان)، تراز خالص کل دانش‌آموز به <code dir="ltr">XP_net = 258.77 XP</code> رسیده است. مقادیر XP خالص روزانه او در ۷ روز هفته به ترتیب <code dir="ltr">[46.7, 36.1, 45.3, -3.63, 47.0, 56.1, 31.2]</code> بوده و ۶ روز فعال و ۱ روز وقفه (مجموعاً ۷ روز دارای مسئولیت) داشته است:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-slate-950/90 p-3 rounded-xl border border-slate-800">
+              <div>
+                <strong className="text-amber-300">گام ۱ (تعیین مرحله، سطح و درصد پیشرفت پله):</strong>
+                <br />
+                در جدول ۳۹ مرحله کل، پله ۷ (آهن ساده) از <code dir="ltr">XP_stage_start = 175 XP</code> شروع شده و پله ۸ (آهن پلاس <code dir="ltr">+</code>) در <code dir="ltr">XP_next_stage = 270 XP</code> قرار دارد:
+                <br />
+                <code dir="ltr">Stage = 7 → Level = floor(6/3)+1 = 3 (یا سطح آهن در جدول)</code>
+                <br />
+                <code dir="ltr">Progress% = round(((258.77 - 175) ÷ (270 - 175)) × 100) = round(83.77 ÷ 95 × 100) = 88%</code>
+              </div>
+              <div>
+                <strong className="text-cyan-300">گام ۲ (محاسبه سرعت مؤثر هفتگی Rate_7d,eff):</strong>
+                <br />
+                • <code dir="ltr">Rate_cal = 258.77 ÷ 7 = 36.97 XP/day</code>
+                <br />
+                • <code dir="ltr">Rate_acc = 258.77 ÷ 7 = 36.97 XP/day</code>
+                <br />
+                • با حذف کمترین (<code dir="ltr">-3.63</code>) و بیشترین (<code dir="ltr">56.1</code>)، میانگین ۵ روز میانی: <code dir="ltr">TrimmedMean_7d = 206.3 ÷ 5 = 41.26 XP/day</code>
+                <br />
+                • <code dir="ltr">Rate_7d,eff = round1(0.45×36.97 + 0.35×36.97 + 0.20×41.26) = 37.8 XP/day</code>
+              </div>
+              <div>
+                <strong className="text-emerald-300">گام ۳ (محاسبه زمان تخمینی صعود ETA):</strong>
+                <br />
+                • XP باقی‌مانده تا پله ۸ (آهن پلاس): <code dir="ltr">270 - 258.77 = 11.23 XP</code>
+                <br />
+                • <code dir="ltr">ETA_days = ceil(11.23 ÷ 37.8) = ceil(0.297) = 1 روز</code>
+                <br />
+                • XP باقی‌مانده تا پله ۹ (آهن ستاره ★ با آستانه ۳۸۰): <code dir="ltr">ceil((380 - 258.77) ÷ 37.8) = 4 روز</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ================================================================= */}
+        {/* COMPREHENSIVE ACRONYM ETYMOLOGY & NOTATION RECONCILIATION TABLE    */}
+        {/* ================================================================= */}
+        <div className="bg-slate-950/95 border-2 border-indigo-500/40 rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div className="space-y-1">
+              <h3 className="text-sm sm:text-base font-black text-indigo-300 flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>فرهنگ جامع منشأ اختصارات انگلیسی، نمادهای ریاضی و جدول تطبیق نمادگذاری‌ها</span>
+              </h3>
+              <p className="text-xs text-slate-400">
+                مرجع یکپارچه تمام نمادها و حروف اختصاری به‌کاررفته در Martia Planner (شامل: نماد، عبارت کامل انگلیسی، منشأ دقیق هر حرف، معنای فارسی، تعریف علمی/کاربردی، نقش در سایر شاخص‌ها و فرمول)
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-800">
+            <table className="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-900 text-slate-200 border-b border-slate-800 font-black">
+                  <th className="p-2.5 w-28 text-center">۱. نماد</th>
+                  <th className="p-2.5 w-48">۲. عبارت کامل انگلیسی</th>
+                  <th className="p-2.5 w-52">۳. منشأ دقیق هر حرف اختصاری</th>
+                  <th className="p-2.5 w-40">۴. معنای دقیق فارسی</th>
+                  <th className="p-2.5">۵ و ۶. تعریف علمی/کاربردی و نقش در سایر شاخص‌ها</th>
+                  <th className="p-2.5 w-56">۷. فرمول محاسباتی در کد</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/80 text-slate-300 bg-slate-950/70">
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-indigo-300" dir="ltr">T / T_s</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Study Time Fulfillment Index</td>
+                  <td className="p-2.5"><code dir="ltr">T</code> از <strong>T</strong>ime (زمان مطالعه)؛ زیرنویس <code dir="ltr">s</code> از <strong>s</strong>ubject (درس)</td>
+                  <td className="p-2.5 font-bold text-indigo-200">شاخص تحقق زمان مطالعه (روز / درس)</td>
+                  <td className="p-2.5">سنجش کمیت نسبی زمان مطالعه نسبت به هدف؛ با وزن ۴۰٪ در شاخص آموزشی <code dir="ltr">E</code> و <code dir="ltr">E_s</code> مشارکت می‌کند.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">min(100, round((M_study / M_target)×100))</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-sky-300" dir="ltr">Q / Q_s</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Questions &amp; Exercises Index</td>
+                  <td className="p-2.5"><code dir="ltr">Q</code> از <strong>Q</strong>uestions (سؤالات، تست‌ها و تمرین‌ها)</td>
+                  <td className="p-2.5 font-bold text-sky-200">شاخص تحقق تست و تمرین</td>
+                  <td className="p-2.5">سنجش برون‌داد تمرینی و بازیابی فعال؛ با وزن ۳۰٪ در شاخص آموزشی <code dir="ltr">E</code> و <code dir="ltr">E_s</code> نقش دارد.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">min(100, round((N_ex,act / N_ex,target)×100))</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-purple-300" dir="ltr">q_i / Q_w / L</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Session Quality / Weighted Quality / Learning Quality Index</td>
+                  <td className="p-2.5"><code dir="ltr">q_i</code> از <strong>q</strong>uality جلسه <strong>i</strong>ام؛ <code dir="ltr">Q_w</code> از <strong>Q</strong>uality <strong>w</strong>eighted؛ <code dir="ltr">L</code> از <strong>L</strong>earning Quality</td>
+                  <td className="p-2.5 font-bold text-purple-200">کیفیت جلسه، کیفیت وزنی (۰ تا ۱۰) و شاخص کیفیت (۰ تا ۱۰۰)</td>
+                  <td className="p-2.5">سنجش عمق تمرکز؛ <code dir="ltr">L</code> با وزن ۳۰٪ در <code dir="ltr">E</code>، <code dir="ltr">Q_w</code> با وزن ۴۵٪ در <code dir="ltr">Mastery_s</code> و <code dir="ltr">q_i</code> در پاداش کیفیت XP نقش دارد.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">Q_w = Σ(t_i·q_i)/Σt_i , L = round(Q_w×10)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-indigo-300" dir="ltr">E / E_s</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Direct Educational Composite Score</td>
+                  <td className="p-2.5"><code dir="ltr">E</code> از <strong>E</strong>ducational (آموزشی)؛ <code dir="ltr">s</code> از <strong>s</strong>ubject (درس)</td>
+                  <td className="p-2.5 font-bold text-indigo-200">امتیاز مستقیم آموزشی روز یا درس</td>
+                  <td className="p-2.5">تلفیق کمیت، تمرین و کیفیت؛ با وزن ۸۰٪ در <code dir="ltr">DS</code> و با وزن ۳۵٪ در <code dir="ltr">Mastery_s</code> و در هم‌سنجی با XP (<code dir="ltr">ΔE</code>) نقش دارد.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">round((0.40·T + 0.30·Q + 0.30·L) / Σw_act)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-amber-300" dir="ltr">C / C_i</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Restricted Activities Control Index</td>
+                  <td className="p-2.5"><code dir="ltr">C</code> از <strong>C</strong>ontrol (کنترل و مهار فعالیت‌های محدودشونده)</td>
+                  <td className="p-2.5 font-bold text-amber-200">شاخص کنترل سرگرمی و فعالیت‌های محدود</td>
+                  <td className="p-2.5">سنجش خودتنظیمی دیجیتال در برابر سقف مجاز؛ با وزن ۲۰٪ در امتیاز نهایی روزانه (<code dir="ltr">DS</code>) مشارکت می‌کند.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">C_i = min(100, round((M_allow / M_act)×100))</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-emerald-300" dir="ltr">DS (یا S)</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Final Daily Score</td>
+                  <td className="p-2.5"><code dir="ltr">D</code> از <strong>D</strong>aily (روزانه) و <code dir="ltr">S</code> از <strong>S</strong>core (امتیاز نهایی)</td>
+                  <td className="p-2.5 font-bold text-emerald-200">امتیاز نهایی عملکرد روزانه</td>
+                  <td className="p-2.5">نمره کل عملکرد روز (۰ تا ۱۰۰)؛ مبنای محاسبه میانگین دوره (<code dir="ltr">Period_DS</code>)، نمودارهای روند و مقایسه دو بازه است.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">DS = round(0.80·E + 0.20·C)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-amber-300" dir="ltr">F_d / TR / CR</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Daily Fulfillment Ratio / Time Ratio / Completion Ratio</td>
+                  <td className="p-2.5"><code dir="ltr">F</code> از <strong>F</strong>ulfillment، <code dir="ltr">d</code> از <strong>d</strong>aily؛ <code dir="ltr">TR</code> از <strong>T</strong>ime <strong>R</strong>atio؛ <code dir="ltr">CR</code> از <strong>C</strong>ompletion <strong>R</strong>atio</td>
+                  <td className="p-2.5 font-bold text-amber-200">نسبت تحقق برنامه روز، نسبت زمان و نسبت تکمیل</td>
+                  <td className="p-2.5">سنجش وفاداری به برنامه روزانه؛ شرط روز فعال مؤثر (<code dir="ltr">F_d ≥ 0.50</code>) و تعیین‌کننده ضریب انجام‌نشده (<code dir="ltr">M_d = 1 - F_d</code>) در فرمول جریمه است.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">F_d = 0.60·TR + 0.40·CR</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-cyan-300" dir="ltr">Mastery_s &amp; M_depth</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Subject Mastery Index &amp; Learning Depth Multiplier</td>
+                  <td className="p-2.5"><code dir="ltr">M</code> از <strong>M</strong>ultiplier و <code dir="ltr">depth</code> از عمق یادگیری؛ <code dir="ltr">s</code> از <strong>s</strong>ubject</td>
+                  <td className="p-2.5 font-bold text-cyan-200">شاخص تسلط درس و ضریب عمق یادگیری (اثربخشی)</td>
+                  <td className="p-2.5">تعدیل‌گر کیفی تلاش خام هر درس؛ مستقیماً در <code dir="ltr">XP_raw,s</code> ضرب شده و <code dir="ltr">XP_gross,s</code> درس را می‌سازد.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">M_depth = round2(0.28 + 0.97·Mastery_s)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-rose-300" dir="ltr">P_d = B × r_d × M_d</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Daily Penalty = Base × Escalation Rate × Missed Ratio</td>
+                  <td className="p-2.5"><code dir="ltr">P</code> از <strong>P</strong>enalty؛ <code dir="ltr">B</code> از <strong>B</strong>ase؛ <code dir="ltr">r</code> از Escalation <strong>r</strong>ate؛ <code dir="ltr">M</code> از <strong>M</strong>issed Ratio</td>
+                  <td className="p-2.5 font-bold text-rose-200">جریمه وقفه روزانه (و همتای درسی P_s)</td>
+                  <td className="p-2.5">کسر امتیاز هوشمند در روزها/نوبت‌های دارای برنامه رهاشده؛ از <code dir="ltr">XP_gross</code> کسر شده و <code dir="ltr">XP_net</code> را می‌سازد.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">P_d = B · min(4, 1+0.5(k-1)) · (1-F_d)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-emerald-300" dir="ltr">XP (pos / raw / gross / net)</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">eXperience Points (Positive / Raw / Gross / Net)</td>
+                  <td className="p-2.5"><code dir="ltr">X</code> از e<strong>X</strong>perience و <code dir="ltr">P</code> از <strong>P</strong>oints</td>
+                  <td className="p-2.5 font-bold text-emerald-200">امتیاز تجربه مثبت، خام، ناخالص و خالص نهایی</td>
+                  <td className="p-2.5">دارایی تجمعی پیشرفت؛ <code dir="ltr">XP_net</code> مستقیماً مرحله ۱ تا ۳۹ کل (۰ تا ۱۵٬۰۰۰) و هر درس (۰ تا ۲٬۰۰۰) را تعیین می‌کند.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">XP_net = max(0, XP_gross - ΣP_d)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-teal-300" dir="ltr">B_day</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">Daily Time Budget</td>
+                  <td className="p-2.5"><code dir="ltr">B</code> از <strong>B</strong>udget (بودجه/ظرف زمانی) و <code dir="ltr">day</code> از روزانه</td>
+                  <td className="p-2.5 font-bold text-teal-200">ظرف زمانی هدف‌گذاری‌شده روزانه</td>
+                  <td className="p-2.5">مخرج محاسبه درصد سهم زمان مطالعه (<code dir="ltr">StudyShare%</code>)، سرگرمی، فعالیت ضروری و زمان آزاد روزانه.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">StudyShare% = round1((M_study / B_day)×100)</td>
+                </tr>
+                <tr>
+                  <td className="p-2.5 text-center font-mono font-black text-cyan-300" dir="ltr">Rate_7d,eff &amp; ETA &amp; ΔW%</td>
+                  <td className="p-2.5 font-mono text-white" dir="ltr">7-Day Effective Velocity &amp; Estimated Time of Arrival &amp; Weekly Delta</td>
+                  <td className="p-2.5"><code dir="ltr">eff</code> از <strong>eff</strong>ective؛ <code dir="ltr">ETA</code> از <strong>E</strong>stimated <strong>T</strong>ime of <strong>A</strong>rrival؛ <code dir="ltr">W</code> از <strong>W</strong>eekly</td>
+                  <td className="p-2.5 font-bold text-cyan-200">سرعت مؤثر ۷ روزه، روزهای تا صعود و شتاب هفتگی</td>
+                  <td className="p-2.5">تعیین‌کننده روزهای تخمینی تا مرحله بعدی و تشخیص وضعیت شتاب‌دار، پایدار یا کندشونده در هفته جاری.</td>
+                  <td className="p-2.5 font-mono text-[11px] text-emerald-300" dir="ltr">ETA = ceil((XP_next - XP_net) / Rate_7d,eff)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Transparent Notation & Version Reconciliation Note (Section 10 Requirement) */}
+          <div className="bg-slate-900/90 border border-amber-500/30 rounded-xl p-3.5 text-xs text-slate-300 leading-6 space-y-1.5">
+            <div className="font-black text-amber-300">
+              گزارش شفاف هم‌ارزی نمادها و تطبیق بخش‌های مختلف برنامه (Notation &amp; Formula Reconciliation):
             </div>
             <p>
-              <strong className="text-white">چرا ۱۳ سطح و ۳۹ مرحله با آستانه‌های غیرخطی؟</strong> اگر فاصله سطوح خیلی بزرگ باشد، دانش‌آموز در میانه راه دلسرد می‌شود (پدیده خستگی میانه مسیر). با تقسیم ۱۳ سطح اصلی (از مس و برنز تا الماس، استادی و ابرنواختر) به <strong className="text-cyan-300">۳ زیرمرحله (پایه، پلاس، پرایم)</strong>، ۳۹ پله هدف کوتاه‌مدت (Micro-Goals) شکل می‌گیرد. آستانه‌های ابتدایی کوچک‌اند (مثلاً ۲۵ و ۶۰ XP در سطح کل؛ ۵ و ۱۲ XP در تک‌درس) تا حس خودکارآمدی اولیه سریع شکل بگیرد، و در سطوح بالاتر فاصله پله‌ها بیشتر می‌شود تا نشان‌دهنده استمرار واقعی در افق ماهانه و سالانه باشد.
+              ۱. <strong className="text-white">نماد امتیاز نهایی روزانه (<code dir="ltr">DS</code> در برابر <code dir="ltr">S</code>):</strong> در کارت‌های تحلیلی، پوستر و جدول جامع از نماد دوحرفی <code dir="ltr">DS</code> (<strong>D</strong>aily <strong>S</strong>core) و در برخی معادلات فشرده از نماد تک‌حرفی <code dir="ltr">S</code> (Final Daily <strong>S</strong>core) استفاده شده است؛ هر دو دقیقاً یک شاخص واحد با فرمول <code dir="ltr">round(0.80 E + 0.20 C)</code> هستند.
+              <br />
+              ۲. <strong className="text-white">نسبت تکمیل فعالیت‌ها (<code dir="ltr">CompletionRatio / CR</code> در برابر <code dir="ltr">TaskRatio</code> و <code dir="ltr">Adherence%</code>):</strong> در فرمول <code dir="ltr">F_d</code> از عنوان <code dir="ltr">CompletionRatio (CR)</code> و در کد <code dir="ltr">analyticsEngine.ts</code> از نام متغیر <code dir="ltr">taskCompletionRatio (TaskRatio)</code> استفاده شده است؛ همچنین شاخص <code dir="ltr">Adherence%</code> روی کارت‌های روزانه دقیقاً معادل درصدی همین نسبت (<code dir="ltr">round(CompletionRatio × 100)</code>) است.
+              <br />
+              ۳. <strong className="text-white">مقیاس کیفیت جلسه (<code dir="ltr">q_i ∈ [0, 10]</code> در کد اجرایی در برابر مقیاس ۱ تا ۵ در مثال‌های کلاسیک):</strong> در موتور محاسباتی فعلی برنامه (<code dir="ltr">parseLearningQuality0To10</code>)، ورودی کیفیت یادگیری بر مقیاس دقیق‌ترِ <strong className="text-emerald-300">۰ تا ۱۰</strong> ثبت شده و با ضرب در ۱۰ به شاخص <code dir="ltr">L ∈ [0, 100]</code> تبدیل می‌شود (در فصل هفتم و نهم هنگام بحث نظری درباره روان‌سنجی مقیاس‌های لیکرت ۵ درجه‌ای <code dir="ltr">1..5</code>، نگاشت کلاسیک <code dir="ltr">q_i × 20</code> نیز نقد و بررسی شده است).
             </p>
           </div>
         </div>

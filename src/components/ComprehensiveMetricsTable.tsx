@@ -3,15 +3,11 @@ import {
   Table2,
   Search,
   X,
-  Filter,
   Sliders,
   Calculator,
   GitBranch,
   Layers,
-  Sparkles,
   CheckCircle2,
-  Eye,
-  Download,
   BookOpen,
   ArrowLeft,
 } from 'lucide-react';
@@ -57,19 +53,6 @@ export interface ComprehensiveTableRow {
   exampleFa: string;
   coeffKey?: keyof AnalyticsCoefficientsConfig;
 }
-
-const DOMAIN_FILTERS: Array<{ id: TableDomainId; labelFa: string }> = [
-  { id: 'all', labelFa: 'همه شاخص‌ها و متغیرها' },
-  { id: 'time_adherence', labelFa: '۱. زمان، پایبندی و انحراف' },
-  { id: 'educational_score', labelFa: '۲. ارزیابی آموزشی (T, Q, L, E)' },
-  { id: 'restricted_daily_score', labelFa: '۳. کنترل سرگرمی و امتیاز روز (C, DS)' },
-  { id: 'time_budget', labelFa: '۴. ظرف زمانی روزانه (Budget)' },
-  { id: 'period_comparison', labelFa: '۵. تجمیع بازه و مقایسه دو دوره' },
-  { id: 'positive_xp', labelFa: '۶. موتور کسب XP مثبت' },
-  { id: 'global_penalty_level', labelFa: '۷. تحقق برنامه، جریمه وقفه و سطح کل' },
-  { id: 'subject_progression', labelFa: '۸. سطح دروس، M_depth و جریمه درس' },
-  { id: 'velocity_continuity', labelFa: '۹. سرعت هفتگی XP و وضعیت پیوستگی' },
-];
 
 const KIND_BADGE_STYLES: Record<
   TableRowKind,
@@ -1093,238 +1076,6 @@ const ROW_TO_DEFINITION_MAP: Record<string, { definitionId: string; labelFa: str
   'row-subject-continuity-status': { definitionId: 'metric-19-subject-net-xp-and-continuity-status', labelFa: 'تعریف وضعیت پیوستگی (۱۹)' },
 };
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function buildStandaloneTableHtml(
-  rows: ComprehensiveTableRow[],
-  counts: { total: number; main: number; sub: number; input: number; coeff: number }
-): string {
-  const kindColors: Record<TableRowKind, { bg: string; text: string; border: string }> = {
-    main_metric: { bg: '#e0e7ff', text: '#312e81', border: '#a5b4fc' },
-    sub_metric: { bg: '#ede9fe', text: '#4c1d95', border: '#c4b5fd' },
-    input_counter: { bg: '#d1fae5', text: '#065f46', border: '#6ee7b7' },
-    configurable_coeff: { bg: '#fef3c7', text: '#78350f', border: '#fcd34d' },
-  };
-
-  let tbodyHtml = '';
-  rows.forEach((row, idx) => {
-    const prevDomain = idx > 0 ? rows[idx - 1].domainId : null;
-    if (row.domainId !== prevDomain) {
-      tbodyHtml += `
-        <tr class="domain-row">
-          <td colspan="7">◆ ${escapeHtml(toPersianDigits(row.domainTitleFa))}</td>
-        </tr>`;
-    }
-
-    const kc = kindColors[row.kind];
-    const factorsHtml = row.influencingFactorsFa
-      .map((f) => `<li>${escapeHtml(toPersianDigits(f))}</li>`)
-      .join('');
-    const relHtml = row.relatedToFa
-      .map((r) => `<span class="rel-chip">${escapeHtml(toPersianDigits(r))}</span>`)
-      .join(' ');
-
-    tbodyHtml += `
-      <tr class="level-${row.hierarchyLevel}">
-        <td class="col-title">
-          <div class="badge" style="background:${kc.bg};color:${kc.text};border-color:${kc.border}">
-            ${escapeHtml(row.kindLabelFa)}
-          </div>
-          <div class="title-text">${escapeHtml(toPersianDigits(row.titleFa))}</div>
-        </td>
-        <td class="col-symbol"><code dir="ltr">${escapeHtml(row.symbol)}</code></td>
-        <td class="col-def">${escapeHtml(toPersianDigits(row.definitionAndPurposeFa))}</td>
-        <td class="col-formula"><div class="formula-box">${escapeHtml(toPersianDigits(row.formulaFa))}</div></td>
-        <td class="col-factors"><ul>${factorsHtml}</ul></td>
-        <td class="col-related"><div class="rel-wrap">${relHtml}</div></td>
-        <td class="col-example"><div class="example-box">${escapeHtml(toPersianDigits(row.exampleFa))}</div></td>
-      </tr>`;
-  });
-
-  return `<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی — Martia Planner</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Vazirmatn', Tahoma, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 24px 16px 48px;
-      line-height: 1.75;
-      direction: rtl;
-    }
-    .container { max-width: 1640px; margin: 0 auto; }
-    .header {
-      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4c1d95 100%);
-      border: 1px solid rgba(129, 140, 248, 0.35);
-      border-radius: 20px;
-      padding: 24px 28px;
-      margin-bottom: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    }
-    .header h1 { font-size: 22px; font-weight: 900; color: #ffffff; margin-bottom: 8px; }
-    .header p { font-size: 13px; color: #e0e7ff; max-width: 1100px; }
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
-    }
-    .stat-box {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
-      padding: 8px 16px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #e0e7ff;
-    }
-    .stat-box strong { font-size: 15px; font-weight: 900; color: #ffffff; margin-right: 6px; }
-    .table-wrapper {
-      width: 100%;
-      overflow-x: auto;
-      background: #ffffff;
-      color: #0f172a;
-      border-radius: 18px;
-      border: 2px solid #cbd5e1;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-    }
-    table {
-      width: 100%;
-      min-width: 1400px;
-      border-collapse: collapse;
-      text-align: right;
-      font-size: 12.5px;
-    }
-    thead tr {
-      background: #1e293b;
-      color: #f8fafc;
-      font-weight: 900;
-    }
-    th, td {
-      padding: 12px 14px;
-      border-left: 1px solid #e2e8f0;
-      border-bottom: 1px solid #e2e8f0;
-      vertical-align: top;
-    }
-    th:last-child, td:last-child { border-left: none; }
-    .domain-row td {
-      background: #eef2ff;
-      color: #1e1b4b;
-      font-weight: 900;
-      font-size: 13.5px;
-      border-top: 2px solid #818cf8;
-      border-bottom: 2px solid #818cf8;
-      padding: 10px 16px;
-    }
-    tr.level-1 { background: #ffffff; }
-    tr.level-2 { background: #f8fafc; }
-    tr.level-3 { background: #fffbeb; }
-    tbody tr:hover { background: #f1f5f9; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      border: 1px solid;
-      margin-bottom: 6px;
-    }
-    .title-text { font-weight: 900; color: #0f172a; font-size: 13px; }
-    .col-symbol { text-align: center; width: 130px; }
-    .col-symbol code {
-      display: inline-block;
-      direction: ltr;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      padding: 4px 8px;
-      border-radius: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-weight: 800;
-      color: #3730a3;
-      font-size: 11.5px;
-      word-break: break-all;
-    }
-    .formula-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-weight: 700;
-      color: #1e293b;
-      font-size: 11.5px;
-    }
-    .col-factors ul { padding-right: 16px; }
-    .col-factors li { margin-bottom: 4px; }
-    .rel-wrap { display: flex; flex-wrap: wrap; gap: 5px; }
-    .rel-chip {
-      display: inline-block;
-      background: #eef2ff;
-      color: #312e81;
-      border: 1px solid #c7d2fe;
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .example-box {
-      background: #ecfdf5;
-      border: 1px solid #a7f3d0;
-      color: #064e3b;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 11.5px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی — Martia Planner</h1>
-      <p>مرجع کامل مهندسی فرمول‌ها، متغیرهای فرمولی، شمارنده‌های ورودی و ضرایب قابل‌تنظیم برنامه (تولیدشده به‌صورت پویا از آخرین مقادیر ضرایب فعال).</p>
-      <div class="stats-row">
-        <div class="stat-box">شاخص‌های اصلی: <strong>${toPersianDigits(counts.main)}</strong></div>
-        <div class="stat-box">متغیرها و ورودی‌ها: <strong>${toPersianDigits(counts.sub + counts.input)}</strong></div>
-        <div class="stat-box">ضرایب قابل‌تنظیم: <strong>${toPersianDigits(counts.coeff)}</strong></div>
-        <div class="stat-box">کل ردیف‌های جدول: <strong>${toPersianDigits(counts.total)}</strong></div>
-      </div>
-    </div>
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:215px">۱. عنوان شاخص یا متغیر</th>
-            <th style="width:130px;text-align:center">۲. نماد</th>
-            <th style="width:270px">۳. تعریف و هدف</th>
-            <th style="width:240px">۴. فرمول محاسبه</th>
-            <th style="width:205px">۵. عوامل و متغیرهای مؤثر</th>
-            <th style="width:180px">۶. ارتباط با (مؤثر بر)</th>
-            <th style="width:220px">۷. مثال عددی و کاربردی</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${tbodyHtml}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</body>
-</html>`;
-}
-
 export interface ComprehensiveMetricsTableProps {
   onNavigateToDefinition?: (definitionId: string) => void;
   onNavigateToCoefficient?: (coeffKey: keyof AnalyticsCoefficientsConfig) => void;
@@ -1340,9 +1091,6 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
     getAnalyticsCoefficients()
   );
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedDomain, setSelectedDomain] = useState<TableDomainId>('all');
-  const [selectedKind, setSelectedKind] = useState<'all' | TableRowKind>('all');
-  const [isHtmlModalOpen, setIsHtmlModalOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const handleUpdate = () => {
@@ -1354,12 +1102,10 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
     };
   }, []);
 
-  // When an external caller highlights a specific row, reset filters so the row is guaranteed visible and scroll to it
+  // When an external caller highlights a specific row, reset search so the row is guaranteed visible and scroll to it
   useEffect(() => {
     if (!highlightedRowId) return;
     setSearchQuery('');
-    setSelectedDomain('all');
-    setSelectedKind('all');
     const timer = window.setTimeout(() => {
       const rowEl = document.getElementById(`master-table-${highlightedRowId}`);
       if (rowEl) {
@@ -1374,8 +1120,6 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allRows.filter((row) => {
-      if (selectedDomain !== 'all' && row.domainId !== selectedDomain) return false;
-      if (selectedKind !== 'all' && row.kind !== selectedKind) return false;
       if (!q) return true;
       return (
         row.titleFa.toLowerCase().includes(q) ||
@@ -1388,248 +1132,49 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
         row.exampleFa.toLowerCase().includes(q)
       );
     });
-  }, [allRows, searchQuery, selectedDomain, selectedKind]);
-
-  const counts = useMemo(() => {
-    return {
-      total: allRows.length,
-      main: allRows.filter((r) => r.kind === 'main_metric').length,
-      sub: allRows.filter((r) => r.kind === 'sub_metric').length,
-      input: allRows.filter((r) => r.kind === 'input_counter').length,
-      coeff: allRows.filter((r) => r.kind === 'configurable_coeff').length,
-    };
-  }, [allRows]);
-
-  const standaloneHtml = useMemo(
-    () => buildStandaloneTableHtml(allRows, counts),
-    [allRows, counts]
-  );
-
-  const handleDownloadStandaloneHtml = () => {
-    const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'MartiaPlanner-Comprehensive-Metrics-Table.html';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
+  }, [allRows, searchQuery]);
 
   return (
     <div
       dir="rtl"
       className="w-full max-w-full rounded-3xl border-2 border-indigo-200/90 dark:border-indigo-900/70 bg-white dark:bg-slate-900 shadow-lg overflow-hidden"
     >
-      {/* Top Banner Header */}
+      {/* Top Banner Header (Title Only) */}
       <div className="bg-gradient-to-l from-indigo-900 via-indigo-800 to-violet-900 text-white p-5 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/15 border border-white/20 text-xs font-extrabold text-indigo-100">
-                <Table2 className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>مرجع کامل مهندسی فرمول‌ها، متغیرها و ضرایب برنامه</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsHtmlModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-sm transition-all cursor-pointer"
-              >
-                <Eye className="w-4 h-4 shrink-0" />
-                <span>مشاهده و دانلود جدول در قالب HTML</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadStandaloneHtml}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-extrabold text-xs transition-all cursor-pointer"
-                title="دانلود مستقیم فایل مستقل HTML"
-              >
-                <Download className="w-3.5 h-3.5 shrink-0" />
-                <span>دانلود مستقیم HTML</span>
-              </button>
-            </div>
-
-            <h3 className="text-lg sm:text-xl font-black tracking-tight text-white pt-1">
-              جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
-            </h3>
-            <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed max-w-4xl">
-              در این جدول مرجع، تمامی شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌های ورودی و ضرایب عددی قابل‌تنظیم برنامه به همراه نماد استاندارد، فرمول دقیق کد، متغیرهای مؤثر، گراف وابستگی («ارتباط با») و مثال عددی به صورت سلسله‌مراتبی فهرست شده‌اند.
-            </p>
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/15 border border-white/20 text-xs font-extrabold text-indigo-100">
+            <Table2 className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>مرجع کامل مهندسی فرمول‌ها، متغیرها، منشأ اختصارات و ضرایب برنامه</span>
           </div>
-
-          {/* Summary Stat Chips */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
-            <div className="px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-center">
-              <div className="text-[11px] text-indigo-200 font-bold">شاخص‌های اصلی</div>
-              <div className="text-base font-black text-white tabular-nums">
-                {toPersianDigits(counts.main)}
-              </div>
-            </div>
-            <div className="px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-center">
-              <div className="text-[11px] text-indigo-200 font-bold">متغیرها و ورودی‌ها</div>
-              <div className="text-base font-black text-emerald-300 tabular-nums">
-                {toPersianDigits(counts.sub + counts.input)}
-              </div>
-            </div>
-            <div className="px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-center">
-              <div className="text-[11px] text-indigo-200 font-bold">ضرایب قابل‌تنظیم</div>
-              <div className="text-base font-black text-amber-300 tabular-nums">
-                {toPersianDigits(counts.coeff)}
-              </div>
-            </div>
-            <div className="px-3 py-2 rounded-2xl bg-white/15 border border-white/25 text-center">
-              <div className="text-[11px] text-indigo-100 font-bold">کل ردیف‌های مرجع</div>
-              <div className="text-base font-black text-white tabular-nums">
-                {toPersianDigits(counts.total)}
-              </div>
-            </div>
-          </div>
+          <h3 className="text-lg sm:text-xl font-black tracking-tight text-white pt-1">
+            جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
+          </h3>
+          <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed max-w-4xl">
+            در این جدول مرجع، تمامی شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌های ورودی و ضرایب عددی قابل‌تنظیم برنامه به همراه نماد استاندارد، منشأ انگلیسی حروف اختصاری، فرمول دقیق کد، متغیرهای مؤثر، گراف وابستگی («ارتباط با») و مثال عددی فهرست شده‌اند.
+          </p>
         </div>
       </div>
 
-      {/* Standalone HTML Viewer & Download Modal */}
-      {isHtmlModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="bg-slate-900 border border-indigo-500/40 rounded-3xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-slate-950 border-b border-slate-800">
-              <div className="flex items-center gap-2.5">
-                <Table2 className="w-5 h-5 text-amber-400" />
-                <div>
-                  <h4 className="text-sm sm:text-base font-black text-white">
-                    پیش‌نمایش زنده و دانلود فایل مستقل HTML جدول جامع شاخص‌ها
-                  </h4>
-                  <p className="text-[11px] text-slate-400">
-                    شامل تمام {toPersianDigits(counts.total)} ردیف و ۷ ستون کامل — تولیدشده به‌صورت پویا از آخرین مقادیر ضرایب برنامه
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleDownloadStandaloneHtml}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>دانلود فایل HTML مستقل</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsHtmlModalOpen(false)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                  <span>بستن</span>
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 bg-slate-950 p-2 sm:p-4 overflow-hidden">
-              <iframe
-                title="پیش‌نمایش جدول جامع در قالب HTML"
-                srcDoc={standaloneHtml}
-                className="w-full h-full rounded-2xl border border-slate-800 bg-slate-900"
-              />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Search & Filters Bar */}
-      <div className="p-4 sm:p-5 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800 space-y-3">
-        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="جستجو در نام شاخص، نماد (مثل F_d، M_depth، w_T)، فرمول یا متغیرهای مرتبط..."
-              className="w-full pr-10 pl-9 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Row Kind Filter Buttons */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'all', label: 'همه انواع' },
-                { id: 'main_metric', label: 'شاخص‌های اصلی' },
-                { id: 'sub_metric', label: 'متغیرهای فرمولی' },
-                { id: 'input_counter', label: 'ورودی‌ها و شمارنده‌ها' },
-                { id: 'configurable_coeff', label: 'ضرایب قابل‌تنظیم' },
-              ] as const
-            ).map((k) => {
-              const active = selectedKind === k.id;
-              return (
-                <button
-                  key={k.id}
-                  type="button"
-                  onClick={() => setSelectedKind(k.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-                    active
-                      ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-300'
-                  }`}
-                >
-                  {k.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Domain Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-500 dark:text-slate-400 shrink-0 ml-1">
-            <Filter className="w-3.5 h-3.5 text-indigo-500" />
-            بخش:
-          </span>
-          {DOMAIN_FILTERS.map((dom) => {
-            const active = selectedDomain === dom.id;
-            return (
-              <button
-                key={dom.id}
-                type="button"
-                onClick={() => setSelectedDomain(dom.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-indigo-100 dark:bg-indigo-950/90 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700 font-extrabold'
-                    : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-800 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                {toPersianDigits(dom.labelFa)}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Status Info Line */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-            <span>
-              نمایش{' '}
-              <strong className="font-black text-slate-800 dark:text-slate-200">
-                {toPersianDigits(filteredRows.length)}
-              </strong>{' '}
-              مورد از {toPersianDigits(allRows.length)} شاخص و متغیر ثبت‌شده در موتور محاسباتی
-            </span>
-          </div>
-          <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-            برای مشاهده کامل تمام ۷ ستون در صفحه‌نمایش‌های کوچک، جدول را به چپ/راست اسکرول کنید ↔
-          </div>
+      {/* Single Unified Search Bar */}
+      <div className="p-4 sm:p-5 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/80 dark:border-slate-800">
+        <div className="relative w-full">
+          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="جستجوی جامع در کل جدول (عنوان، نماد، اصطلاح انگلیسی، تعریف، فرمول، عوامل مؤثر، ارتباط یا مثال عددی)..."
+            className="w-full pr-10 pl-9 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
 
