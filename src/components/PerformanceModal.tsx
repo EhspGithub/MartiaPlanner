@@ -294,13 +294,13 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-      <div className="w-full max-w-md rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[86vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/55 backdrop-blur-xs p-4 sm:p-6">
+      <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[86vh] flex flex-col overflow-hidden">
         {/* 1.2 Compact Header */}
-        <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/90">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white whitespace-nowrap truncate">
+              <h2 className="text-sm sm:text-base font-black text-[#1E1B4B] dark:text-white whitespace-nowrap truncate">
                 {showPriorityWarning
                   ? 'هشدار ترتیب اولویت فعالیت‌ها'
                   : showTransferConfirm
@@ -409,12 +409,12 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/95">
+            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setShowPriorityWarning(false)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="mp-btn-surface rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 بازگشت و بررسی فعالیت‌ها
               </button>
@@ -422,7 +422,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 type="button"
                 disabled={submitting}
                 onClick={executeSave}
-                className="rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+                className="mp-btn-primary rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 {submitting ? 'در حال ثبت...' : 'تأیید و ادامه ثبت'}
               </button>
@@ -476,12 +476,12 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 grid grid-cols-2 gap-2 px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/95">
+            <div className="shrink-0 grid grid-cols-2 gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setShowTransferConfirm(false)}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="mp-btn-surface rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 انصراف
               </button>
@@ -489,7 +489,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirmTransfer}
-                className="rounded-xl bg-indigo-600 px-3 py-2.5 text-xs font-extrabold text-white hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+                className="mp-btn-primary rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 {submitting ? 'در حال انتقال...' : 'تأیید و انتقال'}
               </button>
@@ -741,7 +741,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
             </div>
 
             {/* Pinned Footer Actions */}
-            <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/95">
+            <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
               {plan.performance && !isReadOnlyObserver ? (
                 <button
                   type="button"
@@ -760,7 +760,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer min-h-[38px]"
+                  className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-bold cursor-pointer min-h-[38px]"
                 >
                   {isReadOnlyObserver ? 'بستن' : 'انصراف'}
                 </button>
@@ -768,7 +768,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-indigo-700 shadow-sm shadow-indigo-600/20 transition-all cursor-pointer min-h-[38px]"
+                    className="mp-btn-primary rounded-xl px-4.5 py-2 text-xs font-extrabold cursor-pointer min-h-[38px]"
                   >
                     {submitting ? 'در حال ذخیره...' : 'ثبت عملکرد'}
                   </button>

@@ -82,13 +82,13 @@ export const WeeklyPlannerSkeleton: React.FC = () => {
 export const SectionPageSkeleton: React.FC<{ menu?: ActiveMenu }> = ({ menu = 'planner' }) => {
   return (
     <div className="space-y-5 py-1" aria-busy="true">
-      {/* Hero Banner Skeleton matching theme */}
-      <div className="rounded-3xl bg-gradient-to-l from-indigo-900/85 via-indigo-800/85 to-violet-900/85 p-5 sm:p-6 space-y-4 shadow-sm">
-        <div className="h-6 w-56 mx-auto rounded-xl bg-white/15 martia-skeleton-shimmer" />
-        <div className="h-9 max-w-xl mx-auto rounded-2xl bg-white/10 martia-skeleton-shimmer" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+      {/* Hero Banner Skeleton matching royal-violet theme */}
+      <div className="mp-hero-violet rounded-[24px] p-5 sm:p-6 space-y-4">
+        <div className="h-6 w-56 mx-auto rounded-xl bg-white/18 martia-skeleton-shimmer" />
+        <div className="h-9 max-w-xl mx-auto rounded-full bg-white/12 martia-skeleton-shimmer" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-10 rounded-xl bg-white/10 martia-skeleton-shimmer" />
+            <div key={i} className="h-12 rounded-2xl bg-white/12 martia-skeleton-shimmer" />
           ))}
         </div>
       </div>
@@ -100,14 +100,14 @@ export const SectionPageSkeleton: React.FC<{ menu?: ActiveMenu }> = ({ menu = 'p
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-36 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3"
+              className="mp-card h-36 rounded-[24px] p-5 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <div className="h-4 w-32 rounded-lg bg-slate-200 dark:bg-slate-800 martia-skeleton-shimmer" />
-                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 martia-skeleton-shimmer" />
+                <div className="h-4 w-32 rounded-lg bg-[#EDE9FE] dark:bg-violet-950/60 martia-skeleton-shimmer" />
+                <div className="w-8 h-8 rounded-xl bg-[#F3F0FF] dark:bg-violet-950/50 martia-skeleton-shimmer" />
               </div>
-              <div className="h-7 w-24 rounded-lg bg-slate-200 dark:bg-slate-800 martia-skeleton-shimmer" />
-              <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-800 martia-skeleton-shimmer" />
+              <div className="h-7 w-24 rounded-lg bg-[#EDE9FE] dark:bg-violet-950/60 martia-skeleton-shimmer" />
+              <div className="h-3 w-full rounded-full bg-[#F3F0FF] dark:bg-violet-950/40 martia-skeleton-shimmer" />
             </div>
           ))}
         </div>

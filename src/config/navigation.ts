@@ -1,13 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Home,
-  LayoutDashboard,
   BarChart3,
+  BookOpen,
   CalendarCheck2,
   HelpCircle,
   BookPlus,
   Settings,
-  UserCircle2,
+  User,
 } from 'lucide-react';
 
 export type ActiveMenu =
@@ -22,110 +22,122 @@ export type ActiveMenu =
 
 export type CoreSectionMenu = Exclude<ActiveMenu, 'home'>;
 
-export interface NavItemConfig {
-  id: CoreSectionMenu;
+export interface NavItemConfig<T extends ActiveMenu = CoreSectionMenu> {
+  id: T;
   label: string;
   shortLabel: string;
   description: string;
   icon: LucideIcon;
-  /** Soft distinct palette tokens for circular icons on Home Hub & subtle accents */
+  /** Soft unified lavender palette tokens for Home Hub icon tiles & subtle accents */
   circleBgClass: string;
   iconColorClass: string;
   ringClass: string;
 }
 
-export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig> = {
+export const HOME_NAV_ITEM: NavItemConfig<'home'> = {
+  id: 'home',
+  label: 'خانه',
+  shortLabel: 'خانه',
+  description: 'صفحه اصلی و دسترسی سریع به تمام بخش‌ها',
+  icon: Home,
+  circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+  iconColorClass: 'text-[#6D28D9] dark:text-violet-300',
+  ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
+};
+
+export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionMenu>> = {
   dashboard: {
     id: 'dashboard',
     label: 'عملکرد',
     shortLabel: 'عملکرد',
-    description: 'نمای کلی پیشرفت و آمار مطالعه',
-    icon: LayoutDashboard,
-    circleBgClass: 'bg-emerald-100/90 dark:bg-emerald-950/75',
-    iconColorClass: 'text-emerald-700 dark:text-emerald-300',
-    ringClass: 'ring-emerald-200/80 dark:ring-emerald-800/70',
+    description: 'مشاهده پیشرفت، تست‌ها و تحلیل عملکرد',
+    icon: BarChart3,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
   reports: {
     id: 'reports',
     label: 'دروس',
     shortLabel: 'دروس',
-    description: 'تحلیل و گزارش عملکرد هر درس',
-    icon: BarChart3,
-    circleBgClass: 'bg-sky-100/90 dark:bg-sky-950/75',
-    iconColorClass: 'text-sky-700 dark:text-sky-300',
-    ringClass: 'ring-sky-200/80 dark:ring-sky-800/70',
+    description: 'مدیریت و مشاهده دروس',
+    icon: BookOpen,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
   planner: {
     id: 'planner',
     label: 'برنامه‌ریزی',
     shortLabel: 'برنامه‌ریزی',
-    description: 'ثبت و مدیریت برنامه مطالعاتی روزانه',
+    description: 'تعیین برنامه مطالعه و مدیریت زمان',
     icon: CalendarCheck2,
-    circleBgClass: 'bg-indigo-100/95 dark:bg-indigo-950/80',
-    iconColorClass: 'text-indigo-700 dark:text-indigo-300',
-    ringClass: 'ring-indigo-200/90 dark:ring-indigo-800/80',
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
   guide: {
     id: 'guide',
     label: 'راهنما',
     shortLabel: 'راهنما',
-    description: 'تعاریف شاخص‌ها و راهنمای استفاده',
+    description: 'راهنمای استفاده و آموزش‌ها',
     icon: HelpCircle,
-    circleBgClass: 'bg-amber-100/90 dark:bg-amber-950/75',
-    iconColorClass: 'text-amber-700 dark:text-amber-300',
-    ringClass: 'ring-amber-200/80 dark:ring-amber-800/70',
-  },
-  subjects: {
-    id: 'subjects',
-    label: 'ایجاد درس',
-    shortLabel: 'ایجاد درس',
-    description: 'افزودن و مدیریت لیست درس‌ها',
-    icon: BookPlus,
-    circleBgClass: 'bg-rose-100/90 dark:bg-rose-950/75',
-    iconColorClass: 'text-rose-700 dark:text-rose-300',
-    ringClass: 'ring-rose-200/80 dark:ring-rose-800/70',
-  },
-  settings: {
-    id: 'settings',
-    label: 'تنظیمات',
-    shortLabel: 'تنظیمات',
-    description: 'همگام‌سازی ابری، پشتیبان‌گیری و ضرایب',
-    icon: Settings,
-    circleBgClass: 'bg-cyan-100/90 dark:bg-cyan-950/75',
-    iconColorClass: 'text-cyan-700 dark:text-cyan-300',
-    ringClass: 'ring-cyan-200/80 dark:ring-cyan-800/70',
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
   profile: {
     id: 'profile',
     label: 'پروفایل کاربری',
     shortLabel: 'پروفایل کاربری',
-    description: 'اطلاعات دانش‌آموز، پایه تحصیلی و آواتار',
-    icon: UserCircle2,
-    circleBgClass: 'bg-violet-100/90 dark:bg-violet-950/75',
-    iconColorClass: 'text-violet-700 dark:text-violet-300',
-    ringClass: 'ring-violet-200/80 dark:ring-violet-800/70',
+    description: 'مشاهده و ویرایش اطلاعات کاربری',
+    icon: User,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
+  },
+  settings: {
+    id: 'settings',
+    label: 'تنظیمات',
+    shortLabel: 'تنظیمات',
+    description: 'شخصی‌سازی برنامه و تنظیمات اپلیکیشن',
+    icon: Settings,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
+  },
+  subjects: {
+    id: 'subjects',
+    label: 'ایجاد درس',
+    shortLabel: 'ایجاد درس',
+    description: 'افزودن درس جدید به برنامه',
+    icon: BookPlus,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
 };
 
 /**
- * Exact Desktop & Laptop Right Sidebar Order:
- * ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. راهنما | ۵. ایجاد درس | ۶. تنظیمات | ۷. پروفایل کاربری
+ * Exact Desktop & Laptop Right Sidebar Order (8 items matching reference images):
+ * ۱. خانه | ۲. عملکرد | ۳. دروس | ۴. برنامه‌ریزی | ۵. راهنما | ۶. پروفایل کاربری | ۷. تنظیمات | ۸. ایجاد درس
  */
-export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig[] = [
+export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
+  HOME_NAV_ITEM,
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
   NAV_ITEMS_BY_ID.guide,
-  NAV_ITEMS_BY_ID.subjects,
-  NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.settings,
+  NAV_ITEMS_BY_ID.subjects,
 ];
 
 /**
  * Exact Mobile "سایر" Submenu Order (4 items):
  * ۱. راهنما | ۲. پروفایل کاربری | ۳. تنظیمات | ۴. ایجاد درس
  */
-export const MOBILE_MORE_ITEMS: NavItemConfig[] = [
+export const MOBILE_MORE_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID.guide,
   NAV_ITEMS_BY_ID.profile,
   NAV_ITEMS_BY_ID.settings,
@@ -133,10 +145,11 @@ export const MOBILE_MORE_ITEMS: NavItemConfig[] = [
 ];
 
 /**
- * Exact Mobile Home Hub Grid Order (7 items in 3-column grid):
- * ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. راهنما | ۵. پروفایل کاربری | ۶. تنظیمات | ۷. ایجاد درس
+ * Exact Home Hub Grid Order (7 cards matching both Mobile & Desktop Home references):
+ * Top Row (Desktop 4 cols): ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. راهنما
+ * Bottom Row (Desktop 3 cols): ۵. پروفایل کاربری | ۶. تنظیمات | ۷. ایجاد درس
  */
-export const HOME_HUB_ITEMS: NavItemConfig[] = [
+export const HOME_HUB_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,

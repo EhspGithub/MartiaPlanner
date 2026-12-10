@@ -1992,21 +1992,21 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             4. محاسبات نمونه ('sample_calculations')
             5. جدول و پوستر ('table_and_poster')
       ===================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-900 via-indigo-800 to-violet-900 text-white p-5 sm:p-6 shadow-lg shadow-indigo-950/15 space-y-4">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-violet-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-emerald-400/15 blur-2xl" />
+      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 space-y-4">
+        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-cyan-400/15 blur-3xl" />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="inline-flex items-center gap-2 text-sm sm:text-base lg:text-lg font-extrabold text-white tracking-tight">
+            <h1 className="inline-flex items-center gap-2 text-sm sm:text-base lg:text-lg font-black text-white tracking-tight">
               <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
               <span>مرجع رسمی مستندات آموزشی و راهنمای سامانه Martia Planner</span>
             </h1>
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-white/10 text-indigo-100 border border-white/15 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-[#EDE9FE] border border-white/20 tabular-nums">
               <span>نسخه {toPersianDigits(APP_VERSION)}</span>
             </span>
           </div>
-          <span className="text-[11px] font-bold text-indigo-200">
+          <span className="text-[11px] font-bold text-[#DDD6FE]">
             منوی راهنما • ۵ بخش تخصصی و علمی
           </span>
         </div>
@@ -2015,7 +2015,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
         <div
           role="tablist"
           aria-label="تب‌های منوی راهنما"
-          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-slate-950/40 backdrop-blur-md border border-white/15"
+          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#1A0D4A]/40 backdrop-blur-md border border-white/15"
         >
           {/* Tab 1: راهنما (Default) */}
           <button
@@ -2025,8 +2025,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             onClick={() => setActiveGuideTab('user_guide')}
             className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'user_guide'
-                ? 'bg-white text-indigo-950 shadow-sm'
-                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+                ? 'bg-white text-[#231942] shadow-sm'
+                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
             }`}
           >
             <HelpCircle className="w-4 h-4 shrink-0" />
@@ -2041,8 +2041,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             onClick={() => setActiveGuideTab('design_philosophy')}
             className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'design_philosophy'
-                ? 'bg-white text-indigo-950 shadow-sm'
-                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+                ? 'bg-white text-[#231942] shadow-sm'
+                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
             }`}
           >
             <GraduationCap className="w-4 h-4 shrink-0" />
@@ -2057,8 +2057,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             onClick={() => setActiveGuideTab('definitions')}
             className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'definitions'
-                ? 'bg-white text-indigo-950 shadow-sm'
-                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+                ? 'bg-white text-[#231942] shadow-sm'
+                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
@@ -2073,8 +2073,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             onClick={() => setActiveGuideTab('sample_calculations')}
             className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'sample_calculations'
-                ? 'bg-white text-indigo-950 shadow-sm'
-                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+                ? 'bg-white text-[#231942] shadow-sm'
+                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
             }`}
           >
             <Calculator className="w-4 h-4 shrink-0" />
@@ -2089,8 +2089,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             onClick={() => setActiveGuideTab('table_and_poster')}
             className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'table_and_poster'
-                ? 'bg-white text-indigo-950 shadow-sm'
-                : 'text-indigo-100 hover:text-white hover:bg-white/10'
+                ? 'bg-white text-[#231942] shadow-sm'
+                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
             }`}
           >
             <Table2 className="w-4 h-4 shrink-0" />
@@ -2449,21 +2449,21 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           </div>
 
           {/* Search & Collapse Control Bar for the 19 Definitions */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="mp-card rounded-[24px] p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#8E86AD] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجو در ۱۹ شاخص (نام فارسی، عبارت کامل انگلیسی، نماد اختصاری مانند F_d، TR، CR، DS، XP، فرمول یا مثال)..."
-                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 pr-10 pl-10 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none transition-colors"
+                className="mp-input w-full rounded-2xl pr-10 pl-10 py-2.5 text-xs sm:text-sm font-bold"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[#8E86AD] hover:text-[#231942] dark:hover:text-white cursor-pointer"
                   title="پاک کردن جستجو"
                 >
                   <X className="w-4 h-4" />
@@ -2475,7 +2475,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               type="button"
               onClick={collapseAll}
               disabled={!openAccordionId}
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0"
+              className="mp-btn-surface inline-flex items-center justify-center gap-1.5 rounded-2xl disabled:opacity-50 px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0"
             >
               <span>بستن شاخص باز</span>
             </button>

@@ -72,7 +72,7 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <button
         onClick={install}
-        className="flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+        className="mp-btn-primary flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
       >
         <Download className="w-4 h-4" />
         <span>نصب اپلیکیشن</span>
@@ -85,34 +85,34 @@ export const PWAInstallButton: React.FC = () => {
       <>
         <button
           onClick={() => setShowIOSGuide(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="mp-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Download className="w-3.5 h-3.5" />
+          <Download className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-300" />
           <span>نصب روی آیفون</span>
         </button>
 
         {showIOSGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800">
+            <div className="mp-modal-surface w-full max-w-sm rounded-3xl p-6">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-extrabold text-[#1E1B4B] dark:text-white">
                   نصب MartiaPlanner در iOS
                 </h3>
                 <button
                   onClick={() => setShowIOSGuide(false)}
-                  className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="text-sm leading-relaxed text-[#4C4873] dark:text-slate-300">
                 ۱. در نوار پایین مرورگر Safari روی دکمه <strong>Share</strong> بزنید.
                 <br />
                 ۲. گزینه <strong>Add to Home Screen</strong> را انتخاب کنید تا برنامه مانند اپ بومی نصب شود.
               </p>
               <button
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-xl bg-slate-900 dark:bg-indigo-600 py-2.5 text-xs font-semibold text-white hover:opacity-90 transition-opacity"
+                className="mp-btn-primary mt-5 w-full rounded-xl py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 متوجه شدم
               </button>
