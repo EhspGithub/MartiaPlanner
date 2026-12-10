@@ -22,6 +22,7 @@
 
 import { APP_VERSION } from '../version.ts';
 import { api } from '../services/api.ts';
+import martiaIconUrl from '../assets/martia-icon.png?inline';
 
 export interface StandaloneDownloadResult {
   fileName: string;
@@ -49,6 +50,8 @@ function buildInlineSnapshotHtml(): string | null {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>MartiaPlanner v${APP_VERSION} — سامانه مدیریت مطالعه دانش‌آموزی (آفلاین)</title>
+    <link rel="icon" type="image/png" href="${martiaIconUrl}" />
+    <link rel="apple-touch-icon" href="${martiaIconUrl}" />
     <script>window.__MARTIA_SINGLEFILE_MODE__ = true;</script>
     <style id="martia-bundle-styles">\n${styleEl.textContent || ''}\n</style>
   </head>
@@ -60,10 +63,25 @@ function buildInlineSnapshotHtml(): string | null {
 }
 
 function sanitizeSingleFileHtml(html: string): string {
-  return html
+  let cleaned = html
     .replace(/<link[^>]+rel=["']manifest["'][^>]*>/gi, '')
     .replace(/<script[^>]+vite-plugin-pwa:register-sw[^>]*><\/script>/gi, '')
     .replace(/<script[^>]+registerSW\.js[^>]*><\/script>/gi, '');
+
+  // Ensure standalone HTML always has an inline data:image/png favicon
+  if (!/rel=["']icon["'][^>]+href=["']data:image\/png/i.test(cleaned)) {
+    cleaned = cleaned.replace(
+      /<link[^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi,
+      ''
+    );
+    if (cleaned.includes('</head>')) {
+      cleaned = cleaned.replace(
+        '</head>',
+        `<link rel="icon" type="image/png" href="${martiaIconUrl}" />\n<link rel="apple-touch-icon" href="${martiaIconUrl}" />\n</head>`
+      );
+    }
+  }
+  return cleaned;
 }
 
 function injectEmbeddedDataIntoHtml(html: string, backupPayload: any): string {

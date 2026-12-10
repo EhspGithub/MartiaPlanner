@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.25.0';
+export const APP_VERSION = '1.25.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.25.1',
+    tag: 'v1.25.1',
+    title: 'اعمال آیکون جدید مونوگرام MartiaPlanner در تمام پلتفرم‌ها (هدر برنامه، ویندوز، اندروید، PWA و آیکون تب مرورگر در HTML آفلاین)',
+    changes: [
+      'به‌روزرسانی تمام آیکون‌های برنامه، PWA و موبایل/دسکتاپ (pwa-192x192.png، pwa-512x512.png، pwa-maskable-512x512.png، apple-touch-icon.png، favicon-64x64.png، favicon.ico و icon.svg) و آیکون‌های Tauri 2 (src-tauri/icons/*)',
+      'نمایش آیکون جدید در هدر اصلی برنامه (src/App.tsx) با بارگذاری درون‌خطی (?inline) سازگار با اجرای آفلاین',
+      'تزریق خودکار آیکون PNG درون‌خطی (data:image/png;base64) در خروجی تک‌فایل HTML (scripts/build-singlefile.ts و standaloneHtmlExport.ts) برای نمایش آیکون در تب مرورگر هنگام باز کردن فایل HTML مستقل',
+    ],
+  },
   {
     version: '1.25.0',
     tag: 'v1.25.0',

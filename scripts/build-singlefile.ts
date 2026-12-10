@@ -75,17 +75,28 @@ async function buildSingleFile() {
     // Escape any literal </script> inside bundled JS to prevent breaking HTML parser
     const safeJs = combinedJs.replace(/<\/script/gi, '<\\/script');
 
-    // Strip external CSS/JS references + PWA manifest/SW registration (which break on file:// or content://)
+    // Load favicon PNG and encode as data URI so browser tab displays the icon in offline/file:// mode
+    const faviconPath = path.join(rootDir, 'public', 'favicon-64x64.png');
+    const faviconDataUri = fs.existsSync(faviconPath)
+      ? `data:image/png;base64,${fs.readFileSync(faviconPath).toString('base64')}`
+      : '';
+
+    // Strip external CSS/JS/icon references + PWA manifest/SW registration (which break on file:// or content://)
     let inlinedHtml = distHtml
       .replace(/<link[^>]+rel=["']stylesheet["'][^>]*>/gi, '')
       .replace(/<link[^>]+rel=["']manifest["'][^>]*>/gi, '')
+      .replace(/<link[^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]*>/gi, '')
       .replace(/<script[^>]+vite-plugin-pwa:register-sw[^>]*><\/script>/gi, '')
       .replace(/<script[^>]+src=["'][^"']*registerSW\.js["'][^>]*><\/script>/gi, '')
       .replace(/<script[^>]+type=["']module["'][^>]*><\/script>/gi, '');
 
-    // Mark explicit single-file mode + inject inlined CSS before </head>
+    const inlineFaviconTags = faviconDataUri
+      ? `<link rel="icon" type="image/png" href="${faviconDataUri}" />\n<link rel="apple-touch-icon" href="${faviconDataUri}" />`
+      : '';
+
+    // Mark explicit single-file mode + inject inline favicon + inlined CSS before </head>
     const singleFileFlagScript = `<script>window.__MARTIA_SINGLEFILE_MODE__ = true;</script>`;
-    const styleTag = `${singleFileFlagScript}\n<style id="martia-bundle-styles">\n${combinedCss}\n</style>`;
+    const styleTag = `${inlineFaviconTags}\n${singleFileFlagScript}\n<style id="martia-bundle-styles">\n${combinedCss}\n</style>`;
     const headParts = inlinedHtml.split('</head>');
     inlinedHtml = headParts[0] + styleTag + '\n</head>' + headParts.slice(1).join('</head>');
 

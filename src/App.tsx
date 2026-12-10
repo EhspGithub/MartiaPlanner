@@ -24,6 +24,7 @@ import type { GuideExternalNavRequest } from './components/MetricsDefinitionsVie
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { SectionPageSkeleton } from './components/SectionSkeleton.tsx';
 import type { AnalyticsCoefficientsConfig } from './utils/analyticsCoefficients.ts';
+import martiaIconUrl from './assets/martia-icon.png?inline';
 
 const DashboardView = lazy(() =>
   import('./components/DashboardView.tsx').then((m) => ({ default: m.DashboardView }))
@@ -232,14 +233,21 @@ export default function App() {
               e.preventDefault();
               handleSelectCoreSection('planner');
             }}
-            className="flex flex-col justify-center leading-none cursor-pointer select-none shrink-0 group"
+            className="flex items-center gap-2.5 leading-none cursor-pointer select-none shrink-0 group"
           >
-            <span className="text-base sm:text-[17px] font-black tracking-tight bg-gradient-to-l from-indigo-700 via-indigo-600 to-violet-600 dark:from-indigo-300 dark:via-indigo-200 dark:to-violet-300 bg-clip-text text-transparent whitespace-nowrap">
-              Martia Planner
-            </span>
-            <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 tabular-nums whitespace-nowrap">
-              نسخه {toPersianDigits(APP_VERSION)}
-            </span>
+            <img
+              src={martiaIconUrl}
+              alt="آیکون Martia Planner"
+              className="w-8 h-8 rounded-xl shadow-xs shrink-0 object-contain ring-1 ring-indigo-900/10 dark:ring-white/10 group-hover:scale-105 transition-transform"
+            />
+            <div className="flex flex-col justify-center">
+              <span className="text-base sm:text-[17px] font-black tracking-tight bg-gradient-to-l from-indigo-700 via-indigo-600 to-violet-600 dark:from-indigo-300 dark:via-indigo-200 dark:to-violet-300 bg-clip-text text-transparent whitespace-nowrap">
+                Martia Planner
+              </span>
+              <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1 tabular-nums whitespace-nowrap">
+                نسخه {toPersianDigits(APP_VERSION)}
+              </span>
+            </div>
           </a>
 
           <span
