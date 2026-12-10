@@ -4,6 +4,14 @@
 
 ---
 
+## [1.24.1] — ۱۴۰۵/۰۹/۱۹ (2026-12-10)
+### استانداردسازی یکپارچه خط لوله انتشار (Release Pipeline)، نام‌گذاری خروجی‌ها و تنظیمات امضای اندروید (Changed & Hardened)
+- **استانداردسازی یکپارچه نام‌گذاری (`.github/workflows/release-builds.yml` و `deploy-pages.yml`):** هماهنگ‌سازی نام گردش‌کارها (`MartiaPlanner-Release-Pipeline` و `MartiaPlanner-Web-Pages-Deploy`)، عنوان Release (`MartiaPlanner-v1.24.1`)، نام Artifactها و خروجی‌های پلتفرمی مطابق الگوی `{PROJECT_NAME}-{PLATFORM}-{TYPE}-v{VERSION}`.
+- **مدیریت صعودی `versionCode` اندروید (`src-tauri/tauri.conf.json` و `src/server/githubSync.ts`):** محاسبه و ثبت خودکار `versionCode` بر اساس فرمول `X * 10000 + Y * 100 + Z` (`12401` برای نسخه `1.24.1`) همراه با راستی‌آزمایی واقعی فایل خروجی APK توسط `aapt2`.
+- **پشتیبانی از کلید امضای دائمی اندروید و سخت‌سازی امنیتی (`.gitignore` و `release-builds.yml`):** پشتیبانی از `ANDROID_KEYSTORE_BASE64` و راستی‌آزمایی گواهی امضای APK با `apksigner` و `keytool` همراه با افزودن فیلترهای امنیتی `.env.local`، `data/.github_token`، `release-builds/` و فایل‌های کلید خصوصی.
+
+---
+
 ## [1.24.0] — ۱۴۰۵/۰۹/۰۹ (2026-11-30)
 ### سیستم Micro-Celebration (انیمیشن گلبرگ/جشن تکمیل فعالیت و نشان دستاورد هدف روزانه)، Optimistic UI فوری و اسکلتون‌های بارگذاری هماهنگ با تم (Added & Optimized)
 - **سیستم Micro-Celebration در محدوده کارت (`src/components/MicroCelebration.tsx` و `src/index.css`):** اجرای انیمیشن روان و سبک ۱.۴ ثانیه‌ای ریزش گلبرگ و ذرات جشن (`CardMicroConfettiOverlay`) با شتاب‌دهی سخت‌افزاری GPU صرفاً در محدوده همان کارت هنگام تکمیل هر فعالیت، بدون ایجاد پرش یا کندی در صفحه.

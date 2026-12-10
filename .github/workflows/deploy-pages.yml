@@ -1,4 +1,4 @@
-name: Deploy MartiaPlanner to GitHub Pages
+name: MartiaPlanner-Web-Pages-Deploy
 
 on:
   push:

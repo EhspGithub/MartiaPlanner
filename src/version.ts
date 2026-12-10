@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.24.0';
+export const APP_VERSION = '1.24.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.24.1',
+    tag: 'v1.24.1',
+    title: 'استانداردسازی یکپارچه خط لوله انتشار (Release Pipeline)، نام‌گذاری خروجی‌ها/آرتیفکت‌ها، محاسبه خودکار versionCode اندروید و پشتیبانی از کلید امضای دائمی',
+    changes: [
+      'استانداردسازی نام‌گذاری یکپارچه فایل‌های خروجی، Artifactهای GitHub Actions، عنوان Release (MartiaPlanner-v1.24.1) و نام Workflowها (MartiaPlanner-Release-Pipeline و MartiaPlanner-Web-Pages-Deploy)',
+      'افزودن محاسبه و ثبت صعودی versionCode اندروید با فرمول X*10000 + Y*100 + Z (مقدار 12401 برای نسخه 1.24.1) در tauri.conf.json و راستی‌آزمایی واقعی با aapt2 در خروجی APK',
+      'افزودن پشتیبانی از امضای دائمی اندروید از طریق GitHub Secrets همراه با بررسی واقعی گواهی APK توسط apksigner و keytool و تقویت فیلترهای امنیتی .gitignore و githubSync.ts',
+    ],
+  },
   {
     version: '1.24.0',
     tag: 'v1.24.0',

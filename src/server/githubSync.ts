@@ -12,6 +12,7 @@ const IGNORED_DIRS = new Set([
   'node_modules',
   'dist',
   'dist-singlefile',
+  'release-builds',
   '.git',
   'data',
   'target',
@@ -33,8 +34,17 @@ const IGNORED_FILES = new Set([
   'martia_planner.sqlite-wal',
 ]);
 
+function computeAndroidVersionCode(version: string): number | undefined {
+  const parts = version.split('.').map((p) => Number.parseInt(p, 10));
+  if (parts.length >= 3 && parts.slice(0, 3).every((n) => Number.isFinite(n) && n >= 0)) {
+    return parts[0] * 10000 + parts[1] * 100 + parts[2];
+  }
+  return undefined;
+}
+
 function syncVersionFilesInWorkspace(workspaceRoot: string, rawVersion: string): string {
   const cleanVersion = rawVersion.replace(/^v/i, '').trim() || APP_VERSION;
+  const versionCode = computeAndroidVersionCode(cleanVersion);
 
   // 1. Update package.json
   const pkgPath = path.join(workspaceRoot, 'package.json');
@@ -46,12 +56,17 @@ function syncVersionFilesInWorkspace(workspaceRoot: string, rawVersion: string):
     } catch {}
   }
 
-  // 2. Update src-tauri/tauri.conf.json
+  // 2. Update src-tauri/tauri.conf.json (version + bundle.android.versionCode)
   const tauriConfPath = path.join(workspaceRoot, 'src-tauri', 'tauri.conf.json');
   if (fs.existsSync(tauriConfPath)) {
     try {
       const tauriConf = JSON.parse(fs.readFileSync(tauriConfPath, 'utf-8'));
       tauriConf.version = cleanVersion;
+      if (versionCode !== undefined) {
+        tauriConf.bundle = tauriConf.bundle || {};
+        tauriConf.bundle.android = tauriConf.bundle.android || {};
+        tauriConf.bundle.android.versionCode = versionCode;
+      }
       fs.writeFileSync(tauriConfPath, JSON.stringify(tauriConf, null, 2) + '\n', 'utf-8');
     } catch {}
   }
@@ -93,7 +108,9 @@ function collectProjectFiles(dirPath: string, baseDir: string): Array<{ relative
     if (
       IGNORED_DIRS.has(entry.name) ||
       IGNORED_FILES.has(entry.name) ||
-      /^MartiaPlanner-v.*\.html$/i.test(entry.name)
+      /^\.env(\.|$)/i.test(entry.name) ||
+      /\.(keystore|jks)$/i.test(entry.name) ||
+      /^MartiaPlanner-(Web-HTML-)?v.*\.html$/i.test(entry.name)
     ) {
       continue;
     }
