@@ -4,6 +4,16 @@
 
 ---
 
+## [1.26.0] — ۱۴۰۵/۰۹/۱۹ (2026-12-10)
+### بازطراحی یکپارچه و واکنش‌گرا رابط کاربری (UI/UX) کل اپلیکیشن MartiaPlanner با Design System جدید (Redesigned & Enhanced)
+- **سیستم طراحی یکپارچه (`src/index.css`):** استخراج و پیاده‌سازی پالت رنگی یاسی-بنفش (`#F4F3FF`)، کارت‌های سفید با حاشیه یاسی و سایه بنفش لطیف (`.mp-card`)، بنرهای بنفش-نیلی سلطنتی (`.mp-hero-violet`)، دکمه‌های گرادیان بنفش (`.mp-btn-primary`)، کنترل‌های سطح سفید (`.mp-btn-surface`) و پشتیبانی کامل از هر دو تم روشن و تاریک.
+- **ساختار ناوبری دسکتاپ و موبایل (`src/App.tsx`، `src/config/navigation.ts`، `src/components/DesktopSidebar.tsx` و `src/components/MobileBottomNav.tsx`):** بازطراحی نوار کناری ۸ گزینه‌ای دسکتاپ با افزودن گزینه «خانه»، هدر هوشمند یکپارچه (آواتار دانش‌آموز، دکمه یادآور هوشمند و تغییر تم) و نوار شناور پایین موبایل با دکمه دایره‌ای برجسته مرکزی «برنامه‌ریزی».
+- **بازطراحی منوی «خانه» (`src/components/HomeHubView.tsx`):** پیاده‌سازی نمای خانه برای هر دو نسخه دسکتاپ (بنر خوش‌آمدگویی یاسی با تصویرسازی اختصاصی و شبکه ۴×۱ + ۳×۱) و موبایل (بنر بنفش سلطنتی و شبکه ۲×۳ + دکمه تمام‌عرض ایجاد درس).
+- **بازطراحی منوی «برنامه‌ریزی» (`src/components/PlannerView.tsx`، `src/components/CircularScoreRing.tsx` و `src/components/ShamsiDateField.tsx`):** افزودن دو نمایشگر دایره‌ای SVG برای امتیاز نهایی روز (`DS`) و امتیاز مستقیم آموزشی (`E`)، شبکه ۸ کارت KPI (۴×۲ در دسکتاپ و ۳+۳+۲ در موبایل)، نوار ناوبری تاریخ هماهنگ با دکمه بنفش «امروز» و دکمه تمام‌عرض «+ ثبت فعالیت جدید» با حفظ ۱۰۰٪ امکانات و فرمول‌ها.
+- **یکپارچه‌سازی سایر منوها و مودال‌ها (`DashboardView.tsx`، `ReportsHubView.tsx`، `SubjectsView.tsx`، `UserProfileView.tsx`، `SettingsView.tsx`، `MetricsDefinitionsView.tsx`، `PerformanceModal.tsx`، `PWAInstallButton.tsx` و `SectionSkeleton.tsx`):** اعمال یکنواخت بنرها، کارت‌ها، تب‌ها، دکمه‌ها و فیلدهای ورودی در کل برنامه.
+
+---
+
 ## [1.25.1] — ۱۴۰۵/۰۹/۱۹ (2026-12-10)
 ### اعمال آیکون جدید مونوگرام MartiaPlanner در برنامه، نصاب‌های دسکتاپ/اندروید، PWA و تب مرورگر فایل HTML مستقل (Updated)
 - **آیکون‌های وب، PWA، ویندوز و اندروید (`public/*` و `src-tauri/icons/*`):** جایگزینی کامل آیکون‌های `pwa-512x512.png`، `pwa-maskable-512x512.png`، `pwa-192x192.png`، `apple-touch-icon.png`، `favicon-64x64.png`، `favicon.ico`، `icon.svg` و تمام آیکون‌های Tauri 2 (`32x32.png`، `128x128.png`، `128x128@2x.png`، `icon.png`، `icon.ico`).

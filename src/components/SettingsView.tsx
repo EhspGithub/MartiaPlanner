@@ -700,14 +700,18 @@ git push -u origin main`;
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+        <div className="relative z-10">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">
             تنظیمات سامانه و پشتیبان‌گیری
           </h1>
+          <p className="text-xs sm:text-sm text-[#EDE9FE] mt-1">
+            شخصی‌سازی برنامه، مدیریت پشتیبان ابری و محلی، ضرایب تحلیلی و داده‌های پایه
+          </p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
-          <Tag className="w-4 h-4" />
+        <div className="relative z-10 inline-flex items-center gap-2 text-xs font-extrabold bg-white/15 border border-white/25 backdrop-blur-md px-3.5 py-2 rounded-full tabular-nums self-start sm:self-auto">
+          <Tag className="w-4 h-4 text-amber-300" />
           <span>نسخه فعلی سامانه: {toPersianDigits(APP_VERSION)} ({APP_RELEASE_TAG})</span>
         </div>
       </div>
@@ -880,14 +884,14 @@ git push -u origin main`;
       </div>
 
       {/* Sub-navigation Tabs: 2-Column Bordered Grid on Mobile, Flex Row on Desktop */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-1.5 p-2 sm:p-1.5 bg-slate-200/70 dark:bg-slate-800/90 rounded-2xl">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-1.5 p-2 sm:p-1.5 bg-white/90 dark:bg-[#17142B] border border-[#E4DFF8] dark:border-[#2C2550] rounded-[22px] shadow-[0_6px_18px_rgba(91,33,182,0.06)]">
         <button
           type="button"
           onClick={() => setActiveSubTab('backup')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'backup'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <Database className="w-3.5 h-3.5 shrink-0" />
@@ -900,26 +904,26 @@ git push -u origin main`;
             setActiveSubTab('sampleData');
             refreshSampleDataStatus();
           }}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'sampleData'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <FlaskConical className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">داده‌های نمونه</span>
           {(sampleDataStatus.hasSampleData || sampleDataStatus.hasWeeklySampleData) && (
-            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => setActiveSubTab('categories')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-semibold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'categories'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 font-extrabold shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white font-extrabold'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <span className="truncate">عنوان فعالیت‌ها ({toPersianDigits(categories.length)})</span>
@@ -928,10 +932,10 @@ git push -u origin main`;
         <button
           type="button"
           onClick={() => setActiveSubTab('studyTypes')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-semibold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'studyTypes'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 font-extrabold shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white font-extrabold'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <span className="truncate">انواع فعالیت درسی ({toPersianDigits(studyTypes.length)})</span>
@@ -940,10 +944,10 @@ git push -u origin main`;
         <button
           type="button"
           onClick={() => setActiveSubTab('priorities')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-semibold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'priorities'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 font-extrabold shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white font-extrabold'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <span className="truncate">سطوح اولویت (A1 تا C3)</span>
@@ -952,10 +956,10 @@ git push -u origin main`;
         <button
           type="button"
           onClick={() => setActiveSubTab('coefficients')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'coefficients'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <Sliders className="w-3.5 h-3.5 shrink-0" />
@@ -965,10 +969,10 @@ git push -u origin main`;
         <button
           type="button"
           onClick={() => setActiveSubTab('github')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-semibold rounded-xl border transition-all cursor-pointer min-h-[40px] ${
+          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
             activeSubTab === 'github'
-              ? 'bg-white dark:bg-slate-900 border-indigo-400 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400 font-extrabold shadow-xs'
-              : 'bg-white/60 dark:bg-slate-900/40 sm:bg-transparent border-slate-300/80 dark:border-slate-700/80 sm:border-transparent text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              ? 'mp-btn-primary text-white font-extrabold'
+              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
           }`}
         >
           <Github className="w-3.5 h-3.5 shrink-0" />

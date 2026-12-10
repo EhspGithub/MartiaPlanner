@@ -182,12 +182,13 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Page Header Row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+        <div className="relative z-10">
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight">
             پروفایل کاربری دانش‌آموز
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-[#EDE9FE] mt-1">
             مشاهده و مدیریت هویت تحصیلی، پایه آموزشی و تصویر آواتار در سامانه
           </p>
         </div>
@@ -196,9 +197,9 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           <button
             type="button"
             onClick={handleStartEdit}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[42px]"
+            className="relative z-10 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[42px] shadow-md"
           >
-            <Edit3 className="w-4 h-4 shrink-0" />
+            <Edit3 className="w-4 h-4 text-[#6338F6] shrink-0" />
             <span>ویرایش پروفایل</span>
           </button>
         )}
@@ -208,7 +209,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       {feedback && (
         <div
           role="status"
-          className={`rounded-xl border px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 ${
+          className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 ${
             feedback.type === 'success'
               ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
               : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200'
@@ -234,7 +235,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       )}
 
       {/* Primary Profile Card (Single-Elevation Surface) */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <section className="mp-card rounded-[24px] overflow-hidden">
         {/* Identity Header */}
         <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5">
           <StudentAvatar profile={isEditing ? draft : profile} sizeClass="w-24 h-24 sm:w-28 sm:h-28" />
@@ -589,11 +590,11 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
             </div>
 
             {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#EEEBFC] dark:border-[#2C2550]">
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold transition-colors cursor-pointer whitespace-nowrap min-h-[42px]"
+                  className="mp-btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs sm:text-sm font-extrabold cursor-pointer whitespace-nowrap min-h-[42px]"
                 >
                   <Check className="w-4 h-4 shrink-0" />
                   <span>ذخیره تغییرات</span>
@@ -601,7 +602,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCancelEdit}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap min-h-[42px]"
+                  className="mp-btn-surface inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap min-h-[42px]"
                 >
                   <span>انصراف</span>
                 </button>

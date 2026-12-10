@@ -1,10 +1,55 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ============================================================================
+   MARTIA PLANNER — UNIFIED DESIGN SYSTEM TOKENS (Light & Dark)
+   Extracted faithfully from the Mobile & Desktop Reference Architecture
+============================================================================ */
+:root {
+  --mp-canvas: #f4f3ff;
+  --mp-canvas-elevated: #faf9ff;
+  --mp-surface: #ffffff;
+  --mp-surface-soft: #f8f7ff;
+  --mp-surface-tint: #ede9fe;
+  --mp-border: rgba(124, 58, 237, 0.11);
+  --mp-border-strong: rgba(109, 40, 217, 0.22);
+  --mp-ink-primary: #1e1b4b;
+  --mp-ink-secondary: #4c4873;
+  --mp-ink-muted: #7c779e;
+  --mp-brand-500: #7c3aed;
+  --mp-brand-600: #6d28d9;
+  --mp-brand-700: #5b21b6;
+  --mp-brand-indigo: #4f46e5;
+  --mp-shadow-card: 0 10px 28px -8px rgba(91, 33, 182, 0.10), 0 2px 6px -1px rgba(91, 33, 182, 0.04);
+  --mp-shadow-shell: 0 16px 42px -14px rgba(76, 29, 149, 0.13), 0 4px 12px -2px rgba(76, 29, 149, 0.05);
+  --mp-shadow-brand: 0 10px 24px -6px rgba(109, 40, 217, 0.42);
+}
+
+.dark {
+  --mp-canvas: #0d0b1f;
+  --mp-canvas-elevated: #131029;
+  --mp-surface: #171430;
+  --mp-surface-soft: #1e1a3d;
+  --mp-surface-tint: rgba(124, 58, 237, 0.20);
+  --mp-border: rgba(167, 139, 250, 0.14);
+  --mp-border-strong: rgba(167, 139, 250, 0.28);
+  --mp-ink-primary: #f8fafc;
+  --mp-ink-secondary: #cbd5e1;
+  --mp-ink-muted: #94a3b8;
+  --mp-shadow-card: 0 12px 30px -8px rgba(4, 2, 18, 0.48), 0 2px 8px -2px rgba(4, 2, 18, 0.35);
+  --mp-shadow-shell: 0 18px 46px -12px rgba(3, 1, 14, 0.58);
+  --mp-shadow-brand: 0 10px 26px -6px rgba(124, 58, 237, 0.45);
+}
+
 @layer base {
-  html, body {
+  html,
+  body {
     font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     direction: rtl;
+    background-color: var(--mp-canvas);
+    color: var(--mp-ink-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
@@ -12,46 +57,162 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Soft Lavender Atmospheric Canvas (matches desktop & mobile reference backgrounds) */
 .bg-student-canvas {
-  background-color: #f8fafc;
-  background-image: 
-    radial-gradient(at 85% 5%, rgba(99, 102, 241, 0.09) 0px, transparent 45%),
-    radial-gradient(at 15% 25%, rgba(16, 185, 129, 0.08) 0px, transparent 45%),
-    radial-gradient(at 50% 90%, rgba(245, 158, 11, 0.06) 0px, transparent 50%);
+  background-color: var(--mp-canvas);
+  background-image:
+    radial-gradient(at 88% 4%, rgba(139, 92, 246, 0.13) 0px, transparent 48%),
+    radial-gradient(at 10% 18%, rgba(99, 102, 241, 0.10) 0px, transparent 46%),
+    radial-gradient(at 52% 96%, rgba(167, 139, 250, 0.10) 0px, transparent 52%);
 }
 
 .dark .bg-student-canvas {
-  background-color: #090d16;
-  background-image: 
-    radial-gradient(at 85% 5%, rgba(99, 102, 241, 0.16) 0px, transparent 45%),
-    radial-gradient(at 15% 25%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
-    radial-gradient(at 50% 90%, rgba(139, 92, 246, 0.10) 0px, transparent 50%);
+  background-color: var(--mp-canvas);
+  background-image:
+    radial-gradient(at 88% 4%, rgba(124, 58, 237, 0.20) 0px, transparent 48%),
+    radial-gradient(at 10% 18%, rgba(79, 70, 229, 0.16) 0px, transparent 46%),
+    radial-gradient(at 52% 96%, rgba(139, 92, 246, 0.12) 0px, transparent 52%);
+}
+
+/* ============================================================================
+   UNIFIED DESIGN SYSTEM PRIMITIVES
+============================================================================ */
+.mp-shell {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--mp-border);
+  box-shadow: var(--mp-shadow-shell);
+  backdrop-filter: blur(12px);
+}
+
+.dark .mp-shell {
+  background-color: rgba(20, 17, 42, 0.88);
+}
+
+.mp-card {
+  background-color: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  box-shadow: var(--mp-shadow-card);
+}
+
+.mp-card-interactive {
+  background-color: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  box-shadow: var(--mp-shadow-card);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.mp-card-interactive:hover {
+  border-color: var(--mp-border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px -10px rgba(91, 33, 182, 0.16), 0 4px 10px -2px rgba(91, 33, 182, 0.06);
+}
+
+.dark .mp-card-interactive:hover {
+  box-shadow: 0 18px 38px -10px rgba(3, 1, 14, 0.65), 0 0 0 1px rgba(167, 139, 250, 0.22);
+}
+
+.mp-hero-violet {
+  background: linear-gradient(135deg, #2d197b 0%, #4e25b8 54%, #7c3aed 100%);
+  box-shadow: 0 18px 40px -12px rgba(67, 31, 158, 0.42);
+}
+
+.mp-hero-home-desktop {
+  background: linear-gradient(135deg, #f2edff 0%, #e4dcff 52%, #d5c7ff 100%);
+  border: 1px solid rgba(124, 58, 237, 0.14);
+  box-shadow: 0 14px 36px -12px rgba(91, 33, 182, 0.15);
+}
+
+.dark .mp-hero-home-desktop {
+  background: linear-gradient(135deg, #241663 0%, #3d2094 52%, #5c2fd1 100%);
+  border-color: rgba(167, 139, 250, 0.22);
+  box-shadow: 0 16px 40px -12px rgba(4, 2, 20, 0.55);
+}
+
+.mp-hero-home-mobile {
+  background: linear-gradient(135deg, #431f9e 0%, #6531d5 54%, #8b5cf6 100%);
+  box-shadow: 0 14px 34px -10px rgba(76, 29, 149, 0.42);
+}
+
+.mp-btn-primary {
+  background: linear-gradient(135deg, #7c3aed 0%, #6338f6 52%, #4f46e5 100%);
+  color: #ffffff;
+  box-shadow: var(--mp-shadow-brand);
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+}
+
+.mp-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px -6px rgba(109, 40, 217, 0.52);
+}
+
+.mp-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.mp-btn-surface {
+  background-color: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  color: var(--mp-ink-primary);
+  box-shadow: 0 4px 14px -4px rgba(91, 33, 182, 0.08);
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.mp-btn-surface:hover:not(:disabled) {
+  border-color: var(--mp-border-strong);
+  background-color: var(--mp-surface-soft);
+}
+
+.mp-sidebar-active {
+  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 52%, #5b21b6 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -5px rgba(109, 40, 217, 0.44);
+}
+
+.mp-modal-surface {
+  background-color: var(--mp-canvas-elevated);
+  border: 1px solid var(--mp-border-strong);
+  box-shadow: 0 24px 60px -12px rgba(24, 15, 68, 0.32);
+}
+
+.dark .mp-modal-surface {
+  background-color: #16132e;
+  box-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.72);
+}
+
+.mp-input {
+  background-color: var(--mp-surface);
+  border: 1px solid rgba(124, 58, 237, 0.18);
+  color: var(--mp-ink-primary);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dark .mp-input {
+  background-color: #1e1a3d;
+  border-color: rgba(167, 139, 250, 0.22);
+  color: #f8fafc;
+}
+
+.mp-input:focus {
+  outline: none;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
 }
 
 /*
  * Android Tauri 2 Edge-to-Edge & Mobile System Bar Safe Offsets
- * Ensures the 4 bottom navigation tabs sit completely ABOVE Android's 48dp–54dp
+ * Ensures the bottom navigation tabs sit completely ABOVE Android's 48dp–54dp
  * system navigation bar (Back / Home / Recents) even when WebView reports env() as 0px.
  */
 @media (max-width: 767px) {
   .mobile-safe-header {
-    padding-top: max(env(safe-area-inset-top, 0px), 16px);
-    height: calc(3.5rem + max(env(safe-area-inset-top, 0px), 16px));
+    padding-top: max(env(safe-area-inset-top, 0px), 12px);
+    height: calc(3.75rem + max(env(safe-area-inset-top, 0px), 12px));
   }
 
   .mobile-bottom-nav-shell {
-    padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px);
-  }
-
-  .mobile-home-viewport {
-    min-height: calc(
-      100dvh - 3.5rem - max(env(safe-area-inset-top, 0px), 16px) - 5.25rem -
-        max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px)
-    );
-    max-height: calc(
-      100dvh - 3.5rem - max(env(safe-area-inset-top, 0px), 16px) - 5.25rem -
-        max(calc(env(safe-area-inset-bottom, 0px) + 6px), 8px)
-    );
+    padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 8px), 10px);
   }
 }
 
@@ -168,4 +329,3 @@
     animation: none !important;
   }
 }
-

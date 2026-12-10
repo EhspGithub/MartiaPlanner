@@ -147,9 +147,9 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
       {/* =====================================================================
           CENTERED DASHBOARD HEADER
       ===================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-purple-700 text-white p-5 sm:p-7 shadow-lg shadow-indigo-500/15">
-        <div className="pointer-events-none absolute -top-20 -left-20 h-60 w-60 rounded-full bg-white/10 blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-16 right-1/3 h-48 w-48 rounded-full bg-amber-400/15 blur-2xl" />
+      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-7">
+        <div className="pointer-events-none absolute -top-20 -left-20 h-60 w-60 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-16 right-1/3 h-48 w-48 rounded-full bg-amber-300/15 blur-3xl" />
 
         <div className="relative z-10 flex flex-col items-center text-center space-y-3">
           {/* Single-line Title & Standard Numeric Shamsi Date (YYYY/MM/DD) */}
@@ -171,9 +171,9 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
 
           {/* Compact Single-Line Today XP Row with Coin-Shaped XP Badge */}
           {!loading && (
-            <div className="mx-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 px-4 py-2 shadow-xs">
+            <div className="mx-auto inline-flex items-center justify-center gap-2 rounded-full bg-white/12 backdrop-blur-md border border-white/25 px-5 py-2 shadow-xs">
               <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
-              <span className="text-xs sm:text-sm font-extrabold text-indigo-50 whitespace-nowrap">
+              <span className="text-xs sm:text-sm font-extrabold text-[#EDE9FE] whitespace-nowrap">
                 امتیاز عملکرد {rangeLabelPersian}:
               </span>
               <span className="text-sm sm:text-base font-black text-amber-300 tabular-nums whitespace-nowrap">
