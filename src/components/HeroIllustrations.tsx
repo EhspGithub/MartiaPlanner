@@ -190,7 +190,7 @@ export const HomeStudyIllustration: React.FC<{ variant: 'desktop' | 'mobile' }> 
 export const PlannerStudyIllustration: React.FC = () => (
   <svg
     viewBox="0 0 215 155"
-    className="w-36 lg:w-44 h-auto shrink-0 select-none"
+    className="w-28 lg:w-32 h-auto shrink-0 select-none"
     aria-hidden="true"
   >
     <defs>

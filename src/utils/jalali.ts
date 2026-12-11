@@ -666,6 +666,44 @@ export function getJalaliMonthRange(referenceIsoDate: string): {
 }
 
 /**
+ * Returns start and end ISO dates for the Jalali month shifted by `monthOffset`
+ * from the month containing `referenceIsoDate` (-1 = previous month, 0 = current month, +1 = next month).
+ */
+export function getJalaliMonthRangeByOffset(
+  referenceIsoDate: string,
+  monthOffset: number
+): {
+  startIso: string;
+  endIso: string;
+  monthLabel: string;
+  jy: number;
+  jm: number;
+} {
+  const { jy, jm } = isoToJalali(referenceIsoDate);
+  const totalMonths = jy * 12 + (jm - 1) + monthOffset;
+  const targetJy = Math.floor(totalMonths / 12);
+  const targetJm = ((totalMonths % 12) + 12) % 12 + 1;
+  const monthLength = jalaali.jalaaliMonthLength(targetJy, targetJm);
+  const startGreg = jalaali.toGregorian(targetJy, targetJm, 1);
+  const endGreg = jalaali.toGregorian(targetJy, targetJm, monthLength);
+
+  const startIso = `${startGreg.gy}-${String(startGreg.gm).padStart(2, '0')}-${String(
+    startGreg.gd
+  ).padStart(2, '0')}`;
+  const endIso = `${endGreg.gy}-${String(endGreg.gm).padStart(2, '0')}-${String(
+    endGreg.gd
+  ).padStart(2, '0')}`;
+
+  return {
+    startIso,
+    endIso,
+    monthLabel: `${PERSIAN_MONTHS[targetJm - 1]} ${toPersianDigits(targetJy)}`,
+    jy: targetJy,
+    jm: targetJm,
+  };
+}
+
+/**
  * Unified compact prime time formatter across the entire application:
  * - For < 60 minutes: e.g. 20 -> "\u2066۲۰′\u2069" (visually ۲۰′)
  * - For >= 60 minutes: e.g. 195 -> "\u2066۳:۱۵′\u2069", 180 -> "\u2066۳:۰۰′\u2069"

@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarCheck2,
+  Gamepad2,
   HelpCircle,
   BookPlus,
   Settings,
@@ -15,6 +16,7 @@ export type ActiveMenu =
   | 'dashboard'
   | 'reports'
   | 'planner'
+  | 'other-activities'
   | 'guide'
   | 'subjects'
   | 'settings'
@@ -48,9 +50,9 @@ export const HOME_NAV_ITEM: NavItemConfig<'home'> = {
 export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionMenu>> = {
   dashboard: {
     id: 'dashboard',
-    label: 'عملکرد',
-    shortLabel: 'عملکرد',
-    description: 'مشاهده پیشرفت، تست‌ها و تحلیل عملکرد',
+    label: 'عملکرد دانش‌آموز',
+    shortLabel: 'عملکرد دانش‌آموز',
+    description: 'مشاهده پیشرفت، امتیازها و تحلیل عملکرد کلی',
     icon: BarChart3,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
     iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
@@ -58,9 +60,9 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
   },
   reports: {
     id: 'reports',
-    label: 'دروس',
-    shortLabel: 'دروس',
-    description: 'مدیریت و مشاهده دروس',
+    label: 'کارنامه دروس',
+    shortLabel: 'کارنامه دروس',
+    description: 'گزارش، سطح و تحلیل تخصصی هر درس',
     icon: BookOpen,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
     iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
@@ -70,28 +72,18 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
     id: 'planner',
     label: 'برنامه‌ریزی',
     shortLabel: 'برنامه‌ریزی',
-    description: 'تعیین برنامه مطالعه و مدیریت زمان',
+    description: 'تعیین برنامه مطالعه و مدیریت زمان روزانه',
     icon: CalendarCheck2,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
     iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
     ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
   },
-  guide: {
-    id: 'guide',
-    label: 'راهنما',
-    shortLabel: 'راهنما',
-    description: 'راهنمای استفاده و آموزش‌ها',
-    icon: HelpCircle,
-    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
-    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
-    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
-  },
-  profile: {
-    id: 'profile',
-    label: 'پروفایل کاربری',
-    shortLabel: 'پروفایل کاربری',
-    description: 'مشاهده و ویرایش اطلاعات کاربری',
-    icon: User,
+  'other-activities': {
+    id: 'other-activities',
+    label: 'گزارش سایر فعالیت‌ها',
+    shortLabel: 'سایر فعالیت‌ها',
+    description: 'گزارش و تحلیل فعالیت‌های تفریحی و غیردرسی',
+    icon: Gamepad2,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
     iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
     ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
@@ -110,8 +102,28 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
     id: 'subjects',
     label: 'ایجاد درس',
     shortLabel: 'ایجاد درس',
-    description: 'افزودن درس جدید به برنامه',
+    description: 'افزودن درس جدید به برنامه درسی',
     icon: BookPlus,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
+  },
+  profile: {
+    id: 'profile',
+    label: 'پروفایل کاربری',
+    shortLabel: 'پروفایل کاربری',
+    description: 'مشاهده و ویرایش اطلاعات دانش‌آموز',
+    icon: User,
+    circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
+    iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
+    ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
+  },
+  guide: {
+    id: 'guide',
+    label: 'راهنما',
+    shortLabel: 'راهنما',
+    description: 'راهنمای استفاده، فرمول‌ها و آموزش‌ها',
+    icon: HelpCircle,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
     iconColorClass: 'text-[#5B21B6] dark:text-violet-300',
     ringClass: 'ring-violet-200/70 dark:ring-violet-800/60',
@@ -119,14 +131,16 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
 };
 
 /**
- * Exact Desktop & Laptop Right Sidebar Order (خانه + exact 7 primary options):
- * ۰. خانه | ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. تنظیمات | ۵. ایجاد درس | ۶. پروفایل کاربری | ۷. راهنما
+ * Exact Desktop & Laptop Right Sidebar Order (خانه + exact 8 primary options):
+ * ۰. خانه | ۱. عملکرد دانش‌آموز | ۲. کارنامه دروس | ۳. برنامه‌ریزی | ۴. گزارش سایر فعالیت‌ها
+ * ۵. تنظیمات | ۶. ایجاد درس | ۷. پروفایل کاربری | ۸. راهنما
  */
 export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
   HOME_NAV_ITEM,
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
+  NAV_ITEMS_BY_ID['other-activities'],
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
@@ -134,10 +148,11 @@ export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
 ];
 
 /**
- * Exact Mobile "سایر" Submenu Order (4 secondary items matching 4..7):
- * ۱. تنظیمات | ۲. ایجاد درس | ۳. پروفایل کاربری | ۴. راهنما
+ * Exact Mobile "سایر" Submenu Order (items 4..8):
+ * ۱. گزارش سایر فعالیت‌ها | ۲. تنظیمات | ۳. ایجاد درس | ۴. پروفایل کاربری | ۵. راهنما
  */
 export const MOBILE_MORE_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
+  NAV_ITEMS_BY_ID['other-activities'],
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
@@ -145,14 +160,15 @@ export const MOBILE_MORE_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
 ];
 
 /**
- * Exact Home Hub Grid Order (7 cards matching Desktop Sidebar & Mobile Home):
- * Row 1 (Desktop 4 cols): ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. تنظیمات
- * Row 2 (Desktop 3 cols, same width): ۵. ایجاد درس | ۶. پروفایل کاربری | ۷. راهنما
+ * Exact Home Hub Grid Order (8 equal cards matching Desktop Sidebar & Mobile Home):
+ * Row 1 (Desktop 4 cols): ۱. عملکرد دانش‌آموز | ۲. کارنامه دروس | ۳. برنامه‌ریزی | ۴. گزارش سایر فعالیت‌ها
+ * Row 2 (Desktop 4 cols): ۵. تنظیمات | ۶. ایجاد درس | ۷. پروفایل کاربری | ۸. راهنما
  */
 export const HOME_HUB_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
+  NAV_ITEMS_BY_ID['other-activities'],
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
@@ -172,6 +188,7 @@ export function getActiveMenuTitle(activeMenu: ActiveMenu): string {
 
 export function isMobileMoreSection(activeMenu: ActiveMenu): boolean {
   return (
+    activeMenu === 'other-activities' ||
     activeMenu === 'guide' ||
     activeMenu === 'profile' ||
     activeMenu === 'settings' ||

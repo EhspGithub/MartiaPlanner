@@ -231,6 +231,34 @@
   filter: brightness(1.06);
 }
 
+/* Prominent High-Contrast Warm Orange Primary CTA (e.g. Planning New Activity CTA) */
+.mp-btn-cta-orange {
+  background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: background-color 150ms ease, filter 150ms ease;
+}
+
+.dark .mp-btn-cta-orange {
+  background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
+  border-color: rgba(251, 146, 60, 0.34);
+}
+
+.mp-btn-cta-orange:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Complementary Docked Filter Bar straddling bottom edge of Hero Banner */
+.mp-filter-dock {
+  background-color: #fffaf5;
+  border: 1px solid rgba(234, 88, 12, 0.24);
+}
+
+.dark .mp-filter-dock {
+  background-color: #1f193d;
+  border-color: rgba(251, 146, 60, 0.30);
+}
+
 /* Clean Surface Pill/Button (No transform, no shadow jump) */
 .mp-btn-surface {
   background-color: #ffffff;

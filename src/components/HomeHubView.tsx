@@ -27,18 +27,12 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
     return () => window.removeEventListener(STUDENT_PROFILE_EVENT_NAME, handleProfileUpdate);
   }, []);
 
-  // Exact unified 7-item order:
-  // 1. عملکرد | 2. دروس | 3. برنامه‌ریزی | 4. تنظیمات | 5. ایجاد درس | 6. پروفایل کاربری | 7. راهنما
-  const mobileTopSixItems = HOME_HUB_ITEMS.slice(0, 6);
-  const mobileSeventhItem = HOME_HUB_ITEMS[6]; // راهنما
-  const SeventhIcon = mobileSeventhItem.icon;
-
   return (
     <section aria-label="صفحه خانه و دسترسی سریع" className="w-full select-none overflow-x-hidden">
       {/* =====================================================================
           DESKTOP HOME VIEW (md+)
           - Compact unified blue-indigo welcome banner matching mobile identity
-          - Single 4-column grid: Row 1 = 4 cards, Row 2 = 3 cards of IDENTICAL width
+          - Balanced 4×2 grid for all 8 cards of IDENTICAL width
           - Zero heavy shadows, zero hover scale; subtle warm-orange icon hover
       ===================================================================== */}
       <div className="hidden md:block space-y-4">
@@ -66,7 +60,7 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
           </div>
         </div>
 
-        {/* Unified 4-Column Grid for ALL 7 Cards (Row 1 = 4, Row 2 = 3 with IDENTICAL width) */}
+        {/* Balanced 4×2 Grid for ALL 8 Cards (Identical width across Row 1 & Row 2) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 lg:gap-4">
           {HOME_HUB_ITEMS.map((item) => {
             const Icon = item.icon;
@@ -80,10 +74,10 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
                 <span className="mp-icon-tile w-11 h-11 rounded-[14px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 group-hover:bg-orange-50 dark:group-hover:bg-orange-950/30 flex items-center justify-center">
                   <Icon className="w-[22px] h-[22px] stroke-[2.1]" />
                 </span>
-                <span className="mt-2.5 text-[15px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
+                <span className="mt-2.5 text-[14.5px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
-                <span className="mt-1 text-[11.5px] font-semibold text-[#6E6796] dark:text-slate-400 leading-snug line-clamp-2 max-w-[200px]">
+                <span className="mt-1 text-[11.5px] font-semibold text-[#6E6796] dark:text-slate-400 leading-snug line-clamp-2 max-w-[205px]">
                   {item.description}
                 </span>
               </button>
@@ -93,9 +87,9 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
       </div>
 
       {/* =====================================================================
-          MOBILE HOME VIEW (<md) — Single-Viewport Zero-Scroll Fit
+          MOBILE HOME VIEW (<md) — Balanced 2×4 Single-Viewport Zero-Scroll Fit
           - Compact unified blue-indigo welcome banner with centered 1-line subtitle
-          - 2×3 compact grid (items 1..6) + compact 7th item (راهنما) on last row
+          - Balanced 2×4 compact grid for all 8 unified menus (zero horizontal scroll)
       ===================================================================== */}
       <div className="md:hidden w-full max-w-md mx-auto space-y-2 overflow-x-hidden">
         {/* Compact Mobile Welcome Hero Banner */}
@@ -121,41 +115,27 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
           </p>
         </div>
 
-        {/* Mobile 2×3 Grid Cards (۱. عملکرد، ۲. دروس، ۳. برنامه‌ریزی، ۴. تنظیمات، ۵. ایجاد درس، ۶. پروفایل کاربری) */}
+        {/* Mobile Balanced 2×4 Grid Cards (All 8 unified menus in exact order) */}
         <div className="grid grid-cols-2 gap-2">
-          {mobileTopSixItems.map((item) => {
+          {HOME_HUB_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onSelectMenu(item.id)}
-                className="mp-card-interactive group rounded-[18px] py-2 px-2.5 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer min-h-[66px]"
+                className="mp-card-interactive group rounded-[18px] py-2 px-2 flex flex-col items-center justify-center gap-1 text-center cursor-pointer min-h-[64px] min-w-0"
               >
-                <span className="mp-icon-tile w-9 h-9 rounded-[12px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center">
-                  <Icon className="w-[18px] h-[18px] stroke-[2.1]" />
+                <span className="mp-icon-tile w-8 h-8 rounded-[11px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
+                  <Icon className="w-[17px] h-[17px] stroke-[2.1]" />
                 </span>
-                <span className="text-[13px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
+                <span className="text-[12px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
               </button>
             );
           })}
         </div>
-
-        {/* 7th Quick Access Card on Last Row: راهنما */}
-        <button
-          type="button"
-          onClick={() => onSelectMenu(mobileSeventhItem.id)}
-          className="mp-card-interactive group w-full rounded-[18px] py-2 px-4 flex items-center justify-center gap-2.5 cursor-pointer min-h-[48px]"
-        >
-          <span className="mp-icon-tile w-9 h-9 rounded-[12px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
-            <SeventhIcon className="w-[18px] h-[18px] stroke-[2.1]" />
-          </span>
-          <span className="text-[13.5px] font-black text-[#1E1846] dark:text-white whitespace-nowrap">
-            {mobileSeventhItem.label}
-          </span>
-        </button>
       </div>
     </section>
   );

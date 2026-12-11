@@ -9,6 +9,7 @@ import {
 import {
   getTodayISO,
   formatJalaliFull,
+  formatJalaliCompact,
   formatJalaliWeekdaySlash,
   isoToJalali,
   getJalaliMonthGrid,
@@ -71,7 +72,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
   };
 
   return (
-    <div className="w-72 rounded-3xl border border-[#E5DFFE] dark:border-[#2E2859] bg-white dark:bg-[#171430] p-4 shadow-[0_20px_48px_-12px_rgba(76,29,149,0.28)] space-y-3">
+    <div className="w-72 rounded-3xl border border-[#DDD4FF] dark:border-[#342C5C] bg-white dark:bg-[#171430] p-3.5 shadow-md space-y-2.5">
       {/* Calendar Header: Month/Year & Navigation */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1">
@@ -79,7 +80,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
             type="button"
             onClick={handlePrevMonth}
             title="ماه قبل"
-            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/70 cursor-pointer"
+            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -90,7 +91,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
             type="button"
             onClick={handleNextMonth}
             title="ماه بعد"
-            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/70 cursor-pointer"
+            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -129,9 +130,9 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
               key={d.isoDate}
               type="button"
               onClick={() => onSelectIso(d.isoDate)}
-              className={`h-8 rounded-xl text-[11px] font-extrabold tabular-nums flex items-center justify-center transition-all cursor-pointer ${
+              className={`h-8 rounded-xl text-[11px] font-extrabold tabular-nums flex items-center justify-center transition-colors cursor-pointer ${
                 isSelected
-                  ? 'mp-btn-primary text-white scale-105'
+                  ? 'mp-btn-primary text-white'
                   : d.isToday
                   ? 'border border-[#7C3AED] dark:border-violet-500 bg-[#F5F3FF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300'
                   : 'bg-[#F8F7FF] dark:bg-[#1F1B3F] text-[#282454] dark:text-slate-200 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/60'
@@ -158,20 +159,31 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
 
 export interface ShamsiDateFieldProps {
   label?: string;
+  /** Inline compact prefix rendered inside the button before the date (e.g. "از" / "تا") */
+  inlinePrefix?: string;
   selectedIso: string;
   onSelectIso: (iso: string) => void;
   align?: 'right' | 'left' | 'center';
   compact?: boolean;
+  /** Uses numeric YYYY/MM/DD format without weekday name for tight inline / mobile 2-col slots */
+  shortFormat?: boolean;
+  /** Suppresses the "(امروز)" suffix for ultra-compact slots */
+  hideTodaySuffix?: boolean;
   fullWidth?: boolean;
+  buttonClassName?: string;
 }
 
 export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
   label,
+  inlinePrefix,
   selectedIso,
   onSelectIso,
   align = 'right',
   compact = false,
+  shortFormat = false,
+  hideTodaySuffix = false,
   fullWidth = false,
+  buttonClassName,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -241,12 +253,16 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
     };
   }, [isOpen, updatePopoverPosition]);
 
+  const formattedDateText = shortFormat
+    ? formatJalaliCompact(selectedIso)
+    : `${formatJalaliFull(selectedIso)}${!hideTodaySuffix && selectedIso === todayIso ? ' (امروز)' : ''}`;
+
   return (
     <div
-      className={`relative inline-block ${fullWidth ? 'w-full' : 'w-full sm:w-auto'}`}
+      className={`relative inline-block min-w-0 ${fullWidth ? 'w-full' : 'w-full sm:w-auto'}`}
       ref={containerRef}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 min-w-0">
         {label && (
           <span className="text-xs font-extrabold text-[#1E1B4B] dark:text-slate-200 whitespace-nowrap shrink-0">
             {label}
@@ -256,21 +272,26 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           ref={buttonRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={`mp-btn-surface ${
-            fullWidth ? 'w-full' : 'w-full sm:w-auto'
-          } inline-flex items-center justify-between gap-2.5 rounded-full ${
-            compact ? 'px-3.5 py-1.5 min-h-[38px]' : 'px-4 py-2 min-h-[40px]'
-          } text-xs sm:text-[13px] font-extrabold text-[#1E1B4B] dark:text-white cursor-pointer`}
+          className={
+            buttonClassName ||
+            `mp-btn-surface group ${
+              fullWidth ? 'w-full' : 'w-full sm:w-auto'
+            } inline-flex items-center justify-between gap-1.5 rounded-full min-w-0 ${
+              compact ? 'px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs' : 'px-3.5 py-2 min-h-[38px] text-xs sm:text-[13px]'
+            } font-extrabold text-[#1E1B4B] dark:text-white cursor-pointer`
+          }
         >
-          <span className="inline-flex items-center gap-2 min-w-0">
-            <CalendarIcon className="w-4 h-4 text-[#6D28D9] dark:text-violet-400 shrink-0" />
-            <span className="tabular-nums truncate">
-              {formatJalaliFull(selectedIso)}
-              {selectedIso === todayIso ? ' (امروز)' : ''}
-            </span>
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <CalendarIcon className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-400 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 transition-colors shrink-0" />
+            {inlinePrefix && (
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-[#746C9B] dark:text-slate-400 shrink-0">
+                {inlinePrefix}:
+              </span>
+            )}
+            <span className="tabular-nums truncate whitespace-nowrap">{formattedDateText}</span>
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-[#7C779E] shrink-0 transition-transform ${
+            className={`w-3.5 h-3.5 text-[#7C779E] shrink-0 transition-transform duration-150 ${
               isOpen ? 'rotate-180 text-[#6D28D9]' : ''
             }`}
           />

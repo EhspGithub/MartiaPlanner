@@ -42,6 +42,11 @@ const DashboardView = lazy(() =>
 const ReportsHubView = lazy(() =>
   import('./components/ReportsHubView.tsx').then((m) => ({ default: m.ReportsHubView }))
 );
+const OtherActivitiesReportView = lazy(() =>
+  import('./components/OtherActivitiesReportView.tsx').then((m) => ({
+    default: m.OtherActivitiesReportView,
+  }))
+);
 const SubjectsView = lazy(() =>
   import('./components/SubjectsView.tsx').then((m) => ({ default: m.SubjectsView }))
 );
@@ -459,6 +464,15 @@ export default function App() {
                       categories={bootstrapData.categories}
                       onNavigateToPlanner={() => handleSelectCoreSection('planner')}
                       initialSubjectId={initialReportSubjectId}
+                      refreshTrigger={dataMutationTick}
+                    />
+                  </div>
+                )}
+
+                {visitedMenus.has('other-activities') && (
+                  <div className={activeMenu === 'other-activities' ? 'block' : 'hidden'}>
+                    <OtherActivitiesReportView
+                      categories={bootstrapData.categories}
                       refreshTrigger={dataMutationTick}
                     />
                   </div>

@@ -42,7 +42,7 @@ export const CircularScoreRing: React.FC<CircularScoreRingProps> = ({
         width={size}
         height={size}
         viewBox={`0 0 ${size} ${size}`}
-        className="-rotate-90 drop-shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
+        className="-rotate-90"
         aria-hidden="true"
       >
         <defs>
@@ -83,18 +83,32 @@ export const CircularScoreRing: React.FC<CircularScoreRingProps> = ({
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
-            className="transition-[stroke-dashoffset] duration-700 ease-out"
+            className="transition-[stroke-dashoffset] duration-300 ease-out"
           />
         )}
       </svg>
 
       {/* Center Label */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-tight px-2">
-        <span className="text-[20px] sm:text-[22px] font-black text-white tabular-nums tracking-tight">
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-tight px-1.5">
+        <span
+          className={`${
+            size <= 76
+              ? 'text-[14.5px]'
+              : size <= 90
+              ? 'text-[17px]'
+              : 'text-[20px] sm:text-[22px]'
+          } font-black text-white tabular-nums tracking-tight`}
+        >
           {score !== null ? `${toPersianDigits(clamped)}٪` : '—'}
         </span>
         <span
-          className={`text-[11px] sm:text-xs font-extrabold mt-0.5 tracking-wide ${
+          className={`${
+            size <= 76
+              ? 'text-[9.5px]'
+              : size <= 90
+              ? 'text-[10px] mt-0.5'
+              : 'text-[11px] sm:text-xs mt-0.5'
+          } font-extrabold tracking-wide ${
             isAmber ? 'text-amber-300' : 'text-cyan-200'
           }`}
         >
