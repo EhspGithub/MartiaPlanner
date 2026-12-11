@@ -3,13 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
 import { api } from './services/api.ts';
 import { firebaseCloudSync, type CloudSyncStatus } from './services/firebaseCloudSync.ts';
-import { APP_VERSION } from './version.ts';
-import { toPersianDigits } from './utils/jalali.ts';
+import { getTodayISO, formatJalaliWeekdaySlash } from './utils/jalali.ts';
 import { safeGetItem, safeSetItem } from './utils/safeStorage.ts';
 import {
   loadStudentProfile,
@@ -62,7 +61,8 @@ const COMPREHENSIVE_TABLE_ACCORDION_ID = 'metric-comprehensive-master-table';
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'martia_desktop_sidebar_collapsed_v1';
 
 export default function App() {
-  const [activeMenu, setActiveMenu] = useState<ActiveMenu>('planner');
+  // Mandatory default screen on every new app launch: Home (خانه)
+  const [activeMenu, setActiveMenu] = useState<ActiveMenu>('home');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
     () => safeGetItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1'
   );
@@ -82,7 +82,7 @@ export default function App() {
   const [isDark, setIsDark] = useState<boolean>(false);
   const [dataMutationTick, setDataMutationTick] = useState<number>(0);
   const [visitedMenus, setVisitedMenus] = useState<Set<ActiveMenu>>(
-    () => new Set(['planner', 'home'])
+    () => new Set(['home'])
   );
   const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(() =>
     firebaseCloudSync.getStatus()
@@ -233,56 +233,64 @@ export default function App() {
   }, []);
 
   const activeSectionTitle = getActiveMenuTitle(activeMenu);
+  const todayHeaderDate = useMemo(() => formatJalaliWeekdaySlash(getTodayISO()), []);
 
   return (
     <div
       dir="rtl"
-      className="min-h-screen flex flex-col bg-student-canvas text-[#1E1B4B] dark:text-slate-100"
+      className="min-h-screen flex flex-col bg-student-canvas text-[#1E1B4B] dark:text-slate-100 overflow-x-clip"
     >
       {/* =====================================================================
-          UNIFIED FLOATING TOP HEADER CARD (Desktop & Mobile — Matches All 6 Refs)
-          - Right Zone: Martia monogram icon + Martia Planner + version + divider + section name
-          - Left Zone: Tactile Reminder Bell, Theme Toggle, PWA Install & Student Profile Pill
+          UNIFIED TOP HEADER BAR (Warm Orange Gradient — Desktop & Mobile)
+          - Right Zone: Martia icon + single-line Persian title «مارتیا پلنر» + section/date
+          - Center/Left-Adjacent: Authoritative Shamsi Date (single source of truth)
+          - Left Zone: PWA Install, Reminder Bell, Theme Toggle & Student Profile Pill
       ===================================================================== */}
-      <div className="mobile-safe-header sticky top-0 z-30 px-3 sm:px-4 md:px-5 pt-2.5 md:pt-3 pb-1 pointer-events-none">
-        <header className="mp-header-float pointer-events-auto mx-auto max-w-[1640px] flex items-center justify-between gap-2.5 px-3.5 md:px-5 h-[58px] md:h-[62px] rounded-[22px] md:rounded-[24px]">
-          {/* Right Zone: Brand Lockup + Active Context */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div className="mobile-safe-header sticky top-0 z-30 px-2.5 sm:px-4 md:px-5 pt-1.5 md:pt-2.5 pb-1 pointer-events-none">
+        <header className="mp-header-orange pointer-events-auto mx-auto max-w-[1640px] flex items-center justify-between gap-2 px-3 md:px-5 h-[48px] md:h-[56px] rounded-[18px] md:rounded-[20px]">
+          {/* Right Zone: Brand Lockup + Active Section / Mobile Date */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <a
               href="#home"
               onClick={(e) => {
                 e.preventDefault();
                 handleSelectMenu('home');
               }}
-              className="flex items-center gap-2.5 leading-none cursor-pointer select-none shrink-0 group"
+              className="flex items-center gap-2 leading-none cursor-pointer select-none shrink-0"
             >
               <img
                 src={martiaIconUrl}
-                alt="آیکون Martia Planner"
-                className="w-9 h-9 rounded-xl shadow-[0_6px_14px_-4px_rgba(79,40,196,0.38)] shrink-0 object-contain ring-1 ring-white/80 dark:ring-white/15 group-hover:scale-105 transition-transform"
+                alt="آیکون مارتیا پلنر"
+                className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/95 p-0.5 shrink-0 object-contain"
               />
-              <div className="flex flex-col justify-center">
-                <span className="text-[15px] sm:text-[17px] font-black tracking-tight bg-gradient-to-l from-[#4F46E5] via-[#6D28D9] to-[#7C3AED] dark:from-violet-200 dark:via-violet-300 dark:to-indigo-300 bg-clip-text text-transparent whitespace-nowrap">
-                  Martia Planner
+              <div className="flex flex-col justify-center min-w-0">
+                <span className="text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
+                  مارتیا پلنر
                 </span>
-                <span className="text-[10px] font-bold text-[#7C74A4] dark:text-slate-400 mt-1 tabular-nums whitespace-nowrap">
-                  نسخه {toPersianDigits(APP_VERSION)}
+                <span className="sm:hidden text-[10px] font-bold text-amber-100/95 mt-0.5 tabular-nums whitespace-nowrap leading-none">
+                  {todayHeaderDate}
                 </span>
               </div>
             </a>
 
             <span
               aria-hidden="true"
-              className="hidden sm:inline-block h-5 w-px bg-[#DFD7FE] dark:bg-[#2E2859] mx-0.5 shrink-0"
+              className="hidden sm:inline-block h-5 w-px bg-white/25 mx-0.5 shrink-0"
             />
 
-            <span className="hidden sm:inline-block text-[13px] font-extrabold text-[#4E4677] dark:text-slate-200 truncate">
+            <span className="hidden sm:inline-block text-[13px] font-extrabold text-white/95 truncate">
               {activeSectionTitle}
             </span>
           </div>
 
-          {/* Left Zone: Interactive Actions (Reminder Bell + Theme + PWA + Student Profile Pill) */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Center-Left Zone: Authoritative Current Shamsi Date (Desktop/Tablet) */}
+          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/22 px-3 py-1 text-xs font-extrabold text-white tabular-nums whitespace-nowrap shrink-0">
+            <CalendarDays className="w-3.5 h-3.5 text-amber-100 shrink-0" />
+            <span>امروز، {todayHeaderDate}</span>
+          </div>
+
+          {/* Left Zone: Interactive Actions (PWA + Reminder Bell + Theme + Student Profile Pill) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
 
             {/* Functional Smart Study Reminder Toggle */}
@@ -295,19 +303,15 @@ export default function App() {
                   ? 'یادآور هوشمند مطالعه فعال است (کلیک برای تغییر وضعیت)'
                   : 'یادآور هوشمند مطالعه غیرفعال است (کلیک برای فعال‌سازی)'
               }
-              className={`mp-btn-surface relative rounded-2xl transition-all cursor-pointer h-[38px] w-[38px] flex items-center justify-center ${
-                reminderEnabled
-                  ? 'text-[#6D28D9] dark:text-violet-300'
-                  : 'text-[#6D6594] dark:text-slate-400 hover:text-[#6D28D9]'
-              }`}
+              className="mp-header-control relative rounded-xl cursor-pointer h-[34px] w-[34px] md:h-[36px] md:w-[36px] flex items-center justify-center"
             >
               {reminderEnabled ? (
                 <>
-                  <Bell className="w-[17px] h-[17px]" />
-                  <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-violet-600 dark:bg-violet-400 ring-2 ring-white dark:ring-[#181433]" />
+                  <Bell className="w-[16px] h-[16px] md:w-[17px] md:h-[17px]" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-300 ring-2 ring-[#EA580C] dark:ring-[#9A3412]" />
                 </>
               ) : (
-                <BellOff className="w-[17px] h-[17px]" />
+                <BellOff className="w-[16px] h-[16px] md:w-[17px] md:h-[17px] opacity-80" />
               )}
             </button>
 
@@ -317,27 +321,31 @@ export default function App() {
               onClick={() => setIsDark(!isDark)}
               aria-label="تغییر پوسته روز و شب"
               title={isDark ? 'تغییر به پوسته روشن' : 'تغییر به پوسته تاریک'}
-              className="mp-btn-surface rounded-2xl text-[#4E4677] dark:text-slate-200 hover:text-[#6D28D9] transition-all cursor-pointer h-[38px] w-[38px] flex items-center justify-center"
+              className="mp-header-control rounded-xl cursor-pointer h-[34px] w-[34px] md:h-[36px] md:w-[36px] flex items-center justify-center"
             >
-              {isDark ? <Sun className="w-[17px] h-[17px]" /> : <Moon className="w-[17px] h-[17px]" />}
+              {isDark ? (
+                <Sun className="w-[16px] h-[16px] md:w-[17px] md:h-[17px]" />
+              ) : (
+                <Moon className="w-[16px] h-[16px] md:w-[17px] md:h-[17px]" />
+              )}
             </button>
 
-            {/* Clickable Student Profile Pill (Matches Desktop Reference Top-Left Avatar & Name) */}
+            {/* Clickable Student Profile Pill */}
             <button
               type="button"
               onClick={() => handleSelectCoreSection('profile')}
               aria-label="مشاهده پروفایل دانش‌آموز"
-              className="mp-btn-surface hidden sm:inline-flex items-center gap-2 pr-1.5 pl-3 py-1 rounded-full cursor-pointer h-[38px]"
+              className="mp-header-control hidden sm:inline-flex items-center gap-2 pr-1.5 pl-3 py-1 rounded-full cursor-pointer h-[36px]"
             >
               <StudentAvatar
                 profile={studentProfile}
                 sizeClass="w-7 h-7"
                 roundedClass="rounded-full"
               />
-              <span className="text-xs font-extrabold text-[#1E1846] dark:text-slate-100 max-w-[130px] truncate">
+              <span className="text-xs font-extrabold text-white max-w-[130px] truncate">
                 {studentProfile.fullName}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#7C74A4] dark:text-slate-400 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-white/80 shrink-0" />
             </button>
           </div>
         </header>
@@ -346,10 +354,10 @@ export default function App() {
       {/* =====================================================================
           WORKSPACE SHELL:
           - Desktop/Laptop (md+): Floating Right-hand Collapsible 8-Item Sidebar + Fluid Main Content
-          - Mobile (<md): Single-column viewport with Floating Curved 5-Item Bottom Nav
+          - Mobile (<md): Single-column viewport with Compact Bottom Nav + Version Footer
       ===================================================================== */}
       <div className="flex-1 flex min-h-0 w-full max-w-[1640px] mx-auto px-0 md:px-5 md:gap-4 lg:gap-5">
-        {/* Right-Hand Floating Desktop Sidebar (in RTL flex row, first child sits on the RIGHT) */}
+        {/* Right-Hand Desktop Sidebar (in RTL flex row, first child sits on the RIGHT) */}
         <DesktopSidebar
           activeMenu={activeMenu}
           collapsed={isSidebarCollapsed}
@@ -358,7 +366,13 @@ export default function App() {
         />
 
         {/* Main Content Viewport */}
-        <main className="flex-1 min-w-0 w-full px-3 sm:px-4 md:px-0 py-3 md:py-3.5 pb-28 md:pb-10">
+        <main
+          className={`flex-1 min-w-0 w-full px-3 sm:px-4 md:px-0 ${
+            activeMenu === 'home'
+              ? 'py-2 md:py-3 pb-[84px] md:pb-8'
+              : 'py-2.5 md:py-3.5 pb-24 md:pb-10'
+          }`}
+        >
           <div className="w-full mx-auto">
             {loading && <SectionPageSkeleton menu={activeMenu} />}
 

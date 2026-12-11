@@ -676,7 +676,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mp-prose-justify">
                         {item.description}
                       </p>
                     </div>
@@ -692,7 +692,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                 </div>
                 <div className="space-y-2.5">
                   {activeBundle.improvements.length === 0 ? (
-                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-relaxed">
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-relaxed mp-prose-justify">
                       در این بازه افت محسوسی در کیفیت یا تحقق زمان دروس مشاهده نشد؛ تعادل فعلی بسیار مطلوب است.
                     </div>
                   ) : (
@@ -711,7 +711,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mp-prose-justify">
                           {item.description}
                         </p>
                       </div>
@@ -743,7 +743,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mp-prose-justify">
                         {item.description}
                       </p>
                     </div>

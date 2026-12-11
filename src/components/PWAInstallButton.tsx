@@ -72,10 +72,11 @@ export const PWAInstallButton: React.FC = () => {
     return (
       <button
         onClick={install}
-        className="mp-btn-primary flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
+        className="mp-header-control flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 h-[34px] sm:h-[36px] text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
       >
-        <Download className="w-4 h-4" />
-        <span>نصب اپلیکیشن</span>
+        <Download className="w-3.5 h-3.5 shrink-0" />
+        <span className="hidden sm:inline">نصب اپلیکیشن</span>
+        <span className="sm:hidden">نصب</span>
       </button>
     );
   }
@@ -85,10 +86,11 @@ export const PWAInstallButton: React.FC = () => {
       <>
         <button
           onClick={() => setShowIOSGuide(true)}
-          className="mp-btn-surface flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+          className="mp-header-control flex items-center gap-1.5 rounded-xl px-2.5 sm:px-3 h-[34px] sm:h-[36px] text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <Download className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-300" />
-          <span>نصب روی آیفون</span>
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden sm:inline">نصب روی آیفون</span>
+          <span className="sm:hidden">نصب</span>
         </button>
 
         {showIOSGuide && (

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "MartiaPlanner",
-  "version": "1.27.0",
+  "version": "1.28.0",
   "identifier": "com.martiaplanner.student",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -42,7 +42,7 @@
     },
     "android": {
       "minSdkVersion": 24,
-      "versionCode": 12700
+      "versionCode": 12800
     }
   },
   "plugins": {
