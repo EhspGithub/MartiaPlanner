@@ -24,6 +24,7 @@ export const RELEASE_HISTORY: ReleaseNoteItem[] = [
       'سخت‌سازی سرور Express (گوش دادن پیش‌فرض روی 127.0.0.1، حذف کش متنی .github_token، محافظت OAuth CSRF با state و origin دقیق postMessage)، تنظیم CSP امن در Tauri و افزودن Migration نسخه ۲ SQLite، و اعمال کامل RBAC در SubjectsView، SettingsView، PlannerView و PerformanceModal',
       'اصلاح موتور تحلیلی (analyticsEngine.ts) و تقویم جلالی: جایگزینی fallback ثابت 12.0 با ضریب زنده، یکسان‌سازی subjectXp و peakStageProgress با تاریخچه روزانه و اعمال روزانه جریمه کیفیت پایین، تکمیل کلیدهای کش Memoization، حذف XP مثبت فعالیت‌های محدودشونده، هم‌ترازی نمودارهای تحلیل عملکرد، ضرایب زنده در داشبورد/گزارش هفتگی و پنجره ۵ دقیقه‌ای یادآورهای هوشمند با پشتیبانی از نیمه‌شب',
       'رفع Race Conditionها با requestSeqRef در PlannerView و App، await واقعی و اعتبارسنجی عدد صحیح در PerformanceModal، پوشش try/catch/finally و جلوگیری از Double-Submit در CRUD دروس و تنظیمات، بهبودهای RTL/موبایل/تقویم شمسی و پاک‌سازی تایمرهای setTimeout هنگام Unmount',
+      'تفکیک کامل نقش دانش‌آموز از وضعیت اتصال Online/Offline در permissions.ts، firebaseCloudSync.ts، api.ts و پنل‌های تنظیمات (حفظ دسترسی کامل دانش‌آموز به دروس، برنامه مطالعاتی، عملکرد و همگام‌سازی در حالت ابری ضمن محافظت از ضرایب، تنظیمات مدیریتی Workspace و بازیابی بکاپ)',
     ],
   },
   {

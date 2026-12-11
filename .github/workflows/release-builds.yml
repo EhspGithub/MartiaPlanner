@@ -4,7 +4,14 @@ on:
   push:
     branches:
       - main
+      - antigravity/database-audit-fixes
+    tags:
+      - 'v*'
   workflow_dispatch:
+
+concurrency:
+  group: release-pipeline-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -13,6 +20,9 @@ jobs:
   build-windows:
     name: MartiaPlanner-Windows-Tauri-Build
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
+      tag: ${{ steps.pkg.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,8 +37,19 @@ jobs:
         shell: bash
         run: |
           VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
+            echo "ERROR: Git tag ($GITHUB_REF_NAME) does not match package.json version ($TAG)."
+            exit 1
+          fi
+          node -e "
+            const fs = require('fs');
+            const conf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
+            conf.version = '$VERSION';
+            fs.writeFileSync('src-tauri/tauri.conf.json', JSON.stringify(conf, null, 2) + '\n');
+          "
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "tag=v$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -62,6 +83,16 @@ jobs:
           if [ -f "MartiaPlanner-v${VERSION}.html" ]; then
             cp "MartiaPlanner-v${VERSION}.html" "release-dist/web/MartiaPlanner-Web-HTML-v${VERSION}.html"
           fi
+          for expected in \
+            "release-dist/windows/MartiaPlanner-Windows-Tauri-Setup-v${VERSION}.exe" \
+            "release-dist/windows/MartiaPlanner-Windows-Tauri-v${VERSION}.msi" \
+            "release-dist/windows/MartiaPlanner-Windows-Tauri-v${VERSION}.exe" \
+            "release-dist/web/MartiaPlanner-Web-HTML-v${VERSION}.html"; do
+            if [ ! -s "$expected" ]; then
+              echo "ERROR: Missing or empty versioned output: $expected"
+              exit 1
+            fi
+          done
           ls -lh release-dist/windows release-dist/web
 
       - name: Upload Windows Tauri Artifact
@@ -76,25 +107,13 @@ jobs:
           name: MartiaPlanner-Web-HTML-v${{ steps.pkg.outputs.version }}
           path: release-dist/web/*
 
-      - name: Publish Windows & Web-HTML Assets to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.pkg.outputs.tag }}
-          name: "MartiaPlanner-${{ steps.pkg.outputs.tag }}"
-          body: |
-            ### نسخه رسمی MartiaPlanner-${{ steps.pkg.outputs.tag }}
-            - **ویندوز نصبی (Tauri 2 NSIS):** `MartiaPlanner-Windows-Tauri-Setup-${{ steps.pkg.outputs.tag }}.exe`
-            - **ویندوز پرتابل (Tauri 2):** `MartiaPlanner-Windows-Tauri-${{ steps.pkg.outputs.tag }}.exe`
-            - **ویندوز نصبی (MSI):** `MartiaPlanner-Windows-Tauri-${{ steps.pkg.outputs.tag }}.msi`
-            - **اندروید (APK):** `MartiaPlanner-Android-${{ steps.pkg.outputs.tag }}.apk`
-            - **وب آفلاین مستقل (HTML):** `MartiaPlanner-Web-HTML-${{ steps.pkg.outputs.tag }}.html`
-          files: |
-            release-dist/windows/*
-            release-dist/web/*
-
   build-android:
     name: MartiaPlanner-Android-Build
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.pkg.outputs.version }}
+      tag: ${{ steps.pkg.outputs.tag }}
+      version_code: ${{ steps.pkg.outputs.version_code }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -108,9 +127,14 @@ jobs:
         id: pkg
         run: |
           VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
+            echo "ERROR: Git tag ($GITHUB_REF_NAME) does not match package.json version ($TAG)."
+            exit 1
+          fi
           VERSION_CODE=$(node -e "const [x,y,z]=require('./package.json').version.split('.').map(Number); console.log(x*10000+y*100+z);")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "tag=v$VERSION" >> $GITHUB_OUTPUT
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
           echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
           echo "ANDROID_VERSION_CODE=$VERSION_CODE"
           node -e "
@@ -196,6 +220,10 @@ jobs:
             echo "ANDROID_PERMANENT_KEYSTORE_STATUS=NOT_CONFIGURED"
           fi
 
+          if [ ! -s "$OUT_APK" ]; then
+            echo "ERROR: Missing or empty Android APK output: $OUT_APK"
+            exit 1
+          fi
           $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging "$OUT_APK" | head -n 5
           ls -lh "$OUT_APK"
 
@@ -205,10 +233,50 @@ jobs:
           name: MartiaPlanner-Android-${{ steps.pkg.outputs.tag }}
           path: MartiaPlanner-Android-${{ steps.pkg.outputs.tag }}.apk
 
-      - name: Publish Android APK to GitHub Release
+  publish-release:
+    name: MartiaPlanner-Publish-GitHub-Release
+    needs: [build-windows, build-android]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download All Versioned Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Verify All Versioned Release Filenames
+        run: |
+          VERSION="${{ needs.build-windows.outputs.version }}"
+          for expected in \
+            "release-assets/MartiaPlanner-Windows-Tauri-Setup-v${VERSION}.exe" \
+            "release-assets/MartiaPlanner-Windows-Tauri-v${VERSION}.msi" \
+            "release-assets/MartiaPlanner-Windows-Tauri-v${VERSION}.exe" \
+            "release-assets/MartiaPlanner-Android-v${VERSION}.apk" \
+            "release-assets/MartiaPlanner-Web-HTML-v${VERSION}.html"; do
+            if [ ! -s "$expected" ]; then
+              echo "ERROR: Missing or empty release asset: $expected"
+              exit 1
+            fi
+          done
+          ls -lh release-assets
+
+      - name: Publish Versioned Assets to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.pkg.outputs.tag }}
-          name: "MartiaPlanner-${{ steps.pkg.outputs.tag }}"
-          files: MartiaPlanner-Android-${{ steps.pkg.outputs.tag }}.apk
-
+          tag_name: ${{ needs.build-windows.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: "MartiaPlanner-${{ needs.build-windows.outputs.tag }}"
+          fail_on_unmatched_files: true
+          body: |
+            ### نسخه رسمی MartiaPlanner-${{ needs.build-windows.outputs.tag }}
+            - **ویندوز نصبی (Tauri 2 NSIS):** `MartiaPlanner-Windows-Tauri-Setup-${{ needs.build-windows.outputs.tag }}.exe`
+            - **ویندوز نصبی (MSI):** `MartiaPlanner-Windows-Tauri-${{ needs.build-windows.outputs.tag }}.msi`
+            - **ویندوز پرتابل (Tauri 2):** `MartiaPlanner-Windows-Tauri-${{ needs.build-windows.outputs.tag }}.exe`
+            - **اندروید (APK):** `MartiaPlanner-Android-${{ needs.build-windows.outputs.tag }}.apk` (`versionCode: ${{ needs.build-android.outputs.version_code }}`)
+            - **وب آفلاین مستقل (HTML):** `MartiaPlanner-Web-HTML-${{ needs.build-windows.outputs.tag }}.html`
+          files: |
+            release-assets/MartiaPlanner-Windows-Tauri-Setup-${{ needs.build-windows.outputs.tag }}.exe
+            release-assets/MartiaPlanner-Windows-Tauri-${{ needs.build-windows.outputs.tag }}.msi
+            release-assets/MartiaPlanner-Windows-Tauri-${{ needs.build-windows.outputs.tag }}.exe
+            release-assets/MartiaPlanner-Android-${{ needs.build-windows.outputs.tag }}.apk
+            release-assets/MartiaPlanner-Web-HTML-${{ needs.build-windows.outputs.tag }}.html
