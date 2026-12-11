@@ -14,6 +14,8 @@ import {
   BookOpen,
   Trophy,
   Award,
+  LogOut,
+  AtSign,
 } from 'lucide-react';
 import type { Subject, DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -29,6 +31,16 @@ import {
   AVATAR_PRESET_OPTIONS,
   type StudentProfile,
 } from '../utils/studentProfile.ts';
+import {
+  loadUserAccount,
+  updateAccountIdentity,
+  validateUsername,
+  type LocalUserAccount,
+} from '../utils/userAccount.ts';
+import {
+  WORKSPACE_ROLE_LABELS,
+  type WorkspaceMemberRole,
+} from '../utils/permissions.ts';
 import { PresetAvatarSvg, StudentAvatar } from './StudentAvatar.tsx';
 import { LevelEmblemBadge } from './LevelIdentityCard.tsx';
 import { XpCoinBadge } from './XpCoinBadge.tsx';
@@ -36,14 +48,23 @@ import { XpCoinBadge } from './XpCoinBadge.tsx';
 interface UserProfileViewProps {
   subjects: Subject[];
   refreshTrigger?: number;
+  onSignOut?: () => void;
 }
 
 export const UserProfileView: React.FC<UserProfileViewProps> = ({
   subjects,
   refreshTrigger = 0,
+  onSignOut,
 }) => {
   const [profile, setProfile] = useState<StudentProfile>(() => loadStudentProfile());
   const [draft, setDraft] = useState<StudentProfile>(() => loadStudentProfile());
+  const [account, setAccount] = useState<LocalUserAccount | null>(() => loadUserAccount());
+  const [draftUsername, setDraftUsername] = useState<string>(
+    () => loadUserAccount()?.username || 'martia_student'
+  );
+  const [draftUserType, setDraftUserType] = useState<WorkspaceMemberRole>(
+    () => loadUserAccount()?.userType || 'student'
+  );
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -119,6 +140,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
   const handleStartEdit = () => {
     setDraft(profile);
+    const currentAcct = loadUserAccount();
+    setAccount(currentAcct);
+    setDraftUsername(currentAcct?.username || 'martia_student');
+    setDraftUserType(currentAcct?.userType || 'student');
     setConfirmReset(false);
     setFeedback(null);
     setIsEditing(true);
@@ -133,14 +158,28 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.fullName.trim()) {
-      setFeedback({ type: 'error', text: 'وارد کردن نام دانش‌آموز الزامی است.' });
+      setFeedback({ type: 'error', text: 'وارد کردن نام کاربر الزامی است.' });
+      return;
+    }
+    const usernameCheck = validateUsername(draftUsername);
+    if (!usernameCheck.valid) {
+      setFeedback({ type: 'error', text: usernameCheck.error || 'نام کاربری معتبر نیست.' });
       return;
     }
     const saved = saveStudentProfile(draft);
+    const savedAcct = updateAccountIdentity({
+      fullName: saved.fullName,
+      username: usernameCheck.cleaned,
+      userType: draftUserType,
+      gradeLevel: saved.gradeLevel,
+      schoolName: saved.schoolName,
+    });
     setProfile(saved);
     setDraft(saved);
+    setAccount(savedAcct);
+    setDraftUsername(savedAcct.username);
     setIsEditing(false);
-    setFeedback({ type: 'success', text: 'اطلاعات پروفایل کاربری با موفقیت ذخیره شد.' });
+    setFeedback({ type: 'success', text: 'اطلاعات پروفایل و نام کاربری با موفقیت ذخیره شد.' });
   };
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,16 +240,28 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           </p>
         </div>
 
-        {!isEditing && (
-          <button
-            type="button"
-            onClick={handleStartEdit}
-            className="relative z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] shadow-md"
-          >
-            <Edit3 className="w-4 h-4 text-[#6338F6] shrink-0" />
-            <span>ویرایش پروفایل</span>
-          </button>
-        )}
+        <div className="relative z-10 flex flex-wrap items-center gap-2">
+          {!isEditing && (
+            <button
+              type="button"
+              onClick={handleStartEdit}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] shadow-md"
+            >
+              <Edit3 className="w-4 h-4 text-[#6338F6] shrink-0" />
+              <span>ویرایش پروفایل</span>
+            </button>
+          )}
+          {onSignOut && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span>خروج از حساب</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Inline Status Feedback Banner */}
@@ -254,6 +305,20 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
                   {profile.fullName}
                 </h2>
+                {account?.username && (
+                  <span
+                    dir="ltr"
+                    className="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/70 px-2.5 py-0.5 text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300"
+                  >
+                    <AtSign className="w-3 h-3 shrink-0" />
+                    <span>{account.username}</span>
+                  </span>
+                )}
+                {account?.userType && (
+                  <span className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-300">
+                    {WORKSPACE_ROLE_LABELS[account.userType]}
+                  </span>
+                )}
                 {!loadingStats && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300">
                     <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -581,6 +646,46 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   placeholder="مثلاً: مارتیا حسینی"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="account-username"
+                  className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
+                >
+                  نام کاربری حساب (یکتا — انگلیسی)
+                </label>
+                <input
+                  id="account-username"
+                  type="text"
+                  dir="ltr"
+                  required
+                  maxLength={40}
+                  value={draftUsername}
+                  onChange={(e) => setDraftUsername(e.target.value)}
+                  placeholder="martia_student"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="account-user-type"
+                  className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
+                >
+                  نوع کاربر در حساب
+                </label>
+                <select
+                  id="account-user-type"
+                  value={draftUserType}
+                  onChange={(e) => setDraftUserType(e.target.value as WorkspaceMemberRole)}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
+                >
+                  <option value="student">دانش‌آموز</option>
+                  <option value="parent">والدین</option>
+                  <option value="counselor">مشاور</option>
+                  <option value="manager">مدیر</option>
+                </select>
               </div>
 
               <div className="space-y-1.5">

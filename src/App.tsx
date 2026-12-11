@@ -7,7 +7,11 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspens
 import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
 import { api } from './services/api.ts';
-import { firebaseCloudSync, type CloudSyncStatus } from './services/firebaseCloudSync.ts';
+import {
+  firebaseCloudSync,
+  CLOUD_RECONNECT_EVENT,
+  type CloudSyncStatus,
+} from './services/firebaseCloudSync.ts';
 import { getTodayISO, formatJalaliWeekdaySlash } from './utils/jalali.ts';
 import { safeGetItem, safeSetItem } from './utils/safeStorage.ts';
 import {
@@ -15,6 +19,13 @@ import {
   STUDENT_PROFILE_EVENT_NAME,
   type StudentProfile,
 } from './utils/studentProfile.ts';
+import {
+  loadUserAccount,
+  signOutLocalAccount,
+  USER_ACCOUNT_EVENT_NAME,
+  type LocalUserAccount,
+} from './utils/userAccount.ts';
+import { OnboardingAuthScreen } from './components/OnboardingAuthScreen.tsx';
 import {
   getSmartReminderEnabled,
   setSmartReminderEnabled,
@@ -102,6 +113,10 @@ export default function App() {
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(() =>
     loadStudentProfile()
   );
+  const [userAccount, setUserAccount] = useState<LocalUserAccount | null>(() =>
+    loadUserAccount()
+  );
+  const [reconnectToast, setReconnectToast] = useState<string | null>(null);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
@@ -144,14 +159,31 @@ export default function App() {
       const detail = (e as CustomEvent<StudentProfile>).detail;
       setStudentProfile(detail || loadStudentProfile());
     };
+    const onAccountChange = (e: Event) => {
+      const detail = (e as CustomEvent<LocalUserAccount | null>).detail;
+      setUserAccount(detail !== undefined ? detail : loadUserAccount());
+    };
     const onReminderChange = () => {
       setReminderEnabled(getSmartReminderEnabled());
     };
+    const onReconnectSync = (e: Event) => {
+      const msg =
+        (e as CustomEvent<{ message?: string }>).detail?.message ||
+        'اتصال اینترنت برقرار شد — در حال همگام‌سازی تغییرات آفلاین...';
+      setReconnectToast(msg);
+      window.setTimeout(() => {
+        setReconnectToast((cur) => (cur === msg ? null : cur));
+      }, 4500);
+    };
     window.addEventListener(STUDENT_PROFILE_EVENT_NAME, onProfileChange);
+    window.addEventListener(USER_ACCOUNT_EVENT_NAME, onAccountChange);
     window.addEventListener(SMART_REMINDER_EVENT_NAME, onReminderChange);
+    window.addEventListener(CLOUD_RECONNECT_EVENT, onReconnectSync);
     return () => {
       window.removeEventListener(STUDENT_PROFILE_EVENT_NAME, onProfileChange);
+      window.removeEventListener(USER_ACCOUNT_EVENT_NAME, onAccountChange);
       window.removeEventListener(SMART_REMINDER_EVENT_NAME, onReminderChange);
+      window.removeEventListener(CLOUD_RECONNECT_EVENT, onReconnectSync);
     };
   }, []);
 
@@ -315,8 +347,40 @@ export default function App() {
     [pushMenuHistory]
   );
 
+  const handleOnboardingComplete = useCallback(
+    (account: LocalUserAccount, chosenMode: 'offline' | 'cloud') => {
+      setUserAccount(account);
+      setStudentProfile(loadStudentProfile());
+      if (chosenMode === 'cloud') {
+        void firebaseCloudSync.setConnectionMode('cloud');
+        setSettingsInitialSubTab('database');
+        pushMenuHistory('settings');
+        setActiveMenu('settings');
+      } else {
+        void firebaseCloudSync.setConnectionMode('offline');
+        setActiveMenu('home');
+      }
+    },
+    [pushMenuHistory]
+  );
+
+  const handleSignOutAccount = useCallback(() => {
+    const signedOut = signOutLocalAccount();
+    setUserAccount(signedOut);
+  }, []);
+
   const activeSectionTitle = getActiveMenuTitle(activeMenu);
   const todayHeaderDate = useMemo(() => formatJalaliWeekdaySlash(getTodayISO()), []);
+
+  // Show simple 2-step initial registration / mode selection OR returning sign-in screen
+  if (!userAccount || !userAccount.onboardingCompleted || userAccount.isSignedOut) {
+    return (
+      <OnboardingAuthScreen
+        existingAccount={userAccount}
+        onComplete={handleOnboardingComplete}
+      />
+    );
+  }
 
   return (
     <div
@@ -472,36 +536,41 @@ export default function App() {
               </div>
             )}
 
-            {/* Quiet operational banner strictly in Cloud mode when offline-queued, disconnected, or read-only observer */}
+            {/* Quiet operational banner strictly in Cloud mode when offline-queued, disconnected, pending approval, or read-only role */}
             {cloudStatus.connectionMode === 'cloud' &&
               activeMenu !== 'home' &&
-              (cloudStatus.workspaceRole === 'observer' ||
+              (cloudStatus.permissions.isReadOnly ||
+                cloudStatus.membershipStatus === 'pending' ||
                 cloudStatus.hasPendingOfflineChanges ||
                 !cloudStatus.isNetworkOnline) && (
                 <div className="mp-card mb-4 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
                   <div className="flex items-center gap-2 text-[#1E1B4B] dark:text-slate-200">
-                    {cloudStatus.workspaceRole === 'observer' ? (
+                    {cloudStatus.permissions.isReadOnly ? (
                       <Eye className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                     ) : (
                       <CloudOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                     )}
                     <span>
-                      {cloudStatus.workspaceRole === 'observer'
-                        ? 'حالت مشترک: ناظر فقط‌خواندنی (والدین / مشاور)'
+                      {cloudStatus.membershipStatus === 'pending'
+                        ? 'حالت آنلاین: درخواست عضویت شما در انتظار تأیید مدیر فضای کاری است'
+                        : cloudStatus.permissions.isReadOnly
+                        ? 'حالت مشترک: دسترسی فقط‌خواندنی (والدین / مشاور بدون مجوز ویرایش)'
                         : !cloudStatus.isNetworkOnline
-                        ? 'حالت مشترک (آفلاین موقت) — تغییرات در صف همگام‌سازی ذخیره می‌شوند'
-                        : 'تغییرات آفلاین در انتظار همگام‌سازی خودکار با فضای ابری است'}
+                        ? 'قطع ارتباط با سرور — تغییرات روی دستگاه ذخیره و پس از اتصال ارسال می‌شوند'
+                        : 'تغییرات در انتظار ارسال به فضای ابری است'}
                     </span>
                   </div>
-                  {cloudStatus.hasPendingOfflineChanges && cloudStatus.isNetworkOnline && (
-                    <button
-                      type="button"
-                      onClick={() => firebaseCloudSync.pushToCloudNow()}
-                      className="mp-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer"
-                    >
-                      ارسال صف تغییرات
-                    </button>
-                  )}
+                  {cloudStatus.hasPendingOfflineChanges &&
+                    cloudStatus.isNetworkOnline &&
+                    !cloudStatus.permissions.isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => void firebaseCloudSync.pushToCloudNow()}
+                        className="mp-btn-primary px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white cursor-pointer"
+                      >
+                        ارسال صف تغییرات
+                      </button>
+                    )}
                 </div>
               )}
 
@@ -585,6 +654,7 @@ export default function App() {
                       highlightedCoeffKey={highlightedCoeffKey}
                       onNavigateToDefinition={handleNavigateToDefinitionFromSettings}
                       onNavigateToTableRow={handleNavigateToTableRowFromSettings}
+                      onNavigateToProfile={() => handleSelectCoreSection('profile')}
                     />
                   </div>
                 )}
@@ -594,6 +664,7 @@ export default function App() {
                     <UserProfileView
                       subjects={bootstrapData.subjects}
                       refreshTrigger={dataMutationTick}
+                      onSignOut={handleSignOutAccount}
                     />
                   </div>
                 )}
@@ -623,6 +694,16 @@ export default function App() {
           className="fixed bottom-22 md:bottom-6 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-slate-900/92 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-extrabold border border-white/15 dark:border-slate-300 shadow-lg whitespace-nowrap pointer-events-none"
         >
           برای خروج از برنامه، دکمه بازگشت را دوباره فشار دهید
+        </div>
+      )}
+
+      {reconnectToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-[125] px-4 py-2.5 rounded-full bg-emerald-700 text-white text-xs font-extrabold border border-emerald-400/40 shadow-lg whitespace-nowrap pointer-events-none"
+        >
+          {reconnectToast}
         </div>
       )}
     </div>

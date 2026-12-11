@@ -1,30 +1,56 @@
 /**
- * MartiaPlanner — Intelligent Conflict Detection & Smart Merge Engine
+ * MartiaPlanner — Intelligent Conflict Detection, Tombstone-Aware & Per-Record Smart Merge Engine
  *
- * Ensures switching between Offline and Cloud (or connecting two devices to the same Workspace)
- * NEVER overwrites data silently and NEVER produces duplicate records.
+ * Ensures switching between Offline and Cloud (or between Cloud engines / devices):
+ * 1. NEVER overwrites data silently
+ * 2. NEVER duplicates records
+ * 3. NEVER resurrects deleted items (honors soft-delete tombstones)
+ * 4. Exposes itemized conflicting records so users can inspect & choose Local vs Cloud per record
  */
+
+export interface SyncTombstone {
+  entity_type: string;
+  entity_id: string;
+  deleted_at: string;
+  deleted_by_uid?: string;
+}
+
+export interface ConflictingRecordItem {
+  key: string; // e.g. "daily_plan:<id>" or "subject:<id>"
+  entityType: 'daily_plan' | 'subject';
+  id: string;
+  title: string;
+  date?: string;
+  localSummaryText: string;
+  remoteSummaryText: string;
+  localUpdatedAt: string | null;
+  remoteUpdatedAt: string | null;
+  recommendedSide: 'local' | 'remote';
+}
+
+export interface WorkspaceDiffSummary {
+  subjectsCount: number;
+  plansCount: number;
+  activitiesCount: number;
+  educationalRecordsCount: number;
+  performancesCount: number;
+  tombstonesCount: number;
+  latestUpdatedAt: string | null;
+}
 
 export interface WorkspaceDiffReport {
   isIdentical: boolean;
   hasConflict: boolean;
-  localSummary: {
-    subjectsCount: number;
-    plansCount: number;
-    performancesCount: number;
-    latestUpdatedAt: string | null;
-  };
-  remoteSummary: {
-    subjectsCount: number;
-    plansCount: number;
-    performancesCount: number;
-    latestUpdatedAt: string | null;
-  };
+  localSummary: WorkspaceDiffSummary;
+  remoteSummary: WorkspaceDiffSummary;
   localOnlyPlansCount: number;
   remoteOnlyPlansCount: number;
   bothDifferentPlansCount: number;
   localOnlySubjectsCount: number;
   remoteOnlySubjectsCount: number;
+  bothDifferentSubjectsCount: number;
+  tombstoneDeletionsCount: number;
+  conflictingRecords: ConflictingRecordItem[];
 }
 
 export interface SmartMergeResult {
@@ -36,6 +62,8 @@ export interface SmartMergeResult {
     addedFromLocal: number;
     addedFromRemote: number;
     conflictsResolvedByTimestamp: number;
+    conflictsResolvedManually: number;
+    honoredDeletionsCount: number;
   };
 }
 
@@ -59,7 +87,7 @@ function getLatestTimestampIso(items: any[]): string | null {
   let maxMs = 0;
   let maxIso: string | null = null;
   for (const item of items) {
-    const candidate = item?.updated_at || item?.logged_at || item?.created_at;
+    const candidate = item?.updated_at || item?.logged_at || item?.created_at || item?.deleted_at;
     if (!candidate) continue;
     const ms = Date.parse(String(candidate));
     if (!Number.isNaN(ms) && ms > maxMs) {
@@ -86,6 +114,80 @@ function normalizeBudgetsArray(root: any): any[] {
   return [];
 }
 
+function normalizeTombstones(root: any): SyncTombstone[] {
+  if (!Array.isArray(root.sync_tombstones)) return [];
+  return root.sync_tombstones
+    .filter((t: any) => t && t.entity_type && t.entity_id && t.deleted_at)
+    .map((t: any) => ({
+      entity_type: String(t.entity_type),
+      entity_id: String(t.entity_id),
+      deleted_at: String(t.deleted_at),
+      deleted_by_uid: t.deleted_by_uid ? String(t.deleted_by_uid) : 'local',
+    }));
+}
+
+function buildTombstoneMap(localList: SyncTombstone[], remoteList: SyncTombstone[]): Map<string, SyncTombstone> {
+  const map = new Map<string, SyncTombstone>();
+  for (const t of [...remoteList, ...localList]) {
+    const key = `${t.entity_type}:${t.entity_id}`;
+    const existing = map.get(key);
+    if (!existing) {
+      map.set(key, t);
+    } else {
+      const existingMs = Date.parse(existing.deleted_at) || 0;
+      const incomingMs = Date.parse(t.deleted_at) || 0;
+      if (incomingMs > existingMs) {
+        map.set(key, t);
+      }
+    }
+  }
+  return map;
+}
+
+function isDeletedByTombstone(
+  entityType: string,
+  item: any,
+  tombstoneMap: Map<string, SyncTombstone>
+): boolean {
+  if (!item || !item.id) return false;
+  const t = tombstoneMap.get(`${entityType}:${item.id}`);
+  if (!t) return false;
+  const deletedMs = Date.parse(t.deleted_at) || 0;
+  const recordMs = getRecordTimestampMs(item);
+  return deletedMs >= recordMs;
+}
+
+function formatPlanBrief(plan: any, perf?: any): string {
+  const mins = Number(plan?.predicted_minutes || 0);
+  const statusFa =
+    plan?.status === 'completed'
+      ? 'تکمیل‌شده'
+      : plan?.status === 'partial'
+      ? 'ناقص'
+      : 'در انتظار';
+  const perfPart = perf ? ` | عملکرد: ${Number(perf.actual_minutes || 0)} دقیقه` : '';
+  return `زمان برنامه‌ریزی: ${mins} دقیقه | وضعیت: ${statusFa}${perfPart}`;
+}
+
+function buildSummary(root: any): WorkspaceDiffSummary {
+  const subjects: any[] = Array.isArray(root.subjects) ? root.subjects : [];
+  const units: any[] = Array.isArray(root.subject_units) ? root.subject_units : [];
+  const plans: any[] = Array.isArray(root.daily_plans) ? root.daily_plans : [];
+  const perfs: any[] = Array.isArray(root.performance_logs) ? root.performance_logs : [];
+  const tombstones = normalizeTombstones(root);
+  const nonStudyActivities = plans.filter((p) => Number(p?.is_study) === 0).length;
+
+  return {
+    subjectsCount: subjects.length,
+    plansCount: plans.length,
+    activitiesCount: nonStudyActivities > 0 ? nonStudyActivities : plans.length,
+    educationalRecordsCount: subjects.length + units.length + perfs.length,
+    performancesCount: perfs.length,
+    tombstonesCount: tombstones.length,
+    latestUpdatedAt: getLatestTimestampIso([...plans, ...perfs, ...tombstones]),
+  };
+}
+
 export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): WorkspaceDiffReport {
   const localRoot = unwrapDataRoot(localRaw);
   const remoteRoot = unwrapDataRoot(remoteRaw);
@@ -103,13 +205,39 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
     ? remoteRoot.performance_logs
     : [];
 
+  const localTombstones = normalizeTombstones(localRoot);
+  const remoteTombstones = normalizeTombstones(remoteRoot);
+  const mergedTombstones = buildTombstoneMap(localTombstones, remoteTombstones);
+
   const localSubjMap = new Map(localSubjects.map((s) => [s.id, s]));
   const remoteSubjMap = new Map(remoteSubjects.map((s) => [s.id, s]));
 
   let localOnlySubjectsCount = 0;
-  for (const id of localSubjMap.keys()) {
-    if (!remoteSubjMap.has(id)) localOnlySubjectsCount++;
+  let bothDifferentSubjectsCount = 0;
+  const conflictingRecords: ConflictingRecordItem[] = [];
+
+  for (const [id, ls] of localSubjMap.entries()) {
+    const rs = remoteSubjMap.get(id);
+    if (!rs) {
+      localOnlySubjectsCount++;
+    } else if (stableRecordFingerprint(ls) !== stableRecordFingerprint(rs)) {
+      bothDifferentSubjectsCount++;
+      const lMs = getRecordTimestampMs(ls);
+      const rMs = getRecordTimestampMs(rs);
+      conflictingRecords.push({
+        key: `subject:${id}`,
+        entityType: 'subject',
+        id: String(id),
+        title: `درس: ${ls.name || rs.name || id}`,
+        localSummaryText: `نام: ${ls.name} | پایه: ${ls.grade_level || '—'} | آرشیو: ${ls.is_archived ? 'بله' : 'خیر'}`,
+        remoteSummaryText: `نام: ${rs.name} | پایه: ${rs.grade_level || '—'} | آرشیو: ${rs.is_archived ? 'بله' : 'خیر'}`,
+        localUpdatedAt: ls.updated_at || ls.created_at || null,
+        remoteUpdatedAt: rs.updated_at || rs.created_at || null,
+        recommendedSide: lMs >= rMs ? 'local' : 'remote',
+      });
+    }
   }
+
   let remoteOnlySubjectsCount = 0;
   for (const id of remoteSubjMap.keys()) {
     if (!localSubjMap.has(id)) remoteOnlySubjectsCount++;
@@ -123,11 +251,16 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
   let localOnlyPlansCount = 0;
   let remoteOnlyPlansCount = 0;
   let bothDifferentPlansCount = 0;
+  let tombstoneDeletionsCount = 0;
 
   for (const [id, lp] of localPlanMap.entries()) {
     const rp = remotePlanMap.get(id);
     if (!rp) {
-      localOnlyPlansCount++;
+      if (isDeletedByTombstone('daily_plan', lp, mergedTombstones)) {
+        tombstoneDeletionsCount++;
+      } else {
+        localOnlyPlansCount++;
+      }
     } else {
       const lpf = localPerfByPlan.get(id);
       const rpf = remotePerfByPlan.get(id);
@@ -136,13 +269,37 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
         stableRecordFingerprint(lpf) !== stableRecordFingerprint(rpf)
       ) {
         bothDifferentPlansCount++;
+        const lMs = Math.max(getRecordTimestampMs(lp), getRecordTimestampMs(lpf));
+        const rMs = Math.max(getRecordTimestampMs(rp), getRecordTimestampMs(rpf));
+        const label =
+          lp.subject_name_snapshot ||
+          rp.subject_name_snapshot ||
+          lp.category_title_snapshot ||
+          rp.category_title_snapshot ||
+          'فعالیت روزانه';
+        conflictingRecords.push({
+          key: `daily_plan:${id}`,
+          entityType: 'daily_plan',
+          id: String(id),
+          title: `${label}${lp.unit_title_snapshot ? ` — ${lp.unit_title_snapshot}` : ''}`,
+          date: lp.plan_date || rp.plan_date,
+          localSummaryText: formatPlanBrief(lp, lpf),
+          remoteSummaryText: formatPlanBrief(rp, rpf),
+          localUpdatedAt: lpf?.updated_at || lp.updated_at || null,
+          remoteUpdatedAt: rpf?.updated_at || rp.updated_at || null,
+          recommendedSide: lMs >= rMs ? 'local' : 'remote',
+        });
       }
     }
   }
 
-  for (const id of remotePlanMap.keys()) {
+  for (const [id, rp] of remotePlanMap.entries()) {
     if (!localPlanMap.has(id)) {
-      remoteOnlyPlansCount++;
+      if (isDeletedByTombstone('daily_plan', rp, mergedTombstones)) {
+        tombstoneDeletionsCount++;
+      } else {
+        remoteOnlyPlansCount++;
+      }
     }
   }
 
@@ -151,34 +308,31 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
     remoteOnlyPlansCount === 0 &&
     bothDifferentPlansCount === 0 &&
     localOnlySubjectsCount === 0 &&
-    remoteOnlySubjectsCount === 0;
+    remoteOnlySubjectsCount === 0 &&
+    bothDifferentSubjectsCount === 0 &&
+    tombstoneDeletionsCount === 0;
 
   const hasConflict =
     !isIdentical &&
     ((localOnlyPlansCount > 0 && remoteOnlyPlansCount > 0) ||
       bothDifferentPlansCount > 0 ||
+      bothDifferentSubjectsCount > 0 ||
+      tombstoneDeletionsCount > 0 ||
       (localOnlyPlansCount > 0 && remotePlans.length > 0));
 
   return {
     isIdentical,
     hasConflict,
-    localSummary: {
-      subjectsCount: localSubjects.length,
-      plansCount: localPlans.length,
-      performancesCount: localPerfs.length,
-      latestUpdatedAt: getLatestTimestampIso([...localPlans, ...localPerfs]),
-    },
-    remoteSummary: {
-      subjectsCount: remoteSubjects.length,
-      plansCount: remotePlans.length,
-      performancesCount: remotePerfs.length,
-      latestUpdatedAt: getLatestTimestampIso([...remotePlans, ...remotePerfs]),
-    },
+    localSummary: buildSummary(localRoot),
+    remoteSummary: buildSummary(remoteRoot),
     localOnlyPlansCount,
     remoteOnlyPlansCount,
     bothDifferentPlansCount,
     localOnlySubjectsCount,
     remoteOnlySubjectsCount,
+    bothDifferentSubjectsCount,
+    tombstoneDeletionsCount,
+    conflictingRecords,
   };
 }
 
@@ -186,18 +340,38 @@ function mergeArrayByKey(
   localItems: any[],
   remoteItems: any[],
   keyField: string,
-  counters?: { addedFromLocal: number; addedFromRemote: number; conflicts: number }
+  options?: {
+    entityType?: string;
+    tombstoneMap?: Map<string, SyncTombstone>;
+    perRecordChoices?: Record<string, 'local' | 'remote'>;
+    counters?: {
+      addedFromLocal: number;
+      addedFromRemote: number;
+      conflicts: number;
+      manualConflicts: number;
+      honoredDeletions: number;
+    };
+  }
 ): any[] {
   const mergedMap = new Map<string, any>();
+  const { entityType, tombstoneMap, perRecordChoices, counters } = options || {};
 
   for (const rItem of remoteItems) {
     if (!rItem || !rItem[keyField]) continue;
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, rItem, tombstoneMap)) {
+      if (counters) counters.honoredDeletions++;
+      continue;
+    }
     mergedMap.set(String(rItem[keyField]), rItem);
     if (counters) counters.addedFromRemote++;
   }
 
   for (const lItem of localItems) {
     if (!lItem || !lItem[keyField]) continue;
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, lItem, tombstoneMap)) {
+      if (counters) counters.honoredDeletions++;
+      continue;
+    }
     const key = String(lItem[keyField]);
     const existing = mergedMap.get(key);
     if (!existing) {
@@ -206,12 +380,22 @@ function mergeArrayByKey(
     } else {
       const same = stableRecordFingerprint(existing) === stableRecordFingerprint(lItem);
       if (!same) {
-        const localTs = getRecordTimestampMs(lItem);
-        const remoteTs = getRecordTimestampMs(existing);
-        if (localTs >= remoteTs) {
+        const manualChoice =
+          entityType && perRecordChoices ? perRecordChoices[`${entityType}:${key}`] : undefined;
+        if (manualChoice === 'local') {
           mergedMap.set(key, lItem);
+          if (counters) counters.manualConflicts++;
+        } else if (manualChoice === 'remote') {
+          mergedMap.set(key, existing);
+          if (counters) counters.manualConflicts++;
+        } else {
+          const localTs = getRecordTimestampMs(lItem);
+          const remoteTs = getRecordTimestampMs(existing);
+          if (localTs >= remoteTs) {
+            mergedMap.set(key, lItem);
+          }
+          if (counters) counters.conflicts++;
         }
-        if (counters) counters.conflicts++;
       }
     }
   }
@@ -219,16 +403,38 @@ function mergeArrayByKey(
   return Array.from(mergedMap.values());
 }
 
-export function smartMergeBackupPayloads(localRaw: any, remoteRaw: any): SmartMergeResult {
+export function smartMergeBackupPayloads(
+  localRaw: any,
+  remoteRaw: any,
+  perRecordChoices?: Record<string, 'local' | 'remote'>
+): SmartMergeResult {
   const localRoot = unwrapDataRoot(localRaw);
   const remoteRoot = unwrapDataRoot(remoteRaw);
 
-  const counters = { addedFromLocal: 0, addedFromRemote: 0, conflicts: 0 };
+  const counters = {
+    addedFromLocal: 0,
+    addedFromRemote: 0,
+    conflicts: 0,
+    manualConflicts: 0,
+    honoredDeletions: 0,
+  };
+
+  const tombstoneMap = buildTombstoneMap(
+    normalizeTombstones(localRoot),
+    normalizeTombstones(remoteRoot)
+  );
+  const mergedTombstones = Array.from(tombstoneMap.values())
+    .sort((a, b) => (Date.parse(b.deleted_at) || 0) - (Date.parse(a.deleted_at) || 0))
+    .slice(0, 2000);
 
   const subjects = mergeArrayByKey(
     Array.isArray(localRoot.subjects) ? localRoot.subjects : [],
     Array.isArray(remoteRoot.subjects) ? remoteRoot.subjects : [],
-    'id'
+    'id',
+    {
+      entityType: 'subject',
+      perRecordChoices,
+    }
   );
 
   const subjectUnits = mergeArrayByKey(
@@ -241,15 +447,35 @@ export function smartMergeBackupPayloads(localRaw: any, remoteRaw: any): SmartMe
     Array.isArray(localRoot.daily_plans) ? localRoot.daily_plans : [],
     Array.isArray(remoteRoot.daily_plans) ? remoteRoot.daily_plans : [],
     'id',
-    counters
+    {
+      entityType: 'daily_plan',
+      tombstoneMap,
+      perRecordChoices,
+      counters,
+    }
   );
 
-  // Performance logs deduplicated strictly by plan_id (1 performance log per plan)
+  const validPlanIds = new Set(dailyPlans.map((p) => String(p.id)));
+
+  // Performance logs deduplicated strictly by plan_id & honoring plan-level user choice
+  const perfChoices: Record<string, 'local' | 'remote'> = {};
+  if (perRecordChoices) {
+    for (const [k, side] of Object.entries(perRecordChoices)) {
+      if (k.startsWith('daily_plan:')) {
+        perfChoices[`performance_log:${k.slice('daily_plan:'.length)}`] = side;
+      }
+    }
+  }
+
   const localPerfs = Array.isArray(localRoot.performance_logs) ? localRoot.performance_logs : [];
   const remotePerfs = Array.isArray(remoteRoot.performance_logs)
     ? remoteRoot.performance_logs
     : [];
-  const performanceLogs = mergeArrayByKey(localPerfs, remotePerfs, 'plan_id', counters);
+  const performanceLogs = mergeArrayByKey(localPerfs, remotePerfs, 'plan_id', {
+    entityType: 'performance_log',
+    perRecordChoices: perfChoices,
+    counters,
+  }).filter((pf) => validPlanIds.has(String(pf.plan_id)));
 
   const activityCategories = mergeArrayByKey(
     Array.isArray(localRoot.activity_categories) ? localRoot.activity_categories : [],
@@ -293,7 +519,7 @@ export function smartMergeBackupPayloads(localRaw: any, remoteRaw: any): SmartMe
   const mergedPayload = {
     exportedAt: new Date().toISOString(),
     app: 'MartiaPlanner',
-    version: String(localRaw?.version || remoteRaw?.version || '1.20.0'),
+    version: String(localRaw?.version || remoteRaw?.version || '1.31.0'),
     schemaVersion: 2,
     activity_categories: activityCategories,
     study_activity_types: studyActivityTypes,
@@ -304,6 +530,7 @@ export function smartMergeBackupPayloads(localRaw: any, remoteRaw: any): SmartMe
     performance_logs: performanceLogs,
     daily_study_goals: dailyStudyGoals,
     daily_time_budgets: dailyTimeBudgets,
+    sync_tombstones: mergedTombstones,
     client_preferences: mergedPrefs,
   };
 
@@ -316,6 +543,8 @@ export function smartMergeBackupPayloads(localRaw: any, remoteRaw: any): SmartMe
       addedFromLocal: counters.addedFromLocal,
       addedFromRemote: counters.addedFromRemote,
       conflictsResolvedByTimestamp: counters.conflicts,
+      conflictsResolvedManually: counters.manualConflicts,
+      honoredDeletionsCount: counters.honoredDeletions,
     },
   };
 }

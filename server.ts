@@ -792,7 +792,15 @@ app.post('/api/plans/:id/transfer-next-day', (req, res) => {
 app.delete('/api/plans/:id', (req, res) => {
   try {
     const { id } = req.params;
-    db.prepare('DELETE FROM daily_plans WHERE id = ?').run(id);
+    const now = new Date().toISOString();
+    const delTx = db.transaction(() => {
+      db.prepare('DELETE FROM daily_plans WHERE id = ?').run(id);
+      db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES ('daily_plan', ?, ?, 'local')`
+      ).run(String(id), now);
+    });
+    delTx();
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -1437,7 +1445,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.30.0',
+      version: '1.31.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
@@ -1452,6 +1460,7 @@ app.get('/api/backup/export', (_req, res) => {
       plan_history_audit: db.prepare('SELECT * FROM plan_history_audit ORDER BY changed_at ASC').all(),
       daily_study_goals: db.prepare('SELECT * FROM daily_study_goals ORDER BY goal_date ASC').all(),
       daily_time_budgets: db.prepare('SELECT * FROM daily_time_budgets ORDER BY plan_date ASC').all(),
+      sync_tombstones: db.prepare('SELECT * FROM sync_tombstones ORDER BY deleted_at DESC LIMIT 2000').all(),
     };
     res.json(data);
   } catch (err: any) {
@@ -1708,6 +1717,23 @@ app.post('/api/backup/import', (req, res) => {
             b.budget_minutes !== undefined && b.budget_minutes !== null ? Number(b.budget_minutes) : null,
             b.input_unit === 'minutes' ? 'minutes' : 'hours',
             b.updated_at || new Date().toISOString()
+          );
+        }
+      }
+
+      if (Array.isArray(payload.sync_tombstones)) {
+        db.prepare('DELETE FROM sync_tombstones').run();
+        const upsertTombstone = db.prepare(`
+          INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+          VALUES (?, ?, ?, ?)
+        `);
+        for (const t of payload.sync_tombstones) {
+          if (!t || !t.entity_type || !t.entity_id || !t.deleted_at) continue;
+          upsertTombstone.run(
+            String(t.entity_type),
+            String(t.entity_id),
+            String(t.deleted_at),
+            String(t.deleted_by_uid || 'local')
           );
         }
       }

@@ -145,6 +145,14 @@ export function initDatabase() {
       input_unit TEXT NOT NULL DEFAULT 'hours',
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS sync_tombstones (
+      entity_type TEXT NOT NULL,
+      entity_id TEXT NOT NULL,
+      deleted_at TEXT NOT NULL,
+      deleted_by_uid TEXT NOT NULL DEFAULT 'local',
+      PRIMARY KEY (entity_type, entity_id)
+    );
   `);
 
   // Safe migrations for existing databases

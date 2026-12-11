@@ -36,7 +36,7 @@ import {
 function assertWriteAllowed() {
   if (firebaseCloudSync.isReadOnlyObserver()) {
     throw new Error(
-      'حالت ناظر فقط‌خواندنی (والدین) فعال است و امکان تغییر یا حذف اطلاعات وجود ندارد.'
+      'سطح دسترسی فعلی شما فقط‌خواندنی است (یا عضویت شما هنوز تأیید نشده) و امکان تغییر یا حذف اطلاعات وجود ندارد.'
     );
   }
 }
@@ -707,6 +707,7 @@ export const api = {
       priority_levels: Array.isArray(dataRoot.priority_levels) ? dataRoot.priority_levels : [],
       daily_study_goals: goalsList,
       daily_time_budgets: budgetsList,
+      sync_tombstones: Array.isArray(dataRoot.sync_tombstones) ? dataRoot.sync_tombstones : [],
       client_preferences:
         raw.client_preferences && typeof raw.client_preferences === 'object'
           ? raw.client_preferences

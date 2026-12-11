@@ -31,6 +31,7 @@ import {
   ListChecks,
   BookOpenCheck,
   Award,
+  Cloud,
 } from 'lucide-react';
 import type {
   ActivityCategory,
@@ -58,7 +59,7 @@ import {
 } from '../utils/motionPreferences.ts';
 import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
-import { CloudSyncPanel } from './CloudSyncPanel.tsx';
+import { DatabaseConnectionView } from './DatabaseConnectionView.tsx';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
 import { downloadStandaloneAppHtml } from '../utils/standaloneHtmlExport.ts';
 import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
@@ -67,6 +68,7 @@ import { backNavigationManager, useBackHandler } from '../utils/backNavigationMa
 export type SettingsTabId =
   | 'general'
   | 'appearance'
+  | 'database'
   | 'backup'
   | 'sampleData'
   | 'categories'
@@ -84,6 +86,7 @@ interface SettingsViewProps {
   highlightedCoeffKey?: keyof AnalyticsCoefficientsConfig | null;
   onNavigateToDefinition?: (definitionId: string) => void;
   onNavigateToTableRow?: (rowId: string) => void;
+  onNavigateToProfile?: () => void;
 }
 
 const ACTIVITY_GROUP_LABELS: Record<ActivityGroupType, string> = {
@@ -133,6 +136,13 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     mobileLabel: 'ظاهر برنامه',
     icon: Palette,
     iconColorClass: 'text-orange-600 dark:text-orange-400',
+  },
+  {
+    id: 'database',
+    label: 'اتصال به دیتابیس',
+    mobileLabel: 'اتصال به دیتابیس',
+    icon: Cloud,
+    iconColorClass: 'text-emerald-600 dark:text-emerald-400',
   },
   {
     id: 'backup',
@@ -194,6 +204,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   highlightedCoeffKey,
   onNavigateToDefinition,
   onNavigateToTableRow,
+  onNavigateToProfile,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<SettingsTabId>(initialSubTab || 'general');
   const [mobileSubPage, setMobileSubPage] = useState<SettingsTabId | null>(() =>
@@ -1120,13 +1131,20 @@ git push -u origin main`;
         )}
 
         {/* ===================================================================
-            TAB: BACKUP & RESTORE + CLOUD SYNC
+            TAB: DATABASE CONNECTION & SHARED WORKSPACE («اتصال به دیتابیس»)
+        =================================================================== */}
+        {activeSubTab === 'database' && (
+          <DatabaseConnectionView
+            onDataSynced={onRefreshBootstrap}
+            onNavigateToProfile={onNavigateToProfile}
+          />
+        )}
+
+        {/* ===================================================================
+            TAB: BACKUP & RESTORE ONLY («پشتیبان‌گیری و بازیابی»)
         =================================================================== */}
       {activeSubTab === 'backup' && (
         <div className="space-y-5">
-          {/* دیتابیس ابری زنده و مشترک (Firebase Firestore Cloud Sync) */}
-          <CloudSyncPanel onDataSynced={onRefreshBootstrap} />
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* الف) دریافت نسخه پشتیبان (Backup) */}
             <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
