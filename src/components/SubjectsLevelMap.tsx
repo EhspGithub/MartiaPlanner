@@ -75,7 +75,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
   return (
     <section
       aria-label="نقشه سطح و پیشرفت دروس"
-      className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-5 w-full max-w-full min-w-0 overflow-hidden"
+      className="mp-card rounded-[24px] p-4 sm:p-5 space-y-4 w-full max-w-full min-w-0 overflow-hidden"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -166,10 +166,10 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                                         type="button"
                                         onClick={() => setSelectedSubjectId(subj.subjectId)}
                                         title={`${subj.subjectName} — ${subj.stageProgress.stageNameEn} (${subj.stageProgress.stepLabelFa}) • ${toPersianDigits(subj.subjectXp)} XP`}
-                                        className={`group flex items-center gap-1 px-1.5 py-1 rounded-lg text-[10px] font-black shadow-sm border transition-all cursor-pointer whitespace-nowrap ${
+                                        className={`group flex items-center gap-1 px-1.5 py-1 rounded-lg text-[10px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
                                           isSelected
-                                            ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900 scale-105 bg-indigo-600 text-white border-indigo-500'
-                                            : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600 hover:border-indigo-500 hover:-translate-y-0.5'
+                                            ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900 bg-indigo-600 text-white border-indigo-500'
+                                            : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600 hover:border-orange-500'
                                         }`}
                                       >
                                         <span
@@ -206,12 +206,8 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                                     : `linear-gradient(180deg, ${lvlMeta.palette.primaryHex} 0%, ${lvlMeta.palette.secondaryHex} 100%)`,
                                   opacity:
                                     stepNum === 1 ? 0.78 : stepNum === 2 ? 0.9 : 1,
-                                  boxShadow:
-                                    occupantSubjects.length > 0
-                                      ? `0 0 12px ${lvlMeta.palette.glowHex}`
-                                      : undefined,
                                 }}
-                                className={`w-full rounded-t-md border-t border-x border-white/25 flex flex-col items-center justify-start pt-1 transition-all relative ${
+                                className={`w-full rounded-t-md border-t border-x border-white/25 flex flex-col items-center justify-start pt-1 transition-colors relative ${
                                   occupantSubjects.length > 0
                                     ? 'ring-1 ring-white/70'
                                     : ''
@@ -229,7 +225,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
 
                       {/* Bottom Level Plate Label (1..13) */}
                       <div
-                        className="mt-2 rounded-xl px-1 py-1.5 text-center border border-slate-200/80 dark:border-slate-700/70 bg-white/90 dark:bg-slate-900/90 shadow-2xs"
+                        className="mt-2 rounded-xl px-1 py-1.5 text-center border border-slate-200/80 dark:border-slate-700/70 bg-white/90 dark:bg-slate-900/90"
                         style={{
                           borderTopWidth: '3px',
                           borderTopColor: lvlMeta.palette.isDarkLuxury
@@ -400,7 +396,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                     <button
                       type="button"
                       onClick={() => onInspectSubjectReport(activeSelectedSubject.subjectId)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>مشاهده گزارش اختصاصی درس</span>

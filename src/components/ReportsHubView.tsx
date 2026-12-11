@@ -21,14 +21,11 @@ import {
   Trophy,
   Target,
   AlertTriangle,
-  Gamepad2,
   ChevronDown,
   Layers,
   CheckCircle2,
   Sparkles,
   Filter,
-  ShieldCheck,
-  Plus,
   Check,
 } from 'lucide-react';
 import type {
@@ -42,13 +39,12 @@ import {
   getTodayISO,
   addDaysISO,
   getPersianWeekDays,
+  getJalaliMonthRangeByOffset,
   getDateRangeISOList,
   formatJalaliCompact,
   formatJalaliShortMonthDay,
   formatJalaliFull,
   toPersianDigits,
-  formatMinutesPersian,
-  formatHoursAndMinutesPersian,
   formatDurationPrimePersian,
 } from '../utils/jalali.ts';
 import {
@@ -60,11 +56,11 @@ import {
   getCardGradientTheme,
   calculateAllSubjectsProgressions,
 } from '../utils/analyticsEngine.ts';
-import {
-  ShamsiDateField,
-  type AnalyticsFilterMode,
-  type ChartDisplayMode,
+import type {
+  AnalyticsFilterMode,
+  ChartDisplayMode,
 } from './ShamsiDateField.tsx';
+import { ReportTimeframeBar } from './ReportTimeframeBar.tsx';
 import { SubjectLevelCard } from './LevelIdentityCard.tsx';
 import { SubjectsLevelMap } from './SubjectsLevelMap.tsx';
 
@@ -76,7 +72,6 @@ interface ReportsHubViewProps {
   refreshTrigger?: number;
 }
 
-type ReportCategoryTab = 'subjects' | 'recreation';
 type SubjectReportSubMode = 'comparison' | 'single';
 
 interface SubjectUnitBreakdownItem {
@@ -148,18 +143,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 }) => {
   const todayIso = getTodayISO();
 
-  // Top-level extensible report category
-  const [reportCategory, setReportCategory] = useState<ReportCategoryTab>('subjects');
-  // Default internal tab in «تحلیل دروس» is «گزارش هر درس» ('single')
+  // Default internal view in «کارنامه دروس» is «گزارش هر درس» ('single')
   const [subjectSubMode, setSubjectSubMode] = useState<SubjectReportSubMode>('single');
 
-  // Timeframe Filter State
+  // Timeframe Filter State (Daily, Weekly with offset, Monthly Jalali with offset, Custom)
   const [filterMode, setFilterMode] = useState<AnalyticsFilterMode>('weekly');
   const [singleDate, setSingleDate] = useState<string>(todayIso);
-  const [isDailyCalendarOpen, setIsDailyCalendarOpen] = useState<boolean>(false);
-  const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
-
-  const [weekRefDate, setWeekRefDate] = useState<string>(todayIso);
+  const [weekOffset, setWeekOffset] = useState<number>(0);
+  const [monthOffset, setMonthOffset] = useState<number>(0);
   const [customStart, setCustomStart] = useState<string>(addDaysISO(todayIso, -6));
   const [customEnd, setCustomEnd] = useState<string>(todayIso);
 
@@ -175,7 +166,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   // Sync deep-linked subject from PlannerView («تحلیل درس»)
   useEffect(() => {
     if (initialSubjectId) {
-      setReportCategory('subjects');
       setSubjectSubMode('single');
       setSelectedSingleSubjectId(initialSubjectId);
     }
@@ -212,21 +202,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     }
   }, [activeSubjectsList, selectedSingleSubjectId, comparedSubjectIds.length]);
 
-  // Close daily calendar popover on outside click
-  useEffect(() => {
-    if (!isDailyCalendarOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        calendarPopoverRef.current &&
-        !calendarPopoverRef.current.contains(e.target as Node)
-      ) {
-        setIsDailyCalendarOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isDailyCalendarOpen]);
-
   // Close multi-select comparison dropdown on outside click
   useEffect(() => {
     if (!isCompareDropdownOpen) return;
@@ -246,7 +221,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   useEffect(() => {
     setSingleTimeChartMode('aggregate');
     setSingleScoreChartMode('aggregate');
-  }, [filterMode, singleDate, weekRefDate, customStart, customEnd, selectedSingleSubjectId]);
+  }, [filterMode, singleDate, weekOffset, monthOffset, customStart, customEnd, selectedSingleSubjectId]);
 
   const activeDateRange = useMemo(() => {
     if (filterMode === 'daily') {
@@ -257,7 +232,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       };
     }
     if (filterMode === 'weekly') {
-      const wDays = getPersianWeekDays(weekRefDate);
+      const refIso = addDaysISO(todayIso, weekOffset * 7);
+      const wDays = getPersianWeekDays(refIso);
       return {
         start: wDays[0].isoDate,
         end: wDays[6].isoDate,
@@ -267,11 +243,11 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       };
     }
     if (filterMode === 'monthly') {
-      const start = addDaysISO(todayIso, -29);
+      const mRange = getJalaliMonthRangeByOffset(todayIso, monthOffset);
       return {
-        start,
-        end: todayIso,
-        label: `ماهانه ۳۰ روزه (${formatJalaliCompact(start)} تا ${formatJalaliCompact(todayIso)})`,
+        start: mRange.startIso,
+        end: mRange.endIso,
+        label: `ماهانه (${mRange.monthLabel})`,
       };
     }
     const s = customStart <= customEnd ? customStart : customEnd;
@@ -281,7 +257,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       end: e,
       label: `بازه دلخواه (${formatJalaliCompact(s)} تا ${formatJalaliCompact(e)})`,
     };
-  }, [filterMode, singleDate, weekRefDate, customStart, customEnd, todayIso]);
+  }, [filterMode, singleDate, weekOffset, monthOffset, customStart, customEnd, todayIso]);
 
   const dateIsoList = useMemo(
     () => getDateRangeISOList(activeDateRange.start, activeDateRange.end),
@@ -767,201 +743,87 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         };
 
   return (
-    <div className="space-y-5 w-full max-w-full min-w-0 overflow-x-hidden">
+    <div className="space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
       {/* =====================================================================
-          1. MAIN HEADER BANNER & 2 PRIMARY CATEGORY TABS («تحلیل دروس» | «فعالیت‌های تفریحی»)
+          1. UNIFIED COMPACT PAGE TITLE BANNER («گزارش و تحلیل عملکرد دروس»)
+          + Subject View Mode Switcher («گزارش هر درس» | «مقایسه درس‌ها»)
       ===================================================================== */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-4 sm:p-6">
-        <div className="pointer-events-none absolute -top-20 -left-20 h-60 w-60 rounded-full bg-[#A78BFA]/20 blur-3xl" />
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 min-w-0">
+      <div className="mp-hero-violet rounded-[22px] sm:rounded-[24px] text-white px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
-            <h1 className="text-base sm:text-xl lg:text-2xl font-black tracking-tight whitespace-nowrap truncate">
-              بخش گزارش‌ها و تحلیل‌های دروس
+            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
+            <h1 className="text-[15px] sm:text-xl font-black tracking-tight whitespace-nowrap truncate">
+              گزارش و تحلیل عملکرد دروس
             </h1>
           </div>
 
-          {/* 2 Equal-Width Primary Pill Tabs */}
-          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1 rounded-full bg-[#1A0D4A]/35 backdrop-blur-md border border-white/20 min-w-0">
+          {/* Clean 2-Option Subject View Switcher (No heavy shadows or blur) */}
+          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1 p-1 rounded-full bg-white/14 border border-white/20 min-w-0">
             <button
               type="button"
-              onClick={() => setReportCategory('subjects')}
-              className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
-                reportCategory === 'subjects'
-                  ? 'bg-white text-[#231942] shadow-sm'
+              onClick={() => setSubjectSubMode('single')}
+              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
+                subjectSubMode === 'single'
+                  ? 'bg-white text-[#231942]'
                   : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="truncate">تحلیل دروس</span>
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">گزارش هر درس</span>
             </button>
             <button
               type="button"
-              onClick={() => setReportCategory('recreation')}
-              className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
-                reportCategory === 'recreation'
-                  ? 'bg-white text-[#231942] shadow-sm'
+              onClick={() => setSubjectSubMode('comparison')}
+              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
+                subjectSubMode === 'comparison'
+                  ? 'bg-white text-[#231942]'
                   : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
               }`}
             >
-              <Gamepad2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="truncate">فعالیت‌های تفریحی</span>
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">مقایسه درس‌ها</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* =====================================================================
-          2. UNIFIED TIMEFRAME SELECTOR AT THE TOP OF BOTH SECTIONS
-          (Placed FIRST before any internal sub-tabs, filters, or reports,
-           with redundant summary text below the selector removed)
+          2. COMPACT SINGLE-ROW DESKTOP / 2-ROW MOBILE TIMEFRAME SELECTOR
       ===================================================================== */}
-      <div className="mp-card rounded-[22px] p-3.5 sm:p-4 space-y-3 min-w-0">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
-          <span className="text-xs font-extrabold text-[#231942] dark:text-[#F5F3FF] whitespace-nowrap">
-            انتخاب بازه زمانی گزارش:
-          </span>
-
-          {/* 4 Pill Timeframe Mode Buttons */}
-          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#F2EEFF] dark:bg-[#1E1A36] rounded-full border border-[#DDD4FF] dark:border-[#342C5C] min-w-0">
-            {(
-              [
-                { id: 'daily', label: 'روزانه' },
-                { id: 'weekly', label: 'هفتگی' },
-                { id: 'monthly', label: 'ماهانه' },
-                { id: 'custom', label: 'بازه دلخواه' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setFilterMode(tab.id);
-                  if (tab.id === 'daily') setIsDailyCalendarOpen(false);
-                }}
-                className={`px-2 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold rounded-full transition-all cursor-pointer truncate text-center ${
-                  filterMode === tab.id
-                    ? 'mp-btn-primary text-white'
-                    : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Sub-controls for Timeframe */}
-        {filterMode !== 'monthly' && (
-          <div className="pt-2.5 border-t border-[#EEEBFC] dark:border-[#2C2550] flex flex-col sm:flex-row sm:items-center justify-start gap-2.5 min-w-0">
-            {filterMode === 'daily' && (
-              <ShamsiDateField
-                label="انتخاب روز:"
-                selectedIso={singleDate}
-                onSelectIso={(iso) => setSingleDate(iso)}
-              />
-            )}
-
-            {filterMode === 'weekly' && (
-              <div className="grid grid-cols-3 sm:inline-flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto text-[11px] sm:text-xs">
-                <button
-                  type="button"
-                  onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
-                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer whitespace-nowrap text-center"
-                >
-                  هفته قبل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWeekRefDate(todayIso)}
-                  className={`px-3.5 py-1.5 rounded-full font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
-                    weekRefDate === todayIso
-                      ? 'mp-btn-primary text-white'
-                      : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
-                  }`}
-                >
-                  هفته جاری
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWeekRefDate(addDaysISO(weekRefDate, 7))}
-                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer whitespace-nowrap text-center"
-                >
-                  هفته بعد
-                </button>
-              </div>
-            )}
-
-            {filterMode === 'custom' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto bg-[#F8F7FF] dark:bg-[#1E1A36] p-2.5 rounded-[20px] border border-[#E6E2FA] dark:border-[#342C5C] text-xs">
-                <ShamsiDateField
-                  label="از تاریخ:"
-                  selectedIso={customStart}
-                  onSelectIso={(iso) => setCustomStart(iso)}
-                  compact
-                />
-                <ShamsiDateField
-                  label="تا تاریخ:"
-                  selectedIso={customEnd}
-                  onSelectIso={(iso) => setCustomEnd(iso)}
-                  compact
-                />
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* =====================================================================
-          3. INTERNAL PILL SUB-TABS FOR «تحلیل دروس»:
-      ===================================================================== */}
-      {reportCategory === 'subjects' && (
-        <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1 rounded-full bg-white/90 dark:bg-[#17142B] border border-[#DDD4FF] dark:border-[#2C2550] shadow-[0_6px_18px_rgba(91,33,182,0.08)] min-w-0">
-          <button
-            type="button"
-            onClick={() => setSubjectSubMode('single')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
-              subjectSubMode === 'single'
-                ? 'mp-btn-primary text-white'
-                : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#6338F6]'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">گزارش هر درس</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubjectSubMode('comparison')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
-              subjectSubMode === 'comparison'
-                ? 'mp-btn-primary text-white'
-                : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#6338F6]'
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-            <span className="truncate">مقایسه درس‌ها</span>
-          </button>
-        </div>
-      )}
+      <ReportTimeframeBar
+        filterMode={filterMode}
+        onChangeFilterMode={setFilterMode}
+        singleDate={singleDate}
+        onChangeSingleDate={setSingleDate}
+        weekOffset={weekOffset}
+        onChangeWeekOffset={setWeekOffset}
+        monthOffset={monthOffset}
+        onChangeMonthOffset={setMonthOffset}
+        customStart={customStart}
+        customEnd={customEnd}
+        onChangeCustomStart={setCustomStart}
+        onChangeCustomEnd={setCustomEnd}
+        activeRangeHint={activeDateRange.label}
+      />
 
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 animate-pulse"
+              className="h-20 mp-card rounded-2xl p-4 martia-skeleton-shimmer"
             />
           ))}
         </div>
-      ) : reportCategory === 'subjects' ? (
-        <div className="space-y-6 min-w-0">
+      ) : (
+        <div className="space-y-5 min-w-0">
           {subjectSubMode === 'comparison' ? (
             /* =================================================================
                MULTI-SUBJECT COMPARISON VIEW (مقایسه درس‌ها — ۲ تا ۵ درس)
             ================================================================= */
-            <div className="space-y-6 min-w-0">
+            <div className="space-y-5 min-w-0">
             {/* Multi-Select Dropdown Bar (Min 2, Max 5 Subjects) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="mp-card rounded-[22px] p-3.5 sm:p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                   <Filter className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -991,7 +853,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </button>
 
                   {isCompareDropdownOpen && (
-                    <div className="absolute left-0 right-0 mt-2 z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl p-2.5 space-y-2 max-h-72 overflow-y-auto">
+                    <div className="absolute left-0 right-0 mt-2 z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-md p-2.5 space-y-2 max-h-72 overflow-y-auto">
                       <div className="flex items-center justify-between px-2 py-1 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         <span>
                           انتخاب‌شده: {toPersianDigits(comparedSubjectIds.length)} از حداکثر ۵ درس
@@ -1091,7 +953,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 {/* 5 Key Comparative Highlight Cards (Strictly 2 Lines Each) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-stretch">
                   {/* 1. بیشترین زمان مطالعه */}
-                  <div className="h-full rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/85 via-white to-indigo-50/40 dark:from-indigo-950/35 dark:via-slate-900 dark:to-indigo-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/85 via-white to-indigo-50/40 dark:from-indigo-950/35 dark:via-slate-900 dark:to-indigo-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                         <span>بیشترین مطالعه: </span>
@@ -1114,7 +976,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* 2. بیشترین تست و تمرین */}
-                  <div className="h-full rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/85 via-white to-blue-50/40 dark:from-blue-950/35 dark:via-slate-900 dark:to-blue-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/85 via-white to-blue-50/40 dark:from-blue-950/35 dark:via-slate-900 dark:to-blue-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                         <span>بیشترین تست: </span>
@@ -1137,7 +999,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* 3. بهترین کیفیت یادگیری */}
-                  <div className="h-full rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/85 via-white to-purple-50/40 dark:from-purple-950/35 dark:via-slate-900 dark:to-purple-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/85 via-white to-purple-50/40 dark:from-purple-950/35 dark:via-slate-900 dark:to-purple-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                         <span>بهترین کیفیت: </span>
@@ -1166,7 +1028,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* 4. بیشترین فاصله با هدف */}
-                  <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                         <span>بیشترین فاصله: </span>
@@ -1193,7 +1055,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* 5. بهترین امتیاز عملکرد */}
-                  <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
                         <span>بهترین امتیاز: </span>
@@ -1220,7 +1082,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 {/* Comparative Charts Grid (Readable for 2..5 subjects with capped column width) */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
                   {/* Chart A */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
+                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                       مقایسه زمان مطالعه واقعی و پیش‌بینی‌شده درس‌ها
                     </h3>
@@ -1269,7 +1131,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Chart B */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
+                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                       مقایسه امتیاز عملکرد و تعداد تست در هر درس
                     </h3>
@@ -1320,7 +1182,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 </div>
 
                 {/* Comprehensive Subject Comparison (Mobile Cards + Desktop Table) */}
-                <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                   <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                       جدول جامع مقایسه شاخص‌های عملکرد درس‌ها
@@ -1500,7 +1362,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           ================================================================= */
           <div ref={singleReportSectionRef} className="space-y-6 min-w-0">
             {/* Subject Selector Bar */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="mp-card rounded-[22px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                 <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <span>انتخاب درس جهت مشاهده کارنامه تخصصی:</span>
@@ -1529,7 +1391,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 {/* 6 UNIFORM 2-LINE STATISTICAL CARDS */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   {/* Card 1: مجموع ساعات مطالعه */}
-                  <div className="h-full rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/85 via-white to-indigo-50/40 dark:from-indigo-950/35 dark:via-slate-900 dark:to-indigo-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50/85 via-white to-indigo-50/40 dark:from-indigo-950/35 dark:via-slate-900 dark:to-indigo-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>مجموع ساعات مطالعه: </span>
@@ -1550,7 +1412,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Card 2: تست‌ها و تمرین‌های حل‌شده */}
-                  <div className="h-full rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/85 via-white to-blue-50/40 dark:from-blue-950/35 dark:via-slate-900 dark:to-blue-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-gradient-to-br from-blue-50/85 via-white to-blue-50/40 dark:from-blue-950/35 dark:via-slate-900 dark:to-blue-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>تست‌ها و تمرین‌های حل‌شده: </span>
@@ -1585,7 +1447,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Card 3: میانگین کیفیت یادگیری */}
-                  <div className="h-full rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/85 via-white to-purple-50/40 dark:from-purple-950/35 dark:via-slate-900 dark:to-purple-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/85 via-white to-purple-50/40 dark:from-purple-950/35 dark:via-slate-900 dark:to-purple-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>میانگین کیفیت یادگیری: </span>
@@ -1608,7 +1470,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Card 4: امتیاز عملکرد درس */}
-                  <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>امتیاز عملکرد درس: </span>
@@ -1626,7 +1488,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Card 5: سهم این درس از کل زمان مطالعه */}
-                  <div className="h-full rounded-2xl border border-sky-200/80 dark:border-sky-900/50 bg-gradient-to-br from-sky-50/85 via-white to-sky-50/40 dark:from-sky-950/35 dark:via-slate-900 dark:to-sky-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-sky-200/80 dark:border-sky-900/50 bg-gradient-to-br from-sky-50/85 via-white to-sky-50/40 dark:from-sky-950/35 dark:via-slate-900 dark:to-sky-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>سهم این درس از کل زمان مطالعه: </span>
@@ -1642,7 +1504,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Card 6: میزان تکمیل جلسات درس */}
-                  <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
+                  <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
                         <span>میزان تکمیل جلسات درس: </span>
@@ -1665,7 +1527,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 {/* SINGLE-SUBJECT TREND CHARTS */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
                   {/* Chart 1: زمان مطالعه درس */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
+                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                       <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                         زمان مطالعه درس
@@ -1677,7 +1539,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           onClick={() => setSingleTimeChartMode('aggregate')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
                             singleTimeChartMode === 'aggregate'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
+                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
@@ -1688,7 +1550,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           onClick={() => setSingleTimeChartMode('daily')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
                             singleTimeChartMode === 'daily'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
+                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
@@ -1784,7 +1646,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   </div>
 
                   {/* Chart 2: روند امتیاز عملکرد و تست‌های حل‌شده */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
+                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                       <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                         روند امتیاز عملکرد و تست‌های حل‌شده
@@ -1796,7 +1658,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           onClick={() => setSingleScoreChartMode('aggregate')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
                             singleScoreChartMode === 'aggregate'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
+                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
@@ -1807,7 +1669,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           onClick={() => setSingleScoreChartMode('daily')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
                             singleScoreChartMode === 'daily'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-2xs'
+                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
                               : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
@@ -1912,7 +1774,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 </div>
 
                 {/* RESPONSIVE CHAPTER / UNIT BREAKDOWN */}
-                <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
                   <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
                     <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white truncate">
@@ -2044,7 +1906,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 
                 {/* REVISION & TEST RANGE LOGS FOR THIS SUBJECT */}
                 {singleSubjectSummary.revisionSessions.length > 0 && (
-                  <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                  <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-white dark:bg-slate-900 overflow-hidden">
                     <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5 bg-indigo-50/40 dark:bg-indigo-950/20">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -2110,7 +1972,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 {singleSubjectSummary.unitBreakdown.length > 0 && (
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 min-w-0">
                     {/* Chapter Chart 1: مقایسه تعداد تست و تمرین فصل‌ها */}
-                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
+                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3 min-w-0">
                       <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                         مقایسه تعداد تست و تمرین فصل‌ها
                       </h4>
@@ -2149,7 +2011,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </div>
 
                     {/* Chapter Chart 2: مقایسه زمان مطالعه فصل‌ها */}
-                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
+                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3 min-w-0">
                       <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                         مقایسه زمان مطالعه فصل‌ها
                       </h4>
@@ -2197,7 +2059,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </div>
 
                     {/* Chapter Chart 3: مقایسه کیفیت یادگیری فصل‌ها */}
-                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3 min-w-0">
+                    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3 min-w-0">
                       <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                         مقایسه کیفیت یادگیری فصل‌ها
                       </h4>
@@ -2276,142 +2138,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               }, 60);
             }}
           />
-        </div>
-      ) : (
-        /* ===================================================================
-           RECREATIONAL & ENTERTAINMENT ACTIVITIES REPORT TAB («فعالیت‌های تفریحی»)
-           All 4 Statistical Cards Redesigned to Strictly 2 Lines Maximum
-        =================================================================== */
-        <div className="space-y-6 min-w-0">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
-            {/* Card 1: مجموع زمان سرگرمی در بازه */}
-            <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع زمان سرگرمی در بازه: </span>
-                  <span className="text-amber-700 dark:text-amber-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedActualMinutes)}
-                  </span>
-                </div>
-                <Gamepad2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 tabular-nums truncate">
-                میانگین روزانه:{' '}
-                <strong className="text-amber-700 dark:text-amber-300">
-                  {formatDurationPrimePersian(periodOverview.avgDailyRestrictedActualMinutes)}
-                </strong>
-              </div>
-            </div>
-
-            {/* Card 2: مجموع سقف مجاز پیش‌بینی‌شده */}
-            <div className="h-full rounded-2xl border border-sky-200/80 dark:border-sky-900/50 bg-gradient-to-br from-sky-50/85 via-white to-sky-50/40 dark:from-sky-950/35 dark:via-slate-900 dark:to-sky-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع سقف مجاز پیش‌بینی‌شده: </span>
-                  <span className="text-sky-700 dark:text-sky-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedAllowedMinutes)}
-                  </span>
-                </div>
-                <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                بر اساس برنامه‌ریزی فعالیت‌های تفریحی
-              </div>
-            </div>
-
-            {/* Card 3: مجموع تخطی از سقف مجاز */}
-            <div className="h-full rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-gradient-to-br from-rose-50/85 via-white to-rose-50/40 dark:from-rose-950/35 dark:via-slate-900 dark:to-rose-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع تخطی از سقف مجاز: </span>
-                  <span className="text-rose-700 dark:text-rose-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedOveruseMinutes)}
-                  </span>
-                </div>
-                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                زمان مصرفی فراتر از سقف تعیین‌شده
-              </div>
-            </div>
-
-            {/* Card 4: شاخص کنترل سرگرمی‌ها (C) */}
-            <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 shadow-2xs flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>شاخص کنترل سرگرمی‌ها (C): </span>
-                  <span className="text-emerald-700 dark:text-emerald-300">
-                    {periodOverview.averageRestrictedControlIndexC !== null
-                      ? `${toPersianDigits(periodOverview.averageRestrictedControlIndexC)}٪`
-                      : 'ثبت‌نشده'}
-                  </span>
-                </div>
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                میانگین پایبندی به سقف مجاز تفریحات
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-xs space-y-4 min-w-0">
-            <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-              مقایسه سقف مجاز، مصرف واقعی و تخطی فعالیت‌های تفریحی در بازه انتخابی
-            </h3>
-            <div className="h-72 w-full min-w-0" dir="ltr">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={periodOverview.dailyEvaluations.map((d) => ({
-                    label: formatJalaliShortMonthDay(d.dateIso),
-                    allowed: d.restrictedAllowedLoggedMinutes || d.restrictedPlannedMinutes,
-                    actual: d.restrictedActualMinutes,
-                    overuse: d.restrictedOveruseMinutes,
-                  }))}
-                  margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                  barGap={3}
-                  barCategoryGap="24%"
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis
-                    dataKey="label"
-                    {...getSmartXAxisProps(periodOverview.dailyEvaluations.length)}
-                  />
-                  <YAxis
-                    tickFormatter={(val) => toPersianDigits(val)}
-                    tick={{ fontSize: 11 }}
-                  />
-                  <Tooltip
-                    formatter={(val: any, name?: any) => [
-                      formatDurationPrimePersian(Number(val)),
-                      String(name ?? ''),
-                    ]}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                  <Bar
-                    dataKey="allowed"
-                    name="سقف مجاز"
-                    fill="#38bdf8"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={30}
-                  />
-                  <Bar
-                    dataKey="actual"
-                    name="مصرف واقعی"
-                    fill="#f59e0b"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={30}
-                  />
-                  <Bar
-                    dataKey="overuse"
-                    name="تخطی از سقف"
-                    fill="#f43f5e"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={30}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
         </div>
       )}
     </div>
