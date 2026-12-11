@@ -22,6 +22,7 @@ import {
   parseLearningQuality0To10,
 } from '../utils/analyticsEngine.ts';
 import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 interface PerformanceModalProps {
   plan: DailyPlanItem | null;
@@ -175,6 +176,23 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
       pendingItems,
     };
   }, [plan, dayPlans]);
+
+  useBackHandler(
+    Boolean(plan),
+    205,
+    () => {
+      if (showTransferConfirm) {
+        setShowTransferConfirm(false);
+        return;
+      }
+      if (showPriorityWarning) {
+        setShowPriorityWarning(false);
+        return;
+      }
+      onClose();
+    },
+    true
+  );
 
   if (!plan) return null;
 

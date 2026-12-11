@@ -380,19 +380,32 @@ function seedInitialDataIfEmpty() {
     `);
 
     const priorities = [
-      ['A1', 'A', 1, 'اولویت حیاتی و فوری (A1)', 'rose', 1],
-      ['A2', 'A', 2, 'اولویت بسیار مهم (A2)', 'rose', 2],
-      ['A3', 'A', 3, 'اولویت مهم (A3)', 'rose', 3],
-      ['B1', 'B', 1, 'اولویت متوسط بالا (B1)', 'amber', 4],
-      ['B2', 'B', 2, 'اولویت متوسط (B2)', 'amber', 5],
-      ['B3', 'B', 3, 'اولویت متوسط رو به پایین (B3)', 'amber', 6],
-      ['C1', 'C', 1, 'اولویت فرعی بالا (C1)', 'sky', 7],
-      ['C2', 'C', 2, 'اولویت فرعی (C2)', 'sky', 8],
-      ['C3', 'C', 3, 'کمترین اولویت (C3)', 'sky', 9],
+      ['A1', 'A', 1, 'اولویت حیاتی و فوری', 'rose', 1],
+      ['A2', 'A', 2, 'اولویت بسیار مهم', 'rose', 2],
+      ['A3', 'A', 3, 'اولویت مهم', 'rose', 3],
+      ['B1', 'B', 1, 'اولویت متوسط بالا', 'amber', 4],
+      ['B2', 'B', 2, 'اولویت متوسط', 'amber', 5],
+      ['B3', 'B', 3, 'اولویت متوسط رو به پایین', 'amber', 6],
+      ['C1', 'C', 1, 'اولویت فرعی بالا', 'sky', 7],
+      ['C2', 'C', 2, 'اولویت فرعی', 'sky', 8],
+      ['C3', 'C', 3, 'کمترین اولویت', 'sky', 9],
     ];
 
     for (const p of priorities) {
       insertPriority.run(p[0], p[1], p[2], p[3], p[4], p[5]);
+    }
+  } else {
+    const existingPrios = db
+      .prepare('SELECT code, label FROM priority_levels')
+      .all() as Array<{ code: string; label: string }>;
+    const updatePrioLabel = db.prepare('UPDATE priority_levels SET label = ? WHERE code = ?');
+    for (const row of existingPrios) {
+      const cleaned = String(row.label || '')
+        .replace(/\s*[（(]\s*[A-Za-z]\d+\s*[)）]\s*$/u, '')
+        .trim();
+      if (cleaned && cleaned !== row.label) {
+        updatePrioLabel.run(cleaned, row.code);
+      }
     }
   }
 

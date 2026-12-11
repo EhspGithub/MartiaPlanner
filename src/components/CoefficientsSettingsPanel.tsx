@@ -28,8 +28,8 @@ import {
   validateCoefficientValue,
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
   type AnalyticsCoefficientsConfig,
-  type CoefficientGroupId,
 } from '../utils/analyticsCoefficients.ts';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 export interface CoefficientsSettingsPanelProps {
   onCoefficientsUpdated?: () => void;
@@ -60,7 +60,6 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   const [errorsMap, setErrorsMap] = useState<
     Partial<Record<keyof AnalyticsCoefficientsConfig, string>>
   >({});
-  const [activeGroup, setActiveGroup] = useState<'all' | CoefficientGroupId>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
   const [confirmResetAllOpen, setConfirmResetAllOpen] = useState<boolean>(false);
@@ -68,6 +67,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+
+  useBackHandler(confirmResetAllOpen, 220, () => setConfirmResetAllOpen(false), true);
 
   useEffect(() => {
     const syncFromStorage = () => {
@@ -88,7 +89,6 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
 
   useEffect(() => {
     if (!highlightedCoeffKey) return;
-    setActiveGroup('all');
     setSearchQuery('');
     setExpandedKeys((prev) => {
       const next = new Set(prev);
@@ -213,7 +213,6 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return COEFFICIENT_METADATA_CATALOG.filter((item) => {
-      if (activeGroup !== 'all' && item.groupId !== activeGroup) return false;
       if (!q) return true;
       return (
         item.titleFa.toLowerCase().includes(q) ||
@@ -223,7 +222,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         item.usedInFormulas.some((f) => f.toLowerCase().includes(q))
       );
     });
-  }, [activeGroup, searchQuery]);
+  }, [searchQuery]);
 
   const modifiedCount = useMemo(() => {
     return COEFFICIENT_METADATA_CATALOG.filter(
@@ -377,8 +376,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         </div>
       )}
 
-      {/* Search & Group Filter Bar */}
-      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-3">
+      {/* Search Bar Only (Group filter pills removed per UX simplification) */}
+      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -397,41 +396,6 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
               <X className="w-4 h-4" />
             </button>
           )}
-        </div>
-
-        {/* Group Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setActiveGroup('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-              activeGroup === 'all'
-                ? 'bg-indigo-600 text-white shadow-2xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-            }`}
-          >
-            همه گروه‌ها ({toPersianDigits(COEFFICIENT_METADATA_CATALOG.length)})
-          </button>
-          {COEFFICIENT_GROUPS_META.map((grp) => {
-            const active = activeGroup === grp.id;
-            const count = COEFFICIENT_METADATA_CATALOG.filter(
-              (m) => m.groupId === grp.id
-            ).length;
-            return (
-              <button
-                key={grp.id}
-                type="button"
-                onClick={() => setActiveGroup(grp.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                {toPersianDigits(grp.titleFa)} ({toPersianDigits(count)})
-              </button>
-            );
-          })}
         </div>
       </div>
 

@@ -88,6 +88,8 @@ import {
 import { PlannerCardsSkeleton } from './SectionSkeleton.tsx';
 import { CircularScoreRing } from './CircularScoreRing.tsx';
 import { PlannerStudyIllustration } from './HeroIllustrations.tsx';
+import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
+import { backNavigationManager, useBackHandler } from '../utils/backNavigationManager.ts';
 
 interface PlannerViewProps {
   categories: ActivityCategory[];
@@ -253,6 +255,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [transferringPlan, setTransferringPlan] = useState<DailyPlanItem | null>(null);
   const [transferSubmitting, setTransferSubmitting] = useState<boolean>(false);
   const [transferToastMessage, setTransferToastMessage] = useState<string | null>(null);
+
+  useBackHandler(showPlanForm, 200, () => setShowPlanForm(false), true);
+  useBackHandler(Boolean(transferringPlan), 200, () => setTransferringPlan(null), true);
+  useBackHandler(Boolean(deletingPlan), 200, () => setDeletingPlan(null), true);
+
+  useEffect(() => {
+    if (activeTab !== 'weekly') return;
+    return backNavigationManager.register(105, () => {
+      setActiveTab('today');
+      return true;
+    });
+  }, [activeTab]);
 
   const categoriesMap = useMemo(() => {
     const map = new Map<string, ActivityCategory>();
@@ -1020,10 +1034,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
           {/* 2. COMPLEMENTARY DATE FILTER DOCK STRADDLING HERO BOTTOM EDGE */}
           <div className="relative z-20 -mt-5 px-2 sm:px-5 flex justify-center">
-            <div className="mp-filter-dock ring-4 ring-[#F4F1FF] dark:ring-[#130F2B] rounded-2xl p-1.5 w-full max-w-3xl">
-              {/* DESKTOP: 5 Equal-Width Centered Options in One Row */}
-              <div className="hidden md:grid grid-cols-5 gap-1.5 items-center">
-                <div className="min-w-0">
+            <div className="mp-filter-dock rounded-2xl p-1.5 w-full max-w-3xl">
+              {/* DESKTOP: 5 Equal-Width Aligned Options in One Row */}
+              <div className="hidden md:grid grid-cols-5 gap-1.5 items-stretch">
+                <div className="min-w-0 flex">
                   <ShamsiDateField
                     selectedIso={selectedDate}
                     onSelectIso={(iso) => {
@@ -1037,7 +1051,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     fullWidth
                     shortFormat
                     hideTodaySuffix
-                    buttonClassName="h-[36px] rounded-xl px-2.5 text-[11.5px] bg-white dark:bg-[#241E4B] border border-orange-200/80 dark:border-orange-500/25 hover:border-orange-400"
+                    centerContent
+                    buttonClassName="h-[38px] w-full rounded-xl px-2.5 text-xs font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 hover:border-orange-400 text-[#1E1846] dark:text-white"
                   />
                 </div>
 
@@ -1049,7 +1064,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     setWeekRefDate(prevIso);
                     setActiveTab('today');
                   }}
-                  className="mp-btn-surface h-[36px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <ChevronRight className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
                   <span>روز قبل</span>
@@ -1062,8 +1077,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     setWeekRefDate(todayIso);
                     setActiveTab('today');
                   }}
-                  className={`h-[36px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                    isTodaySelected ? 'mp-btn-cta-orange' : 'mp-btn-surface'
+                  className={`h-[38px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                    isTodaySelected
+                      ? 'mp-btn-cta-orange'
+                      : 'bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -1078,7 +1095,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     setWeekRefDate(nextIso);
                     setActiveTab('today');
                   }}
-                  className="mp-btn-surface h-[36px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold cursor-pointer whitespace-nowrap"
+                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>روز بعد</span>
                   <ChevronLeft className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
@@ -1087,8 +1104,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab(activeTab === 'weekly' ? 'today' : 'weekly')}
-                  className={`h-[36px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                    activeTab === 'weekly' ? 'mp-btn-cta-orange' : 'mp-btn-surface'
+                  className={`h-[38px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                    activeTab === 'weekly'
+                      ? 'mp-btn-cta-orange'
+                      : 'bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
                   }`}
                 >
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -1096,9 +1115,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 </button>
               </div>
 
-              {/* MOBILE: Compact 2-Row Straddling Dock (Row 1: 4 quick buttons, Row 2: Selected Date) */}
+              {/* MOBILE: Compact 2-Row Dock (Row 1: 4 quick buttons, Row 2: Centered Selected Date without chevron) */}
               <div className="md:hidden space-y-1.5">
-                <div className="grid grid-cols-4 gap-1">
+                <div className="grid grid-cols-4 gap-1.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1107,7 +1126,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setWeekRefDate(prevIso);
                       setActiveTab('today');
                     }}
-                    className="mp-btn-surface h-[32px] flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap"
+                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white cursor-pointer whitespace-nowrap"
                   >
                     <ChevronRight className="w-3 h-3 text-orange-600 dark:text-orange-400 shrink-0" />
                     <span>روز قبل</span>
@@ -1120,8 +1139,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setWeekRefDate(todayIso);
                       setActiveTab('today');
                     }}
-                    className={`h-[32px] flex items-center justify-center gap-1 px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
-                      isTodaySelected ? 'mp-btn-cta-orange' : 'mp-btn-surface'
+                    className={`h-[34px] w-full flex items-center justify-center gap-1 px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
+                      isTodaySelected
+                        ? 'mp-btn-cta-orange'
+                        : 'bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
                     }`}
                   >
                     <Calendar className="w-3 h-3 shrink-0" />
@@ -1136,7 +1157,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setWeekRefDate(nextIso);
                       setActiveTab('today');
                     }}
-                    className="mp-btn-surface h-[32px] flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap"
+                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white cursor-pointer whitespace-nowrap"
                   >
                     <span>روز بعد</span>
                     <ChevronLeft className="w-3 h-3 text-orange-600 dark:text-orange-400 shrink-0" />
@@ -1145,29 +1166,37 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTab(activeTab === 'weekly' ? 'today' : 'weekly')}
-                    className={`h-[32px] flex items-center justify-center px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
-                      activeTab === 'weekly' ? 'mp-btn-cta-orange' : 'mp-btn-surface'
+                    className={`h-[34px] w-full flex items-center justify-center px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
+                      activeTab === 'weekly'
+                        ? 'mp-btn-cta-orange'
+                        : 'bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
                     }`}
                   >
                     <span>هفتگی</span>
                   </button>
                 </div>
 
-                <ShamsiDateField
-                  selectedIso={selectedDate}
-                  onSelectIso={(iso) => {
-                    setSelectedDate(iso);
-                    setWeekRefDate(iso);
-                    if (activeTab === 'weekly') {
-                      setActiveTab('today');
-                    }
-                  }}
-                  inlinePrefix="تاریخ انتخابی"
-                  hideTodaySuffix
-                  align="center"
-                  fullWidth
-                  buttonClassName="h-[32px] rounded-xl px-2.5 text-[11px] bg-white dark:bg-[#241E4B] border border-orange-200/80 dark:border-orange-500/25"
-                />
+                <div className="flex justify-center pt-0.5">
+                  <div className="w-[225px] max-w-full">
+                    <ShamsiDateField
+                      selectedIso={selectedDate}
+                      onSelectIso={(iso) => {
+                        setSelectedDate(iso);
+                        setWeekRefDate(iso);
+                        if (activeTab === 'weekly') {
+                          setActiveTab('today');
+                        }
+                      }}
+                      inlinePrefix="تاریخ انتخابی"
+                      hideTodaySuffix
+                      hideChevron
+                      centerContent
+                      align="center"
+                      fullWidth
+                      buttonClassName="h-[34px] w-full rounded-xl px-3 text-[11px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1314,136 +1343,129 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         </div>
 
         {/* ===================================================================
-            3B. MOBILE 8 COMPACT KPI CARDS (Rows 1–2: 2×2 Primary Fulfillment;
-                Row 3: 4×1 Raw/Supplementary — Top-right circular icon + Title + Value)
+            3B. MOBILE 8 COMPACT KPI CARDS (Uniform 2×4 Grid, Border-Straddling Top Icon)
         =================================================================== */}
-        <div className="md:hidden space-y-1.5">
-          {/* Category 1 (Primary Fulfillment): 2×2 Grid */}
-          <div className="grid grid-cols-2 gap-1.5">
-            {/* 1. تحقق تست (Q) */}
-            <div className="mp-card rounded-[14px] px-2.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <Layers className="w-3 h-3 stroke-[2.2]" />
-              </span>
-              <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                تحقق تست (Q)
-              </span>
-              <span className="text-[13.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight">
-                {dayEval.exercisesIndexQ !== null
-                  ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
-                  : '—'}
-              </span>
-            </div>
-
-            {/* 2. تحقق زمان (T) */}
-            <div className="mp-card rounded-[14px] px-2.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-5 h-5 rounded-full bg-violet-100 dark:bg-violet-950/60 text-[#7C3AED] dark:text-violet-400 flex items-center justify-center shrink-0">
-                <Target className="w-3 h-3 stroke-[2.2]" />
-              </span>
-              <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                تحقق زمان (T)
-              </span>
-              <span className="text-[13.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight">
-                {dayEval.studyTimeIndexT !== null
-                  ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
-                  : '—'}
-              </span>
-            </div>
-
-            {/* 3. کیفیت یادگیری (L) */}
-            <div className="mp-card rounded-[14px] px-2.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-[#5B21B6] dark:text-violet-400 flex items-center justify-center shrink-0">
-                <BarChart3 className="w-3 h-3 stroke-[2.2]" />
-              </span>
-              <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                کیفیت یادگیری (L)
-              </span>
-              <span className="text-[13.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight">
-                {dayEval.learningQuality0To10 !== null
-                  ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
-                  : '—'}
-              </span>
-            </div>
-
-            {/* 4. کنترل سرگرمی (C) */}
-            <div className="mp-card rounded-[14px] px-2.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-5 h-5 rounded-full bg-sky-100 dark:bg-sky-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <Gamepad2 className="w-3 h-3 stroke-[2.2]" />
-              </span>
-              <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                کنترل سرگرمی (C)
-              </span>
-              <span className="text-[13.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight">
-                {dayEval.restrictedControlIndexC !== null
-                  ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
-                  : '—'}
-              </span>
-            </div>
+        <div className="md:hidden grid grid-cols-2 gap-x-2.5 gap-y-4 pt-3">
+          {/* 1. تحقق تست (Q) */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-purple-50 dark:bg-[#2B2358] border border-purple-200 dark:border-purple-700/60 text-purple-600 dark:text-purple-300 flex items-center justify-center">
+              <Layers className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              تحقق تست (Q)
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {dayEval.exercisesIndexQ !== null
+                ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
+                : '—'}
+            </span>
           </div>
 
-          {/* Category 2 (Raw / Supplementary): 4 Compact Cards in One Row */}
-          <div className="grid grid-cols-4 gap-1">
-            {/* 5. تست و تمرین */}
-            <div className="mp-card rounded-[13px] px-1.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-4 h-4 rounded-full bg-violet-100 dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300 flex items-center justify-center shrink-0">
-                <Dumbbell className="w-2.5 h-2.5 stroke-[2.2]" />
-              </span>
-              <span className="text-[8.5px] min-[390px]:text-[9px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                تست و تمرین
-              </span>
-              <span className="text-[11px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight truncate w-full">
-                {toPersianDigits(daySummary.totalExercises)}
-              </span>
-            </div>
+          {/* 2. تحقق زمان (T) */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-violet-50 dark:bg-[#2B2358] border border-violet-200 dark:border-violet-700/60 text-[#7C3AED] dark:text-violet-300 flex items-center justify-center">
+              <Target className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              تحقق زمان (T)
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {dayEval.studyTimeIndexT !== null
+                ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
+                : '—'}
+            </span>
+          </div>
 
-            {/* 6. مأموریت */}
-            <div className="mp-card rounded-[13px] px-1.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-4 h-4 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-500 dark:text-orange-400 flex items-center justify-center shrink-0">
-                <Flag className="w-2.5 h-2.5 stroke-[2.2]" />
-              </span>
-              <span className="text-[8.5px] min-[390px]:text-[9px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                مأموریت
-              </span>
-              <span className="text-[11px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight inline-flex items-center gap-0.5 max-w-full">
-                <span className="truncate">
-                  {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
-                </span>
-                {daySummary.totalCount > 0 && daySummary.completedCount === daySummary.totalCount && (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500 shrink-0" />
-                )}
-              </span>
-            </div>
+          {/* 3. کیفیت یادگیری (L) */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-indigo-50 dark:bg-[#2B2358] border border-indigo-200 dark:border-indigo-700/60 text-[#5B21B6] dark:text-indigo-300 flex items-center justify-center">
+              <BarChart3 className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              کیفیت یادگیری (L)
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {dayEval.learningQuality0To10 !== null
+                ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
+                : '—'}
+            </span>
+          </div>
 
-            {/* 7. زمان مطالعه */}
-            <div className="mp-card rounded-[13px] px-1.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-4 h-4 rounded-full bg-sky-100 dark:bg-sky-950/60 text-sky-500 dark:text-sky-400 flex items-center justify-center shrink-0">
-                <BookOpen className="w-2.5 h-2.5 stroke-[2.2]" />
-              </span>
-              <span className="text-[8.5px] min-[390px]:text-[9px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                زمان مطالعه
-              </span>
-              <span className="text-[10.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight whitespace-nowrap truncate w-full">
-                {toPersianDigits(daySummary.actualStudyMinutes)} دق
-              </span>
-            </div>
+          {/* 4. کنترل سرگرمی (C) */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-sky-50 dark:bg-[#233058] border border-sky-200 dark:border-sky-700/60 text-indigo-600 dark:text-sky-300 flex items-center justify-center">
+              <Gamepad2 className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              کنترل سرگرمی (C)
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {dayEval.restrictedControlIndexC !== null
+                ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
+                : '—'}
+            </span>
+          </div>
 
-            {/* 8. زمان پیش‌بینی */}
-            <div className="mp-card rounded-[13px] px-1.5 py-1.5 text-right flex flex-col items-start gap-0.5 min-w-0">
-              <span className="w-4 h-4 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                <Clock className="w-2.5 h-2.5 stroke-[2.2]" />
+          {/* 5. تست و تمرین */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-violet-50 dark:bg-[#2B2358] border border-violet-200 dark:border-violet-700/60 text-[#6D28D9] dark:text-violet-300 flex items-center justify-center">
+              <Dumbbell className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              تست و تمرین
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {toPersianDigits(daySummary.totalExercises)}
+            </span>
+          </div>
+
+          {/* 6. مأموریت */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-orange-50 dark:bg-[#3A241E] border border-orange-200 dark:border-orange-700/60 text-orange-500 dark:text-orange-400 flex items-center justify-center">
+              <Flag className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              مأموریت
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 inline-flex items-center justify-center gap-1 whitespace-nowrap">
+              <span>
+                {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
               </span>
-              <span className="text-[8.5px] min-[390px]:text-[9px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
-                زمان پیش‌بینی
-              </span>
-              <span className="text-[10.5px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight whitespace-nowrap truncate w-full">
-                {toPersianDigits(daySummary.predStudyMinutes)} دق
-              </span>
-            </div>
+              {daySummary.totalCount > 0 && daySummary.completedCount === daySummary.totalCount && (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              )}
+            </span>
+          </div>
+
+          {/* 7. زمان مطالعه */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-sky-50 dark:bg-[#1E3148] border border-sky-200 dark:border-sky-700/60 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+              <BookOpen className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              زمان مطالعه
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {toPersianDigits(daySummary.actualStudyMinutes)} دقیقه
+            </span>
+          </div>
+
+          {/* 8. زمان پیش‌بینی */}
+          <div className="relative mp-card rounded-[15px] px-2 pt-3.5 pb-2 flex flex-col items-center justify-center text-center min-w-0">
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-indigo-50 dark:bg-[#242854] border border-indigo-200 dark:border-indigo-700/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
+              <Clock className="w-3 h-3 stroke-[2.2]" />
+            </span>
+            <span className="text-[10px] font-bold text-[#5E5786] dark:text-slate-300 leading-tight truncate w-full">
+              زمان پیش‌بینی
+            </span>
+            <span className="text-[13px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 whitespace-nowrap">
+              {toPersianDigits(daySummary.predStudyMinutes)} دقیقه
+            </span>
           </div>
         </div>
 
         {/* ===================================================================
-            4. PROMINENT HIGH-CONTRAST WARM ORANGE PRIMARY CTA: "+ ثبت فعالیت جدید"
+            4. PROMINENT GREEN GRADIENT PRIMARY CTA: "+ ثبت فعالیت جدید"
                Positioned directly after the 8 KPI cards and visible above the fold
         =================================================================== */}
         <button
@@ -1455,7 +1477,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               ? 'در نقش ناظر (والدین/مشاور) ثبت فعالیت جدید غیرفعال است'
               : 'ثبت فعالیت جدید'
           }
-          className="mp-btn-cta-orange w-full flex items-center justify-center gap-2 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 sm:py-3 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[44px] sm:min-h-[46px]"
+          className="mp-btn-cta-green w-full flex items-center justify-center gap-2 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 sm:py-3 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[44px] sm:min-h-[46px]"
         >
           <Plus className="w-5 h-5 stroke-[2.6] shrink-0" />
           <span>{isReadOnlyObserver ? 'حالت مشاهده (فقط‌خواندنی)' : 'ثبت فعالیت جدید'}</span>
@@ -1811,7 +1833,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 <button
                   type="button"
                   onClick={() => openCreateForm()}
-                  className="mp-btn-cta-orange mt-2 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-xs font-extrabold cursor-pointer"
+                  className="mp-btn-cta-green mt-2 inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-xs font-extrabold cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>ثبت اولین فعالیت این روز</span>
@@ -2601,7 +2623,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   >
                     {priorities.map((p) => (
                       <option key={p.code} value={p.code}>
-                        {p.code} — {p.label}
+                        {p.code} — {stripPriorityCodeSuffix(p.label)}
                       </option>
                     ))}
                   </select>

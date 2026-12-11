@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
 import { api } from './services/api.ts';
@@ -34,6 +34,12 @@ import type { GuideExternalNavRequest } from './components/MetricsDefinitionsVie
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { SectionPageSkeleton } from './components/SectionSkeleton.tsx';
 import type { AnalyticsCoefficientsConfig } from './utils/analyticsCoefficients.ts';
+import { backNavigationManager, useBackHandler } from './utils/backNavigationManager.ts';
+import {
+  applyAppearancePreferencesToDom,
+  loadAppearancePreferences,
+} from './utils/appearancePreferences.ts';
+import type { SettingsTabId } from './components/SettingsView.tsx';
 import martiaIconUrl from './assets/martia-icon.png?inline';
 
 const DashboardView = lazy(() =>
@@ -76,10 +82,11 @@ export default function App() {
   const [highlightedCoeffKey, setHighlightedCoeffKey] = useState<
     keyof AnalyticsCoefficientsConfig | null
   >(null);
-  const [settingsInitialSubTab, setSettingsInitialSubTab] = useState<
-    'backup' | 'coefficients'
-  >('backup');
+  const [settingsInitialSubTab, setSettingsInitialSubTab] =
+    useState<SettingsTabId>('general');
   const [isMorePopoverOpen, setIsMorePopoverOpen] = useState<boolean>(false);
+  const [exitToastVisible, setExitToastVisible] = useState<boolean>(false);
+  const menuHistoryRef = useRef<ActiveMenu[]>(['home']);
 
   const [bootstrapData, setBootstrapData] = useState<AppBootstrapData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -97,6 +104,34 @@ export default function App() {
   );
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
+  );
+
+  useEffect(() => {
+    applyAppearancePreferencesToDom(loadAppearancePreferences());
+  }, []);
+
+  useEffect(() => {
+    return backNavigationManager.init({
+      onRootBack: () => {
+        const stack = menuHistoryRef.current;
+        if (stack.length > 1) {
+          stack.pop();
+          const prevMenu = stack[stack.length - 1] || 'home';
+          setActiveMenu(prevMenu);
+          setIsMorePopoverOpen(false);
+          return true;
+        }
+        return false;
+      },
+      onExitToastChange: setExitToastVisible,
+    });
+  }, []);
+
+  useBackHandler(
+    isMorePopoverOpen,
+    310,
+    () => setIsMorePopoverOpen(false),
+    true
   );
 
   useEffect(() => {
@@ -129,6 +164,20 @@ export default function App() {
     });
   }, [activeMenu]);
 
+  const pushMenuHistory = useCallback((target: ActiveMenu) => {
+    if (target === 'home') {
+      menuHistoryRef.current = ['home'];
+    } else {
+      const stack = menuHistoryRef.current;
+      if (stack[stack.length - 1] !== target) {
+        const deduped = stack.filter((m) => m !== target);
+        deduped.push(target);
+        menuHistoryRef.current = deduped;
+      }
+      backNavigationManager.notifyNavigatedAwayFromRoot();
+    }
+  }, []);
+
   const handleToggleSidebarCollapse = useCallback(() => {
     setIsSidebarCollapsed((prev) => {
       const next = !prev;
@@ -137,21 +186,37 @@ export default function App() {
     });
   }, []);
 
-  const handleSelectMenu = useCallback((target: ActiveMenu) => {
-    if (target === 'reports') {
-      setInitialReportSubjectId(null);
-    }
-    setActiveMenu(target);
-    setIsMorePopoverOpen(false);
-  }, []);
+  const handleSelectMenu = useCallback(
+    (target: ActiveMenu) => {
+      if (target === 'reports') {
+        setInitialReportSubjectId(null);
+      }
+      if (target === 'settings') {
+        setSettingsInitialSubTab('general');
+        setHighlightedCoeffKey(null);
+      }
+      pushMenuHistory(target);
+      setActiveMenu(target);
+      setIsMorePopoverOpen(false);
+    },
+    [pushMenuHistory]
+  );
 
-  const handleSelectCoreSection = useCallback((target: CoreSectionMenu) => {
-    if (target === 'reports') {
-      setInitialReportSubjectId(null);
-    }
-    setActiveMenu(target);
-    setIsMorePopoverOpen(false);
-  }, []);
+  const handleSelectCoreSection = useCallback(
+    (target: CoreSectionMenu) => {
+      if (target === 'reports') {
+        setInitialReportSubjectId(null);
+      }
+      if (target === 'settings') {
+        setSettingsInitialSubTab('general');
+        setHighlightedCoeffKey(null);
+      }
+      pushMenuHistory(target);
+      setActiveMenu(target);
+      setIsMorePopoverOpen(false);
+    },
+    [pushMenuHistory]
+  );
 
   const handleToggleHeaderReminder = useCallback(() => {
     const next = !getSmartReminderEnabled();
@@ -163,31 +228,40 @@ export default function App() {
     (coeffKey: keyof AnalyticsCoefficientsConfig) => {
       setSettingsInitialSubTab('coefficients');
       setHighlightedCoeffKey(coeffKey);
+      pushMenuHistory('settings');
       setActiveMenu('settings');
       setIsMorePopoverOpen(false);
     },
-    []
+    [pushMenuHistory]
   );
 
-  const handleNavigateToDefinitionFromSettings = useCallback((definitionId: string) => {
-    setGuideNavRequest({
-      targetAccordionId: definitionId,
-      highlightedTableRowId: null,
-      timestamp: Date.now(),
-    });
-    setActiveMenu('guide');
-    setIsMorePopoverOpen(false);
-  }, []);
+  const handleNavigateToDefinitionFromSettings = useCallback(
+    (definitionId: string) => {
+      setGuideNavRequest({
+        targetAccordionId: definitionId,
+        highlightedTableRowId: null,
+        timestamp: Date.now(),
+      });
+      pushMenuHistory('guide');
+      setActiveMenu('guide');
+      setIsMorePopoverOpen(false);
+    },
+    [pushMenuHistory]
+  );
 
-  const handleNavigateToTableRowFromSettings = useCallback((rowId: string) => {
-    setGuideNavRequest({
-      targetAccordionId: COMPREHENSIVE_TABLE_ACCORDION_ID,
-      highlightedTableRowId: rowId,
-      timestamp: Date.now(),
-    });
-    setActiveMenu('guide');
-    setIsMorePopoverOpen(false);
-  }, []);
+  const handleNavigateToTableRowFromSettings = useCallback(
+    (rowId: string) => {
+      setGuideNavRequest({
+        targetAccordionId: COMPREHENSIVE_TABLE_ACCORDION_ID,
+        highlightedTableRowId: rowId,
+        timestamp: Date.now(),
+      });
+      pushMenuHistory('guide');
+      setActiveMenu('guide');
+      setIsMorePopoverOpen(false);
+    },
+    [pushMenuHistory]
+  );
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -231,11 +305,15 @@ export default function App() {
     return () => window.removeEventListener('martia:cloud-sync-updated', onCloudUpdated);
   }, [loadBootstrap]);
 
-  const handleInspectSubjectFromPlanner = useCallback((subjectId: string) => {
-    setInitialReportSubjectId(subjectId);
-    setActiveMenu('reports');
-    setIsMorePopoverOpen(false);
-  }, []);
+  const handleInspectSubjectFromPlanner = useCallback(
+    (subjectId: string) => {
+      setInitialReportSubjectId(subjectId);
+      pushMenuHistory('reports');
+      setActiveMenu('reports');
+      setIsMorePopoverOpen(false);
+    },
+    [pushMenuHistory]
+  );
 
   const activeSectionTitle = getActiveMenuTitle(activeMenu);
   const todayHeaderDate = useMemo(() => formatJalaliWeekdaySlash(getTodayISO()), []);
@@ -269,10 +347,10 @@ export default function App() {
                 className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/95 p-0.5 shrink-0 object-contain"
               />
               <div className="flex flex-col justify-center min-w-0">
-                <span className="text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
+                <span className="mp-header-text-main text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
                   مارتیا پلنر
                 </span>
-                <span className="sm:hidden text-[10px] font-bold text-amber-100/95 mt-0.5 tabular-nums whitespace-nowrap leading-none">
+                <span className="mp-header-text-muted sm:hidden text-[10px] font-bold text-amber-100/95 mt-0.5 tabular-nums whitespace-nowrap leading-none">
                   {todayHeaderDate}
                 </span>
               </div>
@@ -280,17 +358,17 @@ export default function App() {
 
             <span
               aria-hidden="true"
-              className="hidden sm:inline-block h-5 w-px bg-white/25 mx-0.5 shrink-0"
+              className="mp-header-divider hidden sm:inline-block h-5 w-px bg-white/25 mx-0.5 shrink-0"
             />
 
-            <span className="hidden sm:inline-block text-[13px] font-extrabold text-white/95 truncate">
+            <span className="mp-header-text-main hidden sm:inline-block text-[13px] font-extrabold text-white/95 truncate">
               {activeSectionTitle}
             </span>
           </div>
 
           {/* Center-Left Zone: Authoritative Current Shamsi Date (Desktop/Tablet) */}
-          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/22 px-3 py-1 text-xs font-extrabold text-white tabular-nums whitespace-nowrap shrink-0">
-            <CalendarDays className="w-3.5 h-3.5 text-amber-100 shrink-0" />
+          <div className="mp-header-control hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold tabular-nums whitespace-nowrap shrink-0">
+            <CalendarDays className="w-3.5 h-3.5 shrink-0" />
             <span>امروز، {todayHeaderDate}</span>
           </div>
 
@@ -347,10 +425,10 @@ export default function App() {
                 sizeClass="w-7 h-7"
                 roundedClass="rounded-full"
               />
-              <span className="text-xs font-extrabold text-white max-w-[130px] truncate">
+              <span className="mp-header-text-main text-xs font-extrabold text-white max-w-[130px] truncate">
                 {studentProfile.fullName}
               </span>
-              <ChevronDown className="w-3.5 h-3.5 text-white/80 shrink-0" />
+              <ChevronDown className="mp-header-text-muted w-3.5 h-3.5 text-white/80 shrink-0" />
             </button>
           </div>
         </header>
@@ -537,6 +615,16 @@ export default function App() {
         onSelectMenu={handleSelectMenu}
         onSelectMoreItem={handleSelectCoreSection}
       />
+
+      {exitToastVisible && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-22 md:bottom-6 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-slate-900/92 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-extrabold border border-white/15 dark:border-slate-300 shadow-lg whitespace-nowrap pointer-events-none"
+        >
+          برای خروج از برنامه، دکمه بازگشت را دوباره فشار دهید
+        </div>
+      )}
     </div>
   );
 }

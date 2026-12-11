@@ -12,6 +12,8 @@ import {
   Calendar,
   Target,
   BookOpen,
+  Trophy,
+  Award,
 } from 'lucide-react';
 import type { Subject, DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -28,6 +30,8 @@ import {
   type StudentProfile,
 } from '../utils/studentProfile.ts';
 import { PresetAvatarSvg, StudentAvatar } from './StudentAvatar.tsx';
+import { LevelEmblemBadge } from './LevelIdentityCard.tsx';
+import { XpCoinBadge } from './XpCoinBadge.tsx';
 
 interface UserProfileViewProps {
   subjects: Subject[];
@@ -104,6 +108,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       totalExercises,
       netTotalXp: ledger.netTotalXp,
       stageNumber: stage.stageNumber,
+      level: stage.level,
+      stepNumber: stage.stepNumber,
+      palette: stage.palette,
+      progressPercentage: stage.progressPercentage,
       levelTitleFa: stage.stageNameFa,
       rankTitleFa: stage.honoraryTitle,
     };
@@ -236,65 +244,141 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
       {/* Primary Profile Card (Single-Elevation Surface) */}
       <section className="mp-card rounded-[24px] overflow-hidden">
-        {/* Identity Header */}
-        <div className="p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center gap-5">
-          <StudentAvatar profile={isEditing ? draft : profile} sizeClass="w-24 h-24 sm:w-28 sm:h-28" />
+        {/* Identity Header + Integrated Graphical Rank · Level · XP Showcase */}
+        <div className="p-4 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+            <StudentAvatar profile={isEditing ? draft : profile} sizeClass="w-20 h-20 sm:w-24 sm:h-24" />
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
-              {profile.fullName}
-            </h2>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">
+                  {profile.fullName}
+                </h2>
+                {!loadingStats && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300">
+                    <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>{academicSummary.rankTitleFa}</span>
+                  </span>
+                )}
+              </div>
 
-            {/* Clean unboxed typographic metadata line (Zero-Pill Discipline) */}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
-              {metadataSegments.map((seg, idx) => (
-                <React.Fragment key={seg}>
-                  {idx > 0 && (
-                    <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                      ·
-                    </span>
-                  )}
-                  <span>{seg}</span>
-                </React.Fragment>
-              ))}
+              {/* Clean unboxed typographic metadata line */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400">
+                {metadataSegments.map((seg, idx) => (
+                  <React.Fragment key={seg}>
+                    {idx > 0 && (
+                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+                        ·
+                      </span>
+                    )}
+                    <span>{seg}</span>
+                  </React.Fragment>
+                ))}
+              </div>
+
+              {profile.studyGoalNote && (
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pt-0.5 leading-relaxed">
+                  {profile.studyGoalNote}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Cohesive Graphical Rank · Level · XP Emblem Trio (Responsive Desktop 3-col, Mobile clean stack/grid) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            {/* 1. رتبه افتخاری (Trophy Crest) */}
+            <div className="rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-orange-50/40 dark:from-amber-950/30 dark:via-slate-900 dark:to-slate-900 p-3.5 flex items-center gap-3 min-w-0">
+              <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 text-white flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-amber-400/40">
+                <Trophy className="w-6 h-6 stroke-[2.1]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold text-amber-800/80 dark:text-amber-300/85 whitespace-nowrap">
+                  رتبه و جایگاه افتخاری
+                </div>
+                {loadingStats ? (
+                  <div className="h-4 w-24 bg-amber-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                ) : (
+                  <>
+                    <div className="text-sm font-black text-slate-900 dark:text-white truncate mt-0.5">
+                      {academicSummary.rankTitleFa}
+                    </div>
+                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
+                      پله {toPersianDigits(academicSummary.stageNumber)} از ۳۹
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
 
-            {profile.studyGoalNote && (
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 pt-1 leading-relaxed">
-                {profile.studyGoalNote}
-              </p>
-            )}
+            {/* 2. سطح فعلی (Level Emblem Badge) */}
+            <div className="rounded-2xl border border-violet-200/85 dark:border-violet-900/55 bg-gradient-to-br from-violet-50/85 via-white to-indigo-50/45 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900 p-3.5 flex items-center gap-3 min-w-0">
+              {loadingStats ? (
+                <div className="w-11 h-11 rounded-xl bg-violet-200/60 dark:bg-slate-800 animate-pulse shrink-0" />
+              ) : (
+                <LevelEmblemBadge
+                  level={academicSummary.level}
+                  stepNumber={academicSummary.stepNumber}
+                  palette={academicSummary.palette}
+                  size="sm"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold text-violet-700/90 dark:text-violet-300 whitespace-nowrap">
+                  سطح مهارتی دانش‌آموز
+                </div>
+                {loadingStats ? (
+                  <div className="h-4 w-24 bg-violet-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                ) : (
+                  <>
+                    <div className="text-sm font-black text-slate-900 dark:text-white truncate mt-0.5">
+                      {academicSummary.levelTitleFa}
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <div className="flex-1 h-1.5 rounded-full bg-violet-100 dark:bg-slate-800 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-l from-violet-600 to-indigo-500"
+                          style={{ width: `${Math.min(100, Math.max(4, academicSummary.progressPercentage))}%` }}
+                        />
+                      </div>
+                      <span className="text-[10.5px] font-extrabold text-violet-700 dark:text-violet-300 tabular-nums shrink-0">
+                        {toPersianDigits(Math.round(academicSummary.progressPercentage))}٪
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* 3. تراز خالص XP (Graphical Coin Cluster) */}
+            <div className="rounded-2xl border border-yellow-300/80 dark:border-amber-800/50 bg-gradient-to-br from-yellow-50/90 via-white to-amber-50/55 dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900 p-3.5 flex items-center gap-3 min-w-0">
+              <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
+                <XpCoinBadge size="sm" className="absolute -bottom-0.5 -right-0.5 opacity-75 scale-90" />
+                <XpCoinBadge size="lg" className="relative z-10 w-9 h-9 text-[12px]" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold text-amber-800/85 dark:text-amber-300 whitespace-nowrap">
+                  موجودی خالص امتیاز (XP)
+                </div>
+                {loadingStats ? (
+                  <div className="h-5 w-20 bg-amber-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                ) : (
+                  <>
+                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5 truncate" dir="rtl">
+                      {toPersianDigits(academicSummary.netTotalXp.toFixed(1))}{' '}
+                      <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">XP</span>
+                    </div>
+                    <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 truncate">
+                      تراز کل قابل ارتقا
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Real Academic Summary Strip (Separated by hairline divider, tabular numerals) */}
-        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-5 sm:px-7 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-          <div>
-            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              رتبه و سطح کل
-            </div>
-            {loadingStats ? (
-              <div className="h-5 w-24 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
-            ) : (
-              <div className="text-sm sm:text-base font-black text-indigo-700 dark:text-indigo-300 mt-0.5 tabular-nums">
-                {academicSummary.levelTitleFa} (پله {toPersianDigits(academicSummary.stageNumber)} از ۳۹)
-              </div>
-            )}
-          </div>
-
-          <div>
-            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              تراز خالص XP
-            </div>
-            {loadingStats ? (
-              <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
-            ) : (
-              <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                {toPersianDigits(academicSummary.netTotalXp.toFixed(1))} XP
-              </div>
-            )}
-          </div>
-
+        {/* Real Academic Activity Strip (Separated by hairline divider, tabular numerals) */}
+        <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-4 sm:px-6 py-3.5 grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 sm:gap-6">
           <div>
             <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
               مجموع مطالعه ثبت‌شده
@@ -310,13 +394,26 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
           <div>
             <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-              دروس فعال / تست حل‌شده
+              دروس فعال در برنامه
+            </div>
+            {loadingStats ? (
+              <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
+            ) : (
+              <div className="text-sm sm:text-base font-black text-indigo-700 dark:text-indigo-300 mt-0.5 tabular-nums">
+                {toPersianDigits(activeSubjectsCount)} درس فعال
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              تمرین و تست حل‌شده
             </div>
             {loadingStats ? (
               <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
             ) : (
-              <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
-                {toPersianDigits(activeSubjectsCount)} درس · {toPersianDigits(academicSummary.totalExercises)} تست
+              <div className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
+                {toPersianDigits(academicSummary.totalExercises)} تست و تمرین
               </div>
             )}
           </div>

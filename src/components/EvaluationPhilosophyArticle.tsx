@@ -28,6 +28,7 @@ import {
   Eye,
   X,
 } from 'lucide-react';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 const MathFormula: React.FC<{ tex: string; inline?: boolean; className?: string }> = ({
   tex,
@@ -178,6 +179,8 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
   const [activeChapterId, setActiveChapterId] = useState<string>(CHAPTERS[0].id);
   const [isHtmlModalOpen, setIsHtmlModalOpen] = useState<boolean>(false);
   const [standaloneHtmlContent, setStandaloneHtmlContent] = useState<string>('');
+
+  useBackHandler(isHtmlModalOpen, 210, () => setIsHtmlModalOpen(false), true);
 
   const scrollToChapter = (id: string) => {
     setActiveChapterId(id);

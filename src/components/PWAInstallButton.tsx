@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -63,6 +64,8 @@ export function usePWAInstall() {
 export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+
+  useBackHandler(showIOSGuide, 210, () => setShowIOSGuide(false), true);
 
   if (isInstalled) {
     return null;

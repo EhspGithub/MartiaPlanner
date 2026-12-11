@@ -14,6 +14,7 @@ import {
   formatHoursAndMinutesPersian,
   formatJalaliWeekdaySlash,
 } from '../utils/jalali.ts';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 /**
  * Lightweight, zero-layout-shift localized confetti / petal burst (~1.35s)
@@ -139,6 +140,8 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
     setIsModalOpen(false);
     onDismissAutoPop();
   };
+
+  useBackHandler(isModalOpen, 210, handleCloseModal, true);
 
   if (!isGoalReached) return null;
 
