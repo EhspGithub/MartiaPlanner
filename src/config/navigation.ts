@@ -119,44 +119,44 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
 };
 
 /**
- * Exact Desktop & Laptop Right Sidebar Order (8 items matching reference images):
- * ۱. خانه | ۲. عملکرد | ۳. دروس | ۴. برنامه‌ریزی | ۵. راهنما | ۶. پروفایل کاربری | ۷. تنظیمات | ۸. ایجاد درس
+ * Exact Desktop & Laptop Right Sidebar Order (خانه + exact 7 primary options):
+ * ۰. خانه | ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. تنظیمات | ۵. ایجاد درس | ۶. پروفایل کاربری | ۷. راهنما
  */
 export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
   HOME_NAV_ITEM,
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
-  NAV_ITEMS_BY_ID.guide,
-  NAV_ITEMS_BY_ID.profile,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
+  NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.guide,
 ];
 
 /**
- * Exact Mobile "سایر" Submenu Order (4 items):
- * ۱. راهنما | ۲. پروفایل کاربری | ۳. تنظیمات | ۴. ایجاد درس
+ * Exact Mobile "سایر" Submenu Order (4 secondary items matching 4..7):
+ * ۱. تنظیمات | ۲. ایجاد درس | ۳. پروفایل کاربری | ۴. راهنما
  */
 export const MOBILE_MORE_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
-  NAV_ITEMS_BY_ID.guide,
-  NAV_ITEMS_BY_ID.profile,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
+  NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.guide,
 ];
 
 /**
- * Exact Home Hub Grid Order (7 cards matching both Mobile & Desktop Home references):
- * Top Row (Desktop 4 cols): ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. راهنما
- * Bottom Row (Desktop 3 cols): ۵. پروفایل کاربری | ۶. تنظیمات | ۷. ایجاد درس
+ * Exact Home Hub Grid Order (7 cards matching Desktop Sidebar & Mobile Home):
+ * Row 1 (Desktop 4 cols): ۱. عملکرد | ۲. دروس | ۳. برنامه‌ریزی | ۴. تنظیمات
+ * Row 2 (Desktop 3 cols, same width): ۵. ایجاد درس | ۶. پروفایل کاربری | ۷. راهنما
  */
 export const HOME_HUB_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
-  NAV_ITEMS_BY_ID.guide,
-  NAV_ITEMS_BY_ID.profile,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
+  NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.guide,
 ];
 
 export const HOME_NAV_META = {

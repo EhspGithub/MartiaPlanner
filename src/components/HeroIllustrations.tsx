@@ -16,8 +16,8 @@ export const HomeStudyIllustration: React.FC<{ variant: 'desktop' | 'mobile' }> 
       viewBox={isDesktop ? '0 0 280 180' : '0 0 185 155'}
       className={
         isDesktop
-          ? 'w-56 lg:w-64 h-auto shrink-0 select-none drop-shadow-[0_14px_24px_rgba(88,49,204,0.22)]'
-          : 'w-32 sm:w-36 h-auto shrink-0 select-none drop-shadow-[0_12px_20px_rgba(38,16,105,0.34)]'
+          ? 'w-40 lg:w-44 h-auto shrink-0 select-none'
+          : 'w-20 sm:w-24 h-auto shrink-0 select-none'
       }
       aria-hidden="true"
     >
@@ -190,7 +190,7 @@ export const HomeStudyIllustration: React.FC<{ variant: 'desktop' | 'mobile' }> 
 export const PlannerStudyIllustration: React.FC = () => (
   <svg
     viewBox="0 0 215 155"
-    className="w-40 lg:w-48 h-auto shrink-0 select-none drop-shadow-[0_14px_24px_rgba(32,12,96,0.34)]"
+    className="w-36 lg:w-44 h-auto shrink-0 select-none"
     aria-hidden="true"
   >
     <defs>
@@ -261,8 +261,8 @@ export const PerformanceChartIllustration: React.FC<{ compact?: boolean }> = ({
     viewBox="0 0 215 150"
     className={
       compact
-        ? 'w-28 sm:w-32 h-auto shrink-0 select-none drop-shadow-[0_12px_20px_rgba(32,12,96,0.36)]'
-        : 'w-40 lg:w-48 h-auto shrink-0 select-none drop-shadow-[0_14px_24px_rgba(32,12,96,0.34)]'
+        ? 'w-20 sm:w-24 h-auto shrink-0 select-none'
+        : 'w-36 lg:w-44 h-auto shrink-0 select-none'
     }
     aria-hidden="true"
   >

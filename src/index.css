@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   MARTIA PLANNER — UNIFIED TACTILE LAVENDER DESIGN SYSTEM (Light & Dark)
-   Extracted faithfully from the 6 Mobile & Desktop Reference Designs
-   Optimized for 12-17 student clarity, youthful energy, and low-height cards
+   MARTIA PLANNER — LIGHTWEIGHT HIGH-PERFORMANCE DESIGN SYSTEM (Light & Dark)
+   Clean single-elevation surfaces, crisp 1px hairline borders, zero heavy
+   multi-layer shadows or layout-thrashing hover transforms.
 ============================================================================ */
 :root {
   --mp-canvas: #ece8ff;
@@ -12,33 +12,21 @@
   --mp-surface: #ffffff;
   --mp-surface-soft: #f5f2ff;
   --mp-surface-tint: #ebe4ff;
-  --mp-border: rgba(124, 58, 237, 0.12);
-  --mp-border-strong: rgba(109, 40, 217, 0.24);
-  --mp-border-gloss: rgba(255, 255, 255, 0.92);
+  --mp-border: rgba(109, 40, 217, 0.14);
+  --mp-border-strong: rgba(109, 40, 217, 0.26);
+  --mp-border-gloss: rgba(109, 40, 217, 0.12);
   --mp-ink-primary: #1e1846;
   --mp-ink-secondary: #4e4677;
-  --mp-ink-muted: #7c74a4;
+  --mp-ink-muted: #746c9b;
   --mp-brand-400: #9368ff;
   --mp-brand-500: #7c3aed;
   --mp-brand-600: #6930f2;
   --mp-brand-700: #5521d6;
   --mp-brand-indigo: #4f46e5;
-  --mp-shadow-card:
-    0 10px 26px -8px rgba(101, 63, 216, 0.14),
-    0 3px 8px -2px rgba(101, 63, 216, 0.06),
-    inset 0 2px 3px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 5px rgba(124, 58, 237, 0.05);
-  --mp-shadow-shell:
-    0 16px 40px -14px rgba(88, 49, 204, 0.16),
-    0 4px 12px -2px rgba(88, 49, 204, 0.06),
-    inset 0 2px 4px rgba(255, 255, 255, 0.92);
-  --mp-shadow-brand:
-    0 10px 24px -6px rgba(109, 40, 217, 0.45),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
-  --mp-shadow-icon:
-    0 6px 14px -4px rgba(109, 40, 217, 0.18),
-    inset 0 2px 3px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 4px rgba(124, 58, 237, 0.12);
+  /* Warm Orange Accent inspired by Home welcome illustration books/cap */
+  --mp-accent-orange: #ea580c;
+  --mp-accent-orange-hover: #c2410c;
+  --mp-accent-orange-soft: rgba(234, 88, 12, 0.10);
 }
 
 .dark {
@@ -46,26 +34,16 @@
   --mp-canvas-elevated: #14102c;
   --mp-surface: #181433;
   --mp-surface-soft: #201b42;
-  --mp-surface-tint: rgba(139, 92, 246, 0.22);
-  --mp-border: rgba(167, 139, 250, 0.16);
-  --mp-border-strong: rgba(167, 139, 250, 0.30);
-  --mp-border-gloss: rgba(255, 255, 255, 0.08);
+  --mp-surface-tint: rgba(139, 92, 246, 0.20);
+  --mp-border: rgba(167, 139, 250, 0.18);
+  --mp-border-strong: rgba(167, 139, 250, 0.32);
+  --mp-border-gloss: rgba(167, 139, 250, 0.16);
   --mp-ink-primary: #f8fafc;
   --mp-ink-secondary: #cbd5e1;
   --mp-ink-muted: #94a3b8;
-  --mp-shadow-card:
-    0 12px 30px -8px rgba(3, 1, 16, 0.54),
-    0 2px 8px -2px rgba(3, 1, 16, 0.38),
-    inset 0 1px 1px rgba(255, 255, 255, 0.07);
-  --mp-shadow-shell:
-    0 18px 46px -12px rgba(2, 1, 14, 0.62),
-    inset 0 1px 1px rgba(255, 255, 255, 0.06);
-  --mp-shadow-brand:
-    0 10px 26px -6px rgba(124, 58, 237, 0.50),
-    inset 0 1px 1px rgba(255, 255, 255, 0.25);
-  --mp-shadow-icon:
-    0 6px 14px -4px rgba(0, 0, 0, 0.45),
-    inset 0 1px 1px rgba(255, 255, 255, 0.10);
+  --mp-accent-orange: #fb923c;
+  --mp-accent-orange-hover: #fdba74;
+  --mp-accent-orange-soft: rgba(251, 146, 60, 0.16);
 }
 
 @layer base {
@@ -75,6 +53,7 @@
     direction: rtl;
     background-color: var(--mp-canvas);
     color: var(--mp-ink-primary);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -84,256 +63,229 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Luminous Soft-Lavender Atmospheric Canvas (matches all 6 reference designs) */
+/* Balanced multi-line prose justification helper for Persian RTL */
+.mp-prose-justify {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+/* Clean Soft-Lavender Atmospheric Canvas (lightweight single linear gradient) */
 .bg-student-canvas {
   background-color: var(--mp-canvas);
-  background-image:
-    radial-gradient(at 86% 6%, rgba(155, 114, 255, 0.22) 0px, transparent 48%),
-    radial-gradient(at 12% 16%, rgba(129, 140, 248, 0.16) 0px, transparent 46%),
-    radial-gradient(at 50% 94%, rgba(196, 181, 253, 0.22) 0px, transparent 55%),
-    linear-gradient(180deg, #ede9ff 0%, #f4f1ff 48%, #eae4ff 100%);
+  background-image: linear-gradient(180deg, #ede9ff 0%, #f4f1ff 50%, #eae4ff 100%);
 }
 
 .dark .bg-student-canvas {
   background-color: var(--mp-canvas);
-  background-image:
-    radial-gradient(at 88% 4%, rgba(124, 58, 237, 0.24) 0px, transparent 48%),
-    radial-gradient(at 10% 18%, rgba(79, 70, 229, 0.18) 0px, transparent 46%),
-    radial-gradient(at 52% 96%, rgba(139, 92, 246, 0.14) 0px, transparent 52%);
+  background-image: linear-gradient(180deg, #0f0b24 0%, #130f2b 52%, #0d0a1f 100%);
 }
 
 /* ============================================================================
-   UNIFIED TACTILE DESIGN SYSTEM PRIMITIVES
+   MAIN APP HEADER — REFINED WARM ORANGE GRADIENT (Light & Dark, WCAG AA+)
+   Inspired by the warm orange book & tassel in the Home welcome illustration
+============================================================================ */
+.mp-header-orange {
+  background: linear-gradient(118deg, #c2410c 0%, #ea580c 48%, #f97316 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.dark .mp-header-orange {
+  background: linear-gradient(118deg, #7c2d12 0%, #9a3412 52%, #c2410c 100%);
+  border-color: rgba(251, 146, 60, 0.28);
+  color: #ffffff;
+}
+
+.mp-header-control {
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mp-header-control:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.26);
+}
+
+/* ============================================================================
+   LIGHTWEIGHT SINGLE-ELEVATION DESIGN PRIMITIVES (Zero Heavy Shadows/Blur)
 ============================================================================ */
 .mp-header-float {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 243, 255, 0.94) 100%);
-  border: 1px solid var(--mp-border-gloss);
-  box-shadow:
-    0 10px 28px -10px rgba(91, 33, 182, 0.14),
-    0 2px 6px -1px rgba(91, 33, 182, 0.05),
-    inset 0 2px 3px rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(14px);
+  background-color: #ffffff;
+  border: 1px solid var(--mp-border);
 }
 
 .dark .mp-header-float {
-  background: linear-gradient(180deg, rgba(24, 20, 51, 0.94) 0%, rgba(18, 15, 40, 0.94) 100%);
+  background-color: #181433;
   border-color: var(--mp-border);
-  box-shadow:
-    0 12px 32px -10px rgba(2, 1, 14, 0.62),
-    inset 0 1px 1px rgba(255, 255, 255, 0.08);
 }
 
 .mp-sidebar-float {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 242, 255, 0.93) 100%);
-  border: 1px solid var(--mp-border-gloss);
-  box-shadow: var(--mp-shadow-shell);
+  background-color: #ffffff;
+  border: 1px solid var(--mp-border);
 }
 
 .dark .mp-sidebar-float {
-  background: linear-gradient(180deg, rgba(24, 20, 51, 0.94) 0%, rgba(18, 15, 40, 0.94) 100%);
+  background-color: #181433;
   border-color: var(--mp-border);
 }
 
 .mp-shell {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(247, 244, 255, 0.72) 100%);
-  border: 1px solid var(--mp-border-gloss);
-  box-shadow: var(--mp-shadow-shell);
-  backdrop-filter: blur(12px);
+  background-color: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--mp-border);
 }
 
 .dark .mp-shell {
-  background: linear-gradient(180deg, rgba(22, 18, 46, 0.88) 0%, rgba(16, 13, 36, 0.88) 100%);
+  background-color: #15112e;
   border-color: var(--mp-border);
 }
 
 .mp-card {
-  background: linear-gradient(180deg, #ffffff 0%, #f8f6ff 100%);
-  border: 1px solid var(--mp-border-gloss);
-  box-shadow: var(--mp-shadow-card);
+  background-color: var(--mp-surface);
+  border: 1px solid var(--mp-border);
 }
 
 .dark .mp-card {
-  background: linear-gradient(180deg, #1b1738 0%, #16132f 100%);
+  background-color: #1a1636;
   border-color: var(--mp-border);
 }
 
+/* Interactive Card: Subtle color/surface hover only — NO scale, NO shadow jump */
 .mp-card-interactive {
-  background: linear-gradient(180deg, #ffffff 0%, #f7f4ff 100%);
-  border: 1px solid var(--mp-border-gloss);
-  box-shadow: var(--mp-shadow-card);
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms ease,
-    border-color 180ms ease;
+  background-color: var(--mp-surface);
+  border: 1px solid var(--mp-border);
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .dark .mp-card-interactive {
-  background: linear-gradient(180deg, #1b1738 0%, #16132f 100%);
+  background-color: #1a1636;
   border-color: var(--mp-border);
 }
 
 .mp-card-interactive:hover {
-  border-color: var(--mp-border-strong);
-  transform: translateY(-2px);
-  box-shadow:
-    0 16px 34px -10px rgba(101, 63, 216, 0.22),
-    0 4px 12px -2px rgba(101, 63, 216, 0.08),
-    inset 0 2px 3px rgba(255, 255, 255, 0.98);
+  background-color: #fdfcff;
+  border-color: rgba(234, 88, 12, 0.28);
 }
 
 .dark .mp-card-interactive:hover {
-  box-shadow:
-    0 18px 38px -10px rgba(3, 1, 16, 0.70),
-    0 0 0 1px rgba(167, 139, 250, 0.28);
+  background-color: #201b42;
+  border-color: rgba(251, 146, 60, 0.34);
 }
 
-/* Glossy 3D Soft-Lavender Icon Badge Tile */
+/* Clean Soft-Lavender Icon Tile (No heavy shadows) */
 .mp-icon-tile {
-  background: linear-gradient(145deg, #f5f0ff 0%, #e4daff 100%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow: var(--mp-shadow-icon);
+  background-color: #f3eeff;
+  border: 1px solid rgba(109, 40, 217, 0.12);
+  transition: color 150ms ease, background-color 150ms ease;
 }
 
 .dark .mp-icon-tile {
-  background: linear-gradient(145deg, rgba(139, 92, 246, 0.26) 0%, rgba(99, 56, 246, 0.16) 100%);
-  border-color: rgba(167, 139, 250, 0.24);
+  background-color: rgba(139, 92, 246, 0.18);
+  border-color: rgba(167, 139, 250, 0.20);
 }
 
-/* Signature Vibrant Violet Hero Banners */
+/* Unified Vibrant Violet Hero Banner (Performance & Planning) */
 .mp-hero-violet {
-  background: linear-gradient(125deg, #5b28d8 0%, #6f3ef5 48%, #8f63ff 100%);
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  box-shadow:
-    0 18px 38px -12px rgba(93, 47, 214, 0.44),
-    inset 0 2px 3px rgba(255, 255, 255, 0.26);
+  background: linear-gradient(125deg, #4f25cc 0%, #6638eb 52%, #7c52f5 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .dark .mp-hero-violet {
-  background: linear-gradient(125deg, #371a8a 0%, #5627cf 50%, #7644f0 100%);
-  border-color: rgba(196, 181, 253, 0.24);
-  box-shadow:
-    0 18px 40px -12px rgba(4, 2, 20, 0.65),
-    inset 0 1px 2px rgba(255, 255, 255, 0.18);
+  background: linear-gradient(125deg, #32187d 0%, #4d24ba 52%, #683ad9 100%);
+  border-color: rgba(196, 181, 253, 0.22);
 }
 
-.mp-hero-home-desktop {
-  background: linear-gradient(130deg, #f3eeff 0%, #e2d6ff 52%, #d2bfff 100%);
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow:
-    0 16px 36px -12px rgba(105, 65, 216, 0.20),
-    inset 0 2px 4px rgba(255, 255, 255, 0.92),
-    inset 0 -3px 8px rgba(124, 58, 237, 0.10);
-}
-
-.dark .mp-hero-home-desktop {
-  background: linear-gradient(130deg, #27176c 0%, #4222a3 52%, #6334e0 100%);
-  border-color: rgba(167, 139, 250, 0.26);
-  box-shadow:
-    0 16px 40px -12px rgba(4, 2, 20, 0.60),
-    inset 0 1px 2px rgba(255, 255, 255, 0.16);
-}
-
+/* Unified Blue-Indigo Welcome Banner for BOTH Desktop & Mobile Home */
+.mp-hero-home-unified,
+.mp-hero-home-desktop,
 .mp-hero-home-mobile {
-  background: linear-gradient(130deg, #6533e6 0%, #8253fb 55%, #a27dff 100%);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow:
-    0 16px 34px -10px rgba(98, 48, 224, 0.44),
-    inset 0 2px 3px rgba(255, 255, 255, 0.28);
+  background: linear-gradient(125deg, #4338ca 0%, #5b3df5 54%, #6d4aff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
-/* Signature Purple Gradient Header Bar for Activity Cards (matches Planning Desktop & Mobile refs) */
+.dark .mp-hero-home-unified,
+.dark .mp-hero-home-desktop,
+.dark .mp-hero-home-mobile {
+  background: linear-gradient(125deg, #271a73 0%, #3d24a3 54%, #5534cc 100%);
+  border-color: rgba(167, 139, 250, 0.24);
+}
+
+/* Purple Gradient Header Bar for Activity Cards */
 .mp-activity-header {
   background: linear-gradient(95deg, #6b38f5 0%, #8354ff 55%, #9970ff 100%);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28);
 }
 
 .dark .mp-activity-header {
   background: linear-gradient(95deg, #4b22bd 0%, #6433df 55%, #7c4df2 100%);
 }
 
-/* Primary Glossy Pill CTA */
+/* Clean Primary Pill CTA (No scale transform, no heavy shadow) */
 .mp-btn-primary {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6e35f7 52%, #5925dc 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6328e8 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: var(--mp-shadow-brand);
-  transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  transition: background-color 150ms ease, filter 150ms ease;
 }
 
 .mp-btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  box-shadow:
-    0 12px 28px -6px rgba(109, 40, 217, 0.55),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
 }
 
-.mp-btn-primary:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-/* Tactile Soft-3D White Pill/Surface Button */
+/* Clean Surface Pill/Button (No transform, no shadow jump) */
 .mp-btn-surface {
-  background: linear-gradient(180deg, #ffffff 0%, #f6f3ff 100%);
-  border: 1px solid var(--mp-border-gloss);
+  background-color: #ffffff;
+  border: 1px solid var(--mp-border);
   color: var(--mp-ink-primary);
-  box-shadow:
-    0 5px 14px -4px rgba(101, 63, 216, 0.14),
-    0 1px 3px rgba(101, 63, 216, 0.05),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
-  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .dark .mp-btn-surface {
-  background: linear-gradient(180deg, #211c44 0%, #191536 100%);
+  background-color: #201b42;
   border-color: var(--mp-border);
   color: var(--mp-ink-primary);
-  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.42);
 }
 
 .mp-btn-surface:hover:not(:disabled) {
+  background-color: #f8f5ff;
   border-color: var(--mp-border-strong);
-  transform: translateY(-1px);
-  box-shadow:
-    0 8px 18px -4px rgba(101, 63, 216, 0.18),
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
+}
+
+.dark .mp-btn-surface:hover:not(:disabled) {
+  background-color: #282252;
+  border-color: var(--mp-border-strong);
 }
 
 .mp-sidebar-active {
-  background: linear-gradient(135deg, #9568ff 0%, #7339f7 54%, #5d26df 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #5d26df 100%);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow:
-    0 10px 22px -6px rgba(109, 40, 217, 0.48),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }
 
 .mp-modal-surface {
   background-color: var(--mp-canvas-elevated);
   border: 1px solid var(--mp-border-strong);
-  box-shadow: 0 24px 60px -12px rgba(24, 15, 68, 0.32);
 }
 
 .dark .mp-modal-surface {
   background-color: #16132e;
-  box-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.72);
 }
 
 .mp-input {
   background-color: var(--mp-surface);
-  border: 1px solid rgba(124, 58, 237, 0.18);
+  border: 1px solid rgba(124, 58, 237, 0.20);
   color: var(--mp-ink-primary);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: border-color 150ms ease;
 }
 
 .dark .mp-input {
   background-color: #1e1a3d;
-  border-color: rgba(167, 139, 250, 0.22);
+  border-color: rgba(167, 139, 250, 0.24);
   color: #f8fafc;
 }
 
 .mp-input:focus {
   outline: none;
   border-color: #7c3aed;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.16);
 }
 
 /*
@@ -341,11 +293,11 @@
  */
 @media (max-width: 767px) {
   .mobile-safe-header {
-    padding-top: max(env(safe-area-inset-top, 0px), 10px);
+    padding-top: max(env(safe-area-inset-top, 0px), 6px);
   }
 
   .mobile-bottom-nav-shell {
-    padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 8px), 10px);
+    padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 4px), 6px);
   }
 }
 

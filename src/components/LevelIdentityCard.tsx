@@ -66,10 +66,9 @@ export const LevelEmblemBadge: React.FC<LevelEmblemBadgeProps> = ({
   return (
     <div className="relative shrink-0 select-none">
       <div
-        className={`${outerSize} p-[2px] shadow-md transition-all`}
+        className={`${outerSize} p-[2px]`}
         style={{
           background: `linear-gradient(135deg, ${palette.primaryHex}, ${palette.secondaryHex})`,
-          boxShadow: `0 6px 18px -4px ${palette.glowHex}`,
         }}
       >
         <div
@@ -207,7 +206,7 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
 
   return (
     <div
-      className={`rounded-3xl border bg-gradient-to-l ${palette.cardBgClass} ${palette.cardBorderClass} p-4 sm:p-5 shadow-xs space-y-3.5 transition-all`}
+      className={`rounded-3xl border bg-gradient-to-l ${palette.cardBgClass} ${palette.cardBorderClass} p-4 sm:p-5 space-y-3.5`}
     >
       {/* Subject Demotion / Continuity Warning Alert Banner */}
       {(progression.hasSubjectDemotion || progression.continuityStatus === 'critical' || progression.continuityStatus === 'warning') && (
@@ -237,7 +236,7 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
               </span>
             )}
           </div>
-          <div className="text-[11px] font-bold leading-relaxed tabular-nums">
+          <div className="text-[11px] font-bold leading-relaxed tabular-nums mp-prose-justify">
             {progression.hasSubjectDemotion && progression.latestSubjectDemotion ? (
               <span>
                 سطح درس از «{progression.peakStageProgress.stageNameFa}» به «
@@ -507,14 +506,14 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
               هنوز رویداد ثبت‌شده‌ای برای تاریخچه این درس وجود ندارد.
             </div>
           ) : (
-            <div className="max-h-56 overflow-y-auto space-y-1.5 pr-0.5">
+            <div className="w-full min-w-0 max-h-56 overflow-y-auto overflow-x-hidden space-y-1.5 pl-1 box-border">
               {progression.subjectHistoryEvents.slice(0, 25).map((ev) => {
                 const isPos = ev.xpDelta >= 0;
                 const stageChanged = ev.stageAfterNumber !== ev.stageBeforeNumber;
                 return (
                   <div
                     key={ev.id}
-                    className={`rounded-xl border px-3 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 tabular-nums ${
+                    className={`w-full max-w-full min-w-0 box-border overflow-hidden rounded-xl border px-3 py-2 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 tabular-nums ${
                       ev.categoryType === 'پسرفت'
                         ? 'bg-rose-50/85 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/70'
                         : ev.categoryType === 'جریمه'
@@ -554,9 +553,9 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed break-words mp-prose-justify">
                         {ev.reasonFa}
-                      </div>
+                      </p>
                     </div>
 
                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">

@@ -12,6 +12,8 @@ import {
   type ActiveMenu,
   type CoreSectionMenu,
 } from '../config/navigation.ts';
+import { APP_VERSION } from '../version.ts';
+import { toPersianDigits } from '../utils/jalali.ts';
 
 interface MobileBottomNavProps {
   activeMenu: ActiveMenu;
@@ -56,22 +58,20 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     };
   }, [isMorePopoverOpen, onCloseMorePopover]);
 
-  // Center CTA is elevated when Planner or Home is active; when another main tab
-  // (like عملکرد) is active, that tab gets the prominent glossy purple badge matching Image 4!
   const plannerElevated = activeMenu === 'planner' || activeMenu === 'home';
 
   return (
     <div
       ref={containerRef}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none mobile-bottom-nav-shell bg-gradient-to-t from-[#E8E2FF]/95 via-[#EFEBFF]/55 to-transparent dark:from-[#0D0A1F]/95 dark:via-[#0D0A1F]/55 px-3 pt-2"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none mobile-bottom-nav-shell bg-[#ECE8FF]/95 dark:bg-[#0D0A1F]/95 border-t border-[#DCD3FF]/70 dark:border-white/10 px-3 pt-1.5"
     >
-      {/* Floating Sub-menu Popover above "سایر" (Exact 4 items: ۱. راهنما | ۲. پروفایل کاربری | ۳. تنظیمات | ۴. ایجاد درس) */}
+      {/* Floating Sub-menu Popover above "سایر" (تنظیمات | ایجاد درس | پروفایل کاربری | راهنما) */}
       {isMorePopoverOpen && (
-        <div className="pointer-events-auto mx-auto max-w-md mb-3 flex justify-end px-1">
+        <div className="pointer-events-auto mx-auto max-w-md mb-2.5 flex justify-end px-1">
           <div
             role="menu"
             aria-label="منوی سایر"
-            className="mp-card w-60 rounded-[26px] p-2 space-y-1 backdrop-blur-xl"
+            className="mp-card w-56 rounded-[22px] p-1.5 space-y-1"
           >
             {MOBILE_MORE_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -82,17 +82,17 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   type="button"
                   role="menuitem"
                   onClick={() => onSelectMoreItem(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer min-h-[44px] ${
+                  className={`group w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-extrabold transition-colors duration-150 cursor-pointer min-h-[42px] ${
                     isActive
                       ? 'mp-sidebar-active text-white'
-                      : 'text-[#241E52] dark:text-slate-200 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/60'
+                      : 'text-[#241E52] dark:text-slate-200 hover:bg-[#F5F2FF] dark:hover:bg-white/5'
                   }`}
                 >
                   <span
-                    className={`w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 ${
+                    className={`w-7 h-7 rounded-xl inline-flex items-center justify-center shrink-0 transition-colors duration-150 ${
                       isActive
                         ? 'bg-white/20 text-white'
-                        : 'mp-icon-tile text-[#6D28D9] dark:text-violet-300'
+                        : 'mp-icon-tile text-[#6D28D9] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400'
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
@@ -105,24 +105,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         </div>
       )}
 
-      {/* Exact 5-item Floating Tactile Bottom Navigation Bar (RTL right-to-left):
+      {/* Compact 5-item Bottom Navigation Bar (RTL right-to-left):
           ۱. خانه | ۲. عملکرد | ۳. برنامه‌ریزی | ۴. دروس | ۵. سایر */}
       <nav
         aria-label="ناوبری پایین صفحه موبایل"
-        className="mp-header-float pointer-events-auto relative mx-auto max-w-md rounded-[28px] grid grid-cols-5 items-center justify-items-center h-[66px] px-1.5"
+        className="mp-header-float pointer-events-auto relative mx-auto max-w-md rounded-[22px] grid grid-cols-5 items-center justify-items-center h-[56px] px-1"
       >
         {/* ۱. خانه */}
         <button
           type="button"
           onClick={() => onSelectMenu('home')}
           aria-current={activeMenu === 'home' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 ${
+          className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
             activeMenu === 'home'
-              ? 'mp-sidebar-active w-[60px] h-[52px] rounded-[20px] font-extrabold'
-              : 'w-[54px] h-[52px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/50 font-bold'
+              ? 'mp-sidebar-active w-[58px] h-[46px] rounded-[16px] font-extrabold'
+              : 'w-[54px] h-[46px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 font-bold'
           }`}
         >
-          <Home className="w-[19px] h-[19px] shrink-0" />
+          <Home className="w-[18px] h-[18px] shrink-0" />
           <span className="text-[10px] mt-0.5 whitespace-nowrap leading-tight">خانه</span>
         </button>
 
@@ -131,29 +131,29 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           type="button"
           onClick={() => onSelectMenu('dashboard')}
           aria-current={activeMenu === 'dashboard' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 ${
+          className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
             activeMenu === 'dashboard'
-              ? 'mp-sidebar-active w-[60px] h-[60px] -mt-3 rounded-full ring-4 ring-[#EFEBFF] dark:ring-[#0D0A1F] font-extrabold'
-              : 'w-[54px] h-[52px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/50 font-bold'
+              ? 'mp-sidebar-active w-[56px] h-[56px] -mt-2.5 rounded-full ring-3 ring-[#ECE8FF] dark:ring-[#0D0A1F] font-extrabold'
+              : 'w-[54px] h-[46px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 font-bold'
           }`}
         >
-          <BarChart3 className="w-[19px] h-[19px] shrink-0" />
+          <BarChart3 className="w-[18px] h-[18px] shrink-0" />
           <span className="text-[10px] mt-0.5 whitespace-nowrap leading-tight">عملکرد</span>
         </button>
 
-        {/* ۳. برنامه‌ریزی (مرکز — دکمه برجسته بنفش در خانه و برنامه‌ریزی) */}
-        <div className={`relative flex items-center justify-center ${plannerElevated ? '-mt-6' : ''}`}>
+        {/* ۳. برنامه‌ریزی (مرکز) */}
+        <div className={`relative flex items-center justify-center ${plannerElevated ? '-mt-4' : ''}`}>
           <button
             type="button"
             onClick={() => onSelectMenu('planner')}
             aria-current={activeMenu === 'planner' ? 'page' : undefined}
-            className={`flex flex-col items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 ${
+            className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
               plannerElevated
-                ? 'mp-sidebar-active w-[62px] h-[62px] rounded-full ring-[5px] ring-[#EFEBFF] dark:ring-[#0D0A1F] font-black'
-                : 'w-[56px] h-[52px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/50 font-bold'
+                ? 'mp-sidebar-active w-[58px] h-[58px] rounded-full ring-4 ring-[#ECE8FF] dark:ring-[#0D0A1F] font-black'
+                : 'w-[56px] h-[46px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 font-bold'
             }`}
           >
-            <CalendarCheck2 className={plannerElevated ? 'w-[21px] h-[21px] shrink-0' : 'w-[19px] h-[19px] shrink-0'} />
+            <CalendarCheck2 className={plannerElevated ? 'w-[19px] h-[19px] shrink-0' : 'w-[18px] h-[18px] shrink-0'} />
             <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight">برنامه‌ریزی</span>
           </button>
         </div>
@@ -163,13 +163,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           type="button"
           onClick={() => onSelectMenu('reports')}
           aria-current={activeMenu === 'reports' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 ${
+          className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
             activeMenu === 'reports'
-              ? 'mp-sidebar-active w-[60px] h-[60px] -mt-3 rounded-full ring-4 ring-[#EFEBFF] dark:ring-[#0D0A1F] font-extrabold'
-              : 'w-[54px] h-[52px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/50 font-bold'
+              ? 'mp-sidebar-active w-[56px] h-[56px] -mt-2.5 rounded-full ring-3 ring-[#ECE8FF] dark:ring-[#0D0A1F] font-extrabold'
+              : 'w-[54px] h-[46px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 font-bold'
           }`}
         >
-          <BookOpen className="w-[19px] h-[19px] shrink-0" />
+          <BookOpen className="w-[18px] h-[18px] shrink-0" />
           <span className="text-[10px] mt-0.5 whitespace-nowrap leading-tight">دروس</span>
         </button>
 
@@ -179,16 +179,23 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           onClick={onToggleMorePopover}
           aria-expanded={isMorePopoverOpen}
           aria-haspopup="menu"
-          className={`flex flex-col items-center justify-center transition-all duration-150 cursor-pointer active:scale-95 ${
+          className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
             moreActive || isMorePopoverOpen
-              ? 'mp-sidebar-active w-[60px] h-[52px] rounded-[20px] font-extrabold'
-              : 'w-[54px] h-[52px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:bg-[#F3EEFF] dark:hover:bg-violet-950/50 font-bold'
+              ? 'mp-sidebar-active w-[58px] h-[46px] rounded-[16px] font-extrabold'
+              : 'w-[54px] h-[46px] rounded-2xl text-[#2A245C] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 font-bold'
           }`}
         >
-          <MoreHorizontal className="w-[19px] h-[19px] shrink-0" />
+          <MoreHorizontal className="w-[18px] h-[18px] shrink-0" />
           <span className="text-[10px] mt-0.5 whitespace-nowrap leading-tight">سایر</span>
         </button>
       </nav>
+
+      {/* Subtle Dynamic Version Footer at bottom of Mobile UI */}
+      <div className="pointer-events-auto text-center pt-1 pb-0.5 leading-none">
+        <span className="text-[9.5px] font-bold text-[#746C9B]/85 dark:text-slate-400/80 tabular-nums select-none">
+          مارتیا پلنر · نسخه {toPersianDigits(APP_VERSION)}
+        </span>
+      </div>
     </div>
   );
 };

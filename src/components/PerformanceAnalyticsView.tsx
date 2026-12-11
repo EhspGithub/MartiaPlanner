@@ -89,10 +89,10 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
     <button
       type="button"
       onClick={() => onChange('aggregate')}
-      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
         mode === 'aggregate'
-          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] shadow-[0_2px_8px_rgba(91,33,182,0.14)]'
-          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+          : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
       }`}
     >
       نمایش تجمیعی
@@ -100,10 +100,10 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
     <button
       type="button"
       onClick={() => onChange('daily')}
-      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
         mode === 'daily'
-          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] shadow-[0_2px_8px_rgba(91,33,182,0.14)]'
-          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+          : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
       }`}
     >
       نمایش روزانه
