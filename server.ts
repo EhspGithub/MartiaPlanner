@@ -38,30 +38,22 @@ initDatabase();
 const app = express();
 app.use(express.json({ limit: '10mb' }));
 
-const GITHUB_TOKEN_CACHE_FILE = path.join(path.dirname(DB_FILE_PATH), '.github_token');
+// Strict in-memory + env-only GitHub token store (never persisted as plaintext on disk)
+let storedGitHubToken: string | null =
+  process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()
+    ? process.env.GITHUB_TOKEN.trim()
+    : null;
 
-function loadCachedGitHubToken(): string | null {
-  if (process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()) {
-    return process.env.GITHUB_TOKEN.trim();
+// Short-lived in-memory OAuth CSRF state tokens (state -> expiresAtMs)
+const pendingGithubOAuthStates = new Map<string, number>();
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+function pruneExpiredOAuthStates() {
+  const now = Date.now();
+  for (const [k, exp] of pendingGithubOAuthStates.entries()) {
+    if (exp <= now) pendingGithubOAuthStates.delete(k);
   }
-  try {
-    if (fs.existsSync(GITHUB_TOKEN_CACHE_FILE)) {
-      const t = fs.readFileSync(GITHUB_TOKEN_CACHE_FILE, 'utf-8').trim();
-      if (t) return t;
-    }
-  } catch {}
-  return null;
 }
-
-function saveCachedGitHubToken(token: string) {
-  try {
-    fs.mkdirSync(path.dirname(GITHUB_TOKEN_CACHE_FILE), { recursive: true });
-    fs.writeFileSync(GITHUB_TOKEN_CACHE_FILE, token.trim(), { encoding: 'utf-8', mode: 0o600 });
-  } catch {}
-}
-
-// Persistent + in-memory store for GitHub token
-let storedGitHubToken: string | null = loadCachedGitHubToken();
 
 function parseSupplementaryBooks(raw: any): string[] {
   if (Array.isArray(raw)) {
@@ -240,9 +232,19 @@ app.put('/api/subjects/:id', (req, res) => {
 app.delete('/api/subjects/:id', (req, res) => {
   try {
     const { id } = req.params;
+    const now = new Date().toISOString();
     const archiveSubjectTx = db.transaction((subjectId: string) => {
       db.prepare('UPDATE subjects SET is_archived = 1 WHERE id = ?').run(subjectId);
+      const unitRows = db.prepare('SELECT id FROM subject_units WHERE subject_id = ?').all(subjectId) as Array<{ id: string }>;
       db.prepare('UPDATE subject_units SET is_archived = 1 WHERE subject_id = ?').run(subjectId);
+      const tombStmt = db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES (?, ?, ?, 'local')`
+      );
+      tombStmt.run('subject', String(subjectId), now);
+      for (const u of unitRows) {
+        tombStmt.run('subject_unit', String(u.id), now);
+      }
     });
     archiveSubjectTx(id);
     res.json({ success: true });
@@ -314,7 +316,15 @@ app.post('/api/subjects/:id/units/reorder', (req, res) => {
 app.delete('/api/units/:id', (req, res) => {
   try {
     const { id } = req.params;
-    db.prepare('UPDATE subject_units SET is_archived = 1 WHERE id = ?').run(id);
+    const now = new Date().toISOString();
+    const delUnitTx = db.transaction(() => {
+      db.prepare('UPDATE subject_units SET is_archived = 1 WHERE id = ?').run(id);
+      db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES ('subject_unit', ?, ?, 'local')`
+      ).run(String(id), now);
+    });
+    delUnitTx();
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -904,6 +914,10 @@ app.delete('/api/plans/:id/performance', (req, res) => {
     const deletePerfTx = db.transaction(() => {
       db.prepare('DELETE FROM performance_logs WHERE plan_id = ?').run(plan_id);
       db.prepare("UPDATE daily_plans SET status = 'pending', updated_at = ? WHERE id = ?").run(now, plan_id);
+      db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES ('performance_log', ?, ?, 'local')`
+      ).run(String(plan_id), now);
     });
     deletePerfTx();
     res.json(getHydratedPlanById(plan_id));
@@ -1301,7 +1315,15 @@ app.delete('/api/settings/categories/:id', (req, res) => {
     if (id === 'cat-study') {
       return res.status(400).json({ error: 'عنوان اصلی «درس» سیستمی است و قابل حذف نیست.' });
     }
-    db.prepare('UPDATE activity_categories SET is_active = 0 WHERE id = ?').run(id);
+    const now = new Date().toISOString();
+    const delCatTx = db.transaction(() => {
+      db.prepare('UPDATE activity_categories SET is_active = 0 WHERE id = ?').run(id);
+      db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES ('activity_category', ?, ?, 'local')`
+      ).run(String(id), now);
+    });
+    delCatTx();
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -1347,7 +1369,15 @@ app.put('/api/settings/study-types/:id', (req, res) => {
 app.delete('/api/settings/study-types/:id', (req, res) => {
   try {
     const { id } = req.params;
-    db.prepare('UPDATE study_activity_types SET is_active = 0 WHERE id = ?').run(id);
+    const now = new Date().toISOString();
+    const delStTx = db.transaction(() => {
+      db.prepare('UPDATE study_activity_types SET is_active = 0 WHERE id = ?').run(id);
+      db.prepare(
+        `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+         VALUES ('study_activity_type', ?, ?, 'local')`
+      ).run(String(id), now);
+    });
+    delStTx();
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
@@ -1445,7 +1475,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.31.0',
+      version: '1.32.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
@@ -2164,11 +2194,15 @@ app.get('/api/auth/github/url', (req, res) => {
 
   const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
   const redirectUri = `${baseUrl.replace(/\/$/, '')}/auth/github/callback`;
+  pruneExpiredOAuthStates();
+  const state = crypto.randomBytes(24).toString('hex');
+  pendingGithubOAuthStates.set(state, Date.now() + OAUTH_STATE_TTL_MS);
 
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
     scope: 'repo user',
+    state,
   });
 
   res.json({ url: `https://github.com/login/oauth/authorize?${params.toString()}` });
@@ -2176,13 +2210,21 @@ app.get('/api/auth/github/url', (req, res) => {
 
 const githubCallbackHandler = async (req: express.Request, res: express.Response) => {
   try {
-    const { code } = req.query;
+    const { code, state } = req.query;
     const clientId = process.env.GITHUB_CLIENT_ID;
     const clientSecret = process.env.GITHUB_CLIENT_SECRET;
 
-    if (!code || !clientId || !clientSecret) {
+    if (!code || !state || !clientId || !clientSecret) {
       return res.status(400).send('پارامترهای OAuth گیت‌هاب ناقص است.');
     }
+
+    pruneExpiredOAuthStates();
+    const stateStr = String(state);
+    const expiresAt = pendingGithubOAuthStates.get(stateStr);
+    if (!expiresAt || expiresAt <= Date.now()) {
+      return res.status(403).send('توکن امنیتی OAuth (state) نامعتبر یا منقضی شده است.');
+    }
+    pendingGithubOAuthStates.delete(stateStr);
 
     const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
@@ -2202,13 +2244,19 @@ const githubCallbackHandler = async (req: express.Request, res: express.Response
       storedGitHubToken = tokenData.access_token;
     }
 
+    const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    let targetOrigin = `${req.protocol}://${req.get('host')}`;
+    try {
+      targetOrigin = new URL(baseUrl).origin;
+    } catch {}
+
     res.send(`
       <!doctype html>
       <html lang="fa" dir="rtl">
         <body style="font-family: sans-serif; text-align: center; padding: 40px;">
           <script>
             if (window.opener) {
-              window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'github' }, '*');
+              window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'github' }, ${JSON.stringify(targetOrigin)});
               window.close();
             } else {
               window.location.href = '/';
@@ -2231,9 +2279,12 @@ app.post('/api/github/push', async (req, res) => {
     const providedToken = token && String(token).trim();
     if (providedToken) {
       storedGitHubToken = providedToken;
-      saveCachedGitHubToken(providedToken);
     }
-    const finalToken = providedToken || storedGitHubToken || loadCachedGitHubToken();
+    const finalToken =
+      providedToken ||
+      storedGitHubToken ||
+      (process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()) ||
+      null;
 
     if (!finalToken) {
       return res.status(400).json({
@@ -2282,8 +2333,9 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`MartiaPlanner Full-Stack SQLite Server running on http://0.0.0.0:${PORT}`);
+  const HOST = process.env.HOST || '127.0.0.1';
+  app.listen(PORT, HOST, () => {
+    console.log(`MartiaPlanner Full-Stack SQLite Server running on http://${HOST}:${PORT}`);
   });
 }
 

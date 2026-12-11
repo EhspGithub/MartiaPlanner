@@ -95,6 +95,36 @@ pub fn run() {
             );
         ",
         kind: MigrationKind::Up,
+    },
+    Migration {
+        version: 2,
+        description: "sync_schema_v2_budgets_tombstones_and_columns",
+        sql: "
+            CREATE TABLE IF NOT EXISTS daily_time_budgets (
+              plan_date TEXT PRIMARY KEY,
+              budget_minutes INTEGER,
+              input_unit TEXT NOT NULL DEFAULT 'hours',
+              updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS sync_tombstones (
+              entity_type TEXT NOT NULL,
+              entity_id TEXT NOT NULL,
+              deleted_at TEXT NOT NULL,
+              deleted_by_uid TEXT NOT NULL DEFAULT 'local',
+              PRIMARY KEY (entity_type, entity_id)
+            );
+            ALTER TABLE activity_categories ADD COLUMN activity_group TEXT NOT NULL DEFAULT 'essential';
+            ALTER TABLE activity_categories ADD COLUMN impact_weight REAL NOT NULL DEFAULT 1.0;
+            ALTER TABLE subjects ADD COLUMN supplementary_books_json TEXT NOT NULL DEFAULT '[]';
+            ALTER TABLE daily_plans ADD COLUMN activity_group_snapshot TEXT;
+            ALTER TABLE daily_plans ADD COLUMN supplementary_book_snapshot TEXT;
+            ALTER TABLE daily_plans ADD COLUMN test_range TEXT;
+            ALTER TABLE daily_plans ADD COLUMN target_exercises INTEGER;
+            ALTER TABLE daily_plans ADD COLUMN transferred_from_date TEXT;
+            ALTER TABLE daily_plans ADD COLUMN transfer_count INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE daily_plans ADD COLUMN transfer_history_json TEXT;
+        ",
+        kind: MigrationKind::Up,
     }];
 
     tauri::Builder::default()

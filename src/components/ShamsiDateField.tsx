@@ -207,8 +207,11 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
   const updatePopoverPosition = useCallback(() => {
     if (!buttonRef.current) return;
     const rect = buttonRef.current.getBoundingClientRect();
-    const calendarWidth = 288;
-    const calendarHeight = 330;
+    const measuredRect = popoverRef.current?.getBoundingClientRect();
+    const calendarWidth = measuredRect?.width ? Math.min(measuredRect.width, window.innerWidth - 24) : 288;
+    const calendarHeight = measuredRect?.height
+      ? Math.min(measuredRect.height, window.innerHeight - 24)
+      : Math.min(340, window.innerHeight - 24);
     const margin = 12;
 
     let left: number;
@@ -238,8 +241,9 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     updatePopoverPosition();
+    const rafId = window.requestAnimationFrame(updatePopoverPosition);
 
-    const handleClickOutside = (e: MouseEvent) => {
+    const handlePointerDownOutside = (e: PointerEvent) => {
       const target = e.target as Node;
       const inContainer = containerRef.current?.contains(target);
       const inPopover = popoverRef.current?.contains(target);
@@ -248,15 +252,24 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
       }
     };
 
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
     const handleViewportChange = () => {
       updatePopoverPosition();
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handlePointerDownOutside);
+    document.addEventListener('keydown', handleKeyDown);
     window.addEventListener('scroll', handleViewportChange, true);
     window.addEventListener('resize', handleViewportChange);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.cancelAnimationFrame(rafId);
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
+      document.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('scroll', handleViewportChange, true);
       window.removeEventListener('resize', handleViewportChange);
     };
@@ -322,7 +335,7 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
               left: `${popoverCoords.left}px`,
               zIndex: 9999,
             }}
-            className="max-w-[calc(100vw-1.5rem)]"
+            className="max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-24px)] overflow-y-auto"
           >
             <CompactJalaliCalendar
               selectedIso={selectedIso}

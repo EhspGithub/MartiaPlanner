@@ -40,6 +40,7 @@ import {
   serverTimestamp,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { createClient, type SupabaseClient, type User as SupabaseUser } from '@supabase/supabase-js';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/safeStorage.ts';
 import {
@@ -244,9 +245,10 @@ const DEVICE_UID_STORAGE_KEY = 'martia_cloud_device_uid_v1';
 const COLLABORATOR_NAME_STORAGE_KEY = 'martia_cloud_collaborator_name_v1';
 const PENDING_OFFLINE_SYNC_KEY = 'martia_pending_offline_sync_v1';
 
-// Hardened Supabase Multi-Table PostgreSQL Schema + Strict auth.uid() RLS Policies
-export const SUPABASE_SETUP_SQL_SCRIPT = `-- اسکریپت کامل راه‌اندازی دیتابیس چندکاربره MartiaPlanner با Row Level Security (RLS)
--- فقط یک بار در Supabase SQL Editor اجرا کنید (نیازمند فعال بودن Email Auth در Supabase Authentication)
+// Hardened Supabase Multi-Table PostgreSQL Schema + Strict auth.uid() RLS Policies + Atomic RPCs + CAS
+export const SUPABASE_SETUP_SQL_SCRIPT = `-- اسکریپت کامل راه‌اندازی و سخت‌سازی دیتابیس چندکاربره MartiaPlanner با Row Level Security (RLS) و RPC اتمیک
+-- کاملاً Idempotent و قابل اجرا روی دیتابیس‌های جدید یا موجود بدون حذف یا از دست رفتن داده
+-- فقط یک بار در Supabase SQL Editor اجرا کنید (نیازمند فعال بودن Email Auth یا Google OAuth در Supabase Authentication)
 
 CREATE TABLE IF NOT EXISTS public.martia_workspace_directory (
   workspace_id TEXT PRIMARY KEY,
@@ -330,9 +332,9 @@ ALTER TABLE public.martia_workspace_join_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.martia_workspace_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.martia_workspace_audit_logs ENABLE ROW LEVEL SECURITY;
 
--- Helper Functions (SECURITY DEFINER to avoid recursive RLS lookups)
+-- Helper Functions (SECURITY DEFINER with pinned search_path to prevent search_path hijacking)
 CREATE OR REPLACE FUNCTION public.martia_is_active_member(ws_id TEXT)
-RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
+RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.martia_workspace_members
     WHERE workspace_id = ws_id AND uid = auth.uid() AND status = 'active'
@@ -340,7 +342,7 @@ RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.martia_is_manager(ws_id TEXT)
-RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
+RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.martia_workspace_members
     WHERE workspace_id = ws_id AND uid = auth.uid() AND status = 'active' AND role = 'manager'
@@ -348,7 +350,7 @@ RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION public.martia_can_edit_data(ws_id TEXT)
-RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
+RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.martia_workspace_members
     WHERE workspace_id = ws_id AND uid = auth.uid() AND status = 'active'
@@ -356,10 +358,115 @@ RETURNS BOOLEAN LANGUAGE SQL SECURITY DEFINER STABLE AS $$
   );
 $$;
 
--- Directory policies (lookup by authenticated users; write by owner/manager)
+-- Security Triggers to block column-level Privilege Escalation & Ownership Takeover
+CREATE OR REPLACE FUNCTION public.martia_guard_member_update()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_is_manager BOOLEAN;
+  v_is_owner BOOLEAN;
+  v_in_owner_transfer BOOLEAN;
+BEGIN
+  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  IF v_in_owner_transfer THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.uid IS DISTINCT FROM OLD.uid THEN
+    RAISE EXCEPTION 'Immutable columns workspace_id and uid cannot be modified';
+  END IF;
+
+  v_is_manager := public.martia_is_manager(OLD.workspace_id);
+  IF NOT v_is_manager THEN
+    IF NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.educational_role IS DISTINCT FROM OLD.educational_role
+       OR NEW.status IS DISTINCT FROM OLD.status
+       OR NEW.is_owner IS DISTINCT FROM OLD.is_owner
+       OR NEW.can_edit_plans IS DISTINCT FROM OLD.can_edit_plans
+       OR NEW.full_name IS DISTINCT FROM OLD.full_name
+       OR NEW.username IS DISTINCT FROM OLD.username
+       OR NEW.joined_at IS DISTINCT FROM OLD.joined_at THEN
+      RAISE EXCEPTION 'Only workspace managers can modify member roles, permissions, or status';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  v_is_owner := EXISTS (
+    SELECT 1 FROM public.martia_workspaces w
+    WHERE w.workspace_id = OLD.workspace_id AND w.owner_id = auth.uid()
+  );
+
+  IF NEW.is_owner IS DISTINCT FROM OLD.is_owner AND NOT v_is_owner THEN
+    RAISE EXCEPTION 'Only the current workspace owner can change ownership status';
+  END IF;
+
+  IF OLD.is_owner = TRUE AND (NEW.role <> 'manager' OR NEW.status <> 'active') THEN
+    RAISE EXCEPTION 'Workspace owner cannot be demoted or disabled; transfer ownership first';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_martia_guard_member_update ON public.martia_workspace_members;
+CREATE TRIGGER trg_martia_guard_member_update
+  BEFORE UPDATE ON public.martia_workspace_members
+  FOR EACH ROW EXECUTE FUNCTION public.martia_guard_member_update();
+
+CREATE OR REPLACE FUNCTION public.martia_guard_join_request_update()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+BEGIN
+  IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.requester_uid IS DISTINCT FROM OLD.requester_uid THEN
+    RAISE EXCEPTION 'Immutable columns workspace_id and requester_uid cannot be modified';
+  END IF;
+
+  IF NOT public.martia_is_manager(OLD.workspace_id) THEN
+    IF OLD.requester_uid <> auth.uid() THEN
+      RAISE EXCEPTION 'Unauthorized join request modification';
+    END IF;
+    IF OLD.status <> 'rejected' OR NEW.status <> 'pending' OR NEW.reviewed_by_uid IS NOT NULL THEN
+      RAISE EXCEPTION 'Requesters may only resubmit a rejected request back to pending';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_martia_guard_join_request_update ON public.martia_workspace_join_requests;
+CREATE TRIGGER trg_martia_guard_join_request_update
+  BEFORE UPDATE ON public.martia_workspace_join_requests
+  FOR EACH ROW EXECUTE FUNCTION public.martia_guard_join_request_update();
+
+CREATE OR REPLACE FUNCTION public.martia_guard_workspace_update()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_in_owner_transfer BOOLEAN;
+BEGIN
+  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+
+  IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Immutable columns workspace_id and created_at cannot be modified';
+  END IF;
+
+  IF NEW.owner_id IS DISTINCT FROM OLD.owner_id AND NOT v_in_owner_transfer THEN
+    IF OLD.owner_id <> auth.uid() THEN
+      RAISE EXCEPTION 'Only the current workspace owner can change owner_id';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_martia_guard_workspace_update ON public.martia_workspaces;
+CREATE TRIGGER trg_martia_guard_workspace_update
+  BEFORE UPDATE ON public.martia_workspaces
+  FOR EACH ROW EXECUTE FUNCTION public.martia_guard_workspace_update();
+
+-- Directory policies (restricted to owner or active members; pre-join lookup uses RPC below)
 DROP POLICY IF EXISTS "directory_select_auth" ON public.martia_workspace_directory;
 CREATE POLICY "directory_select_auth" ON public.martia_workspace_directory
-  FOR SELECT TO authenticated USING (is_active = TRUE);
+  FOR SELECT TO authenticated USING (owner_id = auth.uid() OR public.martia_is_active_member(workspace_id));
 DROP POLICY IF EXISTS "directory_insert_owner" ON public.martia_workspace_directory;
 CREATE POLICY "directory_insert_owner" ON public.martia_workspace_directory
   FOR INSERT TO authenticated WITH CHECK (owner_id = auth.uid());
@@ -380,7 +487,7 @@ CREATE POLICY "workspaces_update_editor" ON public.martia_workspaces
   USING (public.martia_can_edit_data(workspace_id))
   WITH CHECK (public.martia_can_edit_data(workspace_id));
 
--- Members policies (active members read; managers manage; self can only edit display_name)
+-- Members policies (active members read; managers manage; self can only edit display_name via trigger guard)
 DROP POLICY IF EXISTS "members_select" ON public.martia_workspace_members;
 CREATE POLICY "members_select" ON public.martia_workspace_members
   FOR SELECT TO authenticated USING (uid = auth.uid() OR public.martia_is_active_member(workspace_id));
@@ -392,26 +499,33 @@ CREATE POLICY "members_insert" ON public.martia_workspace_members
   );
 DROP POLICY IF EXISTS "members_update" ON public.martia_workspace_members;
 CREATE POLICY "members_update" ON public.martia_workspace_members
-  FOR UPDATE TO authenticated USING (uid = auth.uid() OR public.martia_is_manager(workspace_id));
+  FOR UPDATE TO authenticated
+  USING (uid = auth.uid() OR public.martia_is_manager(workspace_id))
+  WITH CHECK (uid = auth.uid() OR public.martia_is_manager(workspace_id));
 DROP POLICY IF EXISTS "members_delete" ON public.martia_workspace_members;
 CREATE POLICY "members_delete" ON public.martia_workspace_members
   FOR DELETE TO authenticated USING (public.martia_is_manager(workspace_id) AND is_owner = FALSE AND uid <> auth.uid());
 
--- Join Requests policies
+-- Join Requests policies (strict WITH CHECK + trigger prevents self-approval)
 DROP POLICY IF EXISTS "join_requests_select" ON public.martia_workspace_join_requests;
 CREATE POLICY "join_requests_select" ON public.martia_workspace_join_requests
   FOR SELECT TO authenticated USING (requester_uid = auth.uid() OR public.martia_is_manager(workspace_id));
 DROP POLICY IF EXISTS "join_requests_insert" ON public.martia_workspace_join_requests;
 CREATE POLICY "join_requests_insert" ON public.martia_workspace_join_requests
-  FOR INSERT TO authenticated WITH CHECK (requester_uid = auth.uid() AND status = 'pending');
+  FOR INSERT TO authenticated WITH CHECK (requester_uid = auth.uid() AND status = 'pending' AND reviewed_by_uid IS NULL);
 DROP POLICY IF EXISTS "join_requests_update" ON public.martia_workspace_join_requests;
 CREATE POLICY "join_requests_update" ON public.martia_workspace_join_requests
-  FOR UPDATE TO authenticated USING (requester_uid = auth.uid() OR public.martia_is_manager(workspace_id));
+  FOR UPDATE TO authenticated
+  USING (requester_uid = auth.uid() OR public.martia_is_manager(workspace_id))
+  WITH CHECK (
+    public.martia_is_manager(workspace_id)
+    OR (requester_uid = auth.uid() AND status = 'pending' AND reviewed_by_uid IS NULL)
+  );
 
--- Invites & Immutable Audit Logs policies
+-- Invites & Immutable Audit Logs policies (invites restricted strictly to managers)
 DROP POLICY IF EXISTS "invites_select" ON public.martia_workspace_invites;
 CREATE POLICY "invites_select" ON public.martia_workspace_invites
-  FOR SELECT TO authenticated USING (is_active = TRUE OR public.martia_is_manager(workspace_id));
+  FOR SELECT TO authenticated USING (public.martia_is_manager(workspace_id));
 DROP POLICY IF EXISTS "invites_manage" ON public.martia_workspace_invites;
 CREATE POLICY "invites_manage" ON public.martia_workspace_invites
   FOR ALL TO authenticated USING (public.martia_is_manager(workspace_id)) WITH CHECK (public.martia_is_manager(workspace_id));
@@ -422,6 +536,283 @@ CREATE POLICY "audit_select" ON public.martia_workspace_audit_logs
 DROP POLICY IF EXISTS "audit_insert" ON public.martia_workspace_audit_logs;
 CREATE POLICY "audit_insert" ON public.martia_workspace_audit_logs
   FOR INSERT TO authenticated WITH CHECK (actor_uid = auth.uid() AND public.martia_is_active_member(workspace_id));
+
+-- Safe Exact-Code Workspace Lookup RPC (prevents enumerating all workspaces)
+CREATE OR REPLACE FUNCTION public.martia_lookup_workspace(p_workspace_id TEXT)
+RETURNS TABLE(workspace_id TEXT, workspace_name TEXT, is_active BOOLEAN)
+LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path = public, pg_temp AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+  RETURN QUERY
+  SELECT d.workspace_id, d.workspace_name, d.is_active
+  FROM public.martia_workspace_directory d
+  WHERE d.workspace_id = p_workspace_id AND d.is_active = TRUE
+  LIMIT 1;
+END;
+$$;
+
+-- Atomic Workspace Creation RPC
+CREATE OR REPLACE FUNCTION public.martia_create_workspace_atomic(
+  p_workspace_id TEXT,
+  p_workspace_name TEXT,
+  p_payload_json TEXT,
+  p_invite_code TEXT,
+  p_op_id TEXT,
+  p_full_name TEXT,
+  p_username TEXT,
+  p_display_name TEXT,
+  p_educational_role TEXT
+)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_edu_role TEXT;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  v_edu_role := CASE
+    WHEN p_educational_role IN ('manager','student','parent','counselor') THEN p_educational_role
+    ELSE 'student'
+  END;
+
+  INSERT INTO public.martia_workspace_directory (workspace_id, workspace_name, owner_id, is_active)
+  VALUES (p_workspace_id, p_workspace_name, v_uid, TRUE);
+
+  INSERT INTO public.martia_workspaces (
+    workspace_id, workspace_name, owner_id, last_updated_by_uid,
+    last_updated_by_name, last_operation_id, payload_json, sync_revision
+  )
+  VALUES (
+    p_workspace_id, p_workspace_name, v_uid, v_uid,
+    p_display_name, p_op_id, p_payload_json, 1
+  );
+
+  INSERT INTO public.martia_workspace_members (
+    workspace_id, uid, full_name, username, display_name,
+    role, educational_role, status, is_owner, can_edit_plans
+  )
+  VALUES (
+    p_workspace_id, v_uid, p_full_name, p_username, p_display_name,
+    'manager', v_edu_role, 'active', TRUE, TRUE
+  );
+
+  INSERT INTO public.martia_workspace_invites (
+    invite_code, workspace_id, suggested_role, created_by_uid, is_active
+  )
+  VALUES (p_invite_code, p_workspace_id, 'parent', v_uid, TRUE);
+
+  INSERT INTO public.martia_workspace_audit_logs (
+    log_id, workspace_id, action, actor_uid, actor_name, summary, operation_id
+  )
+  VALUES (
+    p_op_id, p_workspace_id, 'workspace_created', v_uid, p_display_name,
+    'ایجاد فضای کاری «' || p_workspace_name || '» با کد اختصاصی ' || p_workspace_id,
+    p_op_id
+  );
+
+  RETURN jsonb_build_object('ok', TRUE, 'workspace_id', p_workspace_id, 'sync_revision', 1);
+END;
+$$;
+
+-- Atomic Join Request Approval RPC
+CREATE OR REPLACE FUNCTION public.martia_approve_join_request_atomic(
+  p_workspace_id TEXT,
+  p_requester_uid UUID,
+  p_assigned_role TEXT,
+  p_can_edit_plans BOOLEAN,
+  p_op_id TEXT,
+  p_actor_name TEXT
+)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_req RECORD;
+  v_can_edit BOOLEAN;
+BEGIN
+  IF v_uid IS NULL OR NOT public.martia_is_manager(p_workspace_id) THEN
+    RAISE EXCEPTION 'Only active workspace managers can approve join requests';
+  END IF;
+
+  IF p_assigned_role NOT IN ('manager','student','parent','counselor') THEN
+    RAISE EXCEPTION 'Invalid assigned role';
+  END IF;
+
+  SELECT * INTO v_req
+  FROM public.martia_workspace_join_requests
+  WHERE workspace_id = p_workspace_id AND requester_uid = p_requester_uid
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Join request not found';
+  END IF;
+
+  v_can_edit := (p_assigned_role IN ('manager','student')) OR (p_assigned_role = 'counselor' AND COALESCE(p_can_edit_plans, FALSE));
+
+  UPDATE public.martia_workspace_join_requests
+  SET status = 'approved', reviewed_by_uid = v_uid, updated_at = NOW()
+  WHERE workspace_id = p_workspace_id AND requester_uid = p_requester_uid;
+
+  INSERT INTO public.martia_workspace_members (
+    workspace_id, uid, full_name, username, display_name,
+    role, educational_role, status, is_owner, can_edit_plans
+  )
+  VALUES (
+    p_workspace_id, p_requester_uid, v_req.full_name, v_req.username, v_req.display_name,
+    p_assigned_role, v_req.requested_role, 'active', FALSE, v_can_edit
+  )
+  ON CONFLICT (workspace_id, uid) DO UPDATE
+  SET role = EXCLUDED.role,
+      educational_role = EXCLUDED.educational_role,
+      status = 'active',
+      can_edit_plans = EXCLUDED.can_edit_plans,
+      updated_at = NOW();
+
+  INSERT INTO public.martia_workspace_audit_logs (
+    log_id, workspace_id, action, actor_uid, actor_name, summary, operation_id
+  )
+  VALUES (
+    p_op_id, p_workspace_id, 'member_approved', v_uid, p_actor_name,
+    'تأیید عضویت ' || v_req.display_name || ' (@' || v_req.username || ') با نقش ' || p_assigned_role,
+    p_op_id
+  );
+
+  RETURN jsonb_build_object('ok', TRUE);
+END;
+$$;
+
+-- Atomic Ownership Transfer RPC
+CREATE OR REPLACE FUNCTION public.martia_transfer_ownership_atomic(
+  p_workspace_id TEXT,
+  p_target_uid UUID,
+  p_op_id TEXT,
+  p_actor_name TEXT
+)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_ws RECORD;
+  v_target RECORD;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required';
+  END IF;
+
+  SELECT * INTO v_ws
+  FROM public.martia_workspaces
+  WHERE workspace_id = p_workspace_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_ws.owner_id <> v_uid THEN
+    RAISE EXCEPTION 'Only the current workspace owner can transfer ownership';
+  END IF;
+
+  IF p_target_uid = v_uid THEN
+    RAISE EXCEPTION 'Target member must be different from current owner';
+  END IF;
+
+  SELECT * INTO v_target
+  FROM public.martia_workspace_members
+  WHERE workspace_id = p_workspace_id AND uid = p_target_uid AND status = 'active'
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Target member must be an active workspace member';
+  END IF;
+
+  PERFORM set_config('martia.allow_owner_transfer', '1', TRUE);
+
+  UPDATE public.martia_workspace_members
+  SET role = 'manager', is_owner = TRUE, can_edit_plans = TRUE, updated_at = NOW()
+  WHERE workspace_id = p_workspace_id AND uid = p_target_uid;
+
+  UPDATE public.martia_workspace_members
+  SET is_owner = FALSE, role = 'manager', can_edit_plans = TRUE, updated_at = NOW()
+  WHERE workspace_id = p_workspace_id AND uid = v_uid;
+
+  UPDATE public.martia_workspaces
+  SET owner_id = p_target_uid, updated_at = NOW()
+  WHERE workspace_id = p_workspace_id;
+
+  UPDATE public.martia_workspace_directory
+  SET owner_id = p_target_uid, updated_at = NOW()
+  WHERE workspace_id = p_workspace_id;
+
+  INSERT INTO public.martia_workspace_audit_logs (
+    log_id, workspace_id, action, actor_uid, actor_name, summary, operation_id
+  )
+  VALUES (
+    p_op_id, p_workspace_id, 'ownership_transferred', v_uid, p_actor_name,
+    'انتقال مالکیت فضای کاری به ' || v_target.display_name || ' (@' || v_target.username || ')',
+    p_op_id
+  );
+
+  RETURN jsonb_build_object('ok', TRUE, 'new_owner_id', p_target_uid);
+END;
+$$;
+
+-- Optimistic Concurrency Control (CAS) Payload Sync RPC
+CREATE OR REPLACE FUNCTION public.martia_sync_workspace_payload_cas(
+  p_workspace_id TEXT,
+  p_expected_revision INTEGER,
+  p_payload_json TEXT,
+  p_last_updated_by_name TEXT,
+  p_op_id TEXT
+)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_ws RECORD;
+  v_next_rev INTEGER;
+BEGIN
+  IF v_uid IS NULL OR NOT public.martia_can_edit_data(p_workspace_id) THEN
+    RAISE EXCEPTION 'Permission denied: user cannot edit workspace data';
+  END IF;
+
+  SELECT * INTO v_ws
+  FROM public.martia_workspaces
+  WHERE workspace_id = p_workspace_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Workspace not found';
+  END IF;
+
+  IF COALESCE(p_expected_revision, 0) <> 0 AND v_ws.sync_revision <> p_expected_revision THEN
+    RETURN jsonb_build_object(
+      'conflict', TRUE,
+      'sync_revision', v_ws.sync_revision,
+      'payload_json', v_ws.payload_json,
+      'last_updated_by_name', v_ws.last_updated_by_name
+    );
+  END IF;
+
+  v_next_rev := v_ws.sync_revision + 1;
+
+  UPDATE public.martia_workspaces
+  SET payload_json = p_payload_json,
+      last_updated_by_uid = v_uid,
+      last_updated_by_name = p_last_updated_by_name,
+      last_operation_id = p_op_id,
+      sync_revision = v_next_rev,
+      updated_at = NOW()
+  WHERE workspace_id = p_workspace_id;
+
+  RETURN jsonb_build_object(
+    'conflict', FALSE,
+    'sync_revision', v_next_rev
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.martia_lookup_workspace(TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.martia_create_workspace_atomic(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.martia_approve_join_request_atomic(TEXT, UUID, TEXT, BOOLEAN, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.martia_transfer_ownership_atomic(TEXT, UUID, TEXT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.martia_sync_workspace_payload_cas(TEXT, INTEGER, TEXT, TEXT, TEXT) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';`;
 
@@ -559,9 +950,100 @@ function toIsoString(val: any): string | null {
   return null;
 }
 
-// Strict in-memory Supabase Auth JWT storage (NEVER written to localStorage)
-let supabaseAccessToken: string | null = null;
+// Dynamic official @supabase/supabase-js client singleton (rebuilt when URL or AnonKey changes)
+let supabaseClientInstance: SupabaseClient | null = null;
+let supabaseClientCacheKey = '';
 let supabaseUserState: CloudAuthUser | null = null;
+let supabaseAuthUnsub: (() => void) | null = null;
+
+function mapSupabaseUserToCloudUser(user: SupabaseUser | null): CloudAuthUser | null {
+  if (!user) return null;
+  const metaName =
+    (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+    (typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
+    null;
+  return {
+    uid: user.id,
+    email: user.email || null,
+    displayName: metaName || getActorMeta().fullName,
+    emailVerified: Boolean(user.email_confirmed_at),
+    provider: 'supabase',
+  };
+}
+
+function isSupabaseServiceRoleKey(rawKey: string): boolean {
+  const cleanKey = rawKey.trim();
+  const lower = cleanKey.toLowerCase();
+  if (lower.startsWith('sb_secret_') || lower.includes('service_role')) {
+    return true;
+  }
+  const parts = cleanKey.split('.');
+  if (parts.length === 3 && parts[1]) {
+    try {
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const decoded =
+        typeof atob === 'function'
+          ? atob(padded)
+          : Buffer.from(padded, 'base64').toString('utf8');
+      const payload = JSON.parse(decoded);
+      if (String(payload?.role || '').toLowerCase() === 'service_role') {
+        return true;
+      }
+    } catch {
+      // Not a standard JWT payload; ignore decode error
+    }
+  }
+  return false;
+}
+
+function getSupabaseClient(): SupabaseClient | null {
+  const url = normalizeSupabaseUrl(currentStatus.supabaseUrl);
+  const anonKey = currentStatus.supabaseAnonKey.trim();
+  if (!url || !anonKey) {
+    supabaseClientInstance = null;
+    supabaseClientCacheKey = '';
+    return null;
+  }
+  const cacheKey = `${url}::${anonKey}`;
+  if (supabaseClientInstance && supabaseClientCacheKey === cacheKey) {
+    return supabaseClientInstance;
+  }
+  if (supabaseAuthUnsub) {
+    try {
+      supabaseAuthUnsub();
+    } catch {}
+    supabaseAuthUnsub = null;
+  }
+  supabaseClientInstance = createClient(url, anonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
+  supabaseClientCacheKey = cacheKey;
+  return supabaseClientInstance;
+}
+
+function throwIfSupabaseError(error: any): void {
+  if (!error) return;
+  const code = String(error.code || '');
+  const msg = String(error.message || error.details || error.hint || '');
+  if (
+    code === 'PGRST205' ||
+    code === '42P01' ||
+    code === '42883' ||
+    msg.includes('PGRST205') ||
+    msg.includes('does not exist') ||
+    msg.includes('Could not find the function') ||
+    msg.includes('Could not find the table')
+  ) {
+    emitStatus({ needsSupabaseTableSetup: true });
+    throw new Error('SUPABASE_TABLE_MISSING');
+  }
+  throw new Error(msg || 'خطای سرور Supabase');
+}
 
 type StatusListener = (status: CloudSyncStatus) => void;
 type RemotePayloadApplyHandler = (payload: any) => Promise<void>;
@@ -732,6 +1214,12 @@ function stopAuthWatcher() {
     } catch {}
     authUnsub = null;
   }
+  if (supabaseAuthUnsub) {
+    try {
+      supabaseAuthUnsub();
+    } catch {}
+    supabaseAuthUnsub = null;
+  }
 }
 
 function getActiveCloudUser(): CloudAuthUser | null {
@@ -763,54 +1251,14 @@ function getActorMeta() {
 }
 
 // ============================================================================
-// SUPABASE REST + AUTH HELPERS (JWT strictly in memory)
+// SUPABASE SDK CLIENT HELPER
 // ============================================================================
-function getSupabaseRestHeaders(prefer?: string): Record<string, string> {
-  const anonKey = currentStatus.supabaseAnonKey;
-  const bearer = supabaseAccessToken || anonKey;
-  const headers: Record<string, string> = {
-    apikey: anonKey,
-    Authorization: `Bearer ${bearer}`,
-    'Content-Type': 'application/json',
-  };
-  if (prefer) headers.Prefer = prefer;
-  return headers;
-}
-
-async function supabaseRestFetch(pathWithQuery: string, init: RequestInit = {}): Promise<any> {
-  if (!currentStatus.supabaseUrl || !currentStatus.supabaseAnonKey) {
+function requireSupabaseClient(): SupabaseClient {
+  const client = getSupabaseClient();
+  if (!client) {
     throw new Error('آدرس پروژه و کلید عمومی (Publishable Key) سوپابیس تنظیم نشده است.');
   }
-  const url = `${normalizeSupabaseUrl(currentStatus.supabaseUrl)}/rest/v1/${pathWithQuery}`;
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      ...getSupabaseRestHeaders(),
-      ...(init.headers || {}),
-    },
-  });
-
-  const text = await res.text();
-  if (!res.ok) {
-    if (res.status === 404 || text.includes('PGRST205') || text.includes('does not exist')) {
-      emitStatus({ needsSupabaseTableSetup: true });
-      throw new Error('SUPABASE_TABLE_MISSING');
-    }
-    let parsedMsg = text;
-    try {
-      const parsed = JSON.parse(text);
-      parsedMsg = parsed.message || parsed.hint || parsed.error_description || text;
-    } catch {}
-    throw new Error(parsedMsg || `خطای سرور Supabase (کد ${res.status})`);
-  }
-
-  emitStatus({ needsSupabaseTableSetup: false });
-  if (!text) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  return client;
 }
 
 // ============================================================================
@@ -1117,29 +1565,41 @@ async function attachFirebaseWorkspaceSession(workspaceId: string) {
 }
 
 // ============================================================================
-// SUPABASE POLLING & SESSION ATTACHMENT
+// SUPABASE POLLING & SESSION ATTACHMENT (Official SDK)
 // ============================================================================
 async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: boolean) {
   if (
     currentStatus.connectionMode !== 'cloud' ||
     currentStatus.provider !== 'supabase' ||
-    !supabaseAccessToken ||
     !supabaseUserState ||
     !workspaceId
   ) {
     return;
   }
 
+  const client = getSupabaseClient();
+  if (!client) return;
+
   try {
-    const membersRows = await supabaseRestFetch(
-      `martia_workspace_members?workspace_id=eq.${encodeURIComponent(workspaceId)}&uid=eq.${encodeURIComponent(supabaseUserState.uid)}&select=*`
-    );
+    const { data: membersRows, error: memErr } = await client
+      .from('martia_workspace_members')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .eq('uid', supabaseUserState.uid)
+      .limit(1);
+    throwIfSupabaseError(memErr);
+    emitStatus({ needsSupabaseTableSetup: false });
+
     const myMember = Array.isArray(membersRows) ? membersRows[0] : null;
 
     if (!myMember) {
-      const reqRows = await supabaseRestFetch(
-        `martia_workspace_join_requests?workspace_id=eq.${encodeURIComponent(workspaceId)}&requester_uid=eq.${encodeURIComponent(supabaseUserState.uid)}&select=*`
-      );
+      const { data: reqRows, error: reqErr } = await client
+        .from('martia_workspace_join_requests')
+        .select('*')
+        .eq('workspace_id', workspaceId)
+        .eq('requester_uid', supabaseUserState.uid)
+        .limit(1);
+      throwIfSupabaseError(reqErr);
       const myReq = Array.isArray(reqRows) ? reqRows[0] : null;
       emitStatus({
         isConnected: false,
@@ -1170,9 +1630,13 @@ async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: 
       return;
     }
 
-    const wsRows = await supabaseRestFetch(
-      `martia_workspaces?workspace_id=eq.${encodeURIComponent(workspaceId)}&select=*`
-    );
+    const { data: wsRows, error: wsErr } = await client
+      .from('martia_workspaces')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .limit(1);
+    throwIfSupabaseError(wsErr);
+
     const ws = Array.isArray(wsRows) ? wsRows[0] : null;
     if (!ws) {
       emitStatus({ isConnected: false, isSyncing: false });
@@ -1205,7 +1669,7 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
   if (
     currentStatus.connectionMode !== 'cloud' ||
     currentStatus.provider !== 'supabase' ||
-    !supabaseAccessToken ||
+    !supabaseUserState ||
     !workspaceId
   ) {
     return;
@@ -1224,6 +1688,33 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
   }
 }
 
+function handleSupabaseAuthUserChanged(user: SupabaseUser | null) {
+  if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'supabase') {
+    supabaseUserState = mapSupabaseUserToCloudUser(user);
+    return;
+  }
+  supabaseUserState = mapSupabaseUserToCloudUser(user);
+  if (supabaseUserState) {
+    emitStatus({ cloudUser: supabaseUserState, errorMessage: null });
+    if (currentStatus.workspaceId) {
+      void attachSupabaseWorkspaceSession(currentStatus.workspaceId);
+    }
+  } else {
+    stopRealtimeTransport();
+    emitStatus({
+      cloudUser: null,
+      isConnected: false,
+      membershipStatus: 'none',
+      isWorkspaceOwner: false,
+      counselorCanEdit: false,
+      members: [],
+      joinRequests: [],
+      invites: [],
+      auditLogs: [],
+    });
+  }
+}
+
 function ensureAuthWatcherIfCloud() {
   if (currentStatus.connectionMode !== 'cloud') {
     stopAuthWatcher();
@@ -1231,37 +1722,62 @@ function ensureAuthWatcherIfCloud() {
     return;
   }
 
-  if (currentStatus.provider === 'firebase' && !authUnsub) {
-    authUnsub = onAuthStateChanged(auth, (fbUser) => {
-      if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'firebase') return;
-      if (fbUser) {
-        const cloudUser: CloudAuthUser = {
-          uid: fbUser.uid,
-          email: fbUser.email || null,
-          displayName: fbUser.displayName || null,
-          emailVerified: Boolean(fbUser.emailVerified),
-          provider: 'firebase',
-        };
-        emitStatus({ cloudUser, errorMessage: null });
-        void syncFirebaseUserAccountDoc(fbUser);
-        if (currentStatus.workspaceId) {
-          void attachFirebaseWorkspaceSession(currentStatus.workspaceId);
+  if (currentStatus.provider === 'firebase') {
+    if (supabaseAuthUnsub) {
+      try {
+        supabaseAuthUnsub();
+      } catch {}
+      supabaseAuthUnsub = null;
+    }
+    if (!authUnsub) {
+      authUnsub = onAuthStateChanged(auth, (fbUser) => {
+        if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'firebase') return;
+        if (fbUser) {
+          const cloudUser: CloudAuthUser = {
+            uid: fbUser.uid,
+            email: fbUser.email || null,
+            displayName: fbUser.displayName || null,
+            emailVerified: Boolean(fbUser.emailVerified),
+            provider: 'firebase',
+          };
+          emitStatus({ cloudUser, errorMessage: null });
+          void syncFirebaseUserAccountDoc(fbUser);
+          if (currentStatus.workspaceId) {
+            void attachFirebaseWorkspaceSession(currentStatus.workspaceId);
+          }
+        } else {
+          stopRealtimeTransport();
+          emitStatus({
+            cloudUser: null,
+            isConnected: false,
+            membershipStatus: 'none',
+            isWorkspaceOwner: false,
+            counselorCanEdit: false,
+            members: [],
+            joinRequests: [],
+            invites: [],
+            auditLogs: [],
+          });
         }
-      } else {
-        stopRealtimeTransport();
-        emitStatus({
-          cloudUser: null,
-          isConnected: false,
-          membershipStatus: 'none',
-          isWorkspaceOwner: false,
-          counselorCanEdit: false,
-          members: [],
-          joinRequests: [],
-          invites: [],
-          auditLogs: [],
-        });
-      }
-    });
+      });
+    }
+  } else if (currentStatus.provider === 'supabase') {
+    if (authUnsub) {
+      try {
+        authUnsub();
+      } catch {}
+      authUnsub = null;
+    }
+    const client = getSupabaseClient();
+    if (client && !supabaseAuthUnsub) {
+      const { data } = client.auth.onAuthStateChange((_event, session) => {
+        handleSupabaseAuthUserChanged(session?.user ?? null);
+      });
+      supabaseAuthUnsub = () => data.subscription.unsubscribe();
+      void client.auth.getSession().then(({ data: sessionData }) => {
+        handleSupabaseAuthUserChanged(sessionData?.session?.user ?? null);
+      }).catch(() => {});
+    }
   }
 }
 
@@ -1332,7 +1848,7 @@ export const firebaseCloudSync = {
     ensureAuthWatcherIfCloud();
     if (currentStatus.provider === 'firebase' && auth.currentUser && currentStatus.workspaceId) {
       await attachFirebaseWorkspaceSession(currentStatus.workspaceId);
-    } else if (currentStatus.provider === 'supabase' && supabaseAccessToken && currentStatus.workspaceId) {
+    } else if (currentStatus.provider === 'supabase' && supabaseUserState && currentStatus.workspaceId) {
       await attachSupabaseWorkspaceSession(currentStatus.workspaceId);
     }
   },
@@ -1360,14 +1876,13 @@ export const firebaseCloudSync = {
     });
 
     if (currentStatus.connectionMode === 'cloud') {
+      ensureAuthWatcherIfCloud();
       if (provider === 'firebase') {
-        ensureAuthWatcherIfCloud();
         if (auth.currentUser && currentStatus.workspaceId) {
           await attachFirebaseWorkspaceSession(currentStatus.workspaceId);
         }
       } else {
-        stopAuthWatcher();
-        if (supabaseAccessToken && currentStatus.workspaceId) {
+        if (supabaseUserState && currentStatus.workspaceId) {
           await attachSupabaseWorkspaceSession(currentStatus.workspaceId);
         }
       }
@@ -1405,7 +1920,8 @@ export const firebaseCloudSync = {
   },
 
   async signInSupabaseWithEmail(email: string, password: string, mode: 'signin' | 'signup'): Promise<boolean> {
-    if (!currentStatus.supabaseUrl || !currentStatus.supabaseAnonKey) {
+    const client = getSupabaseClient();
+    if (!client) {
       emitStatus({
         errorMessage: 'ابتدا آدرس پروژه (Project URL) و کلید عمومی (Publishable Key) Supabase را وارد و ذخیره کنید.',
       });
@@ -1414,27 +1930,19 @@ export const firebaseCloudSync = {
 
     try {
       emitStatus({ isSyncing: true, errorMessage: null });
-      const baseUrl = normalizeSupabaseUrl(currentStatus.supabaseUrl);
-      const endpoint =
+      const cleanEmail = email.trim();
+      const authRes =
         mode === 'signup'
-          ? `${baseUrl}/auth/v1/signup`
-          : `${baseUrl}/auth/v1/token?grant_type=password`;
+          ? await client.auth.signUp({ email: cleanEmail, password })
+          : await client.auth.signInWithPassword({ email: cleanEmail, password });
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          apikey: currentStatus.supabaseAnonKey,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email: email.trim(), password }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.msg || data?.error_description || data?.message || 'احراز هویت در Supabase ناموفق بود.');
+      if (authRes.error) {
+        throw new Error(authRes.error.message || 'احراز هویت در Supabase ناموفق بود.');
       }
 
-      if (!data?.access_token) {
+      const session = authRes.data.session;
+      const user = authRes.data.user;
+      if (!session || !user) {
         emitStatus({
           isSyncing: false,
           errorMessage:
@@ -1443,14 +1951,8 @@ export const firebaseCloudSync = {
         return false;
       }
 
-      supabaseAccessToken = String(data.access_token);
-      supabaseUserState = {
-        uid: String(data.user?.id || ''),
-        email: data.user?.email || email.trim(),
-        displayName: getActorMeta().fullName,
-        emailVerified: Boolean(data.user?.email_confirmed_at || true),
-        provider: 'supabase',
-      };
+      supabaseUserState = mapSupabaseUserToCloudUser(user);
+      ensureAuthWatcherIfCloud();
 
       emitStatus({
         cloudUser: supabaseUserState,
@@ -1471,10 +1973,45 @@ export const firebaseCloudSync = {
     }
   },
 
+  async signInSupabaseWithGoogle(): Promise<boolean> {
+    const client = getSupabaseClient();
+    if (!client) {
+      emitStatus({
+        errorMessage: 'ابتدا آدرس پروژه (Project URL) و کلید عمومی (Publishable Key) Supabase را وارد و ذخیره کنید.',
+      });
+      return false;
+    }
+
+    try {
+      emitStatus({ isSyncing: true, errorMessage: null });
+      const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: redirectTo ? { redirectTo } : undefined,
+      });
+      if (error) {
+        throw new Error(error.message || 'ورود با گوگل در Supabase ناموفق بود.');
+      }
+      emitStatus({ isSyncing: false, errorMessage: null });
+      return true;
+    } catch (err) {
+      emitStatus({
+        isSyncing: false,
+        errorMessage: formatSyncError(err),
+      });
+      return false;
+    }
+  },
+
   async signOutCloudAuth(): Promise<void> {
     stopRealtimeTransport();
-    supabaseAccessToken = null;
     supabaseUserState = null;
+    try {
+      const client = getSupabaseClient();
+      if (client) {
+        await client.auth.signOut();
+      }
+    } catch {}
     try {
       await firebaseSignOut(auth);
     } catch {}
@@ -1493,17 +2030,18 @@ export const firebaseCloudSync = {
     });
   },
 
-  async setSupabaseCredentials(url: string, anonKey: string): Promise<void> {
+  async setSupabaseCredentials(url: string, anonKey: string): Promise<boolean> {
     const cleanUrl = normalizeSupabaseUrl(url);
     const cleanKey = anonKey.trim();
-    if (cleanKey.toLowerCase().includes('service_role')) {
+    if (isSupabaseServiceRoleKey(cleanKey)) {
       emitStatus({
-        errorMessage: 'هشدار امنیتی: هرگز از Service Role Key در کلاینت استفاده نکنید! فقط Publishable / Anon Key مجاز است.',
+        errorMessage: 'هشدار امنیتی: هرگز از Service Role Key یا Secret Key در کلاینت استفاده نکنید! فقط Publishable / Anon Key مجاز است.',
       });
-      return;
+      return false;
     }
     safeSetItem(SUPABASE_URL_STORAGE_KEY, cleanUrl);
     safeSetItem(SUPABASE_ANON_KEY_STORAGE_KEY, cleanKey);
+    supabaseUserState = null;
     emitStatus({
       supabaseUrl: cleanUrl,
       supabaseAnonKey: cleanKey,
@@ -1511,6 +2049,10 @@ export const firebaseCloudSync = {
       needsSupabaseTableSetup: false,
       errorMessage: null,
     });
+    if (currentStatus.connectionMode === 'cloud' && currentStatus.provider === 'supabase') {
+      ensureAuthWatcherIfCloud();
+    }
+    return true;
   },
 
   recheckSupabaseTable() {
@@ -1622,75 +2164,20 @@ export const firebaseCloudSync = {
           void syncFirebaseUserAccountDoc(auth.currentUser);
         }
       } else {
-        // Supabase authenticated multi-table creation
-        await supabaseRestFetch('martia_workspace_directory', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            workspace_id: workspaceId,
-            workspace_name: wsName,
-            owner_id: user.uid,
-            is_active: true,
-          }),
+        // Supabase atomic multi-table workspace creation via RPC
+        const client = requireSupabaseClient();
+        const { error: rpcErr } = await client.rpc('martia_create_workspace_atomic', {
+          p_workspace_id: workspaceId,
+          p_workspace_name: wsName,
+          p_payload_json: payloadJson,
+          p_invite_code: inviteCode,
+          p_op_id: opId,
+          p_full_name: actor.fullName,
+          p_username: actor.username,
+          p_display_name: actor.displayName,
+          p_educational_role: actor.userType,
         });
-
-        await supabaseRestFetch('martia_workspaces', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            workspace_id: workspaceId,
-            workspace_name: wsName,
-            owner_id: user.uid,
-            last_updated_by_uid: user.uid,
-            last_updated_by_name: actor.displayName,
-            last_operation_id: opId,
-            payload_json: payloadJson,
-            sync_revision: 1,
-          }),
-        });
-
-        await supabaseRestFetch('martia_workspace_members', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            workspace_id: workspaceId,
-            uid: user.uid,
-            full_name: actor.fullName,
-            username: actor.username,
-            display_name: actor.displayName,
-            role: 'manager',
-            educational_role: actor.userType,
-            status: 'active',
-            is_owner: true,
-            can_edit_plans: true,
-          }),
-        });
-
-        await supabaseRestFetch('martia_workspace_invites', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            invite_code: inviteCode,
-            workspace_id: workspaceId,
-            suggested_role: 'parent',
-            created_by_uid: user.uid,
-            is_active: true,
-          }),
-        });
-
-        await supabaseRestFetch('martia_workspace_audit_logs', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            log_id: opId,
-            workspace_id: workspaceId,
-            action: 'workspace_created',
-            actor_uid: user.uid,
-            actor_name: actor.displayName,
-            summary: `ایجاد فضای کاری «${wsName}» با کد اختصاصی ${workspaceId}`,
-            operation_id: opId,
-          }),
-        });
+        throwIfSupabaseError(rpcErr);
       }
 
       lastPushedHash = computePayloadHash(localPayload);
@@ -1836,20 +2323,26 @@ export const firebaseCloudSync = {
         });
         await attachFirebaseWorkspaceSession(code);
       } else {
-        // Supabase Join Request flow
-        const dirRows = await supabaseRestFetch(
-          `martia_workspace_directory?workspace_id=eq.${encodeURIComponent(code)}&select=*`
-        );
-        const dir = Array.isArray(dirRows) ? dirRows[0] : null;
+        // Supabase Join Request flow via safe exact-code lookup RPC
+        const client = requireSupabaseClient();
+        const { data: dirRows, error: lookupErr } = await client.rpc('martia_lookup_workspace', {
+          p_workspace_id: code,
+        });
+        throwIfSupabaseError(lookupErr);
+        const dir = Array.isArray(dirRows) ? dirRows[0] : dirRows;
         if (!dir || !dir.is_active) {
           emitStatus({ isSyncing: false });
           return { success: false, message: `فضای کاری با کد «${code}» در Supabase یافت نشد.` };
         }
         const wsName = String(dir.workspace_name || code);
 
-        const memRows = await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(code)}&uid=eq.${encodeURIComponent(user.uid)}&select=*`
-        );
+        const { data: memRows, error: memErr } = await client
+          .from('martia_workspace_members')
+          .select('*')
+          .eq('workspace_id', code)
+          .eq('uid', user.uid)
+          .limit(1);
+        throwIfSupabaseError(memErr);
         if (Array.isArray(memRows) && memRows.length > 0) {
           safeSetItem(WORKSPACE_ID_STORAGE_KEY, code);
           safeSetItem(WORKSPACE_NAME_STORAGE_KEY, wsName);
@@ -1862,21 +2355,62 @@ export const firebaseCloudSync = {
           };
         }
 
-        await supabaseRestFetch('martia_workspace_join_requests', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('resolution=merge-duplicates,return=minimal'),
-          body: JSON.stringify({
-            workspace_id: code,
-            requester_uid: user.uid,
-            full_name: actor.fullName,
-            username: actor.username,
-            display_name: displayName,
-            requested_role: requestedRole,
-            invite_code: inviteCode,
+        const { data: existingReqRows, error: existingReqErr } = await client
+          .from('martia_workspace_join_requests')
+          .select('*')
+          .eq('workspace_id', code)
+          .eq('requester_uid', user.uid)
+          .limit(1);
+        throwIfSupabaseError(existingReqErr);
+        const existingReq = Array.isArray(existingReqRows) ? existingReqRows[0] : null;
+
+        if (existingReq && existingReq.status === 'pending') {
+          safeSetItem(WORKSPACE_ID_STORAGE_KEY, code);
+          safeSetItem(WORKSPACE_NAME_STORAGE_KEY, wsName);
+          emitStatus({
+            workspaceId: code,
+            workspaceName: wsName,
+            membershipStatus: 'pending',
+            isSyncing: false,
+          });
+          await attachSupabaseWorkspaceSession(code);
+          return {
+            success: true,
             status: 'pending',
-            reviewed_by_uid: null,
-          }),
-        });
+            message: 'درخواست عضویت شما قبلاً ارسال شده و در انتظار تأیید مدیر فضای کاری است.',
+          };
+        }
+
+        if (existingReq) {
+          const { error: updErr } = await client
+            .from('martia_workspace_join_requests')
+            .update({
+              display_name: displayName,
+              requested_role: requestedRole,
+              invite_code: inviteCode,
+              status: 'pending',
+              reviewed_by_uid: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('workspace_id', code)
+            .eq('requester_uid', user.uid);
+          throwIfSupabaseError(updErr);
+        } else {
+          const { error: insErr } = await client
+            .from('martia_workspace_join_requests')
+            .insert({
+              workspace_id: code,
+              requester_uid: user.uid,
+              full_name: actor.fullName,
+              username: actor.username,
+              display_name: displayName,
+              requested_role: requestedRole,
+              invite_code: inviteCode,
+              status: 'pending',
+              reviewed_by_uid: null,
+            });
+          throwIfSupabaseError(insErr);
+        }
 
         safeSetItem(WORKSPACE_ID_STORAGE_KEY, code);
         safeSetItem(WORKSPACE_NAME_STORAGE_KEY, wsName);
@@ -1948,17 +2482,16 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&uid=eq.${encodeURIComponent(user.uid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({
-              display_name: cleaned,
-              updated_at: new Date().toISOString(),
-            }),
-          }
-        );
+        const client = requireSupabaseClient();
+        const { error: updErr } = await client
+          .from('martia_workspace_members')
+          .update({
+            display_name: cleaned,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('workspace_id', wsId)
+          .eq('uid', user.uid);
+        throwIfSupabaseError(updErr);
       }
       void this.loadWorkspaceManagementData();
       return { success: true };
@@ -2065,10 +2598,15 @@ export const firebaseCloudSync = {
         });
 
         emitStatus({ members, joinRequests, invites, auditLogs });
-      } else if (supabaseAccessToken) {
-        const memRows = await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&select=*&limit=100`
-        );
+      } else if (supabaseUserState) {
+        const client = getSupabaseClient();
+        if (!client) return;
+        const { data: memRows, error: memErr } = await client
+          .from('martia_workspace_members')
+          .select('*')
+          .eq('workspace_id', wsId)
+          .limit(100);
+        throwIfSupabaseError(memErr);
         const members: WorkspaceMemberRecord[] = (Array.isArray(memRows) ? memRows : []).map((x: any) => ({
           uid: String(x.uid),
           workspaceId: wsId,
@@ -2087,9 +2625,13 @@ export const firebaseCloudSync = {
         let joinRequests: WorkspaceJoinRequestRecord[] = [];
         let invites: WorkspaceInviteRecord[] = [];
         if (currentStatus.permissions.canManageMembers) {
-          const reqRows = await supabaseRestFetch(
-            `martia_workspace_join_requests?workspace_id=eq.${encodeURIComponent(wsId)}&status=eq.pending&select=*&limit=100`
-          );
+          const { data: reqRows, error: reqErr } = await client
+            .from('martia_workspace_join_requests')
+            .select('*')
+            .eq('workspace_id', wsId)
+            .eq('status', 'pending')
+            .limit(100);
+          throwIfSupabaseError(reqErr);
           joinRequests = (Array.isArray(reqRows) ? reqRows : []).map((x: any) => ({
             requesterUid: String(x.requester_uid),
             workspaceId: wsId,
@@ -2104,9 +2646,12 @@ export const firebaseCloudSync = {
             updatedAt: x.updated_at || null,
           }));
 
-          const invRows = await supabaseRestFetch(
-            `martia_workspace_invites?workspace_id=eq.${encodeURIComponent(wsId)}&select=*&limit=50`
-          );
+          const { data: invRows, error: invErr } = await client
+            .from('martia_workspace_invites')
+            .select('*')
+            .eq('workspace_id', wsId)
+            .limit(50);
+          throwIfSupabaseError(invErr);
           invites = (Array.isArray(invRows) ? invRows : []).map((x: any) => ({
             inviteCode: String(x.invite_code),
             workspaceId: wsId,
@@ -2118,9 +2663,13 @@ export const firebaseCloudSync = {
           }));
         }
 
-        const logRows = await supabaseRestFetch(
-          `martia_workspace_audit_logs?workspace_id=eq.${encodeURIComponent(wsId)}&order=created_at.desc&limit=30`
-        );
+        const { data: logRows, error: logErr } = await client
+          .from('martia_workspace_audit_logs')
+          .select('*')
+          .eq('workspace_id', wsId)
+          .order('created_at', { ascending: false })
+          .limit(30);
+        throwIfSupabaseError(logErr);
         const auditLogs: WorkspaceAuditLogRecord[] = (Array.isArray(logRows) ? logRows : []).map((x: any) => ({
           logId: String(x.log_id),
           workspaceId: wsId,
@@ -2158,19 +2707,17 @@ export const firebaseCloudSync = {
           operationId: opId,
           createdAt: serverTimestamp(),
         });
-      } else if (supabaseAccessToken) {
-        await supabaseRestFetch('martia_workspace_audit_logs', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            log_id: opId,
-            workspace_id: wsId,
-            action: action.slice(0, 64),
-            actor_uid: user.uid,
-            actor_name: actor.displayName.slice(0, 120),
-            summary: summary.slice(0, 400),
-            operation_id: opId,
-          }),
+      } else if (supabaseUserState) {
+        const client = getSupabaseClient();
+        if (!client) return;
+        await client.from('martia_workspace_audit_logs').insert({
+          log_id: opId,
+          workspace_id: wsId,
+          action: action.slice(0, 64),
+          actor_uid: user.uid,
+          actor_name: actor.displayName.slice(0, 120),
+          summary: summary.slice(0, 400),
+          operation_id: opId,
         });
       }
     } catch {}
@@ -2229,39 +2776,16 @@ export const firebaseCloudSync = {
         });
         await batch.commit();
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_join_requests?workspace_id=eq.${encodeURIComponent(wsId)}&requester_uid=eq.${encodeURIComponent(request.requesterUid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({
-              status: 'approved',
-              reviewed_by_uid: user.uid,
-              updated_at: new Date().toISOString(),
-            }),
-          }
-        );
-        await supabaseRestFetch('martia_workspace_members', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('resolution=merge-duplicates,return=minimal'),
-          body: JSON.stringify({
-            workspace_id: wsId,
-            uid: request.requesterUid,
-            full_name: request.fullName,
-            username: request.username,
-            display_name: request.displayName,
-            role: assignedRole,
-            educational_role: request.requestedRole,
-            status: 'active',
-            is_owner: false,
-            can_edit_plans: canEdit,
-          }),
+        const client = requireSupabaseClient();
+        const { error: rpcErr } = await client.rpc('martia_approve_join_request_atomic', {
+          p_workspace_id: wsId,
+          p_requester_uid: request.requesterUid,
+          p_assigned_role: assignedRole,
+          p_can_edit_plans: canEdit,
+          p_op_id: opId,
+          p_actor_name: actor.displayName,
         });
-        await this.appendAuditLog(
-          'member_approved',
-          `تأیید عضویت ${request.displayName} (@${request.username}) با نقش ${assignedRole}`,
-          opId
-        );
+        throwIfSupabaseError(rpcErr);
       }
       await this.loadWorkspaceManagementData();
       return { success: true };
@@ -2286,18 +2810,17 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_join_requests?workspace_id=eq.${encodeURIComponent(wsId)}&requester_uid=eq.${encodeURIComponent(request.requesterUid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({
-              status: 'rejected',
-              reviewed_by_uid: user.uid,
-              updated_at: new Date().toISOString(),
-            }),
-          }
-        );
+        const client = requireSupabaseClient();
+        const { error: updErr } = await client
+          .from('martia_workspace_join_requests')
+          .update({
+            status: 'rejected',
+            reviewed_by_uid: user.uid,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('workspace_id', wsId)
+          .eq('requester_uid', request.requesterUid);
+        throwIfSupabaseError(updErr);
       }
       await this.appendAuditLog('member_rejected', `رد درخواست عضویت ${request.displayName} (@${request.username})`);
       await this.loadWorkspaceManagementData();
@@ -2342,19 +2865,18 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&uid=eq.${encodeURIComponent(member.uid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({
-              role: nextRole,
-              status: nextStatus,
-              can_edit_plans: nextCanEdit,
-              updated_at: new Date().toISOString(),
-            }),
-          }
-        );
+        const client = requireSupabaseClient();
+        const { error: updErr } = await client
+          .from('martia_workspace_members')
+          .update({
+            role: nextRole,
+            status: nextStatus,
+            can_edit_plans: nextCanEdit,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('workspace_id', wsId)
+          .eq('uid', member.uid);
+        throwIfSupabaseError(updErr);
       }
       await this.appendAuditLog(
         'member_updated',
@@ -2379,13 +2901,13 @@ export const firebaseCloudSync = {
       if (currentStatus.provider === 'firebase') {
         await deleteDoc(doc(db, 'workspaces', wsId, 'members', member.uid));
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&uid=eq.${encodeURIComponent(member.uid)}`,
-          {
-            method: 'DELETE',
-            headers: getSupabaseRestHeaders('return=minimal'),
-          }
-        );
+        const client = requireSupabaseClient();
+        const { error: delErr } = await client
+          .from('martia_workspace_members')
+          .delete()
+          .eq('workspace_id', wsId)
+          .eq('uid', member.uid);
+        throwIfSupabaseError(delErr);
       }
       await this.appendAuditLog('member_removed', `لغو عضویت ${member.displayName} (@${member.username})`);
       await this.loadWorkspaceManagementData();
@@ -2446,43 +2968,14 @@ export const firebaseCloudSync = {
         });
         await batch.commit();
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&uid=eq.${encodeURIComponent(targetMember.uid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({ role: 'manager', is_owner: true, can_edit_plans: true }),
-          }
-        );
-        await supabaseRestFetch(
-          `martia_workspaces?workspace_id=eq.${encodeURIComponent(wsId)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({ owner_id: targetMember.uid }),
-          }
-        );
-        await supabaseRestFetch(
-          `martia_workspace_directory?workspace_id=eq.${encodeURIComponent(wsId)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({ owner_id: targetMember.uid }),
-          }
-        );
-        await supabaseRestFetch(
-          `martia_workspace_members?workspace_id=eq.${encodeURIComponent(wsId)}&uid=eq.${encodeURIComponent(user.uid)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({ is_owner: false }),
-          }
-        );
-        await this.appendAuditLog(
-          'ownership_transferred',
-          `انتقال مالکیت فضای کاری به ${targetMember.displayName} (@${targetMember.username})`,
-          opId
-        );
+        const client = requireSupabaseClient();
+        const { error: rpcErr } = await client.rpc('martia_transfer_ownership_atomic', {
+          p_workspace_id: wsId,
+          p_target_uid: targetMember.uid,
+          p_op_id: opId,
+          p_actor_name: actor.displayName,
+        });
+        throwIfSupabaseError(rpcErr);
       }
 
       emitStatus({ isWorkspaceOwner: false });
@@ -2514,17 +3007,15 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        await supabaseRestFetch('martia_workspace_invites', {
-          method: 'POST',
-          headers: getSupabaseRestHeaders('return=minimal'),
-          body: JSON.stringify({
-            invite_code: inviteCode,
-            workspace_id: wsId,
-            suggested_role: suggestedRole,
-            created_by_uid: user.uid,
-            is_active: true,
-          }),
+        const client = requireSupabaseClient();
+        const { error: insErr } = await client.from('martia_workspace_invites').insert({
+          invite_code: inviteCode,
+          workspace_id: wsId,
+          suggested_role: suggestedRole,
+          created_by_uid: user.uid,
+          is_active: true,
         });
+        throwIfSupabaseError(insErr);
       }
       await this.appendAuditLog('invite_created', `ساخت کد دعوت ${inviteCode} برای نقش ${suggestedRole}`);
       await this.loadWorkspaceManagementData();
@@ -2542,10 +3033,12 @@ export const firebaseCloudSync = {
       if (currentStatus.provider === 'firebase') {
         await deleteDoc(doc(db, 'workspaces', wsId, 'invites', inviteCode));
       } else {
-        await supabaseRestFetch(
-          `martia_workspace_invites?invite_code=eq.${encodeURIComponent(inviteCode)}`,
-          { method: 'DELETE', headers: getSupabaseRestHeaders('return=minimal') }
-        );
+        const client = requireSupabaseClient();
+        await client
+          .from('martia_workspace_invites')
+          .delete()
+          .eq('invite_code', inviteCode)
+          .eq('workspace_id', wsId);
       }
       await this.loadWorkspaceManagementData();
     } catch {}
@@ -2554,7 +3047,11 @@ export const firebaseCloudSync = {
   // =========================================================================
   // PUSH / PULL / CONFLICT RESOLUTION (WITH PER-RECORD CHOICES & IDEMPOTENCY)
   // =========================================================================
-  async pushToCloudNow(overridePayload?: any, actionNote?: string): Promise<boolean> {
+  async pushToCloudNow(
+    overridePayload?: any,
+    actionNote?: string,
+    expectedRevisionOverride?: number
+  ): Promise<boolean> {
     if (currentStatus.connectionMode !== 'cloud') return false;
     if (!currentStatus.workspaceId || currentStatus.membershipStatus !== 'active') return false;
     if (this.isReadOnlyObserver()) {
@@ -2573,16 +3070,24 @@ export const firebaseCloudSync = {
 
     const payload = overridePayload || (await localExportHandler());
     const payloadJson = JSON.stringify(payload);
-    if (payloadJson.length > 940000) {
+    const maxPayloadBytes = currentStatus.provider === 'firebase' ? 940000 : 5_000_000;
+    if (payloadJson.length > maxPayloadBytes) {
       emitStatus({
-        errorMessage: 'حجم داده‌های فضای کاری از سقف مجاز سند ابری فراتر رفته است.',
+        errorMessage:
+          currentStatus.provider === 'firebase'
+            ? 'حجم داده‌های فضای کاری از سقف مجاز سند ابری Firebase (۹۴۰ کیلوبایت) فراتر رفته است.'
+            : 'حجم داده‌های فضای کاری از سقف مجاز همگام‌سازی ابری (۵ مگابایت) فراتر رفته است.',
       });
       return false;
     }
 
     const opId = generateOperationId('sync');
     const actor = getActorMeta();
-    const nextRevision = Math.max(currentStatus.syncRevision, lastRemoteRevision) + 1;
+    const expectedRevision =
+      expectedRevisionOverride !== undefined
+        ? expectedRevisionOverride
+        : Math.max(currentStatus.syncRevision, lastRemoteRevision);
+    let committedRevision = expectedRevision + 1;
 
     emitStatus({ isSyncing: true, errorMessage: null });
 
@@ -2593,30 +3098,43 @@ export const firebaseCloudSync = {
           lastUpdatedByName: actor.displayName,
           lastOperationId: opId,
           payloadJson,
-          syncRevision: nextRevision,
+          syncRevision: committedRevision,
           updatedAt: serverTimestamp(),
         });
       } else {
-        await supabaseRestFetch(
-          `martia_workspaces?workspace_id=eq.${encodeURIComponent(currentStatus.workspaceId)}`,
-          {
-            method: 'PATCH',
-            headers: getSupabaseRestHeaders('return=minimal'),
-            body: JSON.stringify({
-              last_updated_by_uid: user.uid,
-              last_updated_by_name: actor.displayName,
-              last_operation_id: opId,
-              payload_json: payloadJson,
-              sync_revision: nextRevision,
-              updated_at: new Date().toISOString(),
-            }),
-          }
-        );
+        const client = requireSupabaseClient();
+        const { data: casRes, error: rpcErr } = await client.rpc('martia_sync_workspace_payload_cas', {
+          p_workspace_id: currentStatus.workspaceId,
+          p_expected_revision: expectedRevision,
+          p_payload_json: payloadJson,
+          p_last_updated_by_name: actor.displayName,
+          p_op_id: opId,
+        });
+        throwIfSupabaseError(rpcErr);
+
+        if (casRes && casRes.conflict === true) {
+          const remoteRev = Number(casRes.sync_revision || expectedRevision);
+          const remoteUpdatedBy = String(casRes.last_updated_by_name || 'عضو فضای کاری');
+          const parsedRemote = JSON.parse(String(casRes.payload_json || '{}'));
+          lastRemoteRevision = Math.max(lastRemoteRevision, remoteRev);
+          await handleIncomingRemoteSnapshot({
+            workspaceId: currentStatus.workspaceId,
+            provider: 'supabase',
+            remotePayload: parsedRemote,
+            remoteRevision: remoteRev,
+            remoteUpdatedByName: remoteUpdatedBy,
+            isInitialConnect: true,
+          });
+          return false;
+        }
+        if (casRes && typeof casRes.sync_revision === 'number') {
+          committedRevision = casRes.sync_revision;
+        }
       }
 
       lastPushedHash = computePayloadHash(payload);
       lastAppliedRemoteHash = lastPushedHash;
-      lastRemoteRevision = nextRevision;
+      lastRemoteRevision = committedRevision;
       setPendingOfflineFlag(false);
 
       if (actionNote) {
@@ -2626,7 +3144,7 @@ export const firebaseCloudSync = {
       emitStatus({
         isConnected: true,
         isSyncing: false,
-        syncRevision: nextRevision,
+        syncRevision: committedRevision,
         lastUpdatedByName: actor.displayName,
         lastSyncedAt: new Date().toISOString(),
         pendingSyncConflict: null,
@@ -2728,7 +3246,8 @@ export const firebaseCloudSync = {
       }
       return await this.pushToCloudNow(
         conflict.localPayload,
-        'حل تعارض همگام‌سازی: جایگزینی فضای ابری با نسخه محلی'
+        'حل تعارض همگام‌سازی: جایگزینی فضای ابری با نسخه محلی',
+        conflict.remoteRevision
       );
     }
 
@@ -2763,7 +3282,8 @@ export const firebaseCloudSync = {
 
     return await this.pushToCloudNow(
       mergedPayload,
-      `ادغام هوشمند بدون تکرار (${stats.totalPlans} برنامه، ${stats.honoredDeletionsCount} حذف اعمال‌شده، ${stats.conflictsResolvedManually} انتخاب دستی)`
+      `ادغام هوشمند بدون تکرار (${stats.totalPlans} برنامه، ${stats.honoredDeletionsCount} حذف اعمال‌شده، ${stats.conflictsResolvedManually} انتخاب دستی)`,
+      conflict.remoteRevision
     );
   },
 

@@ -32,6 +32,7 @@ import {
   classifyPlanActivityGroup,
   calculateRestrictedControlIndexC,
   calculateXpFromPlans,
+  getAnalyticsCoefficients,
 } from '../utils/analyticsEngine.ts';
 
 type AdvisoryTimeframe = 'weekly' | 'daily' | 'semi_weekly' | 'monthly';
@@ -103,11 +104,12 @@ function buildTimeframeAdvisory(
     };
   }
 
+  const partialCreditFactor = getAnalyticsCoefficients().partialTaskCreditFactor;
   const timeAchievementPct =
     totalPredMins > 0 ? Math.round((totalActualMins / totalPredMins) * 100) : 0;
   const taskAdherencePct =
     rangePlans.length > 0
-      ? Math.round(((completedCount + partialCount * 0.5) / rangePlans.length) * 100)
+      ? Math.round(((completedCount + partialCount * partialCreditFactor) / rangePlans.length) * 100)
       : 0;
   const testAchievementPct =
     totalTargetTests > 0 ? Math.round((totalActualTests / totalTargetTests) * 100) : null;
@@ -824,9 +826,10 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
         ? Math.min(100, Math.round((totalActualMinutes / totalPredictedMinutes) * 100))
         : 0;
 
+    const partialCreditFactor = getAnalyticsCoefficients().partialTaskCreditFactor;
     const taskFulfillmentPct =
       totalTasks > 0
-        ? Math.round(((completedTasks + partialTasks * 0.5) / totalTasks) * 100)
+        ? Math.round(((completedTasks + partialTasks * partialCreditFactor) / totalTasks) * 100)
         : 0;
 
     // Evaluate Daily Numeric Goals fulfillment across the 7 days of the selected week
@@ -850,7 +853,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
         (sum, p) => sum + Number(p.performance?.exercises_count || 0),
         0
       );
-      const actualDayCompleted = dayPlans.filter((p) => p.status === 'completed').length;
+      const actualDayCompleted = dayStudyPlans.filter((p) => p.status === 'completed').length;
 
       // 1. Study minutes goal
       if (dayGoal.target_study_minutes > 0) {
@@ -971,7 +974,11 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
     const topSubject = [...subjectsList].sort((a, b) => b.actual - a.actual)[0] || null;
     const attentionSubject =
       [...subjectsList]
-        .filter((s) => s.pred > 0)
+        .filter((s) => {
+          if (s.pred <= 0) return false;
+          if (topSubject && s.name === topSubject.name) return false;
+          return s.actual / s.pred < 0.85;
+        })
         .sort((a, b) => a.actual / a.pred - b.actual / b.pred)[0] || null;
 
     let statusBadge = 'عملکرد عالی و استاندارد';

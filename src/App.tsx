@@ -81,6 +81,7 @@ const UserProfileView = lazy(() =>
 
 const COMPREHENSIVE_TABLE_ACCORDION_ID = 'metric-comprehensive-master-table';
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'martia_desktop_sidebar_collapsed_v1';
+const DARK_MODE_STORAGE_KEY = 'martia_theme_dark_v1';
 
 export default function App() {
   // Mandatory default screen on every new app launch: Home (خانه)
@@ -102,7 +103,12 @@ export default function App() {
   const [bootstrapData, setBootstrapData] = useState<AppBootstrapData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState<boolean>(false);
+  const [isDark, setIsDark] = useState<boolean>(
+    () => safeGetItem(DARK_MODE_STORAGE_KEY) === '1'
+  );
+  const [todayIsoState, setTodayIsoState] = useState<string>(() => getTodayISO());
+  const bootstrapRequestSeqRef = useRef<number>(0);
+  const reconnectToastTimerRef = useRef<number | null>(null);
   const [dataMutationTick, setDataMutationTick] = useState<number>(0);
   const [visitedMenus, setVisitedMenus] = useState<Set<ActiveMenu>>(
     () => new Set(['home'])
@@ -171,19 +177,40 @@ export default function App() {
         (e as CustomEvent<{ message?: string }>).detail?.message ||
         'اتصال اینترنت برقرار شد — در حال همگام‌سازی تغییرات آفلاین...';
       setReconnectToast(msg);
-      window.setTimeout(() => {
+      if (reconnectToastTimerRef.current !== null) {
+        window.clearTimeout(reconnectToastTimerRef.current);
+      }
+      reconnectToastTimerRef.current = window.setTimeout(() => {
+        reconnectToastTimerRef.current = null;
         setReconnectToast((cur) => (cur === msg ? null : cur));
       }, 4500);
     };
+    const refreshTodayIso = () => {
+      const next = getTodayISO();
+      setTodayIsoState((cur) => (cur === next ? cur : next));
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshTodayIso();
+      }
+    };
+    const midnightCheckTimer = window.setInterval(refreshTodayIso, 60_000);
     window.addEventListener(STUDENT_PROFILE_EVENT_NAME, onProfileChange);
     window.addEventListener(USER_ACCOUNT_EVENT_NAME, onAccountChange);
     window.addEventListener(SMART_REMINDER_EVENT_NAME, onReminderChange);
     window.addEventListener(CLOUD_RECONNECT_EVENT, onReconnectSync);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      window.clearInterval(midnightCheckTimer);
+      if (reconnectToastTimerRef.current !== null) {
+        window.clearTimeout(reconnectToastTimerRef.current);
+        reconnectToastTimerRef.current = null;
+      }
       window.removeEventListener(STUDENT_PROFILE_EVENT_NAME, onProfileChange);
       window.removeEventListener(USER_ACCOUNT_EVENT_NAME, onAccountChange);
       window.removeEventListener(SMART_REMINDER_EVENT_NAME, onReminderChange);
       window.removeEventListener(CLOUD_RECONNECT_EVENT, onReconnectSync);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 
@@ -295,7 +322,7 @@ export default function App() {
     [pushMenuHistory]
   );
 
-  // Sync dark mode class on <html>
+  // Sync dark mode class on <html> and persist preference
   useEffect(() => {
     const root = document.documentElement;
     if (isDark) {
@@ -303,19 +330,25 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    safeSetItem(DARK_MODE_STORAGE_KEY, isDark ? '1' : '0');
   }, [isDark]);
 
   const loadBootstrap = useCallback(async (fromCloudSync = false) => {
+    const seq = ++bootstrapRequestSeqRef.current;
     try {
       setError(null);
       api.invalidateCache('bootstrap', fromCloudSync);
       const data = await api.getBootstrap();
+      if (seq !== bootstrapRequestSeqRef.current) return;
       setBootstrapData(data);
       setDataMutationTick((prev) => prev + 1);
     } catch (err: any) {
+      if (seq !== bootstrapRequestSeqRef.current) return;
       setError(err.message || 'خطا در برقراری ارتباط با پایگاه داده SQLite');
     } finally {
-      setLoading(false);
+      if (seq === bootstrapRequestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -330,8 +363,7 @@ export default function App() {
 
   useEffect(() => {
     const onCloudUpdated = () => {
-      setDataMutationTick((prev) => prev + 1);
-      loadBootstrap(true);
+      void loadBootstrap(true);
     };
     window.addEventListener('martia:cloud-sync-updated', onCloudUpdated);
     return () => window.removeEventListener('martia:cloud-sync-updated', onCloudUpdated);
@@ -364,13 +396,24 @@ export default function App() {
     [pushMenuHistory]
   );
 
-  const handleSignOutAccount = useCallback(() => {
+  const handleSignOutAccount = useCallback(async () => {
+    try {
+      await firebaseCloudSync.signOutCloudAuth();
+    } catch {}
+    firebaseCloudSync.leaveCurrentWorkspace();
+    api.invalidateCache('all', true);
+    setVisitedMenus(new Set(['home']));
+    setActiveMenu('home');
+    setBootstrapData(null);
     const signedOut = signOutLocalAccount();
     setUserAccount(signedOut);
   }, []);
 
   const activeSectionTitle = getActiveMenuTitle(activeMenu);
-  const todayHeaderDate = useMemo(() => formatJalaliWeekdaySlash(getTodayISO()), []);
+  const todayHeaderDate = useMemo(
+    () => formatJalaliWeekdaySlash(todayIsoState),
+    [todayIsoState]
+  );
 
   // Show simple 2-step initial registration / mode selection OR returning sign-in screen
   if (!userAccount || !userAccount.onboardingCompleted || userAccount.isSignedOut) {
@@ -538,7 +581,6 @@ export default function App() {
 
             {/* Quiet operational banner strictly in Cloud mode when offline-queued, disconnected, pending approval, or read-only role */}
             {cloudStatus.connectionMode === 'cloud' &&
-              activeMenu !== 'home' &&
               (cloudStatus.permissions.isReadOnly ||
                 cloudStatus.membershipStatus === 'pending' ||
                 cloudStatus.hasPendingOfflineChanges ||

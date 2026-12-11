@@ -123,7 +123,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           }`}
         >
           <Home className="w-[17px] h-[17px] shrink-0" />
-          <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight">خانه</span>
+          <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">خانه</span>
         </button>
 
         {/* ۲. عملکرد دانش‌آموز */}
@@ -139,7 +139,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           }`}
         >
           <BarChart3 className="w-[17px] h-[17px] shrink-0" />
-          <span className="text-[8.5px] min-[390px]:text-[9px] mt-0.5 whitespace-nowrap leading-tight tracking-tight">
+          <span className="text-[8.5px] min-[390px]:text-[9px] mt-0.5 whitespace-nowrap leading-tight tracking-tight truncate max-w-full">
             عملکرد دانش‌آموز
           </span>
         </button>
@@ -157,7 +157,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <CalendarCheck2 className={plannerElevated ? 'w-[19px] h-[19px] shrink-0' : 'w-[17px] h-[17px] shrink-0'} />
-            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight">برنامه‌ریزی</span>
+            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">برنامه‌ریزی</span>
           </button>
         </div>
 
@@ -174,7 +174,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           }`}
         >
           <BookOpen className="w-[17px] h-[17px] shrink-0" />
-          <span className="text-[8.5px] min-[390px]:text-[9px] mt-0.5 whitespace-nowrap leading-tight tracking-tight">
+          <span className="text-[8.5px] min-[390px]:text-[9px] mt-0.5 whitespace-nowrap leading-tight tracking-tight truncate max-w-full">
             کارنامه دروس
           </span>
         </button>
@@ -192,7 +192,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           }`}
         >
           <MoreHorizontal className="w-[17px] h-[17px] shrink-0" />
-          <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight">سایر</span>
+          <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">سایر</span>
         </button>
       </nav>
 

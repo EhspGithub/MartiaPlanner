@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Plus,
   Calendar,
@@ -175,7 +175,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus((st) => {
       setIsReadOnlyObserver(
-        st.connectionMode === 'cloud' && st.workspaceRole === 'observer'
+        st.connectionMode === 'cloud' && (st.permissions.isReadOnly || !st.permissions.canEditPlans)
       );
     });
     return unsub;
@@ -207,10 +207,32 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     };
   }, []);
 
+  const activeTimersRef = useRef<number[]>([]);
+  const dailyRequestSeqRef = useRef<number>(0);
+  const weeklyRequestSeqRef = useRef<number>(0);
+
+  const scheduleManagedTimeout = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      activeTimersRef.current = activeTimersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    activeTimersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const id of activeTimersRef.current) {
+        window.clearTimeout(id);
+      }
+      activeTimersRef.current = [];
+    };
+  }, []);
+
   const triggerCardMicroCelebration = (planId: string) => {
     if (!getMicroCelebrationsEnabled()) return;
     setCelebratingPlanIds((prev) => ({ ...prev, [planId]: true }));
-    window.setTimeout(() => {
+    scheduleManagedTimeout(() => {
       setCelebratingPlanIds((prev) => {
         if (!prev[planId]) return prev;
         const copy = { ...prev };
@@ -281,16 +303,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     [subjects, formSubjectId]
   );
 
-  useEffect(() => {
-    if (!editingPlan && selectedSubjectObj) {
-      const firstUnit = selectedSubjectObj.units[0];
-      setFormUnitId(firstUnit ? firstUnit.id : '');
-      const books = selectedSubjectObj.supplementary_books || [];
-      setFormSupplementaryBook(books[0] || '');
-    }
-  }, [formSubjectId, selectedSubjectObj, editingPlan]);
-
   const loadDailyData = async (dateStr: string) => {
+    const seq = ++dailyRequestSeqRef.current;
     try {
       if (!hasLoadedOnceRef.current) {
         setLoading(true);
@@ -301,6 +315,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         api.getDailyGoal(dateStr),
         api.getTimeBudget(dateStr),
       ]);
+      if (seq !== dailyRequestSeqRef.current) return;
       setDailyPlans(plansData);
       setDailyGoal(goalData);
       setTimeBudget(budgetData);
@@ -319,15 +334,19 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         setBudgetInputValue('');
       }
     } catch (err: any) {
+      if (seq !== dailyRequestSeqRef.current) return;
       setError(err.message || 'خطا در بارگذاری برنامه روزانه');
     } finally {
-      setLoading(false);
+      if (seq === dailyRequestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   const weekDays = useMemo(() => getPersianWeekDays(weekRefDate), [weekRefDate]);
 
   const loadWeeklyPlans = async () => {
+    const seq = ++weeklyRequestSeqRef.current;
     try {
       if (!hasLoadedOnceRef.current) {
         setLoading(true);
@@ -336,12 +355,16 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       const start = weekDays[0].isoDate;
       const end = weekDays[6].isoDate;
       const data = await api.getPlansByRange(start, end);
+      if (seq !== weeklyRequestSeqRef.current) return;
       setWeeklyPlans(data);
       hasLoadedOnceRef.current = true;
     } catch (err: any) {
+      if (seq !== weeklyRequestSeqRef.current) return;
       setError(err.message || 'خطا در بارگذاری برنامه هفتگی');
     } finally {
-      setLoading(false);
+      if (seq === weeklyRequestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -432,6 +455,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   };
 
   const openEditForm = (plan: DailyPlanItem) => {
+    if (isReadOnlyObserver) return;
     setEditingPlan(plan);
     setFormCategoryId(plan.category_id);
     if (Number(plan.is_study) === 1) {
@@ -462,6 +486,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
   const handlePlanFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isReadOnlyObserver) return;
     setFormError(null);
 
     const mins = Number(formPredictedMinutes);
@@ -592,9 +617,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setWeeklyPlans((prev) => [...prev, optimisticNewPlan]);
     setShowPlanForm(false);
     setEditingPlan(null);
+    setFormSubmitting(true);
 
-    void api
-      .createPlan({
+    try {
+      const created = await api.createPlan({
         plan_date: selectedDate,
         category_id: formCategoryId,
         subject_id: isFormStudyActivity ? formSubjectId : null,
@@ -607,20 +633,21 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         target_exercises: parsedTargetEx,
         reminder_time: formReminderTime.trim() || null,
         description: formDescription.trim(),
-      })
-      .then((created) => {
-        setDailyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
-        setWeeklyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
-        onDataMutated();
-      })
-      .catch((err: any) => {
-        setDailyPlans((prev) => prev.filter((p) => p.id !== tempId));
-        setWeeklyPlans((prev) => prev.filter((p) => p.id !== tempId));
-        setError(err.message || 'خطا در ثبت فعالیت جدید');
       });
+      setDailyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
+      setWeeklyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
+      onDataMutated();
+    } catch (err: any) {
+      setDailyPlans((prev) => prev.filter((p) => p.id !== tempId));
+      setWeeklyPlans((prev) => prev.filter((p) => p.id !== tempId));
+      setError(err.message || 'خطا در ثبت فعالیت جدید');
+    } finally {
+      setFormSubmitting(false);
+    }
   };
 
   const handleConfirmDelete = async () => {
+    if (isReadOnlyObserver) return;
     if (!deletingPlan) return;
     const planToDelete = deletingPlan;
     setDeletingPlan(null);
@@ -704,52 +731,50 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
     const nextDailyPlans = applyOptimisticPerf(dailyPlans);
 
-    // 1. Instant Optimistic UI Update (0ms latency)
-    setDailyPlans(nextDailyPlans);
-    setWeeklyPlans((prev) => applyOptimisticPerf(prev));
-
-    // 2. Trigger localized Card Micro-Celebration if completed
-    if (payload.completion_status === 'completed') {
-      triggerCardMicroCelebration(planId);
-    }
-
-    // 3. Check if Daily Goal just transitioned to satisfied
-    const nextEval = evaluateDayPerformance({
-      dateIso: selectedDate,
-      plans: nextDailyPlans,
-      budgetConfig: timeBudget,
-      goalConfig: dailyGoal,
-      categoriesMap,
-    });
-    const nextIsGoalSatisfied = isDailyGoalSatisfied(nextDailyPlans, nextEval);
-    if (
-      !prevWasGoalSatisfied &&
-      nextIsGoalSatisfied &&
-      !hasCelebratedDailyGoalForDate(selectedDate)
-    ) {
-      markDailyGoalCelebratedForDate(selectedDate);
-      if (getMicroCelebrationsEnabled()) {
-        setAutoPopDailyGoalDate(selectedDate);
-      }
-    }
-
-    // 4. Persist to SQLite / storage layer in the background
-    void api
-      .savePerformance(planId, {
+    // 1. Persist to SQLite / storage layer and await so errors keep PerformanceModal open
+    try {
+      const savedPlan = await api.savePerformance(planId, {
         ...payload,
         learning_quality: normalizedQuality,
-      })
-      .then(() => {
-        onDataMutated();
-      })
-      .catch((err: any) => {
-        setError(err.message || 'خطا در ذخیره عملکرد در پایگاه داده');
-        if (activeTab === 'weekly') {
-          void loadWeeklyPlans();
-        } else {
-          void loadDailyData(selectedDate);
-        }
       });
+      setDailyPlans((prev) =>
+        prev.map((p) => (p.id === planId ? savedPlan : p))
+      );
+      setWeeklyPlans((prev) =>
+        prev.map((p) => (p.id === planId ? savedPlan : p))
+      );
+
+      // 2. Trigger localized Card Micro-Celebration if completed
+      if (payload.completion_status === 'completed') {
+        triggerCardMicroCelebration(planId);
+      }
+
+      // 3. Check if Daily Goal just transitioned to satisfied
+      const nextEval = evaluateDayPerformance({
+        dateIso: selectedDate,
+        plans: nextDailyPlans,
+        budgetConfig: timeBudget,
+        goalConfig: dailyGoal,
+        categoriesMap,
+      });
+      const nextIsGoalSatisfied = isDailyGoalSatisfied(nextDailyPlans, nextEval);
+      if (
+        !prevWasGoalSatisfied &&
+        nextIsGoalSatisfied &&
+        !hasCelebratedDailyGoalForDate(selectedDate)
+      ) {
+        markDailyGoalCelebratedForDate(selectedDate);
+        if (getMicroCelebrationsEnabled()) {
+          setAutoPopDailyGoalDate(selectedDate);
+        }
+      }
+
+      onDataMutated();
+    } catch (err: any) {
+      const msg = err?.message || 'خطا در ذخیره عملکرد در پایگاه داده';
+      setError(msg);
+      throw new Error(msg);
+    }
   };
 
   const handleResetPerformance = async (planId: string) => {
@@ -784,7 +809,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     // Optimistically remove from current day view and show instant toast
     setDailyPlans((prev) => prev.filter((p) => p.id !== planId));
     setTransferToastMessage('فعالیت با موفقیت به برنامه روز بعد منتقل شد.');
-    setTimeout(() => {
+    scheduleManagedTimeout(() => {
       setTransferToastMessage((prev) =>
         prev === 'فعالیت با موفقیت به برنامه روز بعد منتقل شد.' ? null : prev
       );
@@ -823,6 +848,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   }, [dailyPlans, sortBy]);
 
   const handleMoveOrder = async (index: number, direction: 'up' | 'down') => {
+    if (isReadOnlyObserver) return;
     const list = [...sortedDailyPlans];
     const targetIdx = direction === 'up' ? index - 1 : index + 1;
     if (targetIdx < 0 || targetIdx >= list.length) return;
@@ -1930,7 +1956,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleMoveOrder(index, 'up')}
-                              disabled={index === 0}
+                              disabled={index === 0 || plan.id.startsWith('temp-plan-')}
                               className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 disabled:opacity-30 cursor-pointer"
                               title="جابه‌جایی به بالا"
                             >
@@ -1939,7 +1965,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleMoveOrder(index, 'down')}
-                              disabled={index === sortedDailyPlans.length - 1}
+                              disabled={index === sortedDailyPlans.length - 1 || plan.id.startsWith('temp-plan-')}
                               className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 disabled:opacity-30 cursor-pointer"
                               title="جابه‌جایی به پایین"
                             >
@@ -1947,16 +1973,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             </button>
                             <button
                               type="button"
+                              disabled={plan.id.startsWith('temp-plan-')}
                               onClick={() => openEditForm(plan)}
-                              className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 cursor-pointer"
+                              className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 disabled:opacity-30 cursor-pointer"
                               title="ویرایش برنامه"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               type="button"
+                              disabled={plan.id.startsWith('temp-plan-')}
                               onClick={() => setDeletingPlan(plan)}
-                              className="p-1 rounded-full text-white/85 hover:text-rose-200 hover:bg-white/15 cursor-pointer"
+                              className="p-1 rounded-full text-white/85 hover:text-rose-200 hover:bg-white/15 disabled:opacity-30 cursor-pointer"
                               title="حذف فعالیت"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

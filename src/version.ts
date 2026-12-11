@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.31.0';
+export const APP_VERSION = '1.32.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.32.0',
+    tag: 'v1.32.0',
+    title: 'سخت‌سازی جامع امنیت Supabase/RLS/RPC اتمیک و کنترل هم‌زمانی CAS، جداسازی امن حساب‌ها، تکمیل موتور Tombstone/Merge، سخت‌سازی Express و Tauri CSP/Migration v2، اصلاح موتور تحلیلی XP/M-Depth و رفع Race Conditionها',
+    changes: [
+      'مهاجرت کامل به SDK رسمی @supabase/supabase-js با Session پایدار، تمدید خودکار توکن، ورود با Google OAuth، بررسی Base64URL payload جهت مسدودسازی کلید service_role، سخت‌سازی کامل SQL/RLS با Triggerهای جلوگیری از Privilege Escalation و تصاحب مالکیت، ۵ تابع RPC اتمیک و Optimistic Lock (CAS)، رفع سقف 940KB در Supabase و سخت‌سازی syncRevision در firestore.rules',
+      'جداسازی کامل حساب‌ها هنگام خروج و تغییر حساب (پاک‌سازی نشست ابری، کش و تب‌های بازدیدشده)، تفکیک «ادامه با حساب قبلی»، «ویرایش مشخصات» و «ساخت حساب جدید» با امکان پشتیبان‌گیری JSON، تکمیل ثبت و ادغام Tombstone برای تمام موجودیت‌ها و رفع Split-Brain ذخیره‌سازی با بازه تلاش مجدد ۳۰ ثانیه‌ای و هشدار beforeunload',
+      'سخت‌سازی سرور Express (گوش دادن پیش‌فرض روی 127.0.0.1، حذف کش متنی .github_token، محافظت OAuth CSRF با state و origin دقیق postMessage)، تنظیم CSP امن در Tauri و افزودن Migration نسخه ۲ SQLite، و اعمال کامل RBAC در SubjectsView، SettingsView، PlannerView و PerformanceModal',
+      'اصلاح موتور تحلیلی (analyticsEngine.ts) و تقویم جلالی: جایگزینی fallback ثابت 12.0 با ضریب زنده، یکسان‌سازی subjectXp و peakStageProgress با تاریخچه روزانه و اعمال روزانه جریمه کیفیت پایین، تکمیل کلیدهای کش Memoization، حذف XP مثبت فعالیت‌های محدودشونده، هم‌ترازی نمودارهای تحلیل عملکرد، ضرایب زنده در داشبورد/گزارش هفتگی و پنجره ۵ دقیقه‌ای یادآورهای هوشمند با پشتیبانی از نیمه‌شب',
+      'رفع Race Conditionها با requestSeqRef در PlannerView و App، await واقعی و اعتبارسنجی عدد صحیح در PerformanceModal، پوشش try/catch/finally و جلوگیری از Double-Submit در CRUD دروس و تنظیمات، بهبودهای RTL/موبایل/تقویم شمسی و پاک‌سازی تایمرهای setTimeout هنگام Unmount',
+    ],
+  },
   {
     version: '1.31.0',
     tag: 'v1.31.0',

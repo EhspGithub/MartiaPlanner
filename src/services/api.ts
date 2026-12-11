@@ -42,6 +42,20 @@ function assertWriteAllowed() {
 }
 
 let serverAvailable: boolean | null = null;
+let serverPermanentlyUnavailable = false;
+let serverRetryAfterMs = 0;
+const SERVER_RETRY_BACKOFF_MS = 30_000;
+
+let pendingWritesCount = 0;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', (event) => {
+    if (pendingWritesCount > 0) {
+      event.preventDefault();
+      event.returnValue = 'ذخیره‌سازی اطلاعات هنوز در حال انجام است. آیا مطمئن هستید که می‌خواهید صفحه را ببندید؟';
+    }
+  });
+}
 
 // ============================================================================
 // REACTIVE CACHE & IN-FLIGHT DEDUPLICATION LAYER
@@ -120,52 +134,73 @@ async function request<T>(
   options: RequestInit | undefined,
   fallbackFn: () => T | Promise<T>
 ): Promise<T> {
-  // When opened directly via file://, content://, or Single-File Portable HTML, use local engine immediately
-  if (
-    typeof window !== 'undefined' &&
-    (window.location.protocol === 'file:' ||
-      window.location.protocol === 'content:' ||
-      Boolean((window as any).__MARTIA_SINGLEFILE_MODE__))
-  ) {
-    serverAvailable = false;
-    return await fallbackFn();
-  }
-
-  if (serverAvailable === false) {
-    return await fallbackFn();
+  const method = String(options?.method || 'GET').toUpperCase();
+  const isWriteOperation = method !== 'GET' && method !== 'HEAD';
+  if (isWriteOperation) {
+    pendingWritesCount++;
   }
 
   try {
-    const res = await fetch(path, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(options?.headers || {}),
-      },
-    });
-
-    const contentType = res.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      serverAvailable = false;
-      return await fallbackFn();
-    }
-
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'خطا در اجرای درخواست');
-    }
-    serverAvailable = true;
-    return data as T;
-  } catch (err: any) {
+    // When opened directly via file://, content://, or Single-File Portable HTML, use local engine immediately
     if (
-      err instanceof TypeError ||
-      err.message?.includes('Failed to fetch') ||
-      err.message?.includes('NetworkError')
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'file:' ||
+        window.location.protocol === 'content:' ||
+        Boolean((window as any).__MARTIA_SINGLEFILE_MODE__))
     ) {
+      serverPermanentlyUnavailable = true;
       serverAvailable = false;
       return await fallbackFn();
     }
-    throw err;
+
+    if (serverPermanentlyUnavailable) {
+      return await fallbackFn();
+    }
+
+    if (serverAvailable === false && Date.now() < serverRetryAfterMs) {
+      return await fallbackFn();
+    }
+
+    try {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(options?.headers || {}),
+        },
+      });
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        // Static/PWA host returned HTML (e.g. 404 fallback page) — do not retry Express API
+        serverPermanentlyUnavailable = true;
+        serverAvailable = false;
+        return await fallbackFn();
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'خطا در اجرای درخواست');
+      }
+      serverAvailable = true;
+      serverRetryAfterMs = 0;
+      return data as T;
+    } catch (err: any) {
+      if (
+        err instanceof TypeError ||
+        err.message?.includes('Failed to fetch') ||
+        err.message?.includes('NetworkError')
+      ) {
+        serverAvailable = false;
+        serverRetryAfterMs = Date.now() + SERVER_RETRY_BACKOFF_MS;
+        return await fallbackFn();
+      }
+      throw err;
+    }
+  } finally {
+    if (isWriteOperation) {
+      pendingWritesCount = Math.max(0, pendingWritesCount - 1);
+    }
   }
 }
 

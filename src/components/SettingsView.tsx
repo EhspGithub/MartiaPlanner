@@ -40,6 +40,7 @@ import type {
   ActivityGroupType,
 } from '../types.ts';
 import { api } from '../services/api.ts';
+import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import {
   toPersianDigits,
   formatJalaliNumeric,
@@ -433,6 +434,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, []);
 
   const handleSeedSampleData = async () => {
+    if (!cloudPermissions.canBackupRestore) return;
     try {
       setSampleDataLoading(true);
       setSampleDataError(null);
@@ -468,6 +470,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleConfirmDeleteSampleData = async () => {
+    if (!cloudPermissions.canBackupRestore) return;
     try {
       setSampleDataLoading(true);
       setSampleDataError(null);
@@ -492,6 +495,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleSeedWeeklySampleData = async (replace = false) => {
+    if (!cloudPermissions.canBackupRestore) return;
     if (sampleDataStatus.hasWeeklySampleData && !replace) {
       setConfirmReplaceWeeklySampleModal(true);
       return;
@@ -526,6 +530,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleConfirmDeleteWeeklySampleData = async () => {
+    if (!cloudPermissions.canBackupRestore) return;
     try {
       setWeeklySampleLoading(true);
       setSampleDataError(null);
@@ -575,6 +580,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   } | null>(null);
   const [pushError, setPushError] = useState<string | null>(null);
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [settingsCrudSubmitting, setSettingsCrudSubmitting] = useState(false);
+  const [settingsCrudError, setSettingsCrudError] = useState<string | null>(null);
+  const copyCmdTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyCmdTimerRef.current !== null) {
+        window.clearTimeout(copyCmdTimerRef.current);
+      }
+    };
+  }, []);
+
+  const [cloudPermissions, setCloudPermissions] = useState(() => {
+    const st = firebaseCloudSync.getStatus();
+    return {
+      isCloud: st.connectionMode === 'cloud',
+      isReadOnly: st.connectionMode === 'cloud' && st.permissions.isReadOnly,
+      canBackupRestore: st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canBackupRestore),
+      canManageWorkspaceSettings:
+        st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canManageWorkspaceSettings),
+    };
+  });
+
+  useEffect(() => {
+    return firebaseCloudSync.subscribeStatus((st) => {
+      setCloudPermissions({
+        isCloud: st.connectionMode === 'cloud',
+        isReadOnly: st.connectionMode === 'cloud' && st.permissions.isReadOnly,
+        canBackupRestore:
+          st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canBackupRestore),
+        canManageWorkspaceSettings:
+          st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canManageWorkspaceSettings),
+      });
+    });
+  }, []);
 
   useEffect(() => {
     api
@@ -586,8 +626,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       .catch(() => {});
 
     const handleOAuthMessage = (event: MessageEvent) => {
-      const origin = event.origin;
-      if (!origin.endsWith('.run.app') && !origin.includes('localhost')) return;
+      let hostname = '';
+      try {
+        hostname = new URL(event.origin).hostname.toLowerCase();
+      } catch {
+        return;
+      }
+      if (hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.endsWith('.run.app')) {
+        return;
+      }
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS' && event.data?.provider === 'github') {
         api.getGitHubStatus().then(setGithubStatus).catch(() => {});
       }
@@ -599,72 +646,129 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Category Handlers
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCategoryTitle.trim()) return;
-    await api.createCategory({
-      title: newCategoryTitle.trim(),
-      is_study: newCategoryIsStudy,
-      activity_group: newCategoryIsStudy === 1 ? 'educational' : newCategoryGroup,
-    });
-    setNewCategoryTitle('');
-    setNewCategoryIsStudy(0);
-    setNewCategoryGroup('essential');
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !newCategoryTitle.trim()) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.createCategory({
+        title: newCategoryTitle.trim(),
+        is_study: newCategoryIsStudy,
+        activity_group: newCategoryIsStudy === 1 ? 'educational' : newCategoryGroup,
+      });
+      setNewCategoryTitle('');
+      setNewCategoryIsStudy(0);
+      setNewCategoryGroup('essential');
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در افزودن عنوان فعالیت');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   const handleSaveCategory = async (id: string) => {
-    if (!editCatTitle.trim()) return;
-    await api.updateCategory(id, {
-      title: editCatTitle.trim(),
-      activity_group: editCatGroup,
-    });
-    setEditingCatId(null);
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !editCatTitle.trim()) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.updateCategory(id, {
+        title: editCatTitle.trim(),
+        activity_group: editCatGroup,
+      });
+      setEditingCatId(null);
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در ذخیره ویرایش عنوان فعالیت');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   const handleConfirmDeleteCategory = async () => {
-    if (!deletingCategory) return;
-    await api.deleteCategory(deletingCategory.id);
-    setDeletingCategory(null);
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !deletingCategory) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.deleteCategory(deletingCategory.id);
+      setDeletingCategory(null);
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در حذف عنوان فعالیت');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   // StudyType Handlers
   const handleAddStudyType = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStudyTypeTitle.trim()) return;
-    await api.createStudyType({
-      title: newStudyTypeTitle.trim(),
-      description: newStudyTypeDesc.trim(),
-    });
-    setNewStudyTypeTitle('');
-    setNewStudyTypeDesc('');
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !newStudyTypeTitle.trim()) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.createStudyType({
+        title: newStudyTypeTitle.trim(),
+        description: newStudyTypeDesc.trim(),
+      });
+      setNewStudyTypeTitle('');
+      setNewStudyTypeDesc('');
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در افزودن نوع فعالیت درسی');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   const handleSaveStudyType = async (id: string) => {
-    if (!editStTitle.trim()) return;
-    await api.updateStudyType(id, {
-      title: editStTitle.trim(),
-      description: editStDesc.trim(),
-    });
-    setEditingStId(null);
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !editStTitle.trim()) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.updateStudyType(id, {
+        title: editStTitle.trim(),
+        description: editStDesc.trim(),
+      });
+      setEditingStId(null);
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در ذخیره ویرایش نوع فعالیت درسی');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   const handleConfirmDeleteStudyType = async () => {
-    if (!deletingStudyType) return;
-    await api.deleteStudyType(deletingStudyType.id);
-    setDeletingStudyType(null);
-    await onRefreshBootstrap();
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting || !deletingStudyType) return;
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.deleteStudyType(deletingStudyType.id);
+      setDeletingStudyType(null);
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در حذف نوع فعالیت درسی');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   // Priority Handlers
   const handleSavePriority = async (code: string) => {
+    if (!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting) return;
     const cleaned = stripPriorityCodeSuffix(editPriorityLabel);
     if (!cleaned) return;
-    await api.updatePriority(code, { label: cleaned });
-    setEditingPriorityCode(null);
-    await onRefreshBootstrap();
+    try {
+      setSettingsCrudError(null);
+      setSettingsCrudSubmitting(true);
+      await api.updatePriority(code, { label: cleaned });
+      setEditingPriorityCode(null);
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSettingsCrudError(err?.message || 'خطا در ذخیره عنوان اولویت');
+    } finally {
+      setSettingsCrudSubmitting(false);
+    }
   };
 
   // Helper to download a JSON backup object to user's device
@@ -751,7 +855,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // Section 4-B Step 2: Confirm & Execute Atomic Restore (with optional pre-restore safety backup)
   const handleConfirmRestoreBackup = async () => {
-    if (!pendingRestoreCandidate) return;
+    if (!cloudPermissions.canBackupRestore || !pendingRestoreCandidate) return;
     try {
       setRestoreLoading(true);
       setBackupError(null);
@@ -834,7 +938,11 @@ git push -u origin main`;
   const handleCopyCommands = () => {
     navigator.clipboard.writeText(gitCliCommands);
     setCopiedCmd(true);
-    setTimeout(() => setCopiedCmd(false), 2500);
+    if (copyCmdTimerRef.current !== null) window.clearTimeout(copyCmdTimerRef.current);
+    copyCmdTimerRef.current = window.setTimeout(() => {
+      copyCmdTimerRef.current = null;
+      setCopiedCmd(false);
+    }, 2500);
   };
 
   const activeTabMeta = SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
@@ -901,6 +1009,27 @@ git push -u origin main`;
           );
         })}
       </div>
+
+      {(cloudPermissions.isReadOnly || !cloudPermissions.canManageWorkspaceSettings) && (
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            دسترسی شما در این فضای کاری محدود یا فقط‌خواندنی است؛ امکان تغییر تنظیمات فضای کاری، بازیابی بکاپ یا تغییر داده‌های نمونه غیرفعال شده است.
+          </span>
+        </div>
+      )}
+
+      {settingsCrudError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-bold text-rose-700 dark:text-rose-200 flex items-center justify-between gap-2"
+        >
+          <span>{settingsCrudError}</span>
+          <button type="button" onClick={() => setSettingsCrudError(null)} className="p-1 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* MOBILE HUB: Home-Style Compact Grid (Visible when mobileSubPage === null) */}
       {mobileSubPage === null && (
@@ -1218,13 +1347,22 @@ git push -u origin main`;
               </div>
 
               <div>
-                <label className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-emerald-600/20">
+                <label
+                  className={`w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors min-h-[46px] shadow-sm shadow-emerald-600/20 ${
+                    !cloudPermissions.canBackupRestore ? 'opacity-50 pointer-events-none cursor-not-allowed' : 'cursor-pointer'
+                  }`}
+                >
                   <Upload className="w-4 h-4 shrink-0" />
-                  <span>انتخاب فایل پشتیبان جهت بازیابی (.json)</span>
+                  <span>
+                    {cloudPermissions.canBackupRestore
+                      ? 'انتخاب فایل پشتیبان جهت بازیابی (.json)'
+                      : 'بازیابی پشتیبان برای نقش فعلی شما غیرفعال است'}
+                  </span>
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept=".json,application/json"
+                    disabled={!cloudPermissions.canBackupRestore}
                     onChange={handleSelectBackupFile}
                     className="hidden"
                   />
@@ -1335,7 +1473,7 @@ git push -u origin main`;
 
               <button
                 type="button"
-                disabled={sampleDataLoading || sampleDataStatus.hasSampleData}
+                disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || sampleDataStatus.hasSampleData}
                 onClick={handleSeedSampleData}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-indigo-600/20"
               >
@@ -1471,7 +1609,7 @@ git push -u origin main`;
 
               <button
                 type="button"
-                disabled={weeklySampleLoading}
+                disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading}
                 onClick={() => handleSeedWeeklySampleData(false)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-emerald-600/20"
               >
@@ -1589,7 +1727,8 @@ git push -u origin main`;
               )}
               <button
                 type="submit"
-                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer min-h-[40px]"
+                disabled={!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting}
+                className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer min-h-[40px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>افزودن عنوان فعالیت</span>
@@ -1717,7 +1856,8 @@ git push -u origin main`;
               />
               <button
                 type="submit"
-                className="sm:col-span-3 flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 cursor-pointer min-h-[40px]"
+                disabled={!cloudPermissions.canManageWorkspaceSettings || settingsCrudSubmitting}
+                className="sm:col-span-3 flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 cursor-pointer min-h-[40px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>افزودن نوع فعالیت درسی</span>

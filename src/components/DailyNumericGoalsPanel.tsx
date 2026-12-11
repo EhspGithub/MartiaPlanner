@@ -151,15 +151,20 @@ export const DailyNumericGoalsPanel: React.FC = () => {
     }
   };
 
+  const safeFiniteNumber = (val: string | number, fallback: number): number => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
   const handleSaveCoreTargets = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!goalConfig) return;
-    const totalMinutes =
-      Math.max(0, Number(editStudyHours || 0)) * 60 +
-      Math.max(0, Number(editStudyMinsPart || 0));
-    const finalStudyMinutes = Math.max(15, totalMinutes);
-    const finalExercises = Math.max(1, Number(editExercisesTarget || 1));
-    const finalTasks = Math.max(1, Number(editTasksTarget || 1));
+    const hours = Math.max(0, safeFiniteNumber(editStudyHours, 0));
+    const mins = Math.max(0, safeFiniteNumber(editStudyMinsPart, 0));
+    const totalMinutes = Math.round(hours * 60 + mins);
+    const finalStudyMinutes = Math.max(15, Number.isFinite(totalMinutes) ? totalMinutes : 60);
+    const finalExercises = Math.max(1, Math.round(safeFiniteNumber(editExercisesTarget, 1)));
+    const finalTasks = Math.max(1, Math.round(safeFiniteNumber(editTasksTarget, 1)));
 
     await persistGoals({
       ...goalConfig,
@@ -178,8 +183,8 @@ export const DailyNumericGoalsPanel: React.FC = () => {
       id: `cgoal-${Date.now().toString(36)}`,
       title: newCustomTitle.trim(),
       unitLabel: newCustomUnit.trim() || 'مورد',
-      targetValue: Math.max(1, Number(newCustomTarget || 10)),
-      currentValue: Math.max(0, Number(newCustomCurrent || 0)),
+      targetValue: Math.max(1, Math.round(safeFiniteNumber(newCustomTarget, 10))),
+      currentValue: Math.max(0, Math.round(safeFiniteNumber(newCustomCurrent, 0))),
       color: newCustomColor,
     };
 
@@ -195,11 +200,13 @@ export const DailyNumericGoalsPanel: React.FC = () => {
 
   const handleUpdateCustomProgress = async (goalId: string, delta: number) => {
     if (!goalConfig) return;
+    const safeDelta = Number.isFinite(delta) ? delta : 0;
     const updated = (goalConfig.custom_goals || []).map((g) => {
       if (g.id !== goalId) return g;
+      const cur = Number.isFinite(g.currentValue) ? g.currentValue : 0;
       return {
         ...g,
-        currentValue: Math.max(0, g.currentValue + delta),
+        currentValue: Math.max(0, cur + safeDelta),
       };
     });
     await persistGoals({

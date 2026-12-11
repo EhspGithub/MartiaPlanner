@@ -428,8 +428,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   <div className="h-5 w-20 bg-amber-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
                 ) : (
                   <>
-                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5 truncate" dir="rtl">
-                      {toPersianDigits(academicSummary.netTotalXp.toFixed(1))}{' '}
+                    <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5 truncate" dir="ltr">
+                      <span className="inline-block">{toPersianDigits(academicSummary.netTotalXp.toFixed(1))}</span>{' '}
                       <span className="text-xs font-extrabold text-amber-600 dark:text-amber-400">XP</span>
                     </div>
                     <div className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 truncate">

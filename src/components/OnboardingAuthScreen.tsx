@@ -13,6 +13,9 @@ import {
   CheckCircle2,
   Sparkles,
   AlertCircle,
+  Download,
+  UserPlus,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   registerNewLocalAccount,
@@ -20,6 +23,7 @@ import {
   validateUsername,
   type LocalUserAccount,
 } from '../utils/userAccount.ts';
+import { api } from '../services/api.ts';
 import {
   GRADE_LEVEL_OPTIONS,
   loadStudentProfile,
@@ -74,8 +78,8 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const isReturningSignOut = Boolean(existingAccount?.onboardingCompleted && existingAccount?.isSignedOut);
   const existingProfile = loadStudentProfile();
 
-  const [modeView, setModeView] = useState<'relogin' | 'register'>(
-    isReturningSignOut ? 'relogin' : 'register'
+  const [modeView, setModeView] = useState<'relogin' | 'edit' | 'new_account'>(
+    isReturningSignOut ? 'relogin' : 'new_account'
   );
   const [step, setStep] = useState<1 | 2>(1);
 
@@ -96,7 +100,56 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const [selectedMode, setSelectedMode] = useState<'offline' | 'cloud'>(
     existingAccount?.preferredMode || 'offline'
   );
+  const [clearLocalDataForNewAccount, setClearLocalDataForNewAccount] = useState<boolean>(false);
+  const [backupDownloaded, setBackupDownloaded] = useState<boolean>(false);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  const openEditExistingForm = () => {
+    setError(null);
+    setUserType(existingAccount?.userType || 'student');
+    setFullName(existingAccount?.fullName || '');
+    setUsername(existingAccount?.username || '');
+    setGradeLevel(existingAccount?.gradeLevel || existingProfile.gradeLevel || 'هشتم');
+    setSchoolName(existingAccount?.schoolName || existingProfile.schoolName || '');
+    setSelectedMode(existingAccount?.preferredMode || 'offline');
+    setClearLocalDataForNewAccount(false);
+    setModeView('edit');
+    setStep(1);
+  };
+
+  const openCreateNewAccountForm = () => {
+    setError(null);
+    setUserType('student');
+    setFullName('');
+    setUsername('');
+    setGradeLevel('هشتم');
+    setSchoolName('');
+    setSelectedMode('offline');
+    setClearLocalDataForNewAccount(false);
+    setBackupDownloaded(false);
+    setModeView('new_account');
+    setStep(1);
+  };
+
+  const handleDownloadPreviousBackup = async () => {
+    setError(null);
+    try {
+      const dump = await api.exportBackup();
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MartiaPlanner-PrevAccount-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setBackupDownloaded(true);
+    } catch {
+      setError('خطا در تهیه فایل پشتیبان JSON از داده‌های محلی.');
+    }
+  };
 
   const handleQuickRelogin = () => {
     const resumed = signInExistingLocalAccount();
@@ -121,7 +174,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     setStep(2);
   };
 
-  const handleFinishRegistration = () => {
+  const handleFinishRegistration = async () => {
     setError(null);
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
@@ -129,15 +182,41 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
       setStep(1);
       return;
     }
-    const account = registerNewLocalAccount({
-      fullName: fullName.trim(),
-      username: usernameCheck.cleaned,
-      userType,
-      gradeLevel: userType === 'student' ? gradeLevel : '',
-      schoolName: schoolName.trim(),
-      preferredMode: selectedMode,
-    });
-    onComplete(account, selectedMode);
+    setIsProcessing(true);
+    try {
+      if (modeView === 'new_account' && isReturningSignOut && clearLocalDataForNewAccount) {
+        const currentBackup = await api.exportBackup();
+        await api.importBackup({
+          app: 'MartiaPlanner',
+          version: currentBackup?.version || '1.32.0',
+          schemaVersion: 2,
+          activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
+          study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
+          priority_levels: Array.isArray(currentBackup?.priority_levels) ? currentBackup.priority_levels : [],
+          subjects: [],
+          subject_units: [],
+          daily_plans: [],
+          performance_logs: [],
+          daily_study_goals: [],
+          daily_time_budgets: [],
+          sync_tombstones: [],
+        });
+      }
+      const account = registerNewLocalAccount({
+        fullName: fullName.trim(),
+        username: usernameCheck.cleaned,
+        userType,
+        gradeLevel: userType === 'student' ? gradeLevel : '',
+        schoolName: schoolName.trim(),
+        preferredMode: selectedMode,
+        forceNewAccount: modeView === 'new_account',
+      });
+      onComplete(account, selectedMode);
+    } catch (err: any) {
+      setError(err?.message || 'خطا در ثبت حساب کاربری جدید.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -218,26 +297,61 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   className="w-full mp-btn-primary rounded-2xl px-5 py-3.5 text-sm font-black text-white flex items-center justify-center gap-2 cursor-pointer min-h-[48px]"
                 >
                   <LogIn className="w-4 h-4 shrink-0" />
-                  <span>ورود مجدد به این حساب</span>
+                  <span>ادامه با حساب قبلی (ورود مجدد)</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setModeView('register');
-                    setStep(1);
-                  }}
+                  onClick={openEditExistingForm}
                   className="w-full mp-btn-surface rounded-2xl px-5 py-3 text-xs sm:text-sm font-extrabold cursor-pointer min-h-[44px]"
                 >
-                  ویرایش مشخصات یا ورود با نام کاربری جدید
+                  ویرایش مشخصات حساب فعلی
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openCreateNewAccountForm}
+                  className="w-full rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 text-amber-900 dark:text-amber-200 px-5 py-3 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer min-h-[44px]"
+                >
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  <span>ساخت حساب جدید روی این دستگاه</span>
                 </button>
               </div>
             </div>
           )}
 
-          {/* REGISTRATION STEP 1 */}
-          {modeView === 'register' && step === 1 && (
+          {/* REGISTRATION / EDIT STEP 1 */}
+          {(modeView === 'edit' || modeView === 'new_account') && step === 1 && (
             <form onSubmit={handleProceedToStep2} className="space-y-5">
+              {modeView === 'new_account' && isReturningSignOut && (
+                <div className="rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/35 p-4 space-y-3">
+                  <div className="flex items-start gap-2.5 text-xs font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      داده‌های محلی حساب قبلی («{existingAccount?.fullName}») هنوز روی این دستگاه موجود است. پیش از ساخت حساب جدید می‌توانید ابتدا فایل پشتیبان JSON دانلود کنید و سپس فضای محلی را برای حساب جدید پاک‌سازی نمایید.
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadPreviousBackup()}
+                      className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-amber-900 dark:text-amber-200 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>{backupDownloaded ? 'پشتیبان JSON دانلود شد ✓' : 'دانلود پشتیبان JSON از داده‌های قبلی'}</span>
+                    </button>
+                    <label className="inline-flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={clearLocalDataForNewAccount}
+                        onChange={(e) => setClearLocalDataForNewAccount(e.target.checked)}
+                        className="rounded border-amber-400 text-[#6338F6] focus:ring-[#6338F6]"
+                      />
+                      <span>پاک‌سازی فضای محلی برای حساب جدید</span>
+                    </label>
+                  </div>
+                </div>
+              )}
               {/* Role / User Type Picker */}
               <div className="space-y-2">
                 <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
@@ -394,7 +508,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
           )}
 
           {/* REGISTRATION STEP 2: MODE SELECTION */}
-          {modeView === 'register' && step === 2 && (
+          {(modeView === 'edit' || modeView === 'new_account') && step === 2 && (
             <div className="space-y-5">
               <div className="space-y-1">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">
@@ -481,11 +595,14 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
 
                 <button
                   type="button"
-                  onClick={handleFinishRegistration}
-                  className="mp-btn-primary rounded-2xl px-6 py-3 text-sm font-black text-white flex items-center gap-2 cursor-pointer min-h-[46px]"
+                  disabled={isProcessing}
+                  onClick={() => void handleFinishRegistration()}
+                  className="mp-btn-primary rounded-2xl px-6 py-3 text-sm font-black text-white flex items-center gap-2 cursor-pointer min-h-[46px] disabled:opacity-60"
                 >
                   <span>
-                    {selectedMode === 'offline'
+                    {isProcessing
+                      ? 'در حال آماده‌سازی...'
+                      : selectedMode === 'offline'
                       ? 'ورود مستقیم به برنامه'
                       : 'ادامه به تنظیم اتصال دیتابیس'}
                   </span>

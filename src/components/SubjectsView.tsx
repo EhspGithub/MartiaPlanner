@@ -25,15 +25,25 @@ import {
 } from 'lucide-react';
 import type { Subject, SubjectUnit } from '../types.ts';
 import { api } from '../services/api.ts';
+import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import { toPersianDigits } from '../utils/jalali.ts';
+import { GRADE_LEVEL_OPTIONS } from '../utils/studentProfile.ts';
 
 interface SubjectsViewProps {
   subjects: Subject[];
   onRefreshBootstrap: () => Promise<void>;
 }
 
-const GRADE_OPTIONS = ['هفتم', 'هشتم', 'نهم'];
+const GRADE_OPTIONS = [...GRADE_LEVEL_OPTIONS];
 const UNIT_TYPE_OPTIONS = ['درس', 'فصل', 'پودمان', 'بخش'];
+
+function normalizePersianChar(ch: string): string {
+  if (/[\u064B-\u065F\u0670\u200B-\u200D\uFEFF]/.test(ch)) return '';
+  if (ch === 'ي') return 'ی';
+  if (ch === 'ك') return 'ک';
+  if (ch === 'ۀ' || ch === 'ة') return 'ه';
+  return ch.toLowerCase();
+}
 
 function normalizePersianText(str: string): string {
   if (!str) return '';
@@ -48,16 +58,30 @@ function normalizePersianText(str: string): string {
 }
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
-  if (!query.trim()) return <>{text}</>;
   const normQuery = normalizePersianText(query);
-  const normText = normalizePersianText(text);
+  if (!normQuery) return <>{text}</>;
 
-  const idx = normText.indexOf(normQuery);
+  // Build normalized string alongside exact original index mapping (ZWNJ & diacritic safe)
+  let normChars = '';
+  const origIndices: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const mapped = normalizePersianChar(text[i]);
+    if (mapped) {
+      normChars += mapped;
+      origIndices.push(i);
+    }
+  }
+
+  const idx = normChars.indexOf(normQuery);
   if (idx === -1) return <>{text}</>;
 
-  const before = text.slice(0, idx);
-  const match = text.slice(idx, idx + query.trim().length);
-  const after = text.slice(idx + query.trim().length);
+  const startOrig = origIndices[idx];
+  const endNormIdx = idx + normQuery.length - 1;
+  const endOrig = (origIndices[endNormIdx] ?? startOrig) + 1;
+
+  const before = text.slice(0, startOrig);
+  const match = text.slice(startOrig, endOrig);
+  const after = text.slice(endOrig);
 
   return (
     <>
@@ -225,6 +249,19 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const [subjectError, setSubjectError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [canEditSubjects, setCanEditSubjects] = useState<boolean>(() => {
+    const st = firebaseCloudSync.getStatus();
+    return st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canEditSubjects);
+  });
+
+  useEffect(() => {
+    return firebaseCloudSync.subscribeStatus((st) => {
+      setCanEditSubjects(
+        st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canEditSubjects)
+      );
+    });
+  }, []);
+
   // Edit Subject Inline State
   const [editingSubjectId, setEditingSubjectId] = useState<string | null>(null);
   const [editSubjectName, setEditSubjectName] = useState('');
@@ -320,7 +357,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   const handleAddSupplementaryBook = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeSubject || !newSupplementaryBookTitle.trim()) return;
+    if (!canEditSubjects || submitting || !activeSubject || !newSupplementaryBookTitle.trim()) return;
     const cleanTitle = newSupplementaryBookTitle.trim();
     const currentBooks = activeSubject.supplementary_books || [];
     if (currentBooks.includes(cleanTitle)) {
@@ -328,6 +365,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       return;
     }
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.updateSubject(activeSubject.id, {
         name: activeSubject.name,
@@ -337,19 +375,22 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       });
       setNewSupplementaryBookTitle('');
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در افزودن کتاب کمک‌آموزشی');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleSaveSupplementaryBookEdit = async (bookIdx: number) => {
-    if (!activeSubject || !editBookTitle.trim()) return;
+    if (!canEditSubjects || submitting || !activeSubject || !editBookTitle.trim()) return;
     const cleanTitle = editBookTitle.trim();
     const currentBooks = [...(activeSubject.supplementary_books || [])];
     if (bookIdx < 0 || bookIdx >= currentBooks.length) return;
     currentBooks[bookIdx] = cleanTitle;
     const deduped = Array.from(new Set(currentBooks));
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.updateSubject(activeSubject.id, {
         name: activeSubject.name,
@@ -360,16 +401,19 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       setEditingBookIndex(null);
       setEditBookTitle('');
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در ویرایش کتاب کمک‌آموزشی');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDeleteSupplementaryBook = async (bookIdx: number) => {
-    if (!activeSubject) return;
+    if (!canEditSubjects || submitting || !activeSubject) return;
     const currentBooks = [...(activeSubject.supplementary_books || [])];
     const nextBooks = currentBooks.filter((_, idx) => idx !== bookIdx);
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.updateSubject(activeSubject.id, {
         name: activeSubject.name,
@@ -381,14 +425,17 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         setEditingBookIndex(null);
       }
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در حذف کتاب کمک‌آموزشی');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleSaveSubjectEdit = async (subjId: string) => {
-    if (!editSubjectName.trim()) return;
+    if (!canEditSubjects || submitting || !editSubjectName.trim()) return;
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.updateSubject(subjId, {
         name: editSubjectName.trim(),
@@ -397,18 +444,23 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       });
       setEditingSubjectId(null);
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در ذخیره ویرایش درس');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleConfirmDeleteSubject = async () => {
-    if (!deletingSubject) return;
+    if (!canEditSubjects || submitting || !deletingSubject) return;
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.deleteSubject(deletingSubject.id);
       setDeletingSubject(null);
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در حذف درس');
     } finally {
       setSubmitting(false);
     }
@@ -416,43 +468,52 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   const handleAddUnit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeSubject || !newUnitTitle.trim()) return;
+    if (!canEditSubjects || submitting || !activeSubject || !newUnitTitle.trim()) return;
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.createUnit(activeSubject.id, newUnitTitle.trim());
       setNewUnitTitle('');
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در افزودن فصل/درس');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleSaveUnitEdit = async (unitId: string) => {
-    if (!editUnitTitle.trim()) return;
+    if (!canEditSubjects || submitting || !editUnitTitle.trim()) return;
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.updateUnit(unitId, { title: editUnitTitle.trim() });
       setEditingUnitId(null);
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در ویرایش فصل/درس');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleConfirmDeleteUnit = async () => {
-    if (!deletingUnit) return;
+    if (!canEditSubjects || submitting || !deletingUnit) return;
     try {
+      setSubjectError(null);
       setSubmitting(true);
       await api.deleteUnit(deletingUnit.id);
       setDeletingUnit(null);
       await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در حذف فصل/درس');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleMoveUnit = async (idx: number, direction: 'up' | 'down') => {
-    if (!activeSubject) return;
+    if (!canEditSubjects || submitting || !activeSubject) return;
     const units = [...activeSubject.units];
     const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
     if (targetIdx < 0 || targetIdx >= units.length) return;
@@ -461,11 +522,19 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
     units[idx] = units[targetIdx];
     units[targetIdx] = temp;
 
-    await api.reorderUnits(
-      activeSubject.id,
-      units.map((u) => u.id)
-    );
-    await onRefreshBootstrap();
+    try {
+      setSubjectError(null);
+      setSubmitting(true);
+      await api.reorderUnits(
+        activeSubject.id,
+        units.map((u) => u.id)
+      );
+      await onRefreshBootstrap();
+    } catch (err: any) {
+      setSubjectError(err?.message || 'خطا در تغییر ترتیب فصل‌ها');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -487,24 +556,44 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setNewSubjectName(searchQuery.trim());
-              setNewSubjectUnitType('درس');
-              setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
-              setNewSubjectBooksList([]);
-              setNewSubjectBookInput('');
-              setSubjectError(null);
-              setShowAddSubjectModal(true);
-            }}
-            className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-[#231942] hover:bg-[#F5F3FF] transition-colors cursor-pointer self-start sm:self-auto min-h-[40px] shadow-md shrink-0"
-          >
-            <Plus className="w-4 h-4 text-[#6338F6]" />
-            <span>افزودن کتاب درسی جدید</span>
-          </button>
+          {canEditSubjects && (
+            <button
+              type="button"
+              onClick={() => {
+                setNewSubjectName(searchQuery.trim());
+                setNewSubjectUnitType('درس');
+                setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
+                setNewSubjectBooksList([]);
+                setNewSubjectBookInput('');
+                setSubjectError(null);
+                setShowAddSubjectModal(true);
+              }}
+              className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-[#231942] hover:bg-[#F5F3FF] transition-colors cursor-pointer self-start sm:self-auto min-h-[40px] shadow-md shrink-0"
+            >
+              <Plus className="w-4 h-4 text-[#6338F6]" />
+              <span>افزودن کتاب درسی جدید</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {!canEditSubjects && (
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200">
+          دسترسی شما در این فضای کاری به بخش درس‌ها و فصل‌ها به‌صورت فقط‌خواندنی است و امکان ایجاد، ویرایش یا حذف وجود ندارد.
+        </div>
+      )}
+
+      {subjectError && !showAddSubjectModal && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-bold text-rose-700 dark:text-rose-200 flex items-center justify-between gap-2"
+        >
+          <span>{subjectError}</span>
+          <button type="button" onClick={() => setSubjectError(null)} className="p-1 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* Main 2-Column Split: Subjects List (Right) + Active Subject Units (Left) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -752,27 +841,29 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                             </div>
                           </div>
 
-                          <div
-                            className="flex items-center gap-1 shrink-0"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleStartEditingSubject(subj)}
-                              className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                              title="ویرایش و تنظیمات درس"
+                          {canEditSubjects && (
+                            <div
+                              className="flex items-center gap-1 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeletingSubject(subj)}
-                              className="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-                              title="حذف درس"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditingSubject(subj)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                                title="ویرایش و تنظیمات درس"
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingSubject(subj)}
+                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                                title="حذف درس"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
                         </div>
 
                         {/* If matched by internal unit/chapter, display quick indicator */}
@@ -827,39 +918,43 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleStartEditingSubject(activeSubject)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
-                    title="تغییر نام، پایه تحصیلی یا واحد تقسیم‌بندی این کتاب"
-                  >
-                    <Settings2 className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>تنظیمات کتاب</span>
-                  </button>
+                  {canEditSubjects && (
+                    <button
+                      type="button"
+                      onClick={() => handleStartEditingSubject(activeSubject)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                      title="تغییر نام، پایه تحصیلی یا واحد تقسیم‌بندی این کتاب"
+                    >
+                      <Settings2 className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>تنظیمات کتاب</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
               {/* Quick Add Unit Form */}
-              <form
-                onSubmit={handleAddUnit}
-                className="p-4 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2"
-              >
-                <input
-                  type="text"
-                  value={newUnitTitle}
-                  onChange={(e) => setNewUnitTitle(e.target.value)}
-                  placeholder={`افزودن ${activeSubject.unit_type_label} جدید برای ${activeSubject.name} (مثلاً: ${activeSubject.unit_type_label} پنجم...)`}
-                  className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={submitting || !newUnitTitle.trim()}
-                  className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+              {canEditSubjects && (
+                <form
+                  onSubmit={handleAddUnit}
+                  className="p-4 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>افزودن {activeSubject.unit_type_label}</span>
-                </button>
-              </form>
+                  <input
+                    type="text"
+                    value={newUnitTitle}
+                    onChange={(e) => setNewUnitTitle(e.target.value)}
+                    placeholder={`افزودن ${activeSubject.unit_type_label} جدید برای ${activeSubject.name} (مثلاً: ${activeSubject.unit_type_label} پنجم...)`}
+                    className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting || !newUnitTitle.trim()}
+                    className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>افزودن {activeSubject.unit_type_label}</span>
+                  </button>
+                </form>
+              )}
 
               {/* Units List */}
               {activeSubject.units.length === 0 ? (
@@ -935,7 +1030,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                           )}
                         </div>
 
-                        {!isEditingUnit && (
+                        {!isEditingUnit && canEditSubjects && (
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
@@ -1000,26 +1095,28 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 </div>
 
                 {/* Add Supplementary Book Form */}
-                <form
-                  onSubmit={handleAddSupplementaryBook}
-                  className="p-4 bg-white/60 dark:bg-slate-900/40 border-b border-slate-200/60 dark:border-slate-800 flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    value={newSupplementaryBookTitle}
-                    onChange={(e) => setNewSupplementaryBookTitle(e.target.value)}
-                    placeholder={`نام کتاب کمک‌آموزشی برای ${activeSubject.name} (مثلاً: سیر تا پیاز، فرمول بیست، گاج جامع، خیلی سبز...)`}
-                    className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-violet-600 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={submitting || !newSupplementaryBookTitle.trim()}
-                    className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+                {canEditSubjects && (
+                  <form
+                    onSubmit={handleAddSupplementaryBook}
+                    className="p-4 bg-white/60 dark:bg-slate-900/40 border-b border-slate-200/60 dark:border-slate-800 flex items-center gap-2"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>افزودن کتاب کمک‌آموزشی</span>
-                  </button>
-                </form>
+                    <input
+                      type="text"
+                      value={newSupplementaryBookTitle}
+                      onChange={(e) => setNewSupplementaryBookTitle(e.target.value)}
+                      placeholder={`نام کتاب کمک‌آموزشی برای ${activeSubject.name} (مثلاً: سیر تا پیاز، فرمول بیست، گاج جامع، خیلی سبز...)`}
+                      className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-violet-600 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submitting || !newSupplementaryBookTitle.trim()}
+                      className="flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>افزودن کتاب کمک‌آموزشی</span>
+                    </button>
+                  </form>
+                )}
 
                 {/* Supplementary Books List */}
                 {(activeSubject.supplementary_books || []).length === 0 ? (
@@ -1072,7 +1169,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                             )}
                           </div>
 
-                          {!isEditingBook && (
+                          {!isEditingBook && canEditSubjects && (
                             <div className="flex items-center gap-1 shrink-0">
                               <button
                                 type="button"

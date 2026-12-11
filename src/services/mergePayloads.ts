@@ -147,14 +147,46 @@ function buildTombstoneMap(localList: SyncTombstone[], remoteList: SyncTombstone
 function isDeletedByTombstone(
   entityType: string,
   item: any,
-  tombstoneMap: Map<string, SyncTombstone>
+  tombstoneMap: Map<string, SyncTombstone>,
+  keyField = 'id'
 ): boolean {
-  if (!item || !item.id) return false;
-  const t = tombstoneMap.get(`${entityType}:${item.id}`);
+  if (!item) return false;
+  const entityId = item[keyField] ?? item.id;
+  if (!entityId) return false;
+  const t = tombstoneMap.get(`${entityType}:${entityId}`);
   if (!t) return false;
   const deletedMs = Date.parse(t.deleted_at) || 0;
   const recordMs = getRecordTimestampMs(item);
   return deletedMs >= recordMs;
+}
+
+function hasCollectionDiff(
+  localItems: any[],
+  remoteItems: any[],
+  keyField: string,
+  entityType?: string,
+  tombstoneMap?: Map<string, SyncTombstone>
+): boolean {
+  const localMap = new Map<string, any>();
+  for (const item of localItems) {
+    if (!item || !item[keyField]) continue;
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, item, tombstoneMap, keyField)) continue;
+    localMap.set(String(item[keyField]), item);
+  }
+  const remoteMap = new Map<string, any>();
+  for (const item of remoteItems) {
+    if (!item || !item[keyField]) continue;
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, item, tombstoneMap, keyField)) continue;
+    remoteMap.set(String(item[keyField]), item);
+  }
+  if (localMap.size !== remoteMap.size) return true;
+  for (const [key, lItem] of localMap.entries()) {
+    const rItem = remoteMap.get(key);
+    if (!rItem || stableRecordFingerprint(lItem) !== stableRecordFingerprint(rItem)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function formatPlanBrief(plan: any, perf?: any): string {
@@ -303,6 +335,39 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
     }
   }
 
+  const hasAuxDiff =
+    hasCollectionDiff(
+      Array.isArray(localRoot.subject_units) ? localRoot.subject_units : [],
+      Array.isArray(remoteRoot.subject_units) ? remoteRoot.subject_units : [],
+      'id',
+      'subject_unit',
+      mergedTombstones
+    ) ||
+    hasCollectionDiff(
+      Array.isArray(localRoot.daily_study_goals) ? localRoot.daily_study_goals : [],
+      Array.isArray(remoteRoot.daily_study_goals) ? remoteRoot.daily_study_goals : [],
+      'goal_date'
+    ) ||
+    hasCollectionDiff(
+      normalizeBudgetsArray(localRoot),
+      normalizeBudgetsArray(remoteRoot),
+      'plan_date'
+    ) ||
+    hasCollectionDiff(
+      Array.isArray(localRoot.activity_categories) ? localRoot.activity_categories : [],
+      Array.isArray(remoteRoot.activity_categories) ? remoteRoot.activity_categories : [],
+      'id',
+      'activity_category',
+      mergedTombstones
+    ) ||
+    hasCollectionDiff(
+      Array.isArray(localRoot.study_activity_types) ? localRoot.study_activity_types : [],
+      Array.isArray(remoteRoot.study_activity_types) ? remoteRoot.study_activity_types : [],
+      'id',
+      'study_activity_type',
+      mergedTombstones
+    );
+
   const isIdentical =
     localOnlyPlansCount === 0 &&
     remoteOnlyPlansCount === 0 &&
@@ -310,7 +375,8 @@ export function inspectWorkspaceSyncDiff(localRaw: any, remoteRaw: any): Workspa
     localOnlySubjectsCount === 0 &&
     remoteOnlySubjectsCount === 0 &&
     bothDifferentSubjectsCount === 0 &&
-    tombstoneDeletionsCount === 0;
+    tombstoneDeletionsCount === 0 &&
+    !hasAuxDiff;
 
   const hasConflict =
     !isIdentical &&
@@ -358,7 +424,7 @@ function mergeArrayByKey(
 
   for (const rItem of remoteItems) {
     if (!rItem || !rItem[keyField]) continue;
-    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, rItem, tombstoneMap)) {
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, rItem, tombstoneMap, keyField)) {
       if (counters) counters.honoredDeletions++;
       continue;
     }
@@ -368,7 +434,7 @@ function mergeArrayByKey(
 
   for (const lItem of localItems) {
     if (!lItem || !lItem[keyField]) continue;
-    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, lItem, tombstoneMap)) {
+    if (entityType && tombstoneMap && isDeletedByTombstone(entityType, lItem, tombstoneMap, keyField)) {
       if (counters) counters.honoredDeletions++;
       continue;
     }
@@ -433,14 +499,21 @@ export function smartMergeBackupPayloads(
     'id',
     {
       entityType: 'subject',
+      tombstoneMap,
       perRecordChoices,
+      counters,
     }
   );
 
   const subjectUnits = mergeArrayByKey(
     Array.isArray(localRoot.subject_units) ? localRoot.subject_units : [],
     Array.isArray(remoteRoot.subject_units) ? remoteRoot.subject_units : [],
-    'id'
+    'id',
+    {
+      entityType: 'subject_unit',
+      tombstoneMap,
+      counters,
+    }
   );
 
   const dailyPlans = mergeArrayByKey(
@@ -473,6 +546,7 @@ export function smartMergeBackupPayloads(
     : [];
   const performanceLogs = mergeArrayByKey(localPerfs, remotePerfs, 'plan_id', {
     entityType: 'performance_log',
+    tombstoneMap,
     perRecordChoices: perfChoices,
     counters,
   }).filter((pf) => validPlanIds.has(String(pf.plan_id)));
@@ -480,13 +554,23 @@ export function smartMergeBackupPayloads(
   const activityCategories = mergeArrayByKey(
     Array.isArray(localRoot.activity_categories) ? localRoot.activity_categories : [],
     Array.isArray(remoteRoot.activity_categories) ? remoteRoot.activity_categories : [],
-    'id'
+    'id',
+    {
+      entityType: 'activity_category',
+      tombstoneMap,
+      counters,
+    }
   );
 
   const studyActivityTypes = mergeArrayByKey(
     Array.isArray(localRoot.study_activity_types) ? localRoot.study_activity_types : [],
     Array.isArray(remoteRoot.study_activity_types) ? remoteRoot.study_activity_types : [],
-    'id'
+    'id',
+    {
+      entityType: 'study_activity_type',
+      tombstoneMap,
+      counters,
+    }
   );
 
   const priorityLevels = mergeArrayByKey(
@@ -519,7 +603,7 @@ export function smartMergeBackupPayloads(
   const mergedPayload = {
     exportedAt: new Date().toISOString(),
     app: 'MartiaPlanner',
-    version: String(localRaw?.version || remoteRaw?.version || '1.31.0'),
+    version: String(localRaw?.version || remoteRaw?.version || '1.32.0'),
     schemaVersion: 2,
     activity_categories: activityCategories,
     study_activity_types: studyActivityTypes,

@@ -438,7 +438,7 @@ service cloud.firestore {
             && incoming().ownerId == existing().ownerId
             && incoming().workspaceName == existing().workspaceName
             && incoming().lastUpdatedByUid == request.auth.uid
-            && incoming().syncRevision >= existing().syncRevision
+            && incoming().syncRevision == existing().syncRevision + 1
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'lastUpdatedByUid',
               'lastUpdatedByName',

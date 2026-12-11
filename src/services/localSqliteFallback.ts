@@ -1095,8 +1095,19 @@ export const localSQLiteFallback = {
     const db = loadDB();
     const plan = db.plans.find((p) => p.id === planId);
     if (!plan) throw new Error('فعالیت یافت نشد.');
+    const now = new Date().toISOString();
     db.performances = db.performances.filter((pf) => pf.plan_id !== planId);
     plan.status = 'pending';
+    plan.updated_at = now;
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'performance_log' && t.entity_id === planId));
+    filtered.push({
+      entity_type: 'performance_log',
+      entity_id: planId,
+      deleted_at: now,
+      deleted_by_uid: 'local',
+    });
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return hydratePlans(db, [plan])[0];
   },
@@ -1270,11 +1281,29 @@ export const localSQLiteFallback = {
 
   deleteSubject(id: string) {
     const db = loadDB();
+    const now = new Date().toISOString();
     const s = db.subjects.find((x) => x.id === id);
     if (s) s.is_archived = 1;
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'subject' && t.entity_id === id));
+    filtered.push({
+      entity_type: 'subject',
+      entity_id: id,
+      deleted_at: now,
+      deleted_by_uid: 'local',
+    });
     for (const u of db.units) {
-      if (u.subject_id === id) u.is_archived = 1;
+      if (u.subject_id === id) {
+        u.is_archived = 1;
+        filtered.push({
+          entity_type: 'subject_unit',
+          entity_id: u.id,
+          deleted_at: now,
+          deleted_by_uid: 'local',
+        });
+      }
     }
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
   },
@@ -1320,6 +1349,15 @@ export const localSQLiteFallback = {
     const db = loadDB();
     const u = db.units.find((x) => x.id === unitId);
     if (u) u.is_archived = 1;
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'subject_unit' && t.entity_id === unitId));
+    filtered.push({
+      entity_type: 'subject_unit',
+      entity_id: unitId,
+      deleted_at: new Date().toISOString(),
+      deleted_by_uid: 'local',
+    });
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
   },
@@ -1380,6 +1418,15 @@ export const localSQLiteFallback = {
     const db = loadDB();
     const c = db.categories.find((x) => x.id === id);
     if (c) c.is_active = 0;
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'activity_category' && t.entity_id === id));
+    filtered.push({
+      entity_type: 'activity_category',
+      entity_id: id,
+      deleted_at: new Date().toISOString(),
+      deleted_by_uid: 'local',
+    });
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
   },
@@ -1414,6 +1461,15 @@ export const localSQLiteFallback = {
     const db = loadDB();
     const st = db.studyTypes.find((x) => x.id === id);
     if (st) st.is_active = 0;
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'study_activity_type' && t.entity_id === id));
+    filtered.push({
+      entity_type: 'study_activity_type',
+      entity_id: id,
+      deleted_at: new Date().toISOString(),
+      deleted_by_uid: 'local',
+    });
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
   },

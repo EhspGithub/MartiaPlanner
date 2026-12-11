@@ -29,7 +29,7 @@ import {
   ChevronRight,
   ChevronLeft,
 } from 'lucide-react';
-import type { DailyTimeBudgetConfig } from '../types.ts';
+import type { ActivityCategory, DailyStudyGoalConfig, DailyTimeBudgetConfig } from '../types.ts';
 import { api } from '../services/api.ts';
 import {
   getTodayISO,
@@ -48,6 +48,8 @@ import {
   evaluatePeriodPerformance,
   compareTwoPeriods,
   getLearningQualityDescriptor,
+  getAnalyticsCoefficients,
+  ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
   type PeriodPerformanceSummary,
   type MetricComparisonDelta,
 } from '../utils/analyticsEngine.ts';
@@ -216,6 +218,16 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     setCompStartA(addDaysISO(activeDateRange.start, -len));
   }, [activeDateRange.start, activeDateRange.end]);
 
+  const [coeffRevision, setCoeffRevision] = useState<number>(0);
+
+  useEffect(() => {
+    const onCoeffsChanged = () => setCoeffRevision((r) => r + 1);
+    window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, onCoeffsChanged);
+    return () => window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, onCoeffsChanged);
+  }, []);
+
+  const liveCoeffs = useMemo(() => getAnalyticsCoefficients(), [coeffRevision]);
+
   // Load primary period data (and comparison period if enabled) silently after first paint
   useEffect(() => {
     let active = true;
@@ -225,9 +237,11 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
           setLoading(true);
         }
         const datesB = getDateRangeISOList(activeDateRange.start, activeDateRange.end);
-        const [plansB, budgetsListB] = await Promise.all([
+        const [plansB, budgetsListB, goalsListB, bootstrap] = await Promise.all([
           api.getPlansByRange(activeDateRange.start, activeDateRange.end),
           api.getTimeBudgetsByRange(activeDateRange.start, activeDateRange.end),
+          api.getDailyGoalsByRange(activeDateRange.start, activeDateRange.end),
+          api.getBootstrap(),
         ]);
 
         if (!active) return;
@@ -235,11 +249,21 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         for (const b of budgetsListB) {
           budgetsMapB.set(b.plan_date, b);
         }
+        const goalsMapB = new Map<string, DailyStudyGoalConfig>();
+        for (const g of goalsListB) {
+          goalsMapB.set(g.goal_date, g);
+        }
+        const categoriesMap = new Map<string, ActivityCategory>();
+        for (const c of bootstrap?.categories || []) {
+          categoriesMap.set(c.id, c);
+        }
 
         const summaryB = evaluatePeriodPerformance({
           dateIsoList: datesB,
           plans: plansB,
           budgetsMap: budgetsMapB,
+          goalsMap: goalsMapB,
+          categoriesMap,
         });
         setPeriodSummary(summaryB);
 
@@ -247,19 +271,26 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
           const sA = compStartA <= compEndA ? compStartA : compEndA;
           const eA = compStartA <= compEndA ? compEndA : compStartA;
           const datesA = getDateRangeISOList(sA, eA);
-          const [plansA, budgetsListA] = await Promise.all([
+          const [plansA, budgetsListA, goalsListA] = await Promise.all([
             api.getPlansByRange(sA, eA),
             api.getTimeBudgetsByRange(sA, eA),
+            api.getDailyGoalsByRange(sA, eA),
           ]);
           if (!active) return;
           const budgetsMapA = new Map<string, DailyTimeBudgetConfig>();
           for (const b of budgetsListA) {
             budgetsMapA.set(b.plan_date, b);
           }
+          const goalsMapA = new Map<string, DailyStudyGoalConfig>();
+          for (const g of goalsListA) {
+            goalsMapA.set(g.goal_date, g);
+          }
           const summaryA = evaluatePeriodPerformance({
             dateIsoList: datesA,
             plans: plansA,
             budgetsMap: budgetsMapA,
+            goalsMap: goalsMapA,
+            categoriesMap,
           });
           setComparisonSummaryA(summaryA);
         } else {
@@ -276,7 +307,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     return () => {
       active = false;
     };
-  }, [activeDateRange.start, activeDateRange.end, showComparison, compStartA, compEndA, refreshTrigger]);
+  }, [activeDateRange.start, activeDateRange.end, showComparison, compStartA, compEndA, refreshTrigger, coeffRevision]);
 
   // Daily Chart data preparation (Short MM/DD format e.g. ۰۸/۲۳ on X-axis per Section 6-1)
   const chartData = useMemo(() => {
@@ -289,12 +320,12 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       actualStudyMins: d.actualStudyMinutes,
       targetExercises: d.targetExercisesCount ?? 0,
       actualExercises: d.actualExercisesCount,
-      quality0To10: d.learningQuality0To10 ?? 0,
+      quality0To10: d.learningQuality0To10,
       hasQuality: d.learningQuality0To10 !== null,
-      scoreS: d.finalDailyScoreS ?? 0,
+      scoreS: d.finalDailyScoreS,
       hasScoreS: d.finalDailyScoreS !== null,
-      scoreE: d.educationalCompositeE ?? 0,
-      scoreC: d.restrictedControlIndexC ?? 0,
+      scoreE: d.educationalCompositeE,
+      scoreC: d.restrictedControlIndexC,
       allowedRestrictedMins: d.restrictedAllowedLoggedMinutes || d.restrictedPlannedMinutes,
       actualRestrictedMins: d.restrictedActualMinutes,
       overuseRestrictedMins: d.restrictedOveruseMinutes,
@@ -436,28 +467,44 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     ];
   }, [periodSummary]);
 
-  // Aggregate & Pie Data for Chart 6: Time Budget Distribution (Section 5)
+  // Aggregate & Pie Data for Chart 6: Time Budget Distribution (aligned strictly to budgeted days)
   const budgetCategoriesData = useMemo(() => {
     if (!periodSummary) return [];
+    const budgetedDays = periodSummary.dailyEvaluations.filter(
+      (d) => d.budgetMinutes !== null && d.budgetMinutes > 0
+    );
+    const useBudgeted = budgetedDays.length > 0;
+    const studyMins = useBudgeted
+      ? budgetedDays.reduce((s, d) => s + d.actualStudyMinutes, 0)
+      : periodSummary.totalStudyMinutes;
+    const restrictedMins = useBudgeted
+      ? budgetedDays.reduce((s, d) => s + d.restrictedActualMinutes, 0)
+      : periodSummary.totalRestrictedActualMinutes;
+    const essentialMins = useBudgeted
+      ? budgetedDays.reduce((s, d) => s + d.essentialActualMinutes, 0)
+      : periodSummary.totalEssentialActualMinutes;
+    const unallocatedMins = useBudgeted
+      ? budgetedDays.reduce((s, d) => s + Math.max(0, d.remainingActualBudgetMinutes ?? 0), 0)
+      : periodSummary.totalUnallocatedMinutesOnBudgetedDays;
     return [
       {
         name: 'آموزشی و مطالعه',
-        value: periodSummary.totalStudyMinutes,
+        value: studyMins,
         color: '#7C3AED',
       },
       {
         name: 'تفریحی محدودشونده',
-        value: periodSummary.totalRestrictedActualMinutes,
+        value: restrictedMins,
         color: '#F59E0B',
       },
       {
         name: 'ضروری و استراحت',
-        value: periodSummary.totalEssentialActualMinutes,
+        value: essentialMins,
         color: '#10b981',
       },
       {
         name: 'باقی‌مانده ظرفیت',
-        value: periodSummary.totalUnallocatedMinutesOnBudgetedDays,
+        value: unallocatedMins,
         color: '#94a3b8',
       },
     ];
@@ -1215,6 +1262,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         stroke="#9333ea"
                         strokeWidth={3}
                         dot={{ r: 4, fill: '#9333ea' }}
+                        connectNulls
                       />
                     </LineChart>
                   )}
@@ -1230,7 +1278,8 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                     ۴. امتیاز نهایی روزانه (S از ۱۰۰)
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                    ترکیب ۸۰٪ عملکرد آموزشی (E) و ۲۰٪ کنترل سرگرمی‌ها (C)
+                    ترکیب {toPersianDigits(liveCoeffs.educationalCompositeWeightPct)}٪ عملکرد آموزشی (E) و{' '}
+                    {toPersianDigits(liveCoeffs.restrictedControlWeightPct)}٪ کنترل سرگرمی‌ها (C)
                   </p>
                 </div>
 
@@ -1313,6 +1362,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         name="امتیاز آموزشی (E)"
                         stroke="#4f46e5"
                         strokeWidth={2.5}
+                        connectNulls
                         dot={{ r: 3 }}
                       />
                     </ComposedChart>

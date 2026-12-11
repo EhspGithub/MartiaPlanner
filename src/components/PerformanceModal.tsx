@@ -87,7 +87,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus((st) => {
       setIsReadOnlyObserver(
-        st.connectionMode === 'cloud' && st.workspaceRole === 'observer'
+        st.connectionMode === 'cloud' && (st.permissions.isReadOnly || !st.permissions.canEditPlans)
       );
     });
     return unsub;
@@ -216,18 +216,25 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
 
   const validateForm = (): { mins: number; exCount: number | null } | null => {
     const mins = Number(actualMinutes);
-    if (actualMinutes === '' || isNaN(mins) || mins < 0 || mins > 720) {
-      setError('مدت زمان واقعی باید عددی معتبر بین ۰ تا ۷۲۰ دقیقه باشد.');
+    if (
+      actualMinutes === '' ||
+      !Number.isFinite(mins) ||
+      !Number.isInteger(mins) ||
+      mins < 0 ||
+      mins > 720
+    ) {
+      setError('مدت زمان واقعی باید عدد صحیح معتبر بین ۰ تا ۷۲۰ دقیقه باشد.');
       return null;
     }
 
     let exCount: number | null = null;
     if (isEducational) {
-      exCount = exercisesCount === '' ? 0 : Math.max(0, Number(exercisesCount));
-      if (isNaN(exCount)) {
-        setError('تعداد تمرین یا تست باید عدد معتبر (۰ یا بیشتر) باشد.');
+      const rawEx = exercisesCount === '' ? 0 : Number(exercisesCount);
+      if (!Number.isFinite(rawEx) || !Number.isInteger(rawEx) || rawEx < 0 || rawEx > 2000) {
+        setError('تعداد تمرین یا تست باید عدد صحیح معتبر بین ۰ تا ۲۰۰۰ باشد.');
         return null;
       }
+      exCount = rawEx;
       if (learningQualityScore === null || learningQualityScore < 0 || learningQualityScore > 10) {
         setError('لطفاً کیفیت یادگیری این درس را با انتخاب عددی بین ۰ تا ۱۰ مشخص کنید.');
         return null;

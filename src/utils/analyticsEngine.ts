@@ -434,8 +434,9 @@ export function calculateActualToPredictedRatioPct(
 ): number | null {
   if (actualMinutes === null || actualMinutes === undefined) return null;
   const pred = Number(predictedMinutes || 0);
-  if (pred <= 0) return null;
-  const act = Math.max(0, Number(actualMinutes));
+  const rawAct = Number(actualMinutes);
+  if (!Number.isFinite(pred) || pred <= 0 || !Number.isFinite(rawAct)) return null;
+  const act = Math.max(0, rawAct);
   return Math.round((act / pred) * 100);
 }
 
@@ -1047,7 +1048,7 @@ function buildPeriodCacheKey(params: {
     const p = plans[i];
     const perf = p.performance;
     mix(
-      `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.category_id}:${p.predicted_minutes}:${
+      `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.category_id}:${p.activity_group_snapshot || ''}:${p.predicted_minutes}:${
         p.initial_predicted_minutes || 0
       }:${p.target_exercises || 0}:${perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'}|`
     );
@@ -1064,7 +1065,7 @@ function buildPeriodCacheKey(params: {
   }
   if (categoriesMap) {
     for (const [k, c] of categoriesMap.entries()) {
-      mix(`c:${k}:${c.activity_group || ''}:${c.is_study}|`);
+      mix(`c:${k}:${c.activity_group || ''}:${c.is_study}:${c.impact_weight ?? 1}|`);
     }
   }
   if (weights) {
@@ -1866,10 +1867,14 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
   let qualityEvaluatedCount = 0;
 
   for (const plan of plans) {
-    if (plan.status === 'completed') {
-      completedCount += 1;
-    } else if (plan.status === 'partial') {
-      partialCount += 1;
+    const isRestricted =
+      Number(plan.is_study) !== 1 && classifyPlanActivityGroup(plan) === 'restricted';
+    if (!isRestricted) {
+      if (plan.status === 'completed') {
+        completedCount += 1;
+      } else if (plan.status === 'partial') {
+        partialCount += 1;
+      }
     }
 
     if (Number(plan.is_study) === 1 && plan.performance) {
@@ -2125,7 +2130,11 @@ function buildPlansSignature(plans: DailyPlanItem[], todayIso: string): string {
   for (let i = 0; i < plans.length; i++) {
     const p = plans[i];
     const perf = p.performance;
-    const str = `${p.id}:${p.plan_date}:${p.status}:${p.predicted_minutes}:${p.transferred_from_date || ''}:${
+    const str = `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.predicted_minutes}:${
+      p.initial_predicted_minutes || 0
+    }:${p.target_exercises || 0}:${p.subject_id || ''}:${p.subject_name_snapshot || ''}:${
+      p.category_id || ''
+    }:${p.activity_group_snapshot || ''}:${p.transferred_from_date || ''}:${
       perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'
     }`;
     for (let j = 0; j < str.length; j++) {
@@ -2343,7 +2352,7 @@ export function evaluateGlobalXpLedger(
     const avgActiveDailyXp =
       activeDayEarnedXps.length > 0
         ? activeDayEarnedXps.reduce((a, b) => a + b, 0) / activeDayEarnedXps.length
-        : 12.0;
+        : coeffs.globalFallbackAvgDailyXp;
     const basePenaltyB = roundXp2(
       Math.max(
         coeffs.globalBasePenaltyMinXp,
@@ -2463,7 +2472,7 @@ export function evaluateGlobalXpLedger(
   const avgActiveDailyXpFinal =
     activeDayEarnedXps.length > 0
       ? activeDayEarnedXps.reduce((a, b) => a + b, 0) / activeDayEarnedXps.length
-      : 12.0;
+      : coeffsFinal.globalFallbackAvgDailyXp;
   const currentBasePenaltyB = roundXp2(
     Math.max(
       coeffsFinal.globalBasePenaltyMinXp,
@@ -2720,16 +2729,9 @@ export function calculateSubjectProgression(params: {
         coeffs.subjectMasteryConsistencyWeightPct * consistencyNorm) /
       masteryWTotal;
 
-    effectivenessMultiplier =
-      coeffs.subjectDepthBaseIntercept + coeffs.subjectDepthSlope * masteryIndex;
-    if (
-      qualEval.weightedAverage0To10 !== null &&
-      qualEval.weightedAverage0To10 < coeffs.effectiveDayMinQualityScore
-    ) {
-      effectivenessMultiplier *= coeffs.subjectShallowQualityPenaltyFactor;
-    }
-    effectivenessMultiplier = roundXp2(effectivenessMultiplier);
-    grossSubjectXp = roundXp2(rawEffortXp * effectivenessMultiplier);
+    effectivenessMultiplier = roundXp2(
+      coeffs.subjectDepthBaseIntercept + coeffs.subjectDepthSlope * masteryIndex
+    );
   }
 
   // Chronological Subject Ledger: Positive Subject XP + Subject-Specific Inactivity Penalties
@@ -2757,6 +2759,8 @@ export function calculateSubjectProgression(params: {
     let dayActMins = 0;
     let dayEx = 0;
     let dayQualXp = 0;
+    let dayQualWeightedSum = 0;
+    let dayQualWeightTotal = 0;
 
     for (const sp of daySubjPlans) {
       if (sp.status === 'completed') dayComp += 1;
@@ -2770,9 +2774,18 @@ export function calculateSubjectProgression(params: {
         const q = parseLearningQuality0To10(sp.performance.learning_quality);
         if (q !== null && m > 0) {
           dayQualXp += q * coeffs.xpQualityPointMultiplier;
+          dayQualWeightedSum += q * m;
+          dayQualWeightTotal += m;
         }
       }
     }
+
+    const dayQualityAvg =
+      dayQualWeightTotal > 0 ? dayQualWeightedSum / dayQualWeightTotal : null;
+    const dayQualityPenaltyFactor =
+      dayQualityAvg !== null && dayQualityAvg < coeffs.effectiveDayMinQualityScore
+        ? coeffs.subjectShallowQualityPenaltyFactor
+        : 1;
 
     const isDayActive = dayActMins > 0 || dayEx > 0 || dayComp > 0 || dayPart > 0;
     const dayRawBase =
@@ -2783,7 +2796,10 @@ export function calculateSubjectProgression(params: {
       dayQualXp +
       (isDayActive ? coeffs.xpSubjectActiveDayBonus : 0);
 
-    const dayPositiveSubjectXp = roundXp2(dayRawBase * effectivenessMultiplier);
+    const dayPositiveSubjectXp = roundXp2(
+      dayRawBase * effectivenessMultiplier * dayQualityPenaltyFactor
+    );
+    grossSubjectXp = roundXp2(grossSubjectXp + dayPositiveSubjectXp);
 
     if (dayPositiveSubjectXp > 0) {
       const xpBefore = runningNetSubjectXp;
@@ -2850,13 +2866,18 @@ export function calculateSubjectProgression(params: {
       (wFTimeSubj * timeRatio + wFTaskSubj * taskRatio) / wFTotalSubj
     );
 
+    const hasAcceptableQuality =
+      dayQualityAvg === null || dayQualityAvg >= coeffs.effectiveDayMinQualityScore;
     const isEffectiveStudySession =
-      sessionFulfillment >= coeffs.effectiveDayFulfillmentThresholdPct / 100 ||
-      (dayActMins >= coeffs.subjectEffectiveMinStudyMinutes && dayComp + dayPart >= 1);
+      hasAcceptableQuality &&
+      (sessionFulfillment >= coeffs.effectiveDayFulfillmentThresholdPct / 100 ||
+        (dayActMins >= coeffs.subjectEffectiveMinStudyMinutes && dayComp + dayPart >= 1));
 
     if (isEffectiveStudySession) {
       consecutiveMissedSessions = 0;
-      lastEffectiveStudyDate = dateIso;
+      if (dateIso <= todayIso) {
+        lastEffectiveStudyDate = dateIso;
+      }
       if (dateIso >= date14dStart && dateIso <= todayIso) {
         successfulSessionsRecent14d += dayComp + dayPart;
       }
@@ -2962,13 +2983,10 @@ export function calculateSubjectProgression(params: {
     });
   }
 
-  // Reconcile net Subject XP with total grossSubjectXp minus accumulated subjectPenaltyXp
-  const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));
+  // Final Subject XP strictly equals chronological runningNetSubjectXp; peak comes strictly from peakSubjectXp
+  const subjectXp = roundXp2(Math.max(0, runningNetSubjectXp));
   const stageProgress = resolve39StageProgress(subjectXp, SUBJECT_STAGES_CATALOG);
-  const peakStageProgress = resolve39StageProgress(
-    Math.max(grossSubjectXp, peakSubjectXp),
-    SUBJECT_STAGES_CATALOG
-  );
+  const peakStageProgress = resolve39StageProgress(peakSubjectXp, SUBJECT_STAGES_CATALOG);
 
   const subjDemotions = subjectHistoryEvents.filter(
     (e) => e.eventType === 'level_demotion' || e.eventType === 'step_demotion'
@@ -3095,6 +3113,7 @@ export function calculateAllSubjectsProgressions(params: {
   }
 
   const entries = new Map<string, { id: string; name: string; gradeLevel: string }>();
+  const activeSubjectNames = new Set<string>();
 
   for (const s of subjects) {
     if (Number(s.is_archived ?? 0) === 0) {
@@ -3103,6 +3122,7 @@ export function calculateAllSubjectsProgressions(params: {
         name: s.name,
         gradeLevel: s.grade_level || 'هشتم',
       });
+      activeSubjectNames.add(s.name);
     }
   }
 
@@ -3114,22 +3134,35 @@ export function calculateAllSubjectsProgressions(params: {
   for (let i = 0; i < allTimePlans.length; i++) {
     const p = allTimePlans[i];
     if (Number(p.is_study) !== 1) continue;
-    const sid = p.subject_id || `hist-${p.subject_name_snapshot || 'نامشخص'}`;
-    if (!entries.has(sid)) {
-      entries.set(sid, {
-        id: sid,
-        name: p.subject_name_snapshot || 'درس ثبت‌شده',
-        gradeLevel: 'هشتم',
-      });
-    }
+    const snapName = p.subject_name_snapshot || 'نامشخص';
     if (p.subject_id) {
+      if (!entries.has(p.subject_id)) {
+        entries.set(p.subject_id, {
+          id: p.subject_id,
+          name: p.subject_name_snapshot || 'درس ثبت‌شده',
+          gradeLevel: 'هشتم',
+        });
+      }
       const idBucket = plansBySubjectId.get(p.subject_id);
       if (idBucket) idBucket.push(p);
       else plansBySubjectId.set(p.subject_id, [p]);
-    } else if (p.subject_name_snapshot) {
-      const unlinkedBucket = unlinkedPlansByName.get(p.subject_name_snapshot);
-      if (unlinkedBucket) unlinkedBucket.push(p);
-      else unlinkedPlansByName.set(p.subject_name_snapshot, [p]);
+    } else {
+      if (p.subject_name_snapshot) {
+        const unlinkedBucket = unlinkedPlansByName.get(p.subject_name_snapshot);
+        if (unlinkedBucket) unlinkedBucket.push(p);
+        else unlinkedPlansByName.set(p.subject_name_snapshot, [p]);
+      }
+      // Only create a historical card when no active subject with the same name exists
+      if (!activeSubjectNames.has(snapName)) {
+        const sid = `hist-${snapName}`;
+        if (!entries.has(sid)) {
+          entries.set(sid, {
+            id: sid,
+            name: p.subject_name_snapshot || 'درس ثبت‌شده',
+            gradeLevel: 'هشتم',
+          });
+        }
+      }
     }
     if (p.subject_name_snapshot) {
       const nameBucket = allPlansByName.get(p.subject_name_snapshot);

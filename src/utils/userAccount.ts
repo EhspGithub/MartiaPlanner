@@ -141,16 +141,17 @@ export function registerNewLocalAccount(input: {
   gradeLevel?: string;
   schoolName?: string;
   preferredMode: 'offline' | 'cloud';
+  forceNewAccount?: boolean;
 }): LocalUserAccount {
-  const existing = loadUserAccount();
+  const existing = input.forceNewAccount ? null : loadUserAccount();
   const now = new Date().toISOString();
   const next: LocalUserAccount = {
     accountId: existing?.accountId || generateAccountId(),
     fullName: input.fullName.trim(),
     username: normalizeUsername(input.username),
     userType: input.userType,
-    gradeLevel: input.gradeLevel?.trim() || existing?.gradeLevel || 'هشتم',
-    schoolName: input.schoolName?.trim() || existing?.schoolName || '',
+    gradeLevel: input.gradeLevel?.trim() || existing?.gradeLevel || (input.userType === 'student' ? 'هشتم' : ''),
+    schoolName: input.schoolName !== undefined ? input.schoolName.trim() : existing?.schoolName || '',
     preferredMode: input.preferredMode,
     onboardingCompleted: true,
     isSignedOut: false,

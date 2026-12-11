@@ -60,10 +60,16 @@ export function toISODateString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Parses a YYYY-MM-DD string into a local Date object (at noon to avoid DST shift)
  */
 export function parseISODate(isoDate: string): Date {
+  if (!isoDate || !ISO_DATE_REGEX.test(isoDate)) {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0);
+  }
   const [y, m, d] = isoDate.split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0);
 }
@@ -120,6 +126,10 @@ export function getPersianWeekdayName(isoDate: string): string {
  * Converts a YYYY-MM-DD Gregorian string to Jalali { jy, jm, jd }
  */
 export function isoToJalali(isoDate: string): { jy: number; jm: number; jd: number } {
+  if (!isoDate || !ISO_DATE_REGEX.test(isoDate)) {
+    const now = new Date();
+    return jalaali.toJalaali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  }
   const cached = jalaliPartsCache.get(isoDate);
   if (cached) return cached;
   const [gy, gm, gd] = isoDate.split('-').map(Number);
@@ -799,7 +809,7 @@ export function getDateRangeISOList(startIso: string, endIso: string): string[] 
   const dt = parseISODate(startIso);
   let current = startIso;
   let guard = 0;
-  while (current <= endIso && guard < 366) {
+  while (current <= endIso && guard < 3660) {
     result.push(current);
     dt.setDate(dt.getDate() + 1);
     current = toISODateString(dt);

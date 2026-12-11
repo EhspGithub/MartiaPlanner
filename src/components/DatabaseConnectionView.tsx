@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Cloud,
   HardDrive,
@@ -107,12 +107,24 @@ const SYNC_STATE_META: Record<
 
 const FieldTooltip: React.FC<{ text: string }> = ({ text }) => {
   const [open, setOpen] = useState(false);
+  const blurTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
+    };
+  }, []);
   return (
     <span className="relative inline-flex items-center">
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        onBlur={() => window.setTimeout(() => setOpen(false), 180)}
+        onBlur={() => {
+          if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
+          blurTimerRef.current = window.setTimeout(() => {
+            blurTimerRef.current = null;
+            setOpen(false);
+          }, 180);
+        }}
         aria-label="راهنمای دریافت مقدار"
         className="p-0.5 rounded-full text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
       >
@@ -174,6 +186,15 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus((next) => {
@@ -198,7 +219,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
-    window.setTimeout(() => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
       setFeedback((cur) => (cur?.text === text ? null : cur));
     }, 6000);
   };
@@ -207,7 +230,11 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2000);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedKey(null);
+      }, 2000);
     } catch {}
   };
 
@@ -235,12 +262,28 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       showToast('error', 'وارد کردن Project URL و کلید عمومی (Publishable Key) الزامی است.');
       return;
     }
-    if (sbKeyInput.toLowerCase().includes('service_role')) {
-      showToast('error', 'هرگز Service Role Key را وارد نکنید! فقط Publishable / Anon Key مجاز است.');
+    const cleanKeyLower = sbKeyInput.trim().toLowerCase();
+    if (cleanKeyLower.includes('service_role') || cleanKeyLower.startsWith('sb_secret_')) {
+      showToast('error', 'هرگز Service Role Key یا Secret Key را وارد نکنید! فقط Publishable / Anon Key مجاز است.');
       return;
     }
-    await firebaseCloudSync.setSupabaseCredentials(sbUrlInput, sbKeyInput);
-    showToast('success', 'تنظیمات اتصال Supabase ذخیره شد. اکنون وارد حساب کاربری Supabase شوید.');
+    setBusyAction('save-sb-config');
+    const saved = await firebaseCloudSync.setSupabaseCredentials(sbUrlInput, sbKeyInput);
+    setBusyAction(null);
+    if (saved) {
+      showToast('success', 'تنظیمات اتصال Supabase ذخیره شد. اکنون وارد حساب کاربری Supabase شوید.');
+    } else {
+      showToast('error', 'کلید واردشده نامعتبر است (احتمالاً کلید Service Role / Secret). فقط کلید عمومی Anon / Publishable مجاز است.');
+    }
+  };
+
+  const handleSupabaseGoogleSignIn = async () => {
+    setBusyAction('sb-google-auth');
+    const ok = await firebaseCloudSync.signInSupabaseWithGoogle();
+    setBusyAction(null);
+    if (ok) {
+      showToast('success', 'در حال انتقال به صفحه ورود گوگل در Supabase...');
+    }
   };
 
   const handleFirebaseGoogleSignIn = async () => {
@@ -1014,9 +1057,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     </button>
                     <button
                       type="submit"
-                      className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer"
+                      disabled={busyAction !== null}
+                      className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
                     >
-                      ذخیره مشخصات Supabase {supabaseRef ? `(${supabaseRef})` : ''}
+                      {busyAction === 'save-sb-config' ? 'در حال ذخیره...' : `ذخیره مشخصات Supabase ${supabaseRef ? `(${supabaseRef})` : ''}`}
                     </button>
                   </div>
                 </form>
@@ -1043,9 +1087,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 {status.isSupabaseConfigured && (
                   !status.cloudUser ? (
                     <form onSubmit={handleSupabaseAuthSubmit} className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-black text-slate-800 dark:text-slate-100">
-                          ورود یا ثبت‌نام با Supabase Auth (توکن امن در حافظه رم)
+                          ورود یا ثبت‌نام با Supabase Auth (نشست پایدار + تمدید خودکار توکن)
                         </span>
                         <div className="flex items-center gap-1.5 text-[11px] font-bold">
                           <button
@@ -1095,9 +1139,25 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         <button
                           type="submit"
                           disabled={busyAction !== null}
-                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-black cursor-pointer"
+                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-black cursor-pointer"
                         >
                           {sbAuthMode === 'signin' ? 'ورود به Supabase' : 'ایجاد حساب در Supabase'}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          یا ورود سریع با OAuth (در صورت فعال بودن Google Provider در پروژه Supabase):
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busyAction !== null}
+                          onClick={() => void handleSupabaseGoogleSignIn()}
+                          className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <LogIn className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>
+                            {busyAction === 'sb-google-auth' ? 'در حال انتقال...' : 'ورود با Google در Supabase'}
+                          </span>
                         </button>
                       </div>
                     </form>
@@ -1726,8 +1786,16 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void firebaseCloudSync.revokeWorkspaceInvite(inv.inviteCode)}
-                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                            disabled={busyAction !== null}
+                            onClick={async () => {
+                              setBusyAction(`revoke-${inv.inviteCode}`);
+                              try {
+                                await firebaseCloudSync.revokeWorkspaceInvite(inv.inviteCode);
+                              } finally {
+                                setBusyAction(null);
+                              }
+                            }}
+                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
                             title="ابطال کد دعوت"
                           >
                             <Trash2 className="w-3.5 h-3.5" />

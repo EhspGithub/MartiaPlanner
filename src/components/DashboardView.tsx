@@ -28,6 +28,7 @@ import {
   calculateXpFromPlans,
   evaluateGlobalXpLedger,
   analyzeXpVelocityAndProgress,
+  getAnalyticsCoefficients,
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
 } from '../utils/analyticsEngine.ts';
 import {
@@ -54,6 +55,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   const [quoteRevision, setQuoteRevision] = useState<number>(0);
 
   const todayIso = getTodayISO();
+  const liveCoeffs = useMemo(() => getAnalyticsCoefficients(), [quoteRevision]);
 
   useEffect(() => {
     const onQuotesOrCoeffsUpdated = () => setQuoteRevision((r) => r + 1);
@@ -304,7 +306,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   </div>
                 ) : (
                   <div className="text-xs font-bold leading-relaxed mp-prose-justify">
-                    در {toPersianDigits(globalXpLedger.consecutiveInactiveDays)} روز متوالی دارای برنامه درسی، حداقل آستانه فعالیت مؤثر (۵۰٪ تحقق برنامه یا ۳۰ دقیقه مطالعه باکیفیت) ثبت نشده است (ضریب تشدید فعلی: ×
+                    در {toPersianDigits(globalXpLedger.consecutiveInactiveDays)} روز متوالی دارای برنامه درسی، حداقل آستانه فعالیت مؤثر ({toPersianDigits(liveCoeffs.effectiveDayFulfillmentThresholdPct)}٪ تحقق برنامه یا {toPersianDigits(liveCoeffs.effectiveDayMinStudyMinutes)} دقیقه مطالعه باکیفیت) ثبت نشده است (ضریب تشدید فعلی: ×
                     {toPersianDigits(globalXpLedger.currentStreakMultiplierR)}). با تکمیل یکی از فعالیت‌های درسی امروز، زنجیره کسر امتیاز به ۱٫۰ بازنشانی می‌شود.
                   </div>
                 )}
@@ -527,7 +529,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 tabular-nums">
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۱. فعالیت کامل ({toPersianDigits(rangeXpBreakdown.completedCount)} × ۵):
+                        ۱. فعالیت کامل ({toPersianDigits(rangeXpBreakdown.completedCount)} × {toPersianDigits(liveCoeffs.xpCompletedActivity)}):
                       </span>
                       <span className="font-black text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.completedActivitiesXp)}</span>
@@ -536,7 +538,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۲. فعالیت ناقص ({toPersianDigits(rangeXpBreakdown.partialCount)} × ۲٫۵):
+                        ۲. فعالیت ناقص ({toPersianDigits(rangeXpBreakdown.partialCount)} × {toPersianDigits(String(liveCoeffs.xpPartialActivity).replace('.', '٫'))}):
                       </span>
                       <span className="font-black text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.partialActivitiesXp)}</span>
@@ -545,7 +547,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۳. زمان مطالعه ({toPersianDigits(rangeXpBreakdown.actualStudyMinutes)} دقیقه ÷ ۵۰):
+                        ۳. زمان مطالعه ({toPersianDigits(rangeXpBreakdown.actualStudyMinutes)} دقیقه ÷ {toPersianDigits(liveCoeffs.xpStudyMinutesDivisor)}):
                       </span>
                       <span className="font-black text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.studyMinutesXp)}</span>
@@ -554,7 +556,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۴. حل تمرین ({toPersianDigits(rangeXpBreakdown.exercisesCount)} × ۰٫۲):
+                        ۴. حل تمرین ({toPersianDigits(rangeXpBreakdown.exercisesCount)} × {toPersianDigits(String(liveCoeffs.xpExerciseUnit).replace('.', '٫'))}):
                       </span>
                       <span className="font-black text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.exercisesXp)}</span>
@@ -563,7 +565,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۵. پاداش کیفیت یادگیری (نمره کیفیت × ۰٫۲):
+                        ۵. پاداش کیفیت یادگیری (نمره کیفیت × {toPersianDigits(String(liveCoeffs.xpQualityPointMultiplier).replace('.', '٫'))}):
                       </span>
                       <span className="font-black text-purple-600 dark:text-purple-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.qualityBonusXp)}</span>

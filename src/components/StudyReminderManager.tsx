@@ -56,6 +56,17 @@ function getCurrentHHMM(): string {
   return `${h}:${m}`;
 }
 
+function hhmmToMinutes(hhmm: string): number | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return null;
+  }
+  return h * 60 + m;
+}
+
 function addMinutesToHHMM(hhmm: string, addMins: number): string {
   const [hStr, mStr] = hhmm.split(':');
   const h = Number(hStr) || 0;
@@ -103,8 +114,23 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
   selectedDate,
   onOpenPlan,
 }) => {
-  const todayIso = getTodayISO();
+  const [smartReminderActive, setSmartReminderActive] = useState<boolean>(() =>
+    getSmartReminderEnabled()
+  );
   const [isAccordionOpen, setIsAccordionOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onReminderSettingChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ enabled?: boolean }>).detail;
+      if (typeof detail?.enabled === 'boolean') {
+        setSmartReminderActive(detail.enabled);
+      } else {
+        setSmartReminderActive(getSmartReminderEnabled());
+      }
+    };
+    window.addEventListener(SMART_REMINDER_EVENT_NAME, onReminderSettingChanged);
+    return () => window.removeEventListener(SMART_REMINDER_EVENT_NAME, onReminderSettingChanged);
+  }, []);
   const [currentClock, setCurrentClock] = useState<string>(getCurrentHHMM());
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     try {
@@ -194,20 +220,17 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
     [soundEnabled]
   );
 
-  // Check every 12 seconds if any of today's incomplete plans match the current HH:MM
+  // Check every 12 seconds with 5-minute trigger window, midnight-safe todayIso, and old-key pruning
   useEffect(() => {
     const checkReminders = () => {
       const hhmm = getCurrentHHMM();
       setCurrentClock(hhmm);
 
-      const todayPlans = plans.filter(
-        (p) =>
-          p.plan_date === todayIso &&
-          p.status !== 'completed' &&
-          Boolean(snoozedMap[p.id] || p.reminder_time)
-      );
+      if (!getSmartReminderEnabled() || !smartReminderActive) return;
 
-      if (todayPlans.length === 0) return;
+      const currentTodayIso = getTodayISO();
+      const nowMinutes = hhmmToMinutes(hhmm);
+      if (nowMinutes === null) return;
 
       let triggeredRecord: Record<string, boolean> = {};
       try {
@@ -217,13 +240,33 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
         triggeredRecord = {};
       }
 
+      // Prune previous days' keys from localStorage
       let updated = false;
+      const todayPrefix = `${currentTodayIso}_`;
+      for (const k of Object.keys(triggeredRecord)) {
+        if (!k.startsWith(todayPrefix)) {
+          delete triggeredRecord[k];
+          updated = true;
+        }
+      }
+
+      const todayPlans = plans.filter(
+        (p) =>
+          p.plan_date === currentTodayIso &&
+          p.status !== 'completed' &&
+          Boolean(snoozedMap[p.id] || p.reminder_time)
+      );
+
       for (const plan of todayPlans) {
         const targetTime = snoozedMap[plan.id] || plan.reminder_time;
         if (!targetTime) continue;
 
-        const triggerKey = `${todayIso}_${plan.id}_${targetTime}`;
-        if (targetTime === hhmm && !triggeredRecord[triggerKey]) {
+        const targetMinutes = hhmmToMinutes(targetTime);
+        if (targetMinutes === null) continue;
+
+        const diffMinutes = nowMinutes - targetMinutes;
+        const triggerKey = `${currentTodayIso}_${plan.id}_${targetTime}`;
+        if (diffMinutes >= 0 && diffMinutes <= 5 && !triggeredRecord[triggerKey]) {
           triggeredRecord[triggerKey] = true;
           updated = true;
           dispatchReminderNotification(plan, false);
@@ -242,7 +285,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
     checkReminders();
     const timer = window.setInterval(checkReminders, 12000);
     return () => window.clearInterval(timer);
-  }, [plans, todayIso, snoozedMap, dispatchReminderNotification]);
+  }, [plans, snoozedMap, smartReminderActive, dispatchReminderNotification]);
 
   const scheduledPlansForDay = useMemo(
     () =>
