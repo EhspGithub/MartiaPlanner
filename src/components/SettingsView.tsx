@@ -40,7 +40,7 @@ import type {
   ActivityGroupType,
 } from '../types.ts';
 import { api } from '../services/api.ts';
-import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
+import { firebaseCloudSync, type CloudSyncStatus } from '../services/firebaseCloudSync.ts';
 import {
   toPersianDigits,
   formatJalaliNumeric,
@@ -592,27 +592,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   }, []);
 
-  const [cloudPermissions, setCloudPermissions] = useState(() => {
-    const st = firebaseCloudSync.getStatus();
-    return {
-      isCloud: st.connectionMode === 'cloud',
-      isReadOnly: st.connectionMode === 'cloud' && st.permissions.isReadOnly,
-      canBackupRestore: st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canBackupRestore),
-      canManageWorkspaceSettings:
-        st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canManageWorkspaceSettings),
-    };
+  const extractPermissions = (st: CloudSyncStatus) => ({
+    role: st.permissions.role,
+    isCloud: st.connectionMode === 'cloud',
+    isReadOnly: st.permissions.isReadOnly,
+    canBackupRestore: st.permissions.canBackupRestore,
+    canManageWorkspaceSettings: st.permissions.canManageWorkspaceSettings,
+    canManageCoefficients: st.permissions.canManageCoefficients,
   });
+
+  const [cloudPermissions, setCloudPermissions] = useState(() =>
+    extractPermissions(firebaseCloudSync.getStatus())
+  );
 
   useEffect(() => {
     return firebaseCloudSync.subscribeStatus((st) => {
-      setCloudPermissions({
-        isCloud: st.connectionMode === 'cloud',
-        isReadOnly: st.connectionMode === 'cloud' && st.permissions.isReadOnly,
-        canBackupRestore:
-          st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canBackupRestore),
-        canManageWorkspaceSettings:
-          st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canManageWorkspaceSettings),
-      });
+      setCloudPermissions(extractPermissions(st));
     });
   }, []);
 
@@ -1010,15 +1005,6 @@ git push -u origin main`;
         })}
       </div>
 
-      {(cloudPermissions.isReadOnly || !cloudPermissions.canManageWorkspaceSettings) && (
-        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            دسترسی شما در این فضای کاری محدود یا فقط‌خواندنی است؛ امکان تغییر تنظیمات فضای کاری، بازیابی بکاپ یا تغییر داده‌های نمونه غیرفعال شده است.
-          </span>
-        </div>
-      )}
-
       {settingsCrudError && (
         <div
           role="alert"
@@ -1274,6 +1260,14 @@ git push -u origin main`;
         =================================================================== */}
       {activeSubTab === 'backup' && (
         <div className="space-y-5">
+          {!cloudPermissions.canBackupRestore && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                دریافت فایل پشتیبان (Backup) برای شما آزاد است؛ اما «بازیابی نسخه پشتیبان مدیریتی» فقط برای نقش مدیر فضای کاری فعال است.
+              </span>
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* الف) دریافت نسخه پشتیبان (Backup) */}
             <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
@@ -1393,6 +1387,14 @@ git push -u origin main`;
       ===================================================================== */}
       {activeSubTab === 'sampleData' && (
         <div className="space-y-5">
+          {!cloudPermissions.canBackupRestore && (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                افزودن یا حذف داده‌های نمونه جزو عملیات مدیریتی است و فقط برای نقش مدیر فضای کاری فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
+              </span>
+            </div>
+          )}
           {/* Status Banner */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
@@ -1518,7 +1520,7 @@ git push -u origin main`;
 
               <button
                 type="button"
-                disabled={sampleDataLoading || !sampleDataStatus.hasSampleData}
+                disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || !sampleDataStatus.hasSampleData}
                 onClick={() => setConfirmDeleteSampleModal(true)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-rose-600/20"
               >
@@ -1654,7 +1656,7 @@ git push -u origin main`;
 
               <button
                 type="button"
-                disabled={weeklySampleLoading || !sampleDataStatus.hasWeeklySampleData}
+                disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading || !sampleDataStatus.hasWeeklySampleData}
                 onClick={() => setConfirmDeleteWeeklySampleModal(true)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-amber-600/20"
               >
@@ -1685,6 +1687,14 @@ git push -u origin main`;
       ===================================================================== */}
       {activeSubTab === 'categories' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          {!cloudPermissions.canManageWorkspaceSettings && (
+            <div className="m-4 mb-0 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                این بخش مربوط به تنظیمات مدیریتی است و فقط برای نقش «مدیر فضای کاری» فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
+              </span>
+            </div>
+          )}
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               مدیریت عنوان فعالیت‌ها (درسی و غیردرسی)
@@ -1794,30 +1804,32 @@ git push -u origin main`;
                     </div>
                   )}
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingCatId(cat.id);
-                        setEditCatTitle(cat.title);
-                        setEditCatGroup(groupKey);
-                      }}
-                      className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
-                      title="ویرایش"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    {cat.id !== 'cat-study' && (
+                  {cloudPermissions.canManageWorkspaceSettings && (
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => setDeletingCategory(cat)}
-                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                        title="حذف"
+                        onClick={() => {
+                          setEditingCatId(cat.id);
+                          setEditCatTitle(cat.title);
+                          setEditCatGroup(groupKey);
+                        }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
+                        title="ویرایش"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Edit3 className="w-4 h-4" />
                       </button>
-                    )}
-                  </div>
+                      {cat.id !== 'cat-study' && (
+                        <button
+                          type="button"
+                          onClick={() => setDeletingCategory(cat)}
+                          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title="حذف"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -1830,6 +1842,14 @@ git push -u origin main`;
       ===================================================================== */}
       {activeSubTab === 'studyTypes' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          {!cloudPermissions.canManageWorkspaceSettings && (
+            <div className="m-4 mb-0 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                این بخش مربوط به تنظیمات مدیریتی است و فقط برای نقش «مدیر فضای کاری» فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
+              </span>
+            </div>
+          )}
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               مدیریت انواع فعالیت درسی
@@ -1915,26 +1935,28 @@ git push -u origin main`;
                     </div>
                   )}
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingStId(st.id);
-                        setEditStTitle(st.title);
-                        setEditStDesc(st.description || '');
-                      }}
-                      className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
-                    >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeletingStudyType(st)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {cloudPermissions.canManageWorkspaceSettings && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingStId(st.id);
+                          setEditStTitle(st.title);
+                          setEditStDesc(st.description || '');
+                        }}
+                        className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingStudyType(st)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -1947,6 +1969,14 @@ git push -u origin main`;
       ===================================================================== */}
       {activeSubTab === 'priorities' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          {!cloudPermissions.canManageWorkspaceSettings && (
+            <div className="m-4 mb-0 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                این بخش مربوط به تنظیمات مدیریتی است و فقط برای نقش «مدیر فضای کاری» فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
+              </span>
+            </div>
+          )}
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               مدیریت ماتریس اولویت‌بندی (A1 تا C3)
@@ -2005,7 +2035,7 @@ git push -u origin main`;
                     )}
                   </div>
 
-                  {!isEditing && (
+                  {!isEditing && cloudPermissions.canManageWorkspaceSettings && (
                     <button
                       type="button"
                       onClick={() => {

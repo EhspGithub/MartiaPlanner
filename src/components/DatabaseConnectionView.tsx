@@ -44,7 +44,7 @@ import {
 } from '../services/firebaseCloudSync.ts';
 import { api } from '../services/api.ts';
 import { toPersianDigits, formatJalaliNumeric } from '../utils/jalali.ts';
-import { loadUserAccount } from '../utils/userAccount.ts';
+import { loadUserAccount, USER_ACCOUNT_EVENT_NAME, type LocalUserAccount } from '../utils/userAccount.ts';
 import {
   WORKSPACE_ROLE_LABELS,
   WORKSPACE_ROLE_DESCRIPTIONS,
@@ -144,7 +144,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   onNavigateToProfile,
 }) => {
   const [status, setStatus] = useState<CloudSyncStatus>(() => firebaseCloudSync.getStatus());
-  const localAccount = loadUserAccount();
+  const [localAccount, setLocalAccount] = useState<LocalUserAccount | null>(() => loadUserAccount());
 
   // Supabase config & auth inputs
   const [sbUrlInput, setSbUrlInput] = useState<string>(status.supabaseUrl);
@@ -201,7 +201,22 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       setStatus(next);
       setMyDisplayNameInput((prev) => (prev ? prev : next.collaboratorName));
     });
-    return unsub;
+    const onAccountUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<LocalUserAccount | null>).detail;
+      const acct = detail !== undefined ? detail : loadUserAccount();
+      setLocalAccount(acct);
+      if (acct?.userType) {
+        setJoinRequestedRole(acct.userType);
+      }
+      if (acct?.fullName) {
+        setJoinDisplayName((prev) => (prev ? prev : acct.fullName));
+      }
+    };
+    window.addEventListener(USER_ACCOUNT_EVENT_NAME, onAccountUpdated);
+    return () => {
+      unsub();
+      window.removeEventListener(USER_ACCOUNT_EVENT_NAME, onAccountUpdated);
+    };
   }, []);
 
   useEffect(() => {

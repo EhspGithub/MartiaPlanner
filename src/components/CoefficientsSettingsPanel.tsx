@@ -29,6 +29,7 @@ import {
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
   type AnalyticsCoefficientsConfig,
 } from '../utils/analyticsCoefficients.ts';
+import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 export interface CoefficientsSettingsPanelProps {
@@ -67,6 +68,15 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [canManageCoefficients, setCanManageCoefficients] = useState<boolean>(
+    () => firebaseCloudSync.getStatus().permissions.canManageCoefficients
+  );
+
+  useEffect(() => {
+    return firebaseCloudSync.subscribeStatus((st) => {
+      setCanManageCoefficients(st.permissions.canManageCoefficients);
+    });
+  }, []);
 
   useBackHandler(confirmResetAllOpen, 220, () => setConfirmResetAllOpen(false), true);
 
@@ -126,6 +136,10 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   };
 
   const handleSaveSingle = (key: keyof AnalyticsCoefficientsConfig) => {
+    if (!canManageCoefficients) {
+      showTempBanner('error', 'تغییر یا بازگردانی ضرایب محاسباتی فقط برای مدیر فضای کاری مجاز است.');
+      return;
+    }
     const rawVal = draftValues[key];
     const validation = validateCoefficientValue(key, rawVal);
     if (!validation.valid) {
@@ -148,6 +162,10 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   };
 
   const handleResetSingle = (key: keyof AnalyticsCoefficientsConfig) => {
+    if (!canManageCoefficients) {
+      showTempBanner('error', 'تغییر یا بازگردانی ضرایب محاسباتی فقط برای مدیر فضای کاری مجاز است.');
+      return;
+    }
     const meta = COEFFICIENT_METADATA_CATALOG.find((m) => m.key === key);
     resetSingleAnalyticsCoefficient(key);
     onCoefficientsUpdated?.();
@@ -160,6 +178,10 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   };
 
   const handleSaveAllChanges = () => {
+    if (!canManageCoefficients) {
+      showTempBanner('error', 'تغییر یا بازگردانی ضرایب محاسباتی فقط برای مدیر فضای کاری مجاز است.');
+      return;
+    }
     const newErrors: Partial<Record<keyof AnalyticsCoefficientsConfig, string>> = {};
     const updates: Partial<AnalyticsCoefficientsConfig> = {};
 
@@ -192,6 +214,11 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   };
 
   const handleConfirmResetAll = () => {
+    if (!canManageCoefficients) {
+      setConfirmResetAllOpen(false);
+      showTempBanner('error', 'تغییر یا بازگردانی ضرایب محاسباتی فقط برای مدیر فضای کاری مجاز است.');
+      return;
+    }
     resetAllAnalyticsCoefficients();
     setConfirmResetAllOpen(false);
     onCoefficientsUpdated?.();
@@ -239,6 +266,14 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
 
   return (
     <div dir="rtl" className="space-y-6">
+      {!canManageCoefficients && (
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span>
+            تنظیم ضرایب و شاخص‌های محاسباتی فقط برای نقش «مدیر فضای کاری» مجاز است. شما می‌توانید مقادیر و فرمول‌ها را مشاهده کنید، اما امکان ویرایش یا بازگردانی ضرایب برای دانش‌آموز/والدین غیرفعال است.
+          </span>
+        </div>
+      )}
       {/* Top Overview & Global Actions Card */}
       <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/70 bg-gradient-to-l from-indigo-950 via-indigo-900 to-violet-950 text-white p-5 sm:p-6 shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -258,8 +293,9 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              disabled={!canManageCoefficients}
               onClick={handleSaveAllChanges}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-45 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
             >
               <Save className="w-4 h-4 shrink-0" />
               <span>
@@ -271,7 +307,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
             <button
               type="button"
               onClick={() => setConfirmResetAllOpen(true)}
-              disabled={modifiedCount === 0 && unsavedChangesCount === 0}
+              disabled={!canManageCoefficients || (modifiedCount === 0 && unsavedChangesCount === 0)}
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-45 text-white border border-white/25 font-extrabold text-xs sm:text-sm transition-all cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 shrink-0" />
@@ -611,10 +647,11 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                               min={item.min}
                               max={item.max}
                               dir="ltr"
+                              disabled={!canManageCoefficients}
                               value={draftStr}
                               onChange={(e) => handleInputChange(item.key, e.target.value)}
                               aria-label={item.titleFa}
-                              className={`w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-black text-center tabular-nums bg-white dark:bg-slate-900 border transition-colors focus:outline-none ${
+                              className={`w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-black text-center tabular-nums bg-white dark:bg-slate-900 border transition-colors focus:outline-none disabled:opacity-60 ${
                                 errText
                                   ? 'border-rose-500 text-rose-700 dark:text-rose-300 focus:ring-2 focus:ring-rose-500/30'
                                   : hasUnsavedEdit
@@ -627,7 +664,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                           <button
                             type="button"
                             onClick={() => handleSaveSingle(item.key)}
-                            disabled={Boolean(errText) || !hasUnsavedEdit}
+                            disabled={!canManageCoefficients || Boolean(errText) || !hasUnsavedEdit}
                             title="ذخیره و اعمال این ضریب"
                             className="px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-all shrink-0 cursor-pointer"
                           >
@@ -638,8 +675,9 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                             type="button"
                             onClick={() => handleResetSingle(item.key)}
                             disabled={
-                              !isModifiedFromDefault &&
-                              draftStr === String(item.defaultValue)
+                              !canManageCoefficients ||
+                              (!isModifiedFromDefault &&
+                                draftStr === String(item.defaultValue))
                             }
                             title="بازگردانی این ضریب به مقدار پیش‌فرض"
                             className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 disabled:opacity-40 text-slate-700 dark:text-slate-200 transition-all shrink-0 cursor-pointer inline-flex items-center gap-1"

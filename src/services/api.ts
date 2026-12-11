@@ -26,6 +26,7 @@ import {
   saveAnalyticsCoefficients,
 } from '../utils/analyticsCoefficients.ts';
 import { firebaseCloudSync } from './firebaseCloudSync.ts';
+import { loadUserAccount } from '../utils/userAccount.ts';
 import { safeGetItem, safeSetItem } from '../utils/safeStorage.ts';
 import {
   APPEARANCE_PREFS_STORAGE_KEY,
@@ -33,10 +34,19 @@ import {
   loadAppearancePreferences,
 } from '../utils/appearancePreferences.ts';
 
-function assertWriteAllowed() {
-  if (firebaseCloudSync.isReadOnlyObserver()) {
+type PermissionGuardKey =
+  | 'canEditPlans'
+  | 'canEditPerformances'
+  | 'canEditSubjects'
+  | 'canManageWorkspaceSettings'
+  | 'canBackupRestore';
+
+function assertPermission(permission: PermissionGuardKey, customError?: string) {
+  const perms = firebaseCloudSync.getEffectivePermissions();
+  if (!perms[permission]) {
     throw new Error(
-      'سطح دسترسی فعلی شما فقط‌خواندنی است (یا عضویت شما هنوز تأیید نشده) و امکان تغییر یا حذف اطلاعات وجود ندارد.'
+      customError ||
+        'سطح دسترسی فعلی شما اجازه این عملیات را نمی‌دهد.'
     );
   }
 }
@@ -297,7 +307,7 @@ export const api = {
     reminder_time?: string | null;
     description: string;
   }): Promise<DailyPlanItem> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const created = await request(
       '/api/plans',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -323,7 +333,7 @@ export const api = {
       description?: string;
     }
   ): Promise<DailyPlanItem> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const updated = await request(
       `/api/plans/${encodeURIComponent(id)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -334,7 +344,7 @@ export const api = {
   },
 
   async reorderPlans(planIds: string[]): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const res = await request(
       '/api/plans/reorder',
       { method: 'POST', body: JSON.stringify({ planIds }) },
@@ -345,7 +355,7 @@ export const api = {
   },
 
   async transferPlanToNextDay(id: string): Promise<DailyPlanItem> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const res = await request(
       `/api/plans/${encodeURIComponent(id)}/transfer-next-day`,
       { method: 'POST' },
@@ -356,7 +366,7 @@ export const api = {
   },
 
   async deletePlan(id: string): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const res = await request(
       `/api/plans/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
@@ -376,7 +386,7 @@ export const api = {
       notes?: string;
     }
   ): Promise<DailyPlanItem> {
-    assertWriteAllowed();
+    assertPermission('canEditPerformances');
     const normalizedPayload = {
       ...payload,
       notes: payload.notes ?? '',
@@ -391,7 +401,7 @@ export const api = {
   },
 
   async deletePerformance(planId: string): Promise<DailyPlanItem> {
-    assertWriteAllowed();
+    assertPermission('canEditPerformances');
     const deleted = await request(
       `/api/plans/${encodeURIComponent(planId)}/performance`,
       { method: 'DELETE' },
@@ -425,7 +435,7 @@ export const api = {
     initial_units?: string[];
     supplementary_books?: string[];
   }): Promise<Subject> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const created = await request(
       '/api/subjects',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -445,7 +455,7 @@ export const api = {
       supplementary_books?: string[];
     }
   ): Promise<Subject> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const updated = await request(
       `/api/subjects/${encodeURIComponent(id)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -456,7 +466,7 @@ export const api = {
   },
 
   async deleteSubject(id: string): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const res = await request(
       `/api/subjects/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
@@ -467,7 +477,7 @@ export const api = {
   },
 
   async createUnit(subjectId: string, title: string): Promise<SubjectUnit> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const created = await request(
       `/api/subjects/${encodeURIComponent(subjectId)}/units`,
       { method: 'POST', body: JSON.stringify({ title }) },
@@ -481,7 +491,7 @@ export const api = {
     unitId: string,
     payload: { title?: string; sort_order?: number }
   ): Promise<SubjectUnit> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const updated = await request(
       `/api/units/${encodeURIComponent(unitId)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -492,7 +502,7 @@ export const api = {
   },
 
   async reorderUnits(subjectId: string, unitIds: string[]): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const res = await request(
       `/api/subjects/${encodeURIComponent(subjectId)}/units/reorder`,
       { method: 'POST', body: JSON.stringify({ unitIds }) },
@@ -503,7 +513,7 @@ export const api = {
   },
 
   async deleteUnit(unitId: string): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission('canEditSubjects');
     const res = await request(
       `/api/units/${encodeURIComponent(unitId)}`,
       { method: 'DELETE' },
@@ -519,7 +529,10 @@ export const api = {
     activity_group?: ActivityGroupType;
     impact_weight?: number;
   }): Promise<ActivityCategory> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const created = await request(
       '/api/settings/categories',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -538,7 +551,10 @@ export const api = {
       impact_weight?: number;
     }
   ): Promise<ActivityCategory> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const updated = await request(
       `/api/settings/categories/${encodeURIComponent(id)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -549,7 +565,10 @@ export const api = {
   },
 
   async deleteCategory(id: string): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       `/api/settings/categories/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
@@ -563,7 +582,10 @@ export const api = {
     title: string;
     description: string;
   }): Promise<StudyActivityType> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const created = await request(
       '/api/settings/study-types',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -577,7 +599,10 @@ export const api = {
     id: string,
     payload: { title: string; description?: string }
   ): Promise<StudyActivityType> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const updated = await request(
       `/api/settings/study-types/${encodeURIComponent(id)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -588,7 +613,10 @@ export const api = {
   },
 
   async deleteStudyType(id: string): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       `/api/settings/study-types/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
@@ -599,7 +627,10 @@ export const api = {
   },
 
   async updatePriority(code: string, payload: { label: string }): Promise<PriorityLevel> {
-    assertWriteAllowed();
+    assertPermission(
+      'canManageWorkspaceSettings',
+      'تغییر تنظیمات مدیریتی دسته‌بندی‌ها، انواع مطالعه و اولویت‌ها فقط برای مدیر فضای کاری مجاز است.'
+    );
     const updated = await request(
       `/api/settings/priorities/${encodeURIComponent(code)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
@@ -770,7 +801,10 @@ export const api = {
   },
 
   async importBackup(payload: any): Promise<{ success: boolean }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canBackupRestore',
+      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+    );
     const validation = this.validateBackupPayload(payload);
     if (!validation.valid || !validation.normalizedPayload) {
       throw new Error(validation.error || 'فایل پشتیبان معتبر نیست.');
@@ -816,6 +850,27 @@ export const api = {
 
     invalidateApiCache('all');
     return res;
+  },
+
+  async resetLocalDataForNewAccount(emptyPayload: any): Promise<void> {
+    const acct = loadUserAccount();
+    if (acct && !acct.isSignedOut) {
+      throw new Error('پاک‌سازی فضای محلی فقط هنگام خروج و ساخت حساب جدید مجاز است.');
+    }
+    const validation = this.validateBackupPayload(emptyPayload);
+    if (!validation.valid || !validation.normalizedPayload) {
+      throw new Error(validation.error || 'ساختار بازنشانی محلی معتبر نیست.');
+    }
+    const cleanPayload = validation.normalizedPayload;
+    await request(
+      '/api/backup/import',
+      { method: 'POST', body: JSON.stringify(cleanPayload) },
+      () => localSQLiteFallback.importBackup(cleanPayload)
+    );
+    try {
+      localSQLiteFallback.importBackup(cleanPayload);
+    } catch {}
+    invalidateApiCache('all', true);
   },
 
   async importBackupFromCloud(payload: any): Promise<void> {
@@ -926,7 +981,7 @@ export const api = {
     target_completed_tasks: number;
     custom_goals: any[];
   }): Promise<DailyStudyGoalConfig> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const saved = await request(
       '/api/goals',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -976,7 +1031,7 @@ export const api = {
     budget_minutes: number | null;
     input_unit: 'hours' | 'minutes';
   }): Promise<DailyTimeBudgetConfig> {
-    assertWriteAllowed();
+    assertPermission('canEditPlans');
     const saved = await request(
       '/api/time-budgets',
       { method: 'POST', body: JSON.stringify(payload) },
@@ -1056,7 +1111,10 @@ export const api = {
     weeklySampleDaysCount?: number;
     alreadyLoaded?: boolean;
   }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canBackupRestore',
+      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       '/api/sample-data/seed',
       { method: 'POST' },
@@ -1080,7 +1138,10 @@ export const api = {
     weeklySampleDaysCount?: number;
     removedPlansCount?: number;
   }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canBackupRestore',
+      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       '/api/sample-data',
       { method: 'DELETE' },
@@ -1105,7 +1166,10 @@ export const api = {
     alreadyLoaded?: boolean;
     replaced?: boolean;
   }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canBackupRestore',
+      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       '/api/sample-data/seed-week',
       { method: 'POST', body: JSON.stringify({ replace }) },
@@ -1129,7 +1193,10 @@ export const api = {
     weeklySampleDaysCount: number;
     removedWeeklyPlansCount?: number;
   }> {
-    assertWriteAllowed();
+    assertPermission(
+      'canBackupRestore',
+      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+    );
     const res = await request(
       '/api/sample-data/week',
       { method: 'DELETE' },

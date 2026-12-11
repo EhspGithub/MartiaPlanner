@@ -54,7 +54,7 @@ import {
   type MembershipStatus,
   type EffectivePermissions,
 } from '../utils/permissions.ts';
-import { loadUserAccount } from '../utils/userAccount.ts';
+import { loadUserAccount, USER_ACCOUNT_EVENT_NAME } from '../utils/userAccount.ts';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -452,6 +452,10 @@ BEGIN
     IF OLD.owner_id <> auth.uid() THEN
       RAISE EXCEPTION 'Only the current workspace owner can change owner_id';
     END IF;
+  END IF;
+
+  IF NEW.workspace_name IS DISTINCT FROM OLD.workspace_name AND NOT public.martia_is_manager(OLD.workspace_id) THEN
+    RAISE EXCEPTION 'Only workspace managers can rename workspace_name';
   END IF;
 
   RETURN NEW;
@@ -919,8 +923,11 @@ function getStoredPendingOfflineSync(): boolean {
   return safeGetItem(PENDING_OFFLINE_SYNC_KEY) === '1';
 }
 
-function mapRoleToLegacy(role: WorkspaceMemberRole, status: MembershipStatus, counselorCanEdit: boolean): WorkspaceRoleType {
-  if (status !== 'active') return 'observer';
+function getAccountBaseRole(): WorkspaceMemberRole {
+  return loadUserAccount()?.userType || 'student';
+}
+
+function mapRoleToLegacy(role: WorkspaceMemberRole, _status: MembershipStatus, counselorCanEdit: boolean): WorkspaceRoleType {
   if (role === 'manager') return 'owner';
   if (role === 'student') return 'student';
   if (role === 'counselor' && counselorCanEdit) return 'student';
@@ -1050,23 +1057,24 @@ type RemotePayloadApplyHandler = (payload: any) => Promise<void>;
 type LocalPayloadExportHandler = () => Promise<any>;
 
 const initMode = getStoredConnectionMode();
+const initRole = getAccountBaseRole();
 const initSbUrl = getStoredSupabaseUrl();
 const initSbKey = getStoredSupabaseAnonKey();
 const initPermissions = resolveEffectivePermissions({
   connectionMode: initMode,
-  role: 'manager',
-  membershipStatus: initMode === 'offline' ? 'active' : 'none',
-  isOwner: initMode === 'offline',
+  role: initRole,
+  membershipStatus: 'none',
+  isOwner: false,
   counselorCanEdit: false,
 });
 
 let currentStatus: CloudSyncStatus = {
   connectionMode: initMode,
   syncState: initMode === 'offline' ? 'offline_local' : 'disconnected',
-  workspaceRole: initMode === 'offline' ? 'owner' : 'observer',
-  memberRole: initMode === 'offline' ? 'manager' : 'student',
-  membershipStatus: initMode === 'offline' ? 'active' : 'none',
-  isWorkspaceOwner: initMode === 'offline',
+  workspaceRole: mapRoleToLegacy(initRole, 'none', false),
+  memberRole: initRole,
+  membershipStatus: 'none',
+  isWorkspaceOwner: false,
   counselorCanEdit: false,
   permissions: initPermissions,
   provider: getStoredProvider(),
@@ -1289,6 +1297,17 @@ if (typeof window !== 'undefined') {
       isConnected: false,
     });
   });
+
+  window.addEventListener(USER_ACCOUNT_EVENT_NAME, () => {
+    const isBoundToActiveCloudWorkspace =
+      currentStatus.connectionMode === 'cloud' && currentStatus.membershipStatus === 'active';
+    if (!isBoundToActiveCloudWorkspace) {
+      const nextRole = getAccountBaseRole();
+      if (nextRole !== currentStatus.memberRole) {
+        emitStatus({ memberRole: nextRole });
+      }
+    }
+  });
 }
 
 // ============================================================================
@@ -1321,7 +1340,12 @@ async function handleIncomingRemoteSnapshot(params: {
   if (localExportHandler && (isInitialConnect || currentStatus.hasPendingOfflineChanges)) {
     const localPayload = await localExportHandler();
     const diff = inspectWorkspaceSyncDiff(localPayload, remotePayload);
-    if (!diff.isIdentical && (diff.hasConflict || (diff.localOnlyPlansCount > 0 && !firebaseCloudSync.isReadOnlyObserver()))) {
+    if (
+      !diff.isIdentical &&
+      (diff.hasConflict ||
+        ((diff.localOnlyPlansCount > 0 || diff.localOnlySubjectsCount > 0) &&
+          !firebaseCloudSync.isReadOnlyObserver()))
+    ) {
       emitStatus({
         isConnected: true,
         isSyncing: false,
@@ -1411,6 +1435,7 @@ async function attachFirebaseWorkspaceSession(workspaceId: string) {
     emitStatus({
       isConnected: false,
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
     });
@@ -1456,6 +1481,7 @@ async function attachFirebaseWorkspaceSession(workspaceId: string) {
               isConnected: false,
               isSyncing: false,
               membershipStatus: 'none',
+              memberRole: getAccountBaseRole(),
               isWorkspaceOwner: false,
               counselorCanEdit: false,
             });
@@ -1465,6 +1491,7 @@ async function attachFirebaseWorkspaceSession(workspaceId: string) {
             isConnected: false,
             isSyncing: false,
             membershipStatus: 'none',
+            memberRole: getAccountBaseRole(),
             errorMessage: formatSyncError(err),
           });
         }
@@ -1705,6 +1732,7 @@ function handleSupabaseAuthUserChanged(user: SupabaseUser | null) {
       cloudUser: null,
       isConnected: false,
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
       members: [],
@@ -1751,6 +1779,7 @@ function ensureAuthWatcherIfCloud() {
             cloudUser: null,
             isConnected: false,
             membershipStatus: 'none',
+            memberRole: getAccountBaseRole(),
             isWorkspaceOwner: false,
             counselorCanEdit: false,
             members: [],
@@ -1805,8 +1834,15 @@ export const firebaseCloudSync = {
     return currentStatus.permissions;
   },
 
+  syncRoleFromLocalAccount(): void {
+    const isBoundToActiveCloudWorkspace =
+      currentStatus.connectionMode === 'cloud' && currentStatus.membershipStatus === 'active';
+    if (!isBoundToActiveCloudWorkspace) {
+      emitStatus({ memberRole: getAccountBaseRole() });
+    }
+  },
+
   isReadOnlyObserver(): boolean {
-    if (currentStatus.connectionMode === 'offline') return false;
     return currentStatus.permissions.isReadOnly;
   },
 
@@ -1827,9 +1863,9 @@ export const firebaseCloudSync = {
         connectionMode: 'offline',
         isConnected: false,
         isSyncing: false,
-        membershipStatus: 'active',
-        memberRole: 'manager',
-        isWorkspaceOwner: true,
+        membershipStatus: 'none',
+        memberRole: getAccountBaseRole(),
+        isWorkspaceOwner: false,
         counselorCanEdit: false,
         pendingSyncConflict: null,
         errorMessage: null,
@@ -1840,6 +1876,7 @@ export const firebaseCloudSync = {
     emitStatus({
       connectionMode: 'cloud',
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
       isConnected: false,
@@ -1865,6 +1902,7 @@ export const firebaseCloudSync = {
       isConnected: false,
       isSyncing: false,
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
       pendingSyncConflict: null,
@@ -2019,6 +2057,7 @@ export const firebaseCloudSync = {
       cloudUser: null,
       isConnected: false,
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
       pendingSyncConflict: null,
@@ -2449,6 +2488,7 @@ export const firebaseCloudSync = {
       workspaceName: '',
       isConnected: false,
       membershipStatus: 'none',
+      memberRole: getAccountBaseRole(),
       isWorkspaceOwner: false,
       counselorCanEdit: false,
       pendingSyncConflict: null,
@@ -3054,7 +3094,7 @@ export const firebaseCloudSync = {
   ): Promise<boolean> {
     if (currentStatus.connectionMode !== 'cloud') return false;
     if (!currentStatus.workspaceId || currentStatus.membershipStatus !== 'active') return false;
-    if (this.isReadOnlyObserver()) {
+    if (this.isReadOnlyObserver() || !currentStatus.permissions.canSyncWithCloud) {
       emitStatus({
         errorMessage: 'سطح دسترسی شما فقط‌خواندنی است و امکان ارسال تغییر به سرور وجود ندارد.',
       });
@@ -3291,7 +3331,7 @@ export const firebaseCloudSync = {
     if (isApplyingRemote) return;
     if (currentStatus.connectionMode !== 'cloud') return;
     if (currentStatus.membershipStatus !== 'active') return;
-    if (this.isReadOnlyObserver()) return;
+    if (this.isReadOnlyObserver() || !currentStatus.permissions.canSyncWithCloud) return;
 
     if (!currentStatus.isNetworkOnline) {
       setPendingOfflineFlag(true);

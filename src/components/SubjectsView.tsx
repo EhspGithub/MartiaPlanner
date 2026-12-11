@@ -249,16 +249,13 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const [subjectError, setSubjectError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const [canEditSubjects, setCanEditSubjects] = useState<boolean>(() => {
-    const st = firebaseCloudSync.getStatus();
-    return st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canEditSubjects);
-  });
+  const [canEditSubjects, setCanEditSubjects] = useState<boolean>(
+    () => firebaseCloudSync.getStatus().permissions.canEditSubjects
+  );
 
   useEffect(() => {
     return firebaseCloudSync.subscribeStatus((st) => {
-      setCanEditSubjects(
-        st.connectionMode === 'offline' || (!st.permissions.isReadOnly && st.permissions.canEditSubjects)
-      );
+      setCanEditSubjects(st.permissions.canEditSubjects);
     });
   }, []);
 

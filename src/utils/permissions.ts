@@ -1,11 +1,21 @@
 /**
  * MartiaPlanner — Central RBAC Permission Matrix
  *
- * Defines authoritative role capabilities for StudentWorkspaces:
- * - manager (مدیر فضای کاری): Full educational CRUD, member/role management, invites, workspace settings, backup/restore, ownership transfer.
- * - student (دانش‌آموز): Create/edit plans, log performance, view reports/XP, customize appearance, view sync status. No member or workspace administration.
- * - parent (والدین): Strictly read-only access to plans, performances, reports, and progress.
- * - counselor (مشاور): View permitted data; may edit plans/performances ONLY when manager explicitly enables `canEditPlans`.
+ * Strict architectural separation of four independent concerns:
+ * 1. Authentication (verified cloud identity)
+ * 2. User Role & Permission Set (RBAC — invariant across Online and Offline modes)
+ * 3. Connection Mode (Offline local SQLite vs Cloud sync transport — NEVER alters Role or Permission Set)
+ * 4. Workspace Membership (active cloud membership gates cloud sync & workspace administration)
+ *
+ * Role Capabilities:
+ * - manager (مدیر فضای کاری): Full educational CRUD + coefficients, categories/studyTypes/priorities,
+ *   management backup restore, and (when active in a cloud workspace) member/invite/ownership administration.
+ * - student (دانش‌آموز): Identical educational capabilities in BOTH Offline and Online modes
+ *   (create/edit/delete subjects, units, plans, log performances, customize appearance, switch offline/online,
+ *   and sync with assigned cloud workspace). NEVER permitted to change management coefficients,
+ *   workspace admin settings, members/invites, or restore management backups.
+ * - parent (والدین): Strictly read-only access to plans, performances, reports, and progress (may switch/connect to view).
+ * - counselor (مشاور): Read-only by default; may edit educational data ONLY when manager explicitly enables `canEditPlans`.
  */
 
 export type WorkspaceMemberRole = 'manager' | 'student' | 'parent' | 'counselor';
@@ -13,17 +23,30 @@ export type MembershipStatus = 'active' | 'pending' | 'disabled' | 'rejected' | 
 
 export interface EffectivePermissions {
   role: WorkspaceMemberRole;
+  connectionMode: 'offline' | 'cloud';
   membershipStatus: MembershipStatus;
   canViewData: boolean;
   canEditPlans: boolean;
   canEditPerformances: boolean;
   canEditSubjects: boolean;
   canEditAppearance: boolean;
+  /** Ability to choose Offline/Online mode, authenticate, and connect to a workspace */
+  canUseCloudSync: boolean;
+  /** Ability to push study data to the currently active cloud workspace */
+  canSyncWithCloud: boolean;
+  /** Management-only: modify/reset analytics & scoring coefficients */
+  canManageCoefficients: boolean;
+  /** Management-only (active cloud workspace): approve/reject/change/remove members */
   canManageMembers: boolean;
+  /** Management-only (active cloud workspace): create/revoke invite codes */
   canManageInvites: boolean;
+  /** Management-only: modify activity categories, study activity types, priorities, workspace config */
   canManageWorkspaceSettings: boolean;
+  /** Management-only: restore management JSON backup or seed/delete sample data */
   canBackupRestore: boolean;
+  /** Owner-only (active cloud workspace): transfer workspace ownership */
   canTransferOwnership: boolean;
+  /** Strictly reflects whether educational/study data is read-only for this role */
   isReadOnly: boolean;
 }
 
@@ -35,8 +58,8 @@ export const WORKSPACE_ROLE_LABELS: Record<WorkspaceMemberRole, string> = {
 };
 
 export const WORKSPACE_ROLE_DESCRIPTIONS: Record<WorkspaceMemberRole, string> = {
-  manager: 'دسترسی کامل به داده‌ها، مدیریت اعضا و نقش‌ها، دعوت کاربران، تنظیمات دیتابیس و انتقال مالکیت',
-  student: 'ثبت و ویرایش برنامه‌های روزانه، ثبت عملکرد، مشاهده گزارش‌ها و شخصی‌سازی ظاهر برنامه',
+  manager: 'دسترسی کامل به داده‌ها، تنظیمات و ضرایب مدیریتی، مدیریت اعضا و نقش‌ها، دعوت کاربران، پشتیبان‌گیری و انتقال مالکیت',
+  student: 'ایجاد و ویرایش دروس و برنامه‌های روزانه، ثبت عملکرد، همگام‌سازی ابری و شخصی‌سازی ظاهر (بدون دسترسی به تنظیمات مدیریتی و ضرایب)',
   parent: 'مشاهده فقط‌خواندنی برنامه‌ها، گزارش عملکرد، پیشرفت تحصیلی و وضعیت همگام‌سازی',
   counselor: 'مشاهده برنامه‌ها و گزارش‌ها؛ امکان ویرایش برنامه فقط در صورت فعال‌سازی مجوز توسط مدیر',
 };
@@ -46,7 +69,7 @@ export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
   pending: 'در انتظار تأیید مدیر',
   disabled: 'غیرفعال',
   rejected: 'ردشده',
-  none: 'عضو نیستید',
+  none: 'متصل نشده',
 };
 
 export function resolveEffectivePermissions(params: {
@@ -56,89 +79,67 @@ export function resolveEffectivePermissions(params: {
   isOwner?: boolean;
   counselorCanEdit?: boolean;
 }): EffectivePermissions {
-  // In 100% local offline mode, the device owner always has full local control
-  if (params.connectionMode === 'offline') {
-    return {
-      role: 'manager',
-      membershipStatus: 'active',
-      canViewData: true,
-      canEditPlans: true,
-      canEditPerformances: true,
-      canEditSubjects: true,
-      canEditAppearance: true,
-      canManageMembers: false,
-      canManageInvites: false,
-      canManageWorkspaceSettings: true,
-      canBackupRestore: true,
-      canTransferOwnership: false,
-      isReadOnly: false,
-    };
-  }
+  const { connectionMode, role, membershipStatus } = params;
+  const hasActiveCloudWorkspace = connectionMode === 'cloud' && membershipStatus === 'active';
+  const isDisabledInWorkspace = connectionMode === 'cloud' && membershipStatus === 'disabled';
 
-  // In online mode, unapproved / disabled / non-members cannot edit or view cloud workspace data
-  if (params.membershipStatus !== 'active') {
-    return {
-      role: params.role,
-      membershipStatus: params.membershipStatus,
-      canViewData: false,
-      canEditPlans: false,
-      canEditPerformances: false,
-      canEditSubjects: false,
-      canEditAppearance: true,
-      canManageMembers: false,
-      canManageInvites: false,
-      canManageWorkspaceSettings: false,
-      canBackupRestore: false,
-      canTransferOwnership: false,
-      isReadOnly: true,
-    };
-  }
-
-  switch (params.role) {
+  switch (role) {
     case 'manager':
       return {
         role: 'manager',
-        membershipStatus: 'active',
-        canViewData: true,
-        canEditPlans: true,
-        canEditPerformances: true,
-        canEditSubjects: true,
+        connectionMode,
+        membershipStatus,
+        canViewData: !isDisabledInWorkspace,
+        canEditPlans: !isDisabledInWorkspace,
+        canEditPerformances: !isDisabledInWorkspace,
+        canEditSubjects: !isDisabledInWorkspace,
         canEditAppearance: true,
-        canManageMembers: true,
-        canManageInvites: true,
-        canManageWorkspaceSettings: true,
-        canBackupRestore: true,
-        canTransferOwnership: Boolean(params.isOwner),
-        isReadOnly: false,
+        canUseCloudSync: true,
+        canSyncWithCloud: hasActiveCloudWorkspace,
+        canManageCoefficients: !isDisabledInWorkspace,
+        canManageMembers: hasActiveCloudWorkspace,
+        canManageInvites: hasActiveCloudWorkspace,
+        canManageWorkspaceSettings: !isDisabledInWorkspace,
+        canBackupRestore: !isDisabledInWorkspace,
+        canTransferOwnership: hasActiveCloudWorkspace && Boolean(params.isOwner),
+        isReadOnly: isDisabledInWorkspace,
       };
 
     case 'student':
       return {
         role: 'student',
-        membershipStatus: 'active',
-        canViewData: true,
-        canEditPlans: true,
-        canEditPerformances: true,
-        canEditSubjects: true,
+        connectionMode,
+        membershipStatus,
+        canViewData: !isDisabledInWorkspace,
+        canEditPlans: !isDisabledInWorkspace,
+        canEditPerformances: !isDisabledInWorkspace,
+        canEditSubjects: !isDisabledInWorkspace,
         canEditAppearance: true,
+        canUseCloudSync: true,
+        canSyncWithCloud: hasActiveCloudWorkspace,
+        canManageCoefficients: false,
         canManageMembers: false,
         canManageInvites: false,
         canManageWorkspaceSettings: false,
-        canBackupRestore: true,
+        canBackupRestore: false,
         canTransferOwnership: false,
-        isReadOnly: false,
+        isReadOnly: isDisabledInWorkspace,
       };
 
     case 'counselor': {
-      const allowEdit = Boolean(params.counselorCanEdit);
+      const allowEdit = !isDisabledInWorkspace && Boolean(params.counselorCanEdit);
       return {
         role: 'counselor',
-        membershipStatus: 'active',
-        canViewData: true,
+        connectionMode,
+        membershipStatus,
+        canViewData: !isDisabledInWorkspace,
         canEditPlans: allowEdit,
         canEditPerformances: allowEdit,
         canEditSubjects: allowEdit,
         canEditAppearance: true,
+        canUseCloudSync: true,
+        canSyncWithCloud: hasActiveCloudWorkspace && allowEdit,
+        canManageCoefficients: false,
         canManageMembers: false,
         canManageInvites: false,
         canManageWorkspaceSettings: false,
@@ -152,12 +153,16 @@ export function resolveEffectivePermissions(params: {
     default:
       return {
         role: 'parent',
-        membershipStatus: 'active',
-        canViewData: true,
+        connectionMode,
+        membershipStatus,
+        canViewData: !isDisabledInWorkspace,
         canEditPlans: false,
         canEditPerformances: false,
         canEditSubjects: false,
         canEditAppearance: true,
+        canUseCloudSync: true,
+        canSyncWithCloud: false,
+        canManageCoefficients: false,
         canManageMembers: false,
         canManageInvites: false,
         canManageWorkspaceSettings: false,

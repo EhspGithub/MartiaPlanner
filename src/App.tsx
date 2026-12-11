@@ -383,6 +383,7 @@ export default function App() {
     (account: LocalUserAccount, chosenMode: 'offline' | 'cloud') => {
       setUserAccount(account);
       setStudentProfile(loadStudentProfile());
+      firebaseCloudSync.syncRoleFromLocalAccount();
       if (chosenMode === 'cloud') {
         void firebaseCloudSync.setConnectionMode('cloud');
         setSettingsInitialSubTab('database');
@@ -594,9 +595,11 @@ export default function App() {
                     )}
                     <span>
                       {cloudStatus.membershipStatus === 'pending'
-                        ? 'حالت آنلاین: درخواست عضویت شما در انتظار تأیید مدیر فضای کاری است'
+                        ? 'حالت آنلاین: درخواست عضویت شما در انتظار تأیید مدیر فضای کاری است (اطلاعات محلی شما همچنان قابل استفاده است و پس از تأیید همگام‌سازی می‌شوند)'
                         : cloudStatus.permissions.isReadOnly
-                        ? 'حالت مشترک: دسترسی فقط‌خواندنی (والدین / مشاور بدون مجوز ویرایش)'
+                        ? cloudStatus.membershipStatus === 'disabled'
+                          ? 'دسترسی شما در این فضای کاری توسط مدیر غیرفعال شده است'
+                          : 'حالت مشترک: دسترسی فقط‌خواندنی (والدین / مشاور بدون مجوز ویرایش)'
                         : !cloudStatus.isNetworkOnline
                         ? 'قطع ارتباط با سرور — تغییرات روی دستگاه ذخیره و پس از اتصال ارسال می‌شوند'
                         : 'تغییرات در انتظار ارسال به فضای ابری است'}

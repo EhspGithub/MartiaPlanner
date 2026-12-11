@@ -186,7 +186,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     try {
       if (modeView === 'new_account' && isReturningSignOut && clearLocalDataForNewAccount) {
         const currentBackup = await api.exportBackup();
-        await api.importBackup({
+        await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
           version: currentBackup?.version || '1.32.0',
           schemaVersion: 2,

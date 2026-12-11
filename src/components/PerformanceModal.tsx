@@ -87,7 +87,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus((st) => {
       setIsReadOnlyObserver(
-        st.connectionMode === 'cloud' && (st.permissions.isReadOnly || !st.permissions.canEditPlans)
+        st.permissions.isReadOnly || !st.permissions.canEditPerformances
       );
     });
     return unsub;
