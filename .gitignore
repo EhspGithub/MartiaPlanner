@@ -17,3 +17,5 @@ data/*.sqlite-wal
 *.jks
 src-tauri/target/
 src-tauri/gen/
+.aistudio/
+

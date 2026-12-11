@@ -87,6 +87,7 @@ import {
 } from './MicroCelebration.tsx';
 import { PlannerCardsSkeleton } from './SectionSkeleton.tsx';
 import { CircularScoreRing } from './CircularScoreRing.tsx';
+import { PlannerStudyIllustration } from './HeroIllustrations.tsx';
 
 interface PlannerViewProps {
   categories: ActivityCategory[];
@@ -939,7 +940,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(prevIso);
                 setActiveTab('today');
               }}
-              className="mp-btn-surface inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[42px]"
+              className="mp-btn-surface inline-flex items-center justify-center gap-1 px-4 py-2 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[38px]"
             >
               <ChevronRight className="w-4 h-4 text-[#6D28D9] dark:text-violet-400 shrink-0" />
               <span>روز قبل</span>
@@ -952,7 +953,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(todayIso);
                 setActiveTab('today');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap min-h-[42px] ${
+              className={`inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap min-h-[38px] ${
                 isTodaySelected
                   ? 'mp-btn-primary'
                   : 'mp-btn-surface'
@@ -970,7 +971,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(nextIso);
                 setActiveTab('today');
               }}
-              className="mp-btn-surface inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-2xl text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[42px]"
+              className="mp-btn-surface inline-flex items-center justify-center gap-1 px-4 py-2 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[38px]"
             >
               <span>روز بعد</span>
               <ChevronLeft className="w-4 h-4 text-[#6D28D9] dark:text-violet-400 shrink-0" />
@@ -981,7 +982,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab(activeTab === 'weekly' ? 'today' : 'weekly')}
-            className={`inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-2xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap min-h-[42px] shrink-0 ${
+            className={`inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap min-h-[38px] shrink-0 ${
               activeTab === 'weekly' ? 'mp-btn-primary' : 'mp-btn-surface'
             }`}
           >
@@ -991,209 +992,250 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         </div>
 
         {/* ===================================================================
-            HERO ROYAL VIOLET CARD WITH DUAL CIRCULAR SCORE RINGS (DS & E)
+            HERO ROYAL VIOLET CARD WITH DUAL CIRCULAR RINGS (DS & E) & 3D SVG
         =================================================================== */}
-        <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white px-4 py-5 sm:px-7 sm:py-6">
+        <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white px-4 py-4 sm:px-7 sm:py-5">
           <div className="pointer-events-none absolute -top-24 -left-20 w-72 h-72 rounded-full bg-fuchsia-400/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 right-1/4 w-64 h-64 rounded-full bg-indigo-400/20 blur-3xl" />
 
-          <div className="relative z-10 max-w-4xl mx-auto space-y-4 sm:space-y-5">
-            {/* Title */}
-            <div className="flex items-center justify-center gap-2 text-center">
-              <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
-              <h1 className="text-[17px] sm:text-2xl font-black tracking-tight text-white whitespace-nowrap truncate">
-                برنامه‌ریزی هوشمند دانش‌آموز
-              </h1>
-            </div>
+          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4 lg:gap-6">
+            {/* Right/Center Content: Title, Subtitle Pill & Dual Circular Rings */}
+            <div className="flex-1 min-w-0 w-full space-y-3 sm:space-y-4">
+              {/* Title */}
+              <div className="flex items-center justify-center gap-2 text-center">
+                <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
+                <h1 className="text-[17px] sm:text-2xl font-black tracking-tight text-white whitespace-nowrap truncate">
+                  برنامه‌ریزی هوشمند دانش‌آموز
+                </h1>
+              </div>
 
-            {/* Bordered Motivational Quote Pill */}
-            <div className="max-w-xl mx-auto w-full rounded-full border border-white/22 bg-white/[0.08] backdrop-blur-xs px-5 py-2 text-center">
-              <p className="text-[11.5px] sm:text-sm font-bold text-violet-100/95 tracking-wide leading-relaxed">
-                {activeTab === 'weekly'
-                  ? 'نمای کلی برنامه هفتگی (شنبه تا جمعه) — با نظم و پیوستگی اهداف هفته را محقق کن'
-                  : selectedDate === todayIso
-                  ? 'مأموریت‌های امروزت را با قدرت پیش ببر'
-                  : `برنامه‌ریزی هدفمند و پیگیری دقیق عملکرد ${formatJalaliWeekdaySlash(selectedDate)}`}
-              </p>
-            </div>
+              {/* Bordered Motivational Quote Pill */}
+              <div className="max-w-xl mx-auto w-full rounded-full border border-white/22 bg-white/[0.10] backdrop-blur-xs px-5 py-1.5 text-center">
+                <p className="text-[11.5px] sm:text-[13px] font-bold text-violet-100/95 tracking-wide leading-relaxed truncate">
+                  {activeTab === 'weekly'
+                    ? 'نمای کلی برنامه هفتگی (شنبه تا جمعه) — با نظم و پیوستگی اهداف هفته را محقق کن'
+                    : selectedDate === todayIso
+                    ? 'مأموریت‌های امروزت را با قدرت پیش ببر'
+                    : `برنامه‌ریزی هدفمند و پیگیری دقیق عملکرد ${formatJalaliWeekdaySlash(selectedDate)}`}
+                </p>
+              </div>
 
-            {/* DESKTOP DUAL CIRCULAR RINGS (Labels beside rings + vertical divider, matching Desktop Ref) */}
-            <div className="hidden md:flex items-center justify-center gap-8 lg:gap-12 pt-1">
-              {/* Right Ring: امتیاز نهایی روز (DS) */}
-              <div className="flex items-center gap-4">
-                <div className="text-right space-y-0.5">
-                  <div className="text-sm lg:text-base font-extrabold text-white leading-snug">
-                    امتیاز نهایی
+              {/* DESKTOP DUAL CIRCULAR RINGS (Labels beside rings + vertical divider, matching Image 1) */}
+              <div className="hidden md:flex items-center justify-center gap-6 lg:gap-10 pt-0.5">
+                {/* Right Ring: امتیاز نهایی روز (DS) */}
+                <div className="flex items-center gap-3.5">
+                  <div className="text-right space-y-0.5">
+                    <div className="text-sm font-extrabold text-white leading-snug whitespace-nowrap">
+                      امتیاز نهایی
+                    </div>
+                    <div className="text-sm font-extrabold text-amber-200 leading-snug whitespace-nowrap">
+                      روز (DS):
+                    </div>
                   </div>
-                  <div className="text-sm lg:text-base font-extrabold text-amber-200 leading-snug">
-                    روز (DS):
-                  </div>
+                  <CircularScoreRing
+                    score={dayEval.finalDailyScoreS}
+                    codeLabel="(DS)"
+                    tone="amber"
+                    size={104}
+                    strokeWidth={8.5}
+                  />
                 </div>
-                <CircularScoreRing
-                  score={dayEval.finalDailyScoreS}
-                  codeLabel="(DS)"
-                  tone="amber"
-                  size={116}
-                  strokeWidth={9}
-                />
+
+                <span aria-hidden="true" className="h-20 w-px bg-white/20 shrink-0" />
+
+                {/* Left Ring: امتیاز مستقیم آموزشی (E) */}
+                <div className="flex items-center gap-3.5">
+                  <div className="text-right space-y-0.5">
+                    <div className="text-sm font-extrabold text-white leading-snug whitespace-nowrap">
+                      امتیاز مستقیم
+                    </div>
+                    <div className="text-sm font-extrabold text-cyan-200 leading-snug whitespace-nowrap">
+                      آموزشی (E):
+                    </div>
+                  </div>
+                  <CircularScoreRing
+                    score={dayEval.educationalCompositeE}
+                    codeLabel="(E)"
+                    tone="cyan"
+                    size={104}
+                    strokeWidth={8.5}
+                  />
+                </div>
               </div>
 
-              <span aria-hidden="true" className="h-24 w-px bg-white/18 shrink-0" />
-
-              {/* Left Ring: امتیاز مستقیم آموزشی (E) */}
-              <div className="flex items-center gap-4">
-                <div className="text-right space-y-0.5">
-                  <div className="text-sm lg:text-base font-extrabold text-white leading-snug">
-                    امتیاز مستقیم
-                  </div>
-                  <div className="text-sm lg:text-base font-extrabold text-cyan-200 leading-snug">
-                    آموزشی (E):
-                  </div>
+              {/* MOBILE DUAL CIRCULAR RINGS (Side-by-side with labels underneath, matching Image 5) */}
+              <div className="grid md:hidden grid-cols-2 gap-3 pt-1">
+                <div className="flex flex-col items-center text-center gap-2">
+                  <CircularScoreRing
+                    score={dayEval.finalDailyScoreS}
+                    codeLabel="(DS)"
+                    tone="amber"
+                    size={102}
+                    strokeWidth={8.5}
+                  />
+                  <span className="text-xs font-extrabold text-white/95 leading-snug">
+                    امتیاز نهایی روز
+                  </span>
                 </div>
-                <CircularScoreRing
-                  score={dayEval.educationalCompositeE}
-                  codeLabel="(E)"
-                  tone="cyan"
-                  size={116}
-                  strokeWidth={9}
-                />
+
+                <div className="flex flex-col items-center text-center gap-2">
+                  <CircularScoreRing
+                    score={dayEval.educationalCompositeE}
+                    codeLabel="(E)"
+                    tone="cyan"
+                    size={102}
+                    strokeWidth={8.5}
+                  />
+                  <span className="text-xs font-extrabold text-white/95 leading-snug">
+                    امتیاز مستقیم آموزشی
+                  </span>
+                </div>
               </div>
             </div>
 
-            {/* MOBILE DUAL CIRCULAR RINGS (Side-by-side with labels underneath, matching Mobile Ref) */}
-            <div className="grid md:hidden grid-cols-2 gap-3 pt-1">
-              <div className="flex flex-col items-center text-center gap-2">
-                <CircularScoreRing
-                  score={dayEval.finalDailyScoreS}
-                  codeLabel="(DS)"
-                  tone="amber"
-                  size={104}
-                  strokeWidth={8.5}
-                />
-                <span className="text-xs font-extrabold text-white/95 leading-snug">
-                  امتیاز نهایی روز
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center text-center gap-2">
-                <CircularScoreRing
-                  score={dayEval.educationalCompositeE}
-                  codeLabel="(E)"
-                  tone="cyan"
-                  size={104}
-                  strokeWidth={8.5}
-                />
-                <span className="text-xs font-extrabold text-white/95 leading-snug">
-                  امتیاز مستقیم آموزشی
-                </span>
-              </div>
+            {/* Left 3D Study Checklist Illustration (Desktop Only — Matches Image 1) */}
+            <div className="hidden lg:flex items-center justify-center shrink-0 pl-1">
+              <PlannerStudyIllustration />
             </div>
           </div>
         </div>
 
         {/* ===================================================================
-            DESKTOP 8 KPI CARDS (4 Columns × 2 Rows — Exact Desktop Reference)
+            DESKTOP 8 COMPACT HORIZONTAL KPI CARDS (4×2 Grid — Exact Image 1)
+            Low height, tactile icon tile on right, single-line label & value
         =================================================================== */}
-        <div className="hidden md:grid md:grid-cols-4 gap-3.5">
+        <div className="hidden md:grid md:grid-cols-4 gap-3">
           {/* 1. تست و تمرین */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <Dumbbell className="w-5 h-5 text-[#6D28D9] dark:text-violet-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              تست و تمرین
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-[#6D28D9] dark:text-violet-300 flex items-center justify-center shrink-0">
+              <Dumbbell className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {toPersianDigits(daySummary.totalExercises)}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                تست و تمرین
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate">
+                {toPersianDigits(daySummary.totalExercises)}
+              </div>
+            </div>
           </div>
 
           {/* 2. مأموریت */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <BookOpen className="w-5 h-5 text-orange-500 dark:text-orange-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              مأموریت
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-orange-500 dark:text-orange-400 flex items-center justify-center shrink-0">
+              <BookOpen className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums inline-flex items-center gap-1.5">
-              <span>
-                {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
-              </span>
-              {daySummary.totalCount > 0 && daySummary.completedCount === daySummary.totalCount && (
-                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              )}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                مأموریت
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 inline-flex items-center gap-1.5">
+                <span>
+                  {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
+                </span>
+                {daySummary.totalCount > 0 && daySummary.completedCount === daySummary.totalCount && (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* 3. کنترل سرگرمی */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <Gamepad2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              کنترل سرگرمی (C)
+          {/* 3. کنترل سرگرمی (C) */}
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <Gamepad2 className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {dayEval.restrictedControlIndexC !== null
-                ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
-                : '—'}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                کنترل سرگرمی (C)
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate">
+                {dayEval.restrictedControlIndexC !== null
+                  ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
+                  : '—'}
+              </div>
+            </div>
           </div>
 
-          {/* 4. تحقق زمان */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <Target className="w-5 h-5 text-[#7C3AED] dark:text-violet-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              تحقق زمان (T)
+          {/* 4. تحقق زمان (T) */}
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-[#7C3AED] dark:text-violet-400 flex items-center justify-center shrink-0">
+              <Target className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {dayEval.studyTimeIndexT !== null
-                ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
-                : '—'}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                تحقق زمان (T)
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate">
+                {dayEval.studyTimeIndexT !== null
+                  ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
+                  : '—'}
+              </div>
+            </div>
           </div>
 
           {/* 5. تحقق تست (Q) */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <Layers className="w-5 h-5 text-purple-600 dark:text-purple-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              تحقق تست (Q)
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <Layers className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {dayEval.exercisesIndexQ !== null
-                ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
-                : '—'}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                تحقق تست (Q)
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate">
+                {dayEval.exercisesIndexQ !== null
+                  ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
+                  : '—'}
+              </div>
+            </div>
           </div>
 
           {/* 6. زمان مطالعه */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <BookOpen className="w-5 h-5 text-sky-500 dark:text-sky-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              زمان مطالعه
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-sky-500 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <BookOpen className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {toPersianDigits(daySummary.actualStudyMinutes)} دقیقه
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                زمان مطالعه
+              </div>
+              <div className="text-[15px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
+                {toPersianDigits(daySummary.actualStudyMinutes)} دقیقه
+              </div>
+            </div>
           </div>
 
           {/* 7. زمان پیش‌بینی */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <Timer className="w-5 h-5 text-indigo-700 dark:text-indigo-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              زمان پیش‌بینی
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-indigo-700 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <Timer className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {toPersianDigits(daySummary.predStudyMinutes)} دقیقه
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                زمان پیش‌بینی
+              </div>
+              <div className="text-[15px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
+                {toPersianDigits(daySummary.predStudyMinutes)} دقیقه
+              </div>
+            </div>
           </div>
 
-          {/* 8. کیفیت یادگیری */}
-          <div className="mp-card rounded-[20px] px-3 py-4 flex flex-col items-center justify-center text-center gap-1.5">
-            <BarChart3 className="w-5 h-5 text-[#5B21B6] dark:text-violet-400 stroke-[2]" />
-            <span className="text-xs font-bold text-[#5B5682] dark:text-slate-300">
-              کیفیت یادگیری (L)
+          {/* 8. کیفیت یادگیری (L) */}
+          <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex items-center gap-3 min-w-0">
+            <span className="mp-icon-tile w-10 h-10 rounded-[14px] text-[#5B21B6] dark:text-violet-400 flex items-center justify-center shrink-0">
+              <BarChart3 className="w-[18px] h-[18px] stroke-[2.1]" />
             </span>
-            <span className="text-lg font-black text-[#1E1B4B] dark:text-white tabular-nums">
-              {dayEval.learningQuality0To10 !== null
-                ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
-                : '—'}
-            </span>
+            <div className="min-w-0 flex-1 text-right">
+              <div className="text-[11px] font-bold text-[#5E5786] dark:text-slate-300 truncate whitespace-nowrap">
+                کیفیت یادگیری (L)
+              </div>
+              <div className="text-[16px] font-black text-[#1E1846] dark:text-white tabular-nums leading-tight mt-0.5 truncate">
+                {dayEval.learningQuality0To10 !== null
+                  ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
+                  : '—'}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1315,14 +1357,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               ? 'در نقش ناظر (والدین/مشاور) ثبت فعالیت جدید غیرفعال است'
               : 'ثبت فعالیت جدید'
           }
-          className="mp-btn-primary w-full flex items-center justify-center gap-2 rounded-[20px] disabled:opacity-50 disabled:cursor-not-allowed px-6 py-3.5 sm:py-4 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[50px]"
+          className="mp-btn-primary w-full flex items-center justify-center gap-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed px-6 py-3 sm:py-3.5 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[46px]"
         >
           <Plus className="w-5 h-5 stroke-[2.6] shrink-0" />
           <span>{isReadOnlyObserver ? 'حالت مشاهده (فقط‌خواندنی)' : 'ثبت فعالیت جدید'}</span>
         </button>
 
         {/* ===================================================================
-            MOBILE COMPACT DATE NAVIGATION BAR (Exact Mobile Reference Order)
+            MOBILE COMPACT DATE NAVIGATION BAR (Exact Mobile Reference Image 5)
         =================================================================== */}
         <div className="md:hidden space-y-2.5 pt-0.5">
           <div className="grid grid-cols-4 gap-1.5">
@@ -1334,7 +1376,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(prevIso);
                 setActiveTab('today');
               }}
-              className="mp-btn-surface flex items-center justify-center gap-0.5 px-1.5 py-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[42px]"
+              className="mp-btn-surface flex items-center justify-center gap-0.5 px-1.5 py-2 rounded-full text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[38px]"
             >
               <ChevronRight className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
               <span>روز قبل</span>
@@ -1347,7 +1389,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(todayIso);
                 setActiveTab('today');
               }}
-              className={`flex items-center justify-center gap-1 px-1.5 py-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[42px] ${
+              className={`flex items-center justify-center gap-1 px-1.5 py-2 rounded-full text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[38px] ${
                 isTodaySelected ? 'mp-btn-primary' : 'mp-btn-surface'
               }`}
             >
@@ -1363,7 +1405,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 setWeekRefDate(nextIso);
                 setActiveTab('today');
               }}
-              className="mp-btn-surface flex items-center justify-center gap-0.5 px-1.5 py-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[42px]"
+              className="mp-btn-surface flex items-center justify-center gap-0.5 px-1.5 py-2 rounded-full text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[38px]"
             >
               <span>روز بعد</span>
               <ChevronLeft className="w-3.5 h-3.5 text-[#6D28D9] shrink-0" />
@@ -1372,7 +1414,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab(activeTab === 'weekly' ? 'today' : 'weekly')}
-              className={`flex items-center justify-center px-1.5 py-2.5 rounded-2xl text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[42px] ${
+              className={`flex items-center justify-center px-1.5 py-2 rounded-full text-[11px] font-extrabold cursor-pointer whitespace-nowrap min-h-[38px] ${
                 activeTab === 'weekly' ? 'mp-btn-primary' : 'mp-btn-surface'
               }`}
             >
@@ -1663,33 +1705,27 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* =================================================================
-              SECTION 6: COMPACT SINGLE-LINE SORT BUTTONS (NO CONTAINER CARD)
+              SECTION 6: COMPACT PILL SORT BUTTONS (Matches Desktop Planning Image 1)
           ================================================================= */}
-          <div className="flex items-center justify-end gap-1.5 pt-0.5">
-            <div className="inline-flex items-center gap-1 p-1 bg-white/80 dark:bg-[#171430] border border-[#E5DFFE] dark:border-[#2B2554] rounded-2xl shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setSortBy('priority')}
-                className={`px-3.5 py-1.5 text-[11px] font-extrabold rounded-xl transition-all cursor-pointer ${
-                  sortBy === 'priority'
-                    ? 'mp-btn-primary'
-                    : 'text-[#5B5682] dark:text-slate-400 hover:text-[#1E1B4B]'
-                }`}
-              >
-                بر اساس اولویت
-              </button>
-              <button
-                type="button"
-                onClick={() => setSortBy('custom')}
-                className={`px-3.5 py-1.5 text-[11px] font-extrabold rounded-xl transition-all cursor-pointer ${
-                  sortBy === 'custom'
-                    ? 'mp-btn-primary'
-                    : 'text-[#5B5682] dark:text-slate-400 hover:text-[#1E1B4B]'
-                }`}
-              >
-                ترتیب دلخواه
-              </button>
-            </div>
+          <div className="flex items-center justify-end gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => setSortBy('priority')}
+              className={`px-4 py-1.5 text-[11.5px] font-extrabold rounded-full transition-all cursor-pointer ${
+                sortBy === 'priority' ? 'mp-btn-primary' : 'mp-btn-surface'
+              }`}
+            >
+              بر اساس اولویت
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy('custom')}
+              className={`px-4 py-1.5 text-[11.5px] font-extrabold rounded-full transition-all cursor-pointer ${
+                sortBy === 'custom' ? 'mp-btn-primary' : 'mp-btn-surface'
+              }`}
+            >
+              ترتیب دلخواه
+            </button>
           </div>
 
           {/* Daily Goal Achievement Spring Gift Badge & Compact Stats Modal */}
@@ -1816,75 +1852,70 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     />
                     <div>
                       {/* =========================================================
-                          SECTION 4-1: REDESIGNED 2-ROW GRADIENT HEADER
-                          - Row 1: Full-width Persian Title + Priority (100% width)
-                          - Row 2: Subtle Yellow Activity Type Subtitle (Right) + 4 Action Buttons (Left)
+                          SIGNATURE PURPLE GRADIENT HEADER BAR (Exact Image 1 & 5)
+                          Compact single-line header on desktop, crisp 2-row on mobile
                       ========================================================= */}
-                      <div
-                        className={`px-3.5 py-2.5 ${gradTheme.headerGradient} space-y-1.5`}
-                      >
-                        {/* Row 1: Full-Width Activity Title */}
-                        <div className="flex items-center gap-2.5 min-w-0 w-full">
+                      <div className="mp-activity-header px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                        {/* Right: Icon + Title + Activity Type Pill */}
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
                           <div className="w-7 h-7 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-white shrink-0">
                             <ThemeIcon className="w-4 h-4" />
                           </div>
-                          <h3
-                            className="text-xs sm:text-sm font-extrabold text-white truncate whitespace-nowrap flex-1 min-w-0"
-                            title={singleLineTitle}
-                          >
-                            {singleLineTitle}
-                          </h3>
-                        </div>
-
-                        {/* Row 2: Subtle Activity Type Label (Right) + 4 Action Controls (Left) */}
-                        <div className="flex items-center justify-between gap-2 pt-0.5 border-t border-white/15">
-                          <div className="text-[10px] sm:text-[11px] font-extrabold text-amber-200 truncate min-w-0">
-                            {activityTypeSubtitle}
-                          </div>
-
-                          {/* 4 Action Buttons on Left */}
-                          {!isReadOnlyObserver && (
-                            <div
-                              className="flex items-center gap-0.5 bg-black/15 rounded-xl px-1 py-0.5 shrink-0"
-                              onClick={(e) => e.stopPropagation()}
+                          <div className="min-w-0 flex-1">
+                            <h3
+                              className="text-xs sm:text-[13.5px] font-extrabold text-white truncate whitespace-nowrap"
+                              title={singleLineTitle}
                             >
-                              <button
-                                type="button"
-                                onClick={() => handleMoveOrder(index, 'up')}
-                                disabled={index === 0}
-                                className="p-1 rounded-lg text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-                                title="جابه‌جایی به بالا"
-                              >
-                                <ArrowUp className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleMoveOrder(index, 'down')}
-                                disabled={index === sortedDailyPlans.length - 1}
-                                className="p-1 rounded-lg text-white/80 hover:text-white disabled:opacity-30 cursor-pointer"
-                                title="جابه‌جایی به پایین"
-                              >
-                                <ArrowDown className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditForm(plan)}
-                                className="p-1 rounded-lg text-white/80 hover:text-white cursor-pointer"
-                                title="ویرایش برنامه"
-                              >
-                                <Edit3 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingPlan(plan)}
-                                className="p-1 rounded-lg text-white/80 hover:text-rose-200 cursor-pointer"
-                                title="حذف فعالیت"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {singleLineTitle}
+                            </h3>
+                            <div className="text-[10px] font-bold text-amber-200/95 truncate leading-tight">
+                              {activityTypeSubtitle}
                             </div>
-                          )}
+                          </div>
                         </div>
+
+                        {/* Left: 4 Compact Glass Action Controls */}
+                        {!isReadOnlyObserver && (
+                          <div
+                            className="flex items-center gap-0.5 bg-white/15 backdrop-blur-xs rounded-full px-1.5 py-0.5 shrink-0"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => handleMoveOrder(index, 'up')}
+                              disabled={index === 0}
+                              className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 disabled:opacity-30 cursor-pointer"
+                              title="جابه‌جایی به بالا"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveOrder(index, 'down')}
+                              disabled={index === sortedDailyPlans.length - 1}
+                              className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 disabled:opacity-30 cursor-pointer"
+                              title="جابه‌جایی به پایین"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditForm(plan)}
+                              className="p-1 rounded-full text-white/85 hover:text-white hover:bg-white/15 cursor-pointer"
+                              title="ویرایش برنامه"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeletingPlan(plan)}
+                              className="p-1 rounded-full text-white/85 hover:text-rose-200 hover:bg-white/15 cursor-pointer"
+                              title="حذف فعالیت"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
 
                       {/* =========================================================

@@ -576,39 +576,37 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
   }, [allTimePlans, todayIso, currentWeekDays, timeframe]);
 
   return (
-    <div className="rounded-3xl bg-gradient-to-l from-indigo-50 via-violet-50/75 to-amber-50/55 dark:from-indigo-950/45 dark:via-slate-900 dark:to-slate-900/90 border border-indigo-200/80 dark:border-indigo-900/60 shadow-xs overflow-hidden transition-all">
-      {/* Accordion Header (Concise in collapsed state per Section 7-1 & 7-2) */}
+    <div className="mp-card rounded-[22px] overflow-hidden transition-all">
+      {/* Compact Single-Row Advisory Accordion Header */}
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3.5 text-right hover:bg-white/40 dark:hover:bg-slate-800/30 transition-colors cursor-pointer"
+        className="w-full px-4 sm:px-5 py-3 flex items-center justify-between gap-3 text-right hover:bg-[#F5F1FF]/60 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/25">
+          <div className="mp-btn-primary w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <h2 className="text-xs sm:text-sm md:text-base font-black text-indigo-950 dark:text-indigo-100 whitespace-nowrap">
+            <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white whitespace-nowrap">
               جمع‌بندی و توصیه مشاوره‌ای
             </h2>
-            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-white/80 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60">
+            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F2EDFF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-violet-800/60">
               {activeBundle.headlineBadge}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 self-center">
-          <span className="hidden md:inline-block text-xs font-extrabold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
-            {isOpen ? 'بستن جزئیات مشاوره' : 'مشاهده تحلیل کامل'}
+        <div className="mp-btn-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shrink-0 self-center text-[#6D28D9] dark:text-[#C4B5FD]">
+          <span className="hidden sm:inline-block text-[11px] font-extrabold whitespace-nowrap">
+            {isOpen ? 'بستن جزئیات' : 'مشاهده تحلیل کامل'}
           </span>
-          <div
-            className={`w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-800 border border-indigo-200/70 dark:border-slate-700 flex items-center justify-center text-indigo-600 dark:text-indigo-400 transition-transform duration-200 ${
+          <ChevronDown
+            className={`w-4 h-4 transition-transform duration-200 ${
               isOpen ? 'rotate-180' : ''
             }`}
-          >
-            <ChevronDown className="w-4 h-4" />
-          </div>
+          />
         </div>
       </button>
 
@@ -1011,34 +1009,34 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
   }, [plans, goalsByDay, weekDays]);
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-      {/* Header Bar (Section 10: Title shortened to «گزارش تحلیلی هفتگی») */}
-      <div className="px-6 py-5 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-l from-indigo-50/70 via-white to-violet-50/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-slate-900 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/25">
+    <div className="mp-shell rounded-[26px] p-4 sm:p-5 space-y-4">
+      {/* Header Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white whitespace-nowrap">
+              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white whitespace-nowrap">
                 گزارش تحلیلی هفتگی
               </h2>
-              <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
+              <span className="text-[11px] font-extrabold text-[#6D28D9] dark:text-[#C4B5FD]">
                 · {analysis.statusBadge}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               بازه تحلیلی هفته: {weekDays[0].fullLabel} تا {weekDays[6].fullLabel}
             </p>
           </div>
         </div>
 
-        {/* Week Selector Controls */}
+        {/* Pill Week Selector Controls */}
         <div className="grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto self-start lg:self-auto">
           <button
             type="button"
             onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
-            className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap"
+            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
           >
             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             <span>هفته قبل</span>
@@ -1046,10 +1044,10 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           <button
             type="button"
             onClick={() => setWeekRefDate(todayIso)}
-            className={`rounded-xl px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer min-h-[38px] whitespace-nowrap text-center ${
+            className={`rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
               weekRefDate === todayIso
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100'
+                ? 'mp-btn-primary'
+                : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
             }`}
           >
             هفته جاری
@@ -1057,7 +1055,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           <button
             type="button"
             onClick={() => setWeekRefDate(addDaysISO(weekRefDate, 7))}
-            className="flex items-center justify-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer min-h-[38px] whitespace-nowrap"
+            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
           >
             <span>هفته بعد</span>
             <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
@@ -1066,20 +1064,20 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
       </div>
 
       {loading ? (
-        <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-36 rounded-2xl bg-slate-100 dark:bg-slate-800/60 animate-pulse"
+              className="h-32 mp-card rounded-[20px] animate-pulse"
             />
           ))}
         </div>
       ) : (
-        <div className="p-6 space-y-6">
-          {/* Top Analytical Pillar Cards: 1) Study Hours Comparison, 2) Goal Fulfillment, 3) Weekly Consistency */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {/* Pillar 1: مقایسه ساعت مطالعه هفتگی (Section 9) */}
-            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-5 flex flex-col justify-between space-y-3.5">
+        <div className="space-y-4">
+          {/* Top Analytical Pillar Cards */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            {/* Pillar 1: مقایسه ساعت مطالعه هفتگی */}
+            <div className="mp-card rounded-[20px] p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                   <Clock className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -1137,8 +1135,8 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               </div>
             </div>
 
-            {/* Pillar 2: میزان تحقق اهداف هفتگی (Section 8) */}
-            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-5 flex flex-col justify-between space-y-3.5">
+            {/* Pillar 2: میزان تحقق اهداف هفتگی */}
+            <div className="mp-card rounded-[20px] p-4 flex flex-col justify-between space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                   <Target className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
@@ -1200,8 +1198,8 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               </div>
             </div>
 
-            {/* Pillar 3: تداوم و نقاط قوت هفته (Section 7) */}
-            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 p-5 flex flex-col justify-between space-y-3">
+            {/* Pillar 3: تداوم و نقاط قوت هفته */}
+            <div className="mp-card rounded-[20px] p-4 flex flex-col justify-between space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">
                   <Award className="w-4 h-4 text-amber-500 shrink-0" />

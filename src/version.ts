@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.26.0';
+export const APP_VERSION = '1.27.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.27.0',
+    tag: 'v1.27.0',
+    title: 'ارتقای کامل زبان بصری نرم‌سه‌بعدی (Claymorphic Lavender)، نوارهای شناور، تصویرسازی‌های اختصاصی سه‌بعدی در بنرهای خانه، برنامه‌ریزی و عملکرد، کارت‌های کم‌ارتفاع و هدر بنفش فعالیت‌ها',
+    changes: [
+      'ارتقای سیستم طراحی (src/index.css) به زبان بصری نرم‌سه‌بعدی یاسی-بنفش با کارت‌های مرواریدی کم‌ارتفاع، کاشی آیکون‌های براق (.mp-icon-tile)، نوار هدر شناور (.mp-header-float)، سایدبار شناور (.mp-sidebar-float) و دکمه‌های کپسولی براق در هر دو تم روشن و تاریک',
+      'افزودن تصویرسازی‌های برداری سبک و سه‌بعدی اختصاصی (src/components/HeroIllustrations.tsx) برای بنرهای خانه (کتاب‌ها و کلاه فارغ‌التحصیلی)، برنامه‌ریزی (دفترچه چک‌لیست و مدادها) و عملکرد (نمودار صعودی و سیبل هدف)',
+      'ارتقای صفحه برنامه‌ریزی (PlannerView.tsx) با ۸ کارت افقی کم‌ارتفاع KPI در دسکتاپ (۴×۲)، نوار هدر گرادیان بنفش روی تمام کارت‌های فعالیت (.mp-activity-header)، دکمه‌های کپسولی مرتب‌سازی و بنر دستاورد طلایی روزانه',
+      'بازطراحی کامل صفحه عملکرد (DashboardView.tsx، PerformanceAnalyticsView.tsx و WeeklyAnalyticalReport.tsx) با چیدمان ۳ کارته سطح/XP در دسکتاپ، ۲ آکاردئون تک‌خطی جمع‌وجور، تب‌ها و نمودارهای ستونی شاد و گرد و گزارش تحلیلی هفتگی یکپارچه',
+      'یکپارچه‌سازی دکمه‌های کپسولی، انتخابگر تاریخ شمسی و بنرهای گرد در تمام منوهای دروس، ایجاد درس، پروفایل کاربری، تنظیمات و راهنما با حفظ ۱۰۰٪ امکانات و فرمول‌ها',
+    ],
+  },
   {
     version: '1.26.0',
     tag: 'v1.26.0',

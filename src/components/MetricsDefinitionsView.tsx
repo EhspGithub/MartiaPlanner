@@ -1992,7 +1992,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             4. محاسبات نمونه ('sample_calculations')
             5. جدول و پوستر ('table_and_poster')
       ===================================================================== */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 space-y-4">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 space-y-3.5">
         <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#A78BFA]/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-cyan-400/15 blur-3xl" />
 
@@ -2011,11 +2011,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           </span>
         </div>
 
-        {/* 5 Responsive Tabs */}
+        {/* 5 Responsive Pill Tabs */}
         <div
           role="tablist"
           aria-label="تب‌های منوی راهنما"
-          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#1A0D4A]/40 backdrop-blur-md border border-white/15"
+          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl lg:rounded-full bg-[#1A0D4A]/35 backdrop-blur-md border border-white/20"
         >
           {/* Tab 1: راهنما (Default) */}
           <button
@@ -2023,7 +2023,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'user_guide'}
             onClick={() => setActiveGuideTab('user_guide')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'user_guide'
                 ? 'bg-white text-[#231942] shadow-sm'
                 : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -2039,7 +2039,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'design_philosophy'}
             onClick={() => setActiveGuideTab('design_philosophy')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'design_philosophy'
                 ? 'bg-white text-[#231942] shadow-sm'
                 : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -2055,7 +2055,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'definitions'}
             onClick={() => setActiveGuideTab('definitions')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'definitions'
                 ? 'bg-white text-[#231942] shadow-sm'
                 : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -2071,7 +2071,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'sample_calculations'}
             onClick={() => setActiveGuideTab('sample_calculations')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'sample_calculations'
                 ? 'bg-white text-[#231942] shadow-sm'
                 : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -2087,7 +2087,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'table_and_poster'}
             onClick={() => setActiveGuideTab('table_and_poster')}
-            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
+            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
               activeGuideTab === 'table_and_poster'
                 ? 'bg-white text-[#231942] shadow-sm'
                 : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'

@@ -781,12 +781,12 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
             </h1>
           </div>
 
-          {/* 2 Equal-Width Primary Tabs on Mobile */}
-          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1.5 rounded-2xl bg-[#1A0D4A]/40 backdrop-blur-md border border-white/15 min-w-0">
+          {/* 2 Equal-Width Primary Pill Tabs */}
+          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1 rounded-full bg-[#1A0D4A]/35 backdrop-blur-md border border-white/20 min-w-0">
             <button
               type="button"
               onClick={() => setReportCategory('subjects')}
-              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
                 reportCategory === 'subjects'
                   ? 'bg-white text-[#231942] shadow-sm'
                   : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -798,7 +798,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
             <button
               type="button"
               onClick={() => setReportCategory('recreation')}
-              className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
+              className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
                 reportCategory === 'recreation'
                   ? 'bg-white text-[#231942] shadow-sm'
                   : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
@@ -816,14 +816,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           (Placed FIRST before any internal sub-tabs, filters, or reports,
            with redundant summary text below the selector removed)
       ===================================================================== */}
-      <div className="mp-card rounded-[24px] p-3.5 sm:p-4 space-y-3 min-w-0">
+      <div className="mp-card rounded-[22px] p-3.5 sm:p-4 space-y-3 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
           <span className="text-xs font-extrabold text-[#231942] dark:text-[#F5F3FF] whitespace-nowrap">
             انتخاب بازه زمانی گزارش:
           </span>
 
-          {/* 4 Timeframe Mode Buttons */}
-          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#F4F3FF] dark:bg-[#1E1A36] rounded-2xl border border-[#E6E2FA] dark:border-[#342C5C] min-w-0">
+          {/* 4 Pill Timeframe Mode Buttons */}
+          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[#F2EEFF] dark:bg-[#1E1A36] rounded-full border border-[#DDD4FF] dark:border-[#342C5C] min-w-0">
             {(
               [
                 { id: 'daily', label: 'روزانه' },
@@ -839,7 +839,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   setFilterMode(tab.id);
                   if (tab.id === 'daily') setIsDailyCalendarOpen(false);
                 }}
-                className={`px-2 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer truncate text-center ${
+                className={`px-2 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold rounded-full transition-all cursor-pointer truncate text-center ${
                   filterMode === tab.id
                     ? 'mp-btn-primary text-white'
                     : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white'
@@ -851,9 +851,9 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           </div>
         </div>
 
-        {/* Sub-controls for Timeframe (only rendered when needed; no summary text) */}
+        {/* Sub-controls for Timeframe */}
         {filterMode !== 'monthly' && (
-          <div className="pt-2.5 border-t border-[#EEEBFC] dark:border-[#2C2550] flex flex-col sm:flex-row sm:items-center justify-start gap-3 min-w-0">
+          <div className="pt-2.5 border-t border-[#EEEBFC] dark:border-[#2C2550] flex flex-col sm:flex-row sm:items-center justify-start gap-2.5 min-w-0">
             {filterMode === 'daily' && (
               <ShamsiDateField
                 label="انتخاب روز:"
@@ -867,17 +867,17 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
-                  className="mp-btn-surface px-2.5 sm:px-3.5 py-2 rounded-xl font-bold transition-colors cursor-pointer whitespace-nowrap text-center"
+                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer whitespace-nowrap text-center"
                 >
                   هفته قبل
                 </button>
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(todayIso)}
-                  className={`px-2.5 sm:px-3.5 py-2 rounded-xl font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
+                  className={`px-3.5 py-1.5 rounded-full font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
                     weekRefDate === todayIso
                       ? 'mp-btn-primary text-white'
-                      : 'bg-[#EDE9FE] dark:bg-[#271F52] text-[#5B21B6] dark:text-[#C4B5FD] hover:bg-[#DDD6FE]'
+                      : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
                   }`}
                 >
                   هفته جاری
@@ -885,7 +885,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(addDaysISO(weekRefDate, 7))}
-                  className="mp-btn-surface px-2.5 sm:px-3.5 py-2 rounded-xl font-bold transition-colors cursor-pointer whitespace-nowrap text-center"
+                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer whitespace-nowrap text-center"
                 >
                   هفته بعد
                 </button>
@@ -893,7 +893,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
             )}
 
             {filterMode === 'custom' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto bg-[#F8F7FF] dark:bg-[#1E1A36] p-2.5 rounded-2xl border border-[#E6E2FA] dark:border-[#342C5C] text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto bg-[#F8F7FF] dark:bg-[#1E1A36] p-2.5 rounded-[20px] border border-[#E6E2FA] dark:border-[#342C5C] text-xs">
                 <ShamsiDateField
                   label="از تاریخ:"
                   selectedIso={customStart}
@@ -913,15 +913,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       </div>
 
       {/* =====================================================================
-          3. INTERNAL SUB-TABS FOR «تحلیل دروس»:
-          1) «گزارش هر درس» (Default) | 2) «مقایسه درس‌ها»
+          3. INTERNAL PILL SUB-TABS FOR «تحلیل دروس»:
       ===================================================================== */}
       {reportCategory === 'subjects' && (
-        <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1.5 rounded-2xl bg-white/90 dark:bg-[#17142B] border border-[#E4DFF8] dark:border-[#2C2550] shadow-[0_6px_18px_rgba(91,33,182,0.06)] min-w-0">
+        <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1.5 p-1 rounded-full bg-white/90 dark:bg-[#17142B] border border-[#DDD4FF] dark:border-[#2C2550] shadow-[0_6px_18px_rgba(91,33,182,0.08)] min-w-0">
           <button
             type="button"
             onClick={() => setSubjectSubMode('single')}
-            className={`flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
               subjectSubMode === 'single'
                 ? 'mp-btn-primary text-white'
                 : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#6338F6]'
@@ -933,7 +932,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           <button
             type="button"
             onClick={() => setSubjectSubMode('comparison')}
-            className={`flex items-center justify-center gap-1.5 px-3 sm:px-5 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
+            className={`flex items-center justify-center gap-1.5 px-3.5 sm:px-5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer min-w-0 whitespace-nowrap ${
               subjectSubMode === 'comparison'
                 ? 'mp-btn-primary text-white'
                 : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#6338F6]'
