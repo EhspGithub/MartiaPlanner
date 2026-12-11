@@ -15,6 +15,7 @@ import {
   getJalaliMonthGrid,
   toPersianDigits,
 } from '../utils/jalali.ts';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 export type AnalyticsFilterMode = 'daily' | 'weekly' | 'monthly' | 'custom';
 export type ChartDisplayMode = 'aggregate' | 'daily';
@@ -169,6 +170,10 @@ export interface ShamsiDateFieldProps {
   shortFormat?: boolean;
   /** Suppresses the "(امروز)" suffix for ultra-compact slots */
   hideTodaySuffix?: boolean;
+  /** Hides the dropdown chevron arrow for minimalist centered date controls */
+  hideChevron?: boolean;
+  /** Centers icon and label horizontally inside the button */
+  centerContent?: boolean;
   fullWidth?: boolean;
   buttonClassName?: string;
 }
@@ -182,6 +187,8 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
   compact = false,
   shortFormat = false,
   hideTodaySuffix = false,
+  hideChevron = false,
+  centerContent = false,
   fullWidth = false,
   buttonClassName,
 }) => {
@@ -194,6 +201,8 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
     left: 0,
   });
   const todayIso = getTodayISO();
+
+  useBackHandler(isOpen, 320, () => setIsOpen(false), true);
 
   const updatePopoverPosition = useCallback(() => {
     if (!buttonRef.current) return;
@@ -257,12 +266,16 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
     ? formatJalaliCompact(selectedIso)
     : `${formatJalaliFull(selectedIso)}${!hideTodaySuffix && selectedIso === todayIso ? ' (امروز)' : ''}`;
 
+  const defaultButtonStyle = `mp-btn-surface rounded-full ${
+    compact ? 'px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs' : 'px-3.5 py-2 min-h-[38px] text-xs sm:text-[13px]'
+  } text-[#1E1B4B] dark:text-white`;
+
   return (
     <div
       className={`relative inline-block min-w-0 ${fullWidth ? 'w-full' : 'w-full sm:w-auto'}`}
       ref={containerRef}
     >
-      <div className="flex items-center gap-1.5 min-w-0">
+      <div className={`flex items-center gap-1.5 min-w-0 ${fullWidth ? 'w-full' : ''}`}>
         {label && (
           <span className="text-xs font-extrabold text-[#1E1B4B] dark:text-slate-200 whitespace-nowrap shrink-0">
             {label}
@@ -272,14 +285,11 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           ref={buttonRef}
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className={
-            buttonClassName ||
-            `mp-btn-surface group ${
-              fullWidth ? 'w-full' : 'w-full sm:w-auto'
-            } inline-flex items-center justify-between gap-1.5 rounded-full min-w-0 ${
-              compact ? 'px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs' : 'px-3.5 py-2 min-h-[38px] text-xs sm:text-[13px]'
-            } font-extrabold text-[#1E1B4B] dark:text-white cursor-pointer`
-          }
+          className={`group inline-flex items-center gap-1.5 min-w-0 font-extrabold cursor-pointer ${
+            fullWidth ? 'w-full' : 'w-full sm:w-auto'
+          } ${centerContent ? 'justify-center' : 'justify-between'} ${
+            buttonClassName ? buttonClassName : defaultButtonStyle
+          }`}
         >
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <CalendarIcon className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-400 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 transition-colors shrink-0" />
@@ -290,11 +300,13 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
             )}
             <span className="tabular-nums truncate whitespace-nowrap">{formattedDateText}</span>
           </span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 text-[#7C779E] shrink-0 transition-transform duration-150 ${
-              isOpen ? 'rotate-180 text-[#6D28D9]' : ''
-            }`}
-          />
+          {!hideChevron && (
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-[#7C779E] shrink-0 transition-transform duration-150 ${
+                isOpen ? 'rotate-180 text-[#6D28D9]' : ''
+              }`}
+            />
+          )}
         </button>
       </div>
 

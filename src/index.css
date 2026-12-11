@@ -107,6 +107,36 @@
   background-color: rgba(255, 255, 255, 0.26);
 }
 
+/* Custom User-Selected Main Header Palette (WCAG AA Contrast-Managed) */
+html[data-custom-header='true'] .mp-header-orange,
+html[data-custom-header='true'].dark .mp-header-orange {
+  background: var(--mp-custom-header-bg);
+  border-color: var(--mp-custom-header-border);
+  color: var(--mp-custom-header-fg);
+}
+
+html[data-custom-header='true'] .mp-header-orange .mp-header-text-main {
+  color: var(--mp-custom-header-fg) !important;
+}
+
+html[data-custom-header='true'] .mp-header-orange .mp-header-text-muted {
+  color: var(--mp-custom-header-muted) !important;
+}
+
+html[data-custom-header='true'] .mp-header-orange .mp-header-divider {
+  background-color: var(--mp-custom-header-border) !important;
+}
+
+html[data-custom-header='true'] .mp-header-orange .mp-header-control {
+  background-color: var(--mp-custom-header-ctrl-bg);
+  border-color: var(--mp-custom-header-ctrl-border);
+  color: var(--mp-custom-header-fg);
+}
+
+html[data-custom-header='true'] .mp-header-orange .mp-header-control:hover:not(:disabled) {
+  background-color: var(--mp-custom-header-ctrl-hover);
+}
+
 /* ============================================================================
    LIGHTWEIGHT SINGLE-ELEVATION DESIGN PRIMITIVES (Zero Heavy Shadows/Blur)
 ============================================================================ */
@@ -210,6 +240,50 @@
   border-color: rgba(167, 139, 250, 0.24);
 }
 
+/* Custom User-Selected Page Title Banner Palette (WCAG AA Contrast-Managed) */
+html[data-custom-banner='true'] .mp-hero-violet,
+html[data-custom-banner='true'].dark .mp-hero-violet,
+html[data-custom-banner='true'] .mp-hero-home-unified,
+html[data-custom-banner='true'].dark .mp-hero-home-unified,
+html[data-custom-banner='true'] .mp-hero-home-desktop,
+html[data-custom-banner='true'] .mp-hero-home-mobile {
+  background: var(--mp-custom-banner-bg);
+  border-color: var(--mp-custom-banner-border);
+  color: var(--mp-custom-banner-fg);
+}
+
+html[data-custom-banner='true'] .mp-hero-violet h1,
+html[data-custom-banner='true'] .mp-hero-violet h2,
+html[data-custom-banner='true'] .mp-hero-home-unified h1,
+html[data-custom-banner='true'] .mp-hero-violet .text-white,
+html[data-custom-banner='true'] .mp-hero-home-unified .text-white,
+html[data-custom-banner='true'] .mp-hero-violet .text-white\/95,
+html[data-custom-banner='true'] .mp-hero-violet .text-white\/90 {
+  color: var(--mp-custom-banner-fg) !important;
+}
+
+html[data-custom-banner='true'] .mp-hero-violet p,
+html[data-custom-banner='true'] .mp-hero-home-unified p,
+html[data-custom-banner='true'] .mp-hero-violet .text-\[\#EDE9FE\],
+html[data-custom-banner='true'] .mp-hero-violet .text-indigo-100\/90,
+html[data-custom-banner='true'] .mp-hero-home-unified .text-indigo-100,
+html[data-custom-banner='true'] .mp-hero-home-unified .text-indigo-100\/95 {
+  color: var(--mp-custom-banner-muted) !important;
+}
+
+html[data-custom-banner='true'] .mp-hero-violet .bg-white\/15,
+html[data-custom-banner='true'] .mp-hero-home-unified .bg-white\/14 {
+  background-color: var(--mp-custom-banner-chip-bg) !important;
+  border-color: var(--mp-custom-banner-chip-border) !important;
+  color: var(--mp-custom-banner-fg) !important;
+}
+
+html[data-custom-banner='true'] .mp-hero-violet .text-amber-300,
+html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-200,
+html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
+  color: var(--mp-custom-banner-accent) !important;
+}
+
 /* Purple Gradient Header Bar for Activity Cards */
 .mp-activity-header {
   background: linear-gradient(95deg, #6b38f5 0%, #8354ff 55%, #9970ff 100%);
@@ -231,7 +305,7 @@
   filter: brightness(1.06);
 }
 
-/* Prominent High-Contrast Warm Orange Primary CTA (e.g. Planning New Activity CTA) */
+/* Prominent High-Contrast Warm Orange Primary CTA */
 .mp-btn-cta-orange {
   background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
   color: #ffffff;
@@ -248,15 +322,32 @@
   filter: brightness(1.06);
 }
 
-/* Complementary Docked Filter Bar straddling bottom edge of Hero Banner */
+/* Smooth Professional Emerald-Green Gradient Primary CTA ("ثبت فعالیت جدید") */
+.mp-btn-cta-green {
+  background: linear-gradient(135deg, #059669 0%, #10b981 55%, #14b8a6 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: background-color 150ms ease, filter 150ms ease;
+}
+
+.dark .mp-btn-cta-green {
+  background: linear-gradient(135deg, #047857 0%, #059669 55%, #0d9488 100%);
+  border-color: rgba(52, 211, 153, 0.30);
+}
+
+.mp-btn-cta-green:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+/* Single Unified Dock Frame straddling bottom edge of Planning Banner (No nested layers/shadows) */
 .mp-filter-dock {
-  background-color: #fffaf5;
-  border: 1px solid rgba(234, 88, 12, 0.24);
+  background-color: #fffaf3;
+  border: 1px solid rgba(234, 88, 12, 0.28);
 }
 
 .dark .mp-filter-dock {
-  background-color: #1f193d;
-  border-color: rgba(251, 146, 60, 0.30);
+  background-color: #1f1a38;
+  border-color: rgba(251, 146, 60, 0.32);
 }
 
 /* Clean Surface Pill/Button (No transform, no shadow jump) */

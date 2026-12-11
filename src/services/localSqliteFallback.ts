@@ -125,15 +125,15 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
   ];
 
   const priorities: PriorityLevel[] = [
-    { code: 'A1', group_name: 'A', level_num: 1, label: 'اولویت حیاتی و فوری (A1)', color_code: 'rose', sort_rank: 1 },
-    { code: 'A2', group_name: 'A', level_num: 2, label: 'اولویت بسیار مهم (A2)', color_code: 'rose', sort_rank: 2 },
-    { code: 'A3', group_name: 'A', level_num: 3, label: 'اولویت مهم (A3)', color_code: 'rose', sort_rank: 3 },
-    { code: 'B1', group_name: 'B', level_num: 1, label: 'اولویت متوسط بالا (B1)', color_code: 'amber', sort_rank: 4 },
-    { code: 'B2', group_name: 'B', level_num: 2, label: 'اولویت متوسط (B2)', color_code: 'amber', sort_rank: 5 },
-    { code: 'B3', group_name: 'B', level_num: 3, label: 'اولویت متوسط رو به پایین (B3)', color_code: 'amber', sort_rank: 6 },
-    { code: 'C1', group_name: 'C', level_num: 1, label: 'اولویت فرعی بالا (C1)', color_code: 'sky', sort_rank: 7 },
-    { code: 'C2', group_name: 'C', level_num: 2, label: 'اولویت فرعی (C2)', color_code: 'sky', sort_rank: 8 },
-    { code: 'C3', group_name: 'C', level_num: 3, label: 'کمترین اولویت (C3)', color_code: 'sky', sort_rank: 9 },
+    { code: 'A1', group_name: 'A', level_num: 1, label: 'اولویت حیاتی و فوری', color_code: 'rose', sort_rank: 1 },
+    { code: 'A2', group_name: 'A', level_num: 2, label: 'اولویت بسیار مهم', color_code: 'rose', sort_rank: 2 },
+    { code: 'A3', group_name: 'A', level_num: 3, label: 'اولویت مهم', color_code: 'rose', sort_rank: 3 },
+    { code: 'B1', group_name: 'B', level_num: 1, label: 'اولویت متوسط بالا', color_code: 'amber', sort_rank: 4 },
+    { code: 'B2', group_name: 'B', level_num: 2, label: 'اولویت متوسط', color_code: 'amber', sort_rank: 5 },
+    { code: 'B3', group_name: 'B', level_num: 3, label: 'اولویت متوسط رو به پایین', color_code: 'amber', sort_rank: 6 },
+    { code: 'C1', group_name: 'C', level_num: 1, label: 'اولویت فرعی بالا', color_code: 'sky', sort_rank: 7 },
+    { code: 'C2', group_name: 'C', level_num: 2, label: 'اولویت فرعی', color_code: 'sky', sort_rank: 8 },
+    { code: 'C3', group_name: 'C', level_num: 3, label: 'کمترین اولویت', color_code: 'sky', sort_rank: 9 },
   ];
 
   const rawCurriculum: Array<{
@@ -527,6 +527,9 @@ function hydrateEmbeddedPreferences(raw: any) {
         JSON.stringify(prefs.analytics_coefficients)
       );
     }
+    if (typeof prefs.appearance_prefs === 'string') {
+      safeSetItem('martia_appearance_prefs_v1', prefs.appearance_prefs);
+    }
   } catch {
     // ignore preference hydration failures
   }
@@ -617,6 +620,15 @@ function loadDB(): LocalSQLiteDatabaseDump {
             return st;
           })
           .sort((a, b) => a.sort_order - b.sort_order);
+      }
+
+      if (Array.isArray(parsed.priorities)) {
+        parsed.priorities = parsed.priorities.map((pr) => ({
+          ...pr,
+          label: String(pr.label || '')
+            .replace(/\s*[（(]\s*[A-Za-z]\d+\s*[)）]\s*$/u, '')
+            .trim() || pr.label,
+        }));
       }
 
       if (Array.isArray(parsed.subjects)) {

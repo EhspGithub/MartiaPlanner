@@ -25,6 +25,12 @@ import {
   ArchiveRestore,
   FlaskConical,
   Sliders,
+  Palette,
+  LayoutGrid,
+  ArrowRight,
+  ListChecks,
+  BookOpenCheck,
+  Award,
 } from 'lucide-react';
 import type {
   ActivityCategory,
@@ -51,23 +57,30 @@ import {
   MICRO_CELEBRATION_EVENT_NAME,
 } from '../utils/motionPreferences.ts';
 import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
+import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
 import { CloudSyncPanel } from './CloudSyncPanel.tsx';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
 import { downloadStandaloneAppHtml } from '../utils/standaloneHtmlExport.ts';
+import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
+import { backNavigationManager, useBackHandler } from '../utils/backNavigationManager.ts';
+
+export type SettingsTabId =
+  | 'general'
+  | 'appearance'
+  | 'backup'
+  | 'sampleData'
+  | 'categories'
+  | 'studyTypes'
+  | 'priorities'
+  | 'coefficients'
+  | 'github';
 
 interface SettingsViewProps {
   categories: ActivityCategory[];
   studyTypes: StudyActivityType[];
   priorities: PriorityLevel[];
   onRefreshBootstrap: () => Promise<void>;
-  initialSubTab?:
-    | 'backup'
-    | 'sampleData'
-    | 'coefficients'
-    | 'categories'
-    | 'studyTypes'
-    | 'priorities'
-    | 'github';
+  initialSubTab?: SettingsTabId;
   highlightedCoeffKey?: keyof AnalyticsCoefficientsConfig | null;
   onNavigateToDefinition?: (definitionId: string) => void;
   onNavigateToTableRow?: (rowId: string) => void;
@@ -81,9 +94,9 @@ const ACTIVITY_GROUP_LABELS: Record<ActivityGroupType, string> = {
 
 function buildFallbackChangelogMarkdown(): string {
   const lines: string[] = [
-    '# گزارش تغییرات و نسخه‌ها (CHANGELOG) — MartiaPlanner',
+    '# تاریخچه نسخه‌ها و تغییرات برنامه — مارتیا پلنر',
     '',
-    'تمام تغییرات کلیدی، بهبودهای عملکردی و امکانات اضافه‌شده در هر نسخه در فایل `CHANGELOG.md` مخزن پروژه نگهداری می‌شوند.',
+    'فهرست کامل تغییرات، امکانات جدید و بهبودهای ارائه‌شده در نسخه‌های مختلف برنامه:',
     '',
     '---',
     '',
@@ -98,6 +111,80 @@ function buildFallbackChangelogMarkdown(): string {
   return lines.join('\n');
 }
 
+interface SettingsTabMeta {
+  id: SettingsTabId;
+  label: string;
+  mobileLabel: string;
+  icon: React.ComponentType<{ className?: string }>;
+  iconColorClass: string;
+}
+
+const SETTINGS_TABS: SettingsTabMeta[] = [
+  {
+    id: 'general',
+    label: 'کلیات',
+    mobileLabel: 'کلیات',
+    icon: LayoutGrid,
+    iconColorClass: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+  },
+  {
+    id: 'appearance',
+    label: 'ظاهر برنامه',
+    mobileLabel: 'ظاهر برنامه',
+    icon: Palette,
+    iconColorClass: 'text-orange-600 dark:text-orange-400',
+  },
+  {
+    id: 'backup',
+    label: 'پشتیبان‌گیری و بازیابی',
+    mobileLabel: 'پشتیبان و بازیابی',
+    icon: Database,
+    iconColorClass: 'text-indigo-600 dark:text-indigo-400',
+  },
+  {
+    id: 'sampleData',
+    label: 'داده‌ها',
+    mobileLabel: 'داده‌ها',
+    icon: FlaskConical,
+    iconColorClass: 'text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    id: 'categories',
+    label: 'عنوان فعالیت‌ها',
+    mobileLabel: 'عنوان فعالیت‌ها',
+    icon: ListChecks,
+    iconColorClass: 'text-sky-600 dark:text-sky-400',
+  },
+  {
+    id: 'studyTypes',
+    label: 'انواع فعالیت درسی',
+    mobileLabel: 'انواع مطالعه',
+    icon: BookOpenCheck,
+    iconColorClass: 'text-violet-600 dark:text-violet-400',
+  },
+  {
+    id: 'priorities',
+    label: 'سطوح',
+    mobileLabel: 'سطوح',
+    icon: Award,
+    iconColorClass: 'text-amber-600 dark:text-amber-400',
+  },
+  {
+    id: 'coefficients',
+    label: 'تنظیم ضرایب',
+    mobileLabel: 'تنظیم ضرایب',
+    icon: Sliders,
+    iconColorClass: 'text-rose-600 dark:text-rose-400',
+  },
+  {
+    id: 'github',
+    label: 'اتصال به گیت‌هاب و خروجی',
+    mobileLabel: 'گیت‌هاب و خروجی',
+    icon: Github,
+    iconColorClass: 'text-slate-700 dark:text-slate-300',
+  },
+];
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   categories,
   studyTypes,
@@ -108,27 +195,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onNavigateToDefinition,
   onNavigateToTableRow,
 }) => {
-  const [activeSubTab, setActiveSubTab] = useState<
-    | 'backup'
-    | 'sampleData'
-    | 'coefficients'
-    | 'categories'
-    | 'studyTypes'
-    | 'priorities'
-    | 'github'
-  >(initialSubTab || 'backup');
+  const [activeSubTab, setActiveSubTab] = useState<SettingsTabId>(initialSubTab || 'general');
+  const [mobileSubPage, setMobileSubPage] = useState<SettingsTabId | null>(() =>
+    highlightedCoeffKey ? 'coefficients' : null
+  );
 
   useEffect(() => {
     if (initialSubTab) {
       setActiveSubTab(initialSubTab);
+      if (initialSubTab !== 'general') {
+        setMobileSubPage(initialSubTab);
+      } else if (!highlightedCoeffKey) {
+        setMobileSubPage(null);
+      }
     }
-  }, [initialSubTab]);
+  }, [initialSubTab, highlightedCoeffKey]);
 
   useEffect(() => {
     if (highlightedCoeffKey) {
       setActiveSubTab('coefficients');
+      setMobileSubPage('coefficients');
     }
   }, [highlightedCoeffKey]);
+
+  useEffect(() => {
+    if (mobileSubPage === null) return;
+    return backNavigationManager.register(110, () => {
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        setMobileSubPage(null);
+        return true;
+      }
+      return false;
+    });
+  }, [mobileSubPage]);
 
   // Smart Study Reminder visibility setting
   const [smartReminderEnabledState, setSmartReminderEnabledState] = useState<boolean>(() =>
@@ -279,6 +378,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     useState<boolean>(false);
   const [confirmReplaceWeeklySampleModal, setConfirmReplaceWeeklySampleModal] =
     useState<boolean>(false);
+
+  // Back button hierarchical closing for all open Settings modals
+  useBackHandler(
+    Boolean(pendingRestoreCandidate),
+    210,
+    () => setPendingRestoreCandidate(null),
+    true
+  );
+  useBackHandler(isChangelogModalOpen, 210, () => setIsChangelogModalOpen(false), true);
+  useBackHandler(Boolean(deletingCategory), 210, () => setDeletingCategory(null), true);
+  useBackHandler(Boolean(deletingStudyType), 210, () => setDeletingStudyType(null), true);
+  useBackHandler(
+    confirmDeleteSampleModal,
+    210,
+    () => setConfirmDeleteSampleModal(false),
+    true
+  );
+  useBackHandler(
+    confirmReplaceWeeklySampleModal,
+    210,
+    () => setConfirmReplaceWeeklySampleModal(false),
+    true
+  );
+  useBackHandler(
+    confirmDeleteWeeklySampleModal,
+    210,
+    () => setConfirmDeleteWeeklySampleModal(false),
+    true
+  );
 
   const refreshSampleDataStatus = async () => {
     try {
@@ -521,8 +649,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   // Priority Handlers
   const handleSavePriority = async (code: string) => {
-    if (!editPriorityLabel.trim()) return;
-    await api.updatePriority(code, { label: editPriorityLabel.trim() });
+    const cleaned = stripPriorityCodeSuffix(editPriorityLabel);
+    if (!cleaned) return;
+    await api.updatePriority(code, { label: cleaned });
     setEditingPriorityCode(null);
     await onRefreshBootstrap();
   };
@@ -697,306 +826,302 @@ git push -u origin main`;
     setTimeout(() => setCopiedCmd(false), 2500);
   };
 
+  const activeTabMeta = SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
+
+  const handleSelectDesktopTab = (tabId: SettingsTabId) => {
+    setActiveSubTab(tabId);
+    setMobileSubPage(tabId);
+    if (tabId === 'sampleData') {
+      void refreshSampleDataStatus();
+    }
+  };
+
+  const handleSelectMobileCard = (tabId: SettingsTabId) => {
+    setActiveSubTab(tabId);
+    setMobileSubPage(tabId);
+    if (tabId === 'sampleData') {
+      void refreshSampleDataStatus();
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+    <div className="space-y-5">
+      {/* Unified Page Title Banner */}
+      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="relative z-10">
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-            تنظیمات سامانه و پشتیبان‌گیری
+          <h1 className="text-lg sm:text-2xl font-black tracking-tight">
+            تنظیمات سامانه و شخصی‌سازی
           </h1>
           <p className="text-xs sm:text-sm text-[#EDE9FE] mt-1">
-            شخصی‌سازی برنامه، مدیریت پشتیبان ابری و محلی، ضرایب تحلیلی و داده‌های پایه
+            شخصی‌سازی ظاهر برنامه، پشتیبان‌گیری، داده‌ها، سطوح و تنظیم ضرایب
           </p>
         </div>
-        <div className="relative z-10 inline-flex items-center gap-2 text-xs font-extrabold bg-white/15 border border-white/25 backdrop-blur-md px-3.5 py-2 rounded-full tabular-nums self-start sm:self-auto">
-          <Tag className="w-4 h-4 text-amber-300" />
+        <div className="relative z-10 inline-flex items-center gap-2 text-xs font-extrabold bg-white/15 border border-white/25 px-3.5 py-2 rounded-full tabular-nums self-start sm:self-auto">
+          <Tag className="w-4 h-4 text-amber-300 shrink-0" />
           <span>نسخه فعلی سامانه: {toPersianDigits(APP_VERSION)} ({APP_RELEASE_TAG})</span>
         </div>
       </div>
 
-      {/* Section 1: Persistent Checkbox for Smart Study Reminder in Planner Menu */}
-      <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
-            <Bell className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-              نمایش بخش «یادآور هوشمند زمان مطالعه» در منوی برنامه‌ریزی
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-justify">
-              با غیرفعال کردن این گزینه، آکاردئون یادآور هوشمند از صفحه برنامه‌ریزی پنهان می‌شود اما هیچ‌یک از تنظیمات یا ساعت‌های یادآوری ذخیره‌شده حذف نخواهند شد.
-            </p>
-          </div>
-        </div>
-
-        <label
-          className={`inline-flex items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-extrabold border transition-all cursor-pointer select-none shrink-0 self-start sm:self-center ${
-            smartReminderEnabledState
-              ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-              : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <input
-            type="checkbox"
-            checked={smartReminderEnabledState}
-            onChange={handleToggleSmartReminder}
-            className="w-4 h-4 rounded accent-[#6D28D9] cursor-pointer shrink-0"
-          />
-          <span>{smartReminderEnabledState ? 'فعال شد' : 'غیرفعال شد'}</span>
-        </label>
+      {/* DESKTOP: Compact Unified Tab Bar (All 9 Sections) */}
+      <div className="hidden md:flex flex-wrap items-center gap-1.5 p-1.5 bg-white/95 dark:bg-[#17142B] border border-[#E4DFF8] dark:border-[#2C2550] rounded-[20px]">
+        {SETTINGS_TABS.map((tab) => {
+          const IconComp = tab.icon;
+          const isActive = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleSelectDesktopTab(tab.id)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[38px] ${
+                isActive
+                  ? 'mp-btn-primary text-white'
+                  : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
+              }`}
+            >
+              <IconComp className="w-3.5 h-3.5 shrink-0" />
+              <span>{tab.label}</span>
+              {tab.id === 'categories' && (
+                <span className="opacity-80 tabular-nums">({toPersianDigits(categories.length)})</span>
+              )}
+              {tab.id === 'studyTypes' && (
+                <span className="opacity-80 tabular-nums">({toPersianDigits(studyTypes.length)})</span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Section 1-B: Micro-Celebration Animations & Reduced Motion / Minimal Mode Toggle */}
-      <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                انیمیشن‌های جشن تکمیل مطالعه و دستاورد روزانه (Micro-Celebration)
-              </h2>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300">
-                {microCelebrationsEnabledState
-                  ? 'حالت استاندارد (پویا)'
-                  : 'حالت مینیمال (Reduced Motion)'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-justify">
-              با فعال بودن این گزینه، هنگام تکمیل هر فعالیت یک انیمیشن سبک گلبرگ/جشن در همان کارت و هنگام رسیدن به هدف روزانه نشان دستاورد نمایش داده می‌شود. برای حالت مینیمال (Reduced Motion) می‌توانید آن را خاموش کنید.
-            </p>
-          </div>
-        </div>
-
-        <label
-          className={`inline-flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-all cursor-pointer select-none shrink-0 self-start sm:self-center ${
-            microCelebrationsEnabledState
-              ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-              : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-          }`}
-        >
-          <input
-            type="checkbox"
-            checked={microCelebrationsEnabledState}
-            onChange={handleToggleMicroCelebrations}
-            className="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
-          />
-          <span>
-            {microCelebrationsEnabledState
-              ? 'انیمیشن‌ها فعال'
-              : 'حالت مینیمال (خاموش)'}
-          </span>
-        </label>
-      </div>
-
-      {/* Section 2: Motivational & Educational Quotes Bank Update Card */}
-      <div className="rounded-2xl border border-violet-200/80 dark:border-violet-900/60 bg-gradient-to-l from-violet-50/70 via-white to-amber-50/40 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900 p-4 sm:p-5 flex flex-col gap-3 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-violet-600/25">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white whitespace-nowrap truncate max-w-full">
-                  بانک جملات انگیزشی و آموزشی روزانه
-                </h2>
-                <span className="text-[11px] font-black px-2.5 py-0.5 rounded-lg bg-violet-100 dark:bg-violet-950/80 text-violet-700 dark:text-violet-300 tabular-nums">
-                  {toPersianDigits(quotesStats.totalCount)} جمله علمی در{' '}
-                  {toPersianDigits(quotesStats.categoriesCount)} محور تخصصی
+      {/* MOBILE HUB: Home-Style Compact Grid (Visible when mobileSubPage === null) */}
+      {mobileSubPage === null && (
+        <div className="md:hidden grid grid-cols-2 min-[390px]:grid-cols-3 gap-2.5">
+          {SETTINGS_TABS.map((tab) => {
+            const IconComp = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectMobileCard(tab.id)}
+                className="mp-card-interactive group rounded-[18px] p-3 flex flex-col items-center justify-center text-center gap-2 min-h-[96px] min-w-0 cursor-pointer"
+              >
+                <div
+                  className={`mp-icon-tile w-10 h-10 rounded-[13px] ${tab.iconColorClass} group-hover:text-orange-500 dark:group-hover:text-orange-400 flex items-center justify-center shrink-0`}
+                >
+                  <IconComp className="w-5 h-5 stroke-[2.1]" />
+                </div>
+                <span className="text-[11.5px] font-extrabold text-[#1E1846] dark:text-white leading-snug line-clamp-2">
+                  {tab.mobileLabel}
                 </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-justify">
-                به‌روزرسانی و غنی‌سازی بانک جملات انگیزشی با بررسی خودکار ساختار، حذف موارد تکراری و حفظ ۱۰۰٪ جملات قبلی در حافظه آفلاین برنامه.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={quotesSyncLoading}
-            onClick={handleSyncMotivationalQuotes}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white px-4 py-2.5 text-xs font-extrabold transition-all cursor-pointer shrink-0 min-h-[40px] shadow-xs"
-          >
-            <RefreshCw className={`w-4 h-4 ${quotesSyncLoading ? 'animate-spin' : ''}`} />
-            <span>
-              {quotesSyncLoading ? 'در حال به‌روزرسانی...' : 'به‌روزرسانی جملات انگیزشی'}
-            </span>
-          </button>
+              </button>
+            );
+          })}
         </div>
-
-        {quotesSyncMessage && (
-          <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-3.5 py-2.5 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>{quotesSyncMessage}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Section 3: Compact Release Notes Card Linking to Standalone Repository File (CHANGELOG.md) */}
-      <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
-        <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white flex items-center justify-center shrink-0">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                تاریخچه نسخه‌های برنامه
-              </h2>
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                {APP_RELEASE_TAG}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed text-justify">
-              مستندات کامل تاریخچه نسخه‌ها، امکانات اضافه‌شده و اصلاحات هر نسخه در فایل مستقل{' '}
-              <code className="font-mono text-[11px] text-indigo-600 dark:text-indigo-400">
-                CHANGELOG.md
-              </code>{' '}
-              نگهداری می‌شود.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleOpenChangelogModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 text-xs font-extrabold transition-colors cursor-pointer min-h-[40px] shadow-xs"
-          >
-            <FileText className="w-4 h-4" />
-            <span>مشاهده تاریخچه تغییرات برنامه</span>
-          </button>
-          <a
-            href="/CHANGELOG.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3.5 py-2.5 text-xs font-bold transition-colors min-h-[40px]"
-          >
-            <span>فایل CHANGELOG.md</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        </div>
-      </div>
-
-      {/* Sub-navigation Tabs: 2-Column Bordered Grid on Mobile, Flex Row on Desktop */}
-      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 sm:gap-1.5 p-2 sm:p-1.5 bg-white/90 dark:bg-[#17142B] border border-[#E4DFF8] dark:border-[#2C2550] rounded-[22px] shadow-[0_6px_18px_rgba(91,33,182,0.06)]">
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('backup')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'backup'
-              ? 'mp-btn-primary text-white'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <Database className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">پشتیبان‌گیری و بازیابی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setActiveSubTab('sampleData');
-            refreshSampleDataStatus();
-          }}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'sampleData'
-              ? 'mp-btn-primary text-white'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">داده‌های نمونه</span>
-          {(sampleDataStatus.hasSampleData || sampleDataStatus.hasWeeklySampleData) && (
-            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('categories')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'categories'
-              ? 'mp-btn-primary text-white font-extrabold'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <span className="truncate">عنوان فعالیت‌ها ({toPersianDigits(categories.length)})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('studyTypes')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'studyTypes'
-              ? 'mp-btn-primary text-white font-extrabold'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <span className="truncate">انواع فعالیت درسی ({toPersianDigits(studyTypes.length)})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('priorities')}
-          className={`flex items-center justify-center sm:justify-start px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'priorities'
-              ? 'mp-btn-primary text-white font-extrabold'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <span className="truncate">سطوح اولویت (A1 تا C3)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('coefficients')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-extrabold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'coefficients'
-              ? 'mp-btn-primary text-white'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <Sliders className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">تنظیم ضرایب</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSubTab('github')}
-          className={`flex items-center justify-center sm:justify-start gap-1.5 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold rounded-xl transition-all cursor-pointer min-h-[40px] ${
-            activeSubTab === 'github'
-              ? 'mp-btn-primary text-white font-extrabold'
-              : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
-          }`}
-        >
-          <Github className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">اتصال به GitHub و خروجی</span>
-        </button>
-      </div>
-
-      {/* =====================================================================
-          TAB: COEFFICIENTS SETTINGS («تنظیم ضرایب»)
-      ===================================================================== */}
-      {activeSubTab === 'coefficients' && (
-        <CoefficientsSettingsPanel
-          highlightedCoeffKey={highlightedCoeffKey}
-          onNavigateToDefinition={onNavigateToDefinition}
-          onNavigateToTableRow={onNavigateToTableRow}
-          onCoefficientsUpdated={() => {
-            void onRefreshBootstrap();
-          }}
-        />
       )}
 
-      {/* =====================================================================
-          TAB 1 (DEFAULT): SECTION 4 — COMPREHENSIVE BACKUP & RESTORE + CLOUD SYNC
-      ===================================================================== */}
+      {/* MOBILE SUB-PAGE HEADER: Explicit Back to Settings Hub Button */}
+      {mobileSubPage !== null && (
+        <div className="md:hidden mp-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileSubPage(null)}
+            className="mp-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[38px] shrink-0"
+          >
+            <ArrowRight className="w-4 h-4 text-[#6D28D9] dark:text-violet-300 shrink-0" />
+            <span>بازگشت به تنظیمات</span>
+          </button>
+          <span className="text-xs font-black text-[#1E1846] dark:text-white truncate">
+            {activeTabMeta.label}
+          </span>
+        </div>
+      )}
+
+      {/* SECTION BODY: Always visible on Desktop (>=md); visible on Mobile only inside selected sub-page */}
+      <div className={mobileSubPage === null ? 'hidden md:block space-y-5' : 'block space-y-5'}>
+        {/* ===================================================================
+            TAB 1: کلیات (2-Column Responsive Grid of General Preferences)
+        =================================================================== */}
+        {activeSubTab === 'general' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            {/* Card 1: Smart Study Reminder */}
+            <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+                  <Bell className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
+                    نمایش بخش «یادآور هوشمند زمان مطالعه» در برنامه‌ریزی
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed mp-prose-justify">
+                    با غیرفعال کردن این گزینه، آکاردئون یادآور هوشمند از صفحه برنامه‌ریزی پنهان می‌شود اما هیچ‌یک از تنظیمات یا ساعت‌های یادآوری ذخیره‌شده حذف نخواهند شد.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                  وضعیت فعلی:
+                </span>
+                <label
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer select-none ${
+                    smartReminderEnabledState
+                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={smartReminderEnabledState}
+                    onChange={handleToggleSmartReminder}
+                    className="w-4 h-4 rounded accent-[#6D28D9] cursor-pointer shrink-0"
+                  />
+                  <span>{smartReminderEnabledState ? 'فعال شد' : 'غیرفعال شد'}</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Card 2: Micro-Celebration Animations */}
+            <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
+                      انیمیشن‌های جشن تکمیل مطالعه و دستاورد روزانه
+                    </h2>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed mp-prose-justify">
+                    با فعال بودن این گزینه، هنگام تکمیل هر فعالیت جشن سبک درون همان کارت و هنگام رسیدن به هدف روزانه نشان دستاورد نمایش داده می‌شود.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                <span className="text-[11px] font-black text-emerald-700 dark:text-emerald-300">
+                  {microCelebrationsEnabledState ? 'حالت استاندارد (پویا)' : 'حالت مینیمال'}
+                </span>
+                <label
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer select-none ${
+                    microCelebrationsEnabledState
+                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                      : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={microCelebrationsEnabledState}
+                    onChange={handleToggleMicroCelebrations}
+                    className="w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0"
+                  />
+                  <span>
+                    {microCelebrationsEnabledState ? 'انیمیشن‌ها فعال' : 'حالت مینیمال (خاموش)'}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Card 3: Motivational Quotes Bank */}
+            <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-violet-600 dark:text-violet-300 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
+                    بانک جملات انگیزشی و آموزشی روزانه
+                  </h2>
+                  <div className="text-[11px] font-bold text-violet-700 dark:text-violet-300 mt-1 tabular-nums">
+                    {toPersianDigits(quotesStats.totalCount)} جمله علمی در{' '}
+                    {toPersianDigits(quotesStats.categoriesCount)} محور تخصصی
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed mp-prose-justify">
+                    به‌روزرسانی و غنی‌سازی بانک جملات انگیزشی با بررسی خودکار ساختار، حذف موارد تکراری و حفظ ۱۰۰٪ جملات قبلی در حافظه آفلاین برنامه.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                {quotesSyncMessage && (
+                  <div className="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 px-3 py-2 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>{quotesSyncMessage}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={quotesSyncLoading}
+                    onClick={handleSyncMotivationalQuotes}
+                    className="mp-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer min-h-[38px] w-full sm:w-auto"
+                  >
+                    <RefreshCw className={`w-4 h-4 ${quotesSyncLoading ? 'animate-spin' : ''}`} />
+                    <span>
+                      {quotesSyncLoading ? 'در حال به‌روزرسانی...' : 'به‌روزرسانی جملات انگیزشی'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4: User-Friendly Release Notes History (No internal filename exposure) */}
+            <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-start gap-3.5">
+                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
+                      تاریخچه نسخه‌های برنامه
+                    </h2>
+                    <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                      · نسخه {toPersianDigits(APP_VERSION)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed mp-prose-justify">
+                    گزارش کامل قابلیت‌های جدید، بهبودهای طراحی و اصلاحات ارائه‌شده در هر نسخه از برنامه را می‌توانید به‌صورت یکجا مشاهده کنید.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end pt-3 border-t border-slate-200/70 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={handleOpenChangelogModal}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-extrabold transition-colors cursor-pointer min-h-[38px] w-full sm:w-auto"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>مشاهده تاریخچه تغییرات برنامه</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            TAB 2: ظاهر برنامه (Header & Page Title Banner Customization)
+        =================================================================== */}
+        {activeSubTab === 'appearance' && <AppearanceSettingsPanel />}
+
+        {/* ===================================================================
+            TAB: COEFFICIENTS SETTINGS («تنظیم ضرایب»)
+        =================================================================== */}
+        {activeSubTab === 'coefficients' && (
+          <CoefficientsSettingsPanel
+            highlightedCoeffKey={highlightedCoeffKey}
+            onNavigateToDefinition={onNavigateToDefinition}
+            onNavigateToTableRow={onNavigateToTableRow}
+            onCoefficientsUpdated={() => {
+              void onRefreshBootstrap();
+            }}
+          />
+        )}
+
+        {/* ===================================================================
+            TAB: BACKUP & RESTORE + CLOUD SYNC
+        =================================================================== */}
       {activeSubTab === 'backup' && (
         <div className="space-y-5">
           {/* دیتابیس ابری زنده و مشترک (Firebase Firestore Cloud Sync) */}
@@ -1676,43 +1801,44 @@ git push -u origin main`;
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {priorities.map((prio) => {
               const isEditing = editingPriorityCode === prio.code;
+              const cleanLabel = stripPriorityCodeSuffix(prio.label);
               return (
                 <div
                   key={prio.code}
-                  className="px-6 py-3.5 flex items-center justify-between gap-4"
+                  className="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4"
                 >
-                  <div className="flex items-center gap-3 flex-1">
-                    <span className="w-10 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs flex items-center justify-center tabular-nums">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <span className="w-10 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs flex items-center justify-center tabular-nums shrink-0">
                       {prio.code}
                     </span>
 
                     {isEditing ? (
-                      <div className="flex items-center gap-2 flex-1">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
                         <input
                           type="text"
                           value={editPriorityLabel}
                           onChange={(e) => setEditPriorityLabel(e.target.value)}
-                          className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+                          className="flex-1 min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                         />
                         <button
                           type="button"
                           onClick={() => handleSavePriority(prio.code)}
-                          className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                          className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer shrink-0"
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingPriorityCode(null)}
-                          className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     ) : (
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
-                          {prio.label}
+                          {cleanLabel}
                         </span>
                         <span className="text-xs text-slate-400 mr-2 tabular-nums">
                           · رتبه اولویت: {toPersianDigits(prio.sort_rank)}
@@ -1726,9 +1852,9 @@ git push -u origin main`;
                       type="button"
                       onClick={() => {
                         setEditingPriorityCode(prio.code);
-                        setEditPriorityLabel(prio.label);
+                        setEditPriorityLabel(cleanLabel);
                       }}
-                      className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer"
+                      className="p-2 rounded-lg text-slate-400 hover:text-indigo-600 cursor-pointer shrink-0"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
@@ -2037,6 +2163,7 @@ git push -u origin main`;
           </div>
         </div>
       )}
+      </div>
 
       {/* =====================================================================
           MODAL 1: EXPLICIT RESTORE CONFIRMATION & PRE-RESTORE VALIDATION PREVIEW
@@ -2179,7 +2306,7 @@ git push -u origin main`;
       )}
 
       {/* =====================================================================
-          MODAL 2: EXTERNAL CHANGELOG.MD VIEWER
+          MODAL 2: RELEASE HISTORY VIEWER (User-friendly — no internal file names)
       ===================================================================== */}
       {isChangelogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
@@ -2189,38 +2316,27 @@ git push -u origin main`;
                 <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
                 <div>
                   <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                    مستندات تاریخچه تغییرات برنامه (CHANGELOG.md)
+                    تاریخچه نسخه‌ها و تغییرات برنامه
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    خوانده‌شده از فایل مستقل <code className="font-mono">CHANGELOG.md</code> در مخزن پروژه
+                    مرور قابلیت‌های جدید، بهبودها و اصلاحات ارائه‌شده در هر نسخه
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <a
-                  href="/CHANGELOG.md"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <span>باز کردن فایل خام</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setIsChangelogModalOpen(false)}
-                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsChangelogModalOpen(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
             <div className="mt-4 flex-1 overflow-y-auto rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5">
               {changelogLoading ? (
                 <div className="text-center py-10 text-xs font-bold text-slate-500">
-                  در حال بارگذاری فایل CHANGELOG.md...
+                  در حال بارگذاری تاریخچه نسخه‌ها...
                 </div>
               ) : (
                 <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
