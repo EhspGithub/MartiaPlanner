@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.30.0';
+export const APP_VERSION = '1.31.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.31.0',
+    tag: 'v1.31.0',
+    title: 'بازطراحی کامل معماری اتصال به دیتابیس، فضای کاری مشترک دانش‌آموز (Student Workspace)، احراز هویت واقعی و مدیریت کاربران با RBAC سمت سرور',
+    changes: [
+      'تفکیک کامل تنظیمات: اختصاص تب «پشتیبان‌گیری و بازیابی» صرفاً به تهیه و بازیابی فایل Backup و ایجاد تب مستقل «اتصال به دیتابیس» (DatabaseConnectionView.tsx) با نشان وضعیت دقیق «حالت آفلاین فعال» / «حالت آنلاین فعال» و اجرای صددرصد آفلاین بدون هیچ درخواست شبکه‌ای',
+      'پیاده‌سازی معماری واقعی فضای کاری دانش‌آموز (StudentWorkspace) با کد یکتای غیرقابل‌تغییر (MARTIA-XXXXXX)، جریان ساخت فضای کاری و ارسال درخواست عضویت در انتظار تأیید مدیر (کد به‌تنهایی مجوز دسترسی نیست)، کارت «اطلاعات شما در فضای کاری مشترک» و پنل «مدیریت اعضای فضای کاری» با انتقال امن مالکیت',
+      'سخت‌سازی کامل امنیت و کنترل دسترسی مبتنی بر نقش (RBAC) در سمت سرور: بازنویسی و انتشار قوانین firestore.rules برای کالکشن‌های users، workspaceDirectory، workspaces، members، joinRequests، invites و auditLogs (پاس کامل ESLint امنیتی) و ارتقای اسکریپت PostgreSQL + Row Level Security (RLS) همراه با Supabase Auth (نگهداری JWT صرفاً در حافظه رم)',
+      'افزودن صفحه ساده ثبت‌نام اولیه دو‌مرحله‌ای و انتخاب حالت (آفلاین/آنلاین) با حفظ کامل داده‌های موجود (OnboardingAuthScreen.tsx و userAccount.ts)، قابلیت ویرایش نام کاربری و خروج/ورود مجدد در پروفایل کاربری',
+      'ارتقای موتور تشخیص و حل تعارض (mergePayloads.ts و sync_tombstones): ثبت Tombstone برای حذف‌ها جهت جلوگیری از بازگشت موارد حذف‌شده در ادغام هوشمند، امکان بررسی و انتخاب دستی نسخه محلی یا ابری برای هر رکورد متعارض، ۵ اقدام عملیاتی کامل، شناسه عملیات Idempotent، گزارش رویدادها (Audit Log) و اعلان همگام‌سازی خودکار هنگام بازگشت اینترنت',
+    ],
+  },
   {
     version: '1.30.0',
     tag: 'v1.30.0',

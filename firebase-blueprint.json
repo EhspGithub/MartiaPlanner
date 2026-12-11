@@ -1,76 +1,454 @@
 {
   "entities": {
-    "SharedWorkspace": {
-      "title": "SharedWorkspace",
-      "description": "Real-time shared planner database snapshot synchronized across collaborators (Person A and Person B).",
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private authenticated user account profile stored in Firestore (strictly isolated to owner UID).",
       "type": "object",
       "properties": {
-        "workspaceId": {
+        "uid": {
           "type": "string",
-          "description": "Unique workspace identifier shared between collaborators",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "userType": {
+          "type": "string",
+          "enum": ["student", "parent", "counselor", "manager"]
+        },
+        "gradeLevel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "activeWorkspaceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "username",
+        "userType",
+        "gradeLevel",
+        "activeWorkspaceId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceDirectoryEntry": {
+      "title": "WorkspaceDirectoryEntry",
+      "description": "Minimal non-PII lookup record for validating an immutable workspace code before submitting a join request.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
         "ownerId": {
           "type": "string",
-          "description": "UID of the creator who initialized the workspace",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "workspaceName",
+        "ownerId",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentWorkspace": {
+      "title": "StudentWorkspace",
+      "description": "Isolated student workspace holding synchronized study plans, performances, subjects, tombstones, and analytics settings.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "ownerId": {
+          "type": "string",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "lastUpdatedByUid": {
           "type": "string",
-          "description": "UID of the user who performed the latest sync mutation",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "lastUpdatedByName": {
           "type": "string",
-          "description": "Display name of the user who performed the latest sync mutation",
           "minLength": 1,
           "maxLength": 120
         },
+        "lastOperationId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128
+        },
         "payloadJson": {
           "type": "string",
-          "description": "Serialized normalized backup state of MartiaPlanner (subjects, units, plans, performances, budgets, goals, coefficients)",
           "minLength": 2,
           "maxLength": 950000
         },
         "syncRevision": {
-          "type": "number",
-          "description": "Monotonically increasing revision counter for conflict detection"
+          "type": "number"
         },
         "createdAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp"
+          "format": "date-time"
         },
         "updatedAt": {
           "type": "string",
-          "format": "date-time",
-          "description": "Server last update timestamp"
+          "format": "date-time"
         }
       },
       "required": [
         "workspaceId",
+        "workspaceName",
         "ownerId",
         "lastUpdatedByUid",
         "lastUpdatedByName",
+        "lastOperationId",
         "payloadJson",
         "syncRevision",
         "createdAt",
         "updatedAt"
       ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Server-authoritative RBAC membership record for a user inside a StudentWorkspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["manager", "student", "parent", "counselor"]
+        },
+        "educationalRole": {
+          "type": "string",
+          "enum": ["manager", "student", "parent", "counselor"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "disabled"]
+        },
+        "isOwner": {
+          "type": "boolean"
+        },
+        "canEditPlans": {
+          "type": "boolean"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "workspaceId",
+        "fullName",
+        "username",
+        "displayName",
+        "role",
+        "educationalRole",
+        "status",
+        "isOwner",
+        "canEditPlans",
+        "joinedAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceJoinRequest": {
+      "title": "WorkspaceJoinRequest",
+      "description": "Pending membership request submitted by an authenticated user awaiting manager approval.",
+      "type": "object",
+      "properties": {
+        "requesterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "requestedRole": {
+          "type": "string",
+          "enum": ["manager", "student", "parent", "counselor"]
+        },
+        "inviteCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requesterUid",
+        "workspaceId",
+        "fullName",
+        "username",
+        "displayName",
+        "requestedRole",
+        "inviteCode",
+        "status",
+        "reviewedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceInvite": {
+      "title": "WorkspaceInvite",
+      "description": "Manager-issued invitation code for requesting access to a StudentWorkspace.",
+      "type": "object",
+      "properties": {
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "suggestedRole": {
+          "type": "string",
+          "enum": ["student", "parent", "counselor", "manager"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "inviteCode",
+        "workspaceId",
+        "suggestedRole",
+        "createdByUid",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceAuditLog": {
+      "title": "WorkspaceAuditLog",
+      "description": "Append-only immutable audit log of key workspace, sync, and membership actions.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "workspaceId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "operationId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "workspaceId",
+        "action",
+        "actorUid",
+        "actorName",
+        "summary",
+        "operationId",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private user account profiles restricted strictly to owner UID."
+    },
+    "/workspaceDirectory/{workspaceCode}": {
+      "schema": { "$ref": "#/entities/WorkspaceDirectoryEntry" },
+      "description": "Non-PII directory lookup for validating workspace codes prior to submitting join requests."
+    },
     "/workspaces/{workspaceId}": {
-      "schema": {
-        "$ref": "#/entities/SharedWorkspace"
-      },
-      "description": "Stores shared real-time workspace snapshots so multiple users opening the same workspace ID see and edit the exact same planner data."
+      "schema": { "$ref": "#/entities/StudentWorkspace" },
+      "description": "Isolated student workspace documents protected by server-side active membership and RBAC."
+    },
+    "/workspaces/{workspaceId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authoritative workspace members and role assignments."
+    },
+    "/workspaces/{workspaceId}/joinRequests/{requesterUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceJoinRequest" },
+      "description": "Pending and reviewed workspace join requests."
+    },
+    "/workspaces/{workspaceId}/invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvite" },
+      "description": "Manager-created invitation codes for requesting workspace access."
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkspaceAuditLog" },
+      "description": "Immutable append-only audit trail for sync and member management operations."
     }
   }
 }

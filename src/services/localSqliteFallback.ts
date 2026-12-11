@@ -62,6 +62,12 @@ interface LocalSQLiteDatabaseDump {
   plans: Omit<DailyPlanItem, 'performance' | 'priority_rank'>[];
   performances: PerformanceLog[];
   timeBudgets?: Record<string, DailyTimeBudgetConfig>;
+  tombstones?: Array<{
+    entity_type: string;
+    entity_id: string;
+    deleted_at: string;
+    deleted_by_uid?: string;
+  }>;
 }
 
 const STORAGE_KEY = 'martia_planner_sqlite_v1';
@@ -1032,6 +1038,15 @@ export const localSQLiteFallback = {
     const db = loadDB();
     db.plans = db.plans.filter((p) => p.id !== id);
     db.performances = db.performances.filter((pf) => pf.plan_id !== id);
+    const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
+    const filtered = tombstones.filter((t) => !(t.entity_type === 'daily_plan' && t.entity_id === id));
+    filtered.push({
+      entity_type: 'daily_plan',
+      entity_id: id,
+      deleted_at: new Date().toISOString(),
+      deleted_by_uid: 'local',
+    });
+    db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
   },
@@ -1441,6 +1456,7 @@ export const localSQLiteFallback = {
       performance_logs: db.performances,
       daily_study_goals: dailyStudyGoals,
       daily_time_budgets: Object.values(db.timeBudgets || {}),
+      sync_tombstones: Array.isArray(db.tombstones) ? db.tombstones : [],
     };
   },
 
@@ -1491,6 +1507,9 @@ export const localSQLiteFallback = {
         plans: payload.daily_plans || [],
         performances: payload.performance_logs || [],
         timeBudgets: normalizedBudgets,
+        tombstones: Array.isArray(payload.sync_tombstones)
+          ? payload.sync_tombstones
+          : previousSnapshot.tombstones || [],
       };
       saveDB(db);
 
