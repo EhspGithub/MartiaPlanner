@@ -1,5 +1,10 @@
+@import "./assets/fonts/vazirmatn.css";
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
 
 /* ============================================================================
    MARTIA PLANNER — LIGHTWEIGHT HIGH-PERFORMANCE DESIGN SYSTEM (Light & Dark)
@@ -56,6 +61,13 @@
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
   }
 }
 

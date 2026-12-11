@@ -42,6 +42,8 @@ async function buildSingleFile() {
         outDir: singleDistDir,
         emptyOutDir: true,
         cssCodeSplit: false,
+        // Inline self-hosted Vazirmatn .woff2 fonts (~51 KB each) as data URIs for 100% offline single-file HTML
+        assetsInlineLimit: 100 * 1024,
         rolldownOptions: {
           output: {
             inlineDynamicImports: true,

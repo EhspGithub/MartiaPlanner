@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "MartiaPlanner",
-  "version": "1.33.0",
+  "version": "1.33.1",
   "identifier": "com.martiaplanner.student",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -38,11 +38,15 @@
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
       }
     },
     "android": {
       "minSdkVersion": 24,
-      "versionCode": 13300
+      "versionCode": 13301
     }
   },
   "plugins": {

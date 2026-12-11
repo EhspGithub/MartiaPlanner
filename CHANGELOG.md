@@ -4,6 +4,14 @@
 
 ---
 
+## [1.33.1] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
+### باندل محلی فونت فارسی Vazirmatn، یکسان‌سازی آیکون ویندوز/اندروید و تثبیت ارتقای درجا (Fixed & Unified)
+- **فونت فارسی محلی و ۱۰۰٪ آفلاین (`src/assets/fonts/`، `src/index.css`، `index.html`، `scripts/build-singlefile.ts`، `vite.config.ts`):** باندل محلی ۷ وزن رسمی `Vazirmatn v33.003` (`300` تا `900`)، تعریف `@theme --font-sans` و ارث‌بری فرم‌ها، حذف لینک `cdn.jsdelivr.net` که توسط CSP در اندروید و دسکتاپ مسدود می‌شد و درون‌ریزی Base64 فونت‌ها در نسخه تک‌فایل HTML.
+- **یکسان‌سازی کامل آیکون در تمام پلتفرم‌ها (`.github/workflows/release-builds.yml`، `src-tauri/tauri.conf.json`، `src-tauri/icons/icon.png`):** اصلاح ترتیب `npx tauri android init` و سپس `npx tauri icon public/pwa-512x512.png`، تنظیم رنگ پس‌زمینه Adaptive Icon اندروید به `#312E81`، همسان‌سازی بایت‌به‌بایت `icon.png` و تعیین صریح `nsis.installerIcon: "icons/icon.ico"`.
+- **تثبیت ارتقای درجا بدون نیاز به حذف نسخه قبلی (`src-tauri/tauri.conf.json`):** حفظ شناسه `com.martiaplanner.student` و نام محصول `MartiaPlanner`، تثبیت `nsis.installMode: "currentUser"` برای NSIS/MSI ویندوز و ارتقای افزایشی `versionCode` اندروید به `13301`.
+
+---
+
 ## [1.33.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
 ### بازطراحی جامع سیستم فضای ابری، احراز هویت ناشناس خودکار، کد دعوت سرورمحور و همگام‌سازی لحظه‌ای Firebase/Supabase (Redesigned & Fixed)
 - **تفکیک کامل زیرساخت ابری از تجربه کاربری (`cloudInfrastructure.ts`، `CloudInfrastructureDrawer.tsx`، `DatabaseConnectionView.tsx`، `SettingsView.tsx`):** انتقال تنظیمات فنی Supabase/Firebase به پنجره مستقل مدیر فنی (با رد خودکار کلیدهای `service_role`/`sb_secret_` و دکمه‌های یک‌کلیک کپی/دانلود SQL و `firestore.rules`) و ارائه رابط مینیمال «اتصال و فضای ابری» همراه با نشانگر زنده موتور متصل (`Firebase` / `Supabase`) در حالت ابری.

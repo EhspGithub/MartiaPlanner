@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.33.0';
+export const APP_VERSION = '1.33.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.33.1',
+    tag: 'v1.33.1',
+    title: 'باندل محلی و آفلاین فونت فارسی Vazirmatn (رفع افت فونت روی گوشی)، یکسان‌سازی کامل آیکون تمام نسخه‌های ویندوز و اندروید، و تثبیت ارتقای درجا (In-Place Upgrade)',
+    changes: [
+      'افزودن محلی ۷ وزن رسمی فونت فارسی Vazirmatn v33.003 (Light تا Black) در src/assets/fonts/ با تعریف @theme --font-sans در Tailwind v4 و حذف وابستگی به CDN خارجی تا فونت در اندروید APK، ویندوز Tauri، PWA و فایل HTML تک‌فایل حتی در حالت آفلاین و تحت CSP سخت‌گیرانه به‌صورت یکدست نمایش داده شود',
+      'اصلاح ترتیب اجرای npx tauri android init و npx tauri icon public/pwa-512x512.png در Workflow اندروید همراه با تنظیم پس‌زمینه Adaptive Icon به رنگ رسمی #312E81 و همسان‌سازی icon.png / installerIcon ویندوز برای یکسان‌بودن کامل آیکون در تمام نسخه‌های ویندوز، اندروید و وب',
+      'تثبیت تنظیمات ارتقای درجا (In-Place Upgrade) در tauri.conf.json با حفظ شناسه com.martiaplanner.student، installMode: currentUser در NSIS و افزایش versionCode اندروید به 13301 (با حفظ پشتیبانی از Keystore دائمی در GitHub Secrets)',
+    ],
+  },
   {
     version: '1.33.0',
     tag: 'v1.33.0',

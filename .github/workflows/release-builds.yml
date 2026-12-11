@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - antigravity/database-audit-fixes
     tags:
       - 'v*'
   workflow_dispatch:
@@ -173,8 +172,12 @@ jobs:
       - name: Initialize & Build Tauri Android APK
         run: |
           npm install --legacy-peer-deps -D @tauri-apps/cli@^2.0.0
-          npx tauri icon public/pwa-512x512.png
           npx tauri android init
+          npx tauri icon public/pwa-512x512.png
+          if [ -f src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml ]; then
+            sed -i 's/#[0-9A-Fa-f]\{6,8\}/#312E81/g' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
+          fi
+          ls -la src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi/
           cat src-tauri/gen/android/app/tauri.properties || true
           npx tauri android build --apk --target aarch64
 
