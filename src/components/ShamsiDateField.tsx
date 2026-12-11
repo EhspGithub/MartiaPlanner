@@ -258,9 +258,9 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           onClick={() => setIsOpen((prev) => !prev)}
           className={`mp-btn-surface ${
             fullWidth ? 'w-full' : 'w-full sm:w-auto'
-          } inline-flex items-center justify-between gap-2.5 rounded-2xl ${
-            compact ? 'px-3 py-2' : 'px-4 py-2.5'
-          } text-xs sm:text-[13px] font-extrabold text-[#1E1B4B] dark:text-white cursor-pointer min-h-[42px]`}
+          } inline-flex items-center justify-between gap-2.5 rounded-full ${
+            compact ? 'px-3.5 py-1.5 min-h-[38px]' : 'px-4 py-2 min-h-[40px]'
+          } text-xs sm:text-[13px] font-extrabold text-[#1E1B4B] dark:text-white cursor-pointer`}
         >
           <span className="inline-flex items-center gap-2 min-w-0">
             <CalendarIcon className="w-4 h-4 text-[#6D28D9] dark:text-violet-400 shrink-0" />

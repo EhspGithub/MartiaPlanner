@@ -700,7 +700,7 @@ git push -u origin main`;
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight">
@@ -717,9 +717,9 @@ git push -u origin main`;
       </div>
 
       {/* Section 1: Persistent Checkbox for Smart Study Reminder in Planner Menu */}
-      <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-l from-indigo-50/70 via-white to-slate-50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
+      <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/25">
+          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
             <Bell className="w-5 h-5" />
           </div>
           <div>
@@ -733,7 +733,7 @@ git push -u origin main`;
         </div>
 
         <label
-          className={`inline-flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-all cursor-pointer select-none shrink-0 self-start sm:self-center ${
+          className={`inline-flex items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-extrabold border transition-all cursor-pointer select-none shrink-0 self-start sm:self-center ${
             smartReminderEnabledState
               ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
               : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
@@ -743,16 +743,16 @@ git push -u origin main`;
             type="checkbox"
             checked={smartReminderEnabledState}
             onChange={handleToggleSmartReminder}
-            className="w-4 h-4 rounded accent-indigo-600 cursor-pointer shrink-0"
+            className="w-4 h-4 rounded accent-[#6D28D9] cursor-pointer shrink-0"
           />
           <span>{smartReminderEnabledState ? 'فعال شد' : 'غیرفعال شد'}</span>
         </label>
       </div>
 
       {/* Section 1-B: Micro-Celebration Animations & Reduced Motion / Minimal Mode Toggle */}
-      <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-gradient-to-l from-emerald-50/70 via-white to-amber-50/35 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xs">
+      <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/25">
+          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>

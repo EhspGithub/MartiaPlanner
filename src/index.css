@@ -2,43 +2,70 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
-   MARTIA PLANNER — UNIFIED DESIGN SYSTEM TOKENS (Light & Dark)
-   Extracted faithfully from the Mobile & Desktop Reference Architecture
+   MARTIA PLANNER — UNIFIED TACTILE LAVENDER DESIGN SYSTEM (Light & Dark)
+   Extracted faithfully from the 6 Mobile & Desktop Reference Designs
+   Optimized for 12-17 student clarity, youthful energy, and low-height cards
 ============================================================================ */
 :root {
-  --mp-canvas: #f4f3ff;
-  --mp-canvas-elevated: #faf9ff;
+  --mp-canvas: #ece8ff;
+  --mp-canvas-elevated: #f7f5ff;
   --mp-surface: #ffffff;
-  --mp-surface-soft: #f8f7ff;
-  --mp-surface-tint: #ede9fe;
-  --mp-border: rgba(124, 58, 237, 0.11);
-  --mp-border-strong: rgba(109, 40, 217, 0.22);
-  --mp-ink-primary: #1e1b4b;
-  --mp-ink-secondary: #4c4873;
-  --mp-ink-muted: #7c779e;
+  --mp-surface-soft: #f5f2ff;
+  --mp-surface-tint: #ebe4ff;
+  --mp-border: rgba(124, 58, 237, 0.12);
+  --mp-border-strong: rgba(109, 40, 217, 0.24);
+  --mp-border-gloss: rgba(255, 255, 255, 0.92);
+  --mp-ink-primary: #1e1846;
+  --mp-ink-secondary: #4e4677;
+  --mp-ink-muted: #7c74a4;
+  --mp-brand-400: #9368ff;
   --mp-brand-500: #7c3aed;
-  --mp-brand-600: #6d28d9;
-  --mp-brand-700: #5b21b6;
+  --mp-brand-600: #6930f2;
+  --mp-brand-700: #5521d6;
   --mp-brand-indigo: #4f46e5;
-  --mp-shadow-card: 0 10px 28px -8px rgba(91, 33, 182, 0.10), 0 2px 6px -1px rgba(91, 33, 182, 0.04);
-  --mp-shadow-shell: 0 16px 42px -14px rgba(76, 29, 149, 0.13), 0 4px 12px -2px rgba(76, 29, 149, 0.05);
-  --mp-shadow-brand: 0 10px 24px -6px rgba(109, 40, 217, 0.42);
+  --mp-shadow-card:
+    0 10px 26px -8px rgba(101, 63, 216, 0.14),
+    0 3px 8px -2px rgba(101, 63, 216, 0.06),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 5px rgba(124, 58, 237, 0.05);
+  --mp-shadow-shell:
+    0 16px 40px -14px rgba(88, 49, 204, 0.16),
+    0 4px 12px -2px rgba(88, 49, 204, 0.06),
+    inset 0 2px 4px rgba(255, 255, 255, 0.92);
+  --mp-shadow-brand:
+    0 10px 24px -6px rgba(109, 40, 217, 0.45),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34);
+  --mp-shadow-icon:
+    0 6px 14px -4px rgba(109, 40, 217, 0.18),
+    inset 0 2px 3px rgba(255, 255, 255, 0.92),
+    inset 0 -2px 4px rgba(124, 58, 237, 0.12);
 }
 
 .dark {
-  --mp-canvas: #0d0b1f;
-  --mp-canvas-elevated: #131029;
-  --mp-surface: #171430;
-  --mp-surface-soft: #1e1a3d;
-  --mp-surface-tint: rgba(124, 58, 237, 0.20);
-  --mp-border: rgba(167, 139, 250, 0.14);
-  --mp-border-strong: rgba(167, 139, 250, 0.28);
+  --mp-canvas: #0d0a1f;
+  --mp-canvas-elevated: #14102c;
+  --mp-surface: #181433;
+  --mp-surface-soft: #201b42;
+  --mp-surface-tint: rgba(139, 92, 246, 0.22);
+  --mp-border: rgba(167, 139, 250, 0.16);
+  --mp-border-strong: rgba(167, 139, 250, 0.30);
+  --mp-border-gloss: rgba(255, 255, 255, 0.08);
   --mp-ink-primary: #f8fafc;
   --mp-ink-secondary: #cbd5e1;
   --mp-ink-muted: #94a3b8;
-  --mp-shadow-card: 0 12px 30px -8px rgba(4, 2, 18, 0.48), 0 2px 8px -2px rgba(4, 2, 18, 0.35);
-  --mp-shadow-shell: 0 18px 46px -12px rgba(3, 1, 14, 0.58);
-  --mp-shadow-brand: 0 10px 26px -6px rgba(124, 58, 237, 0.45);
+  --mp-shadow-card:
+    0 12px 30px -8px rgba(3, 1, 16, 0.54),
+    0 2px 8px -2px rgba(3, 1, 16, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.07);
+  --mp-shadow-shell:
+    0 18px 46px -12px rgba(2, 1, 14, 0.62),
+    inset 0 1px 1px rgba(255, 255, 255, 0.06);
+  --mp-shadow-brand:
+    0 10px 26px -6px rgba(124, 58, 237, 0.50),
+    inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  --mp-shadow-icon:
+    0 6px 14px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.10);
 }
 
 @layer base {
@@ -57,117 +84,226 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Soft Lavender Atmospheric Canvas (matches desktop & mobile reference backgrounds) */
+/* Luminous Soft-Lavender Atmospheric Canvas (matches all 6 reference designs) */
 .bg-student-canvas {
   background-color: var(--mp-canvas);
   background-image:
-    radial-gradient(at 88% 4%, rgba(139, 92, 246, 0.13) 0px, transparent 48%),
-    radial-gradient(at 10% 18%, rgba(99, 102, 241, 0.10) 0px, transparent 46%),
-    radial-gradient(at 52% 96%, rgba(167, 139, 250, 0.10) 0px, transparent 52%);
+    radial-gradient(at 86% 6%, rgba(155, 114, 255, 0.22) 0px, transparent 48%),
+    radial-gradient(at 12% 16%, rgba(129, 140, 248, 0.16) 0px, transparent 46%),
+    radial-gradient(at 50% 94%, rgba(196, 181, 253, 0.22) 0px, transparent 55%),
+    linear-gradient(180deg, #ede9ff 0%, #f4f1ff 48%, #eae4ff 100%);
 }
 
 .dark .bg-student-canvas {
   background-color: var(--mp-canvas);
   background-image:
-    radial-gradient(at 88% 4%, rgba(124, 58, 237, 0.20) 0px, transparent 48%),
-    radial-gradient(at 10% 18%, rgba(79, 70, 229, 0.16) 0px, transparent 46%),
-    radial-gradient(at 52% 96%, rgba(139, 92, 246, 0.12) 0px, transparent 52%);
+    radial-gradient(at 88% 4%, rgba(124, 58, 237, 0.24) 0px, transparent 48%),
+    radial-gradient(at 10% 18%, rgba(79, 70, 229, 0.18) 0px, transparent 46%),
+    radial-gradient(at 52% 96%, rgba(139, 92, 246, 0.14) 0px, transparent 52%);
 }
 
 /* ============================================================================
-   UNIFIED DESIGN SYSTEM PRIMITIVES
+   UNIFIED TACTILE DESIGN SYSTEM PRIMITIVES
 ============================================================================ */
+.mp-header-float {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 243, 255, 0.94) 100%);
+  border: 1px solid var(--mp-border-gloss);
+  box-shadow:
+    0 10px 28px -10px rgba(91, 33, 182, 0.14),
+    0 2px 6px -1px rgba(91, 33, 182, 0.05),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+}
+
+.dark .mp-header-float {
+  background: linear-gradient(180deg, rgba(24, 20, 51, 0.94) 0%, rgba(18, 15, 40, 0.94) 100%);
+  border-color: var(--mp-border);
+  box-shadow:
+    0 12px 32px -10px rgba(2, 1, 14, 0.62),
+    inset 0 1px 1px rgba(255, 255, 255, 0.08);
+}
+
+.mp-sidebar-float {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(245, 242, 255, 0.93) 100%);
+  border: 1px solid var(--mp-border-gloss);
+  box-shadow: var(--mp-shadow-shell);
+}
+
+.dark .mp-sidebar-float {
+  background: linear-gradient(180deg, rgba(24, 20, 51, 0.94) 0%, rgba(18, 15, 40, 0.94) 100%);
+  border-color: var(--mp-border);
+}
+
 .mp-shell {
-  background-color: rgba(255, 255, 255, 0.78);
-  border: 1px solid var(--mp-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(247, 244, 255, 0.72) 100%);
+  border: 1px solid var(--mp-border-gloss);
   box-shadow: var(--mp-shadow-shell);
   backdrop-filter: blur(12px);
 }
 
 .dark .mp-shell {
-  background-color: rgba(20, 17, 42, 0.88);
+  background: linear-gradient(180deg, rgba(22, 18, 46, 0.88) 0%, rgba(16, 13, 36, 0.88) 100%);
+  border-color: var(--mp-border);
 }
 
 .mp-card {
-  background-color: var(--mp-surface);
-  border: 1px solid var(--mp-border);
+  background: linear-gradient(180deg, #ffffff 0%, #f8f6ff 100%);
+  border: 1px solid var(--mp-border-gloss);
   box-shadow: var(--mp-shadow-card);
 }
 
+.dark .mp-card {
+  background: linear-gradient(180deg, #1b1738 0%, #16132f 100%);
+  border-color: var(--mp-border);
+}
+
 .mp-card-interactive {
-  background-color: var(--mp-surface);
-  border: 1px solid var(--mp-border);
+  background: linear-gradient(180deg, #ffffff 0%, #f7f4ff 100%);
+  border: 1px solid var(--mp-border-gloss);
   box-shadow: var(--mp-shadow-card);
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 180ms ease,
     border-color 180ms ease;
 }
 
+.dark .mp-card-interactive {
+  background: linear-gradient(180deg, #1b1738 0%, #16132f 100%);
+  border-color: var(--mp-border);
+}
+
 .mp-card-interactive:hover {
   border-color: var(--mp-border-strong);
   transform: translateY(-2px);
-  box-shadow: 0 16px 34px -10px rgba(91, 33, 182, 0.16), 0 4px 10px -2px rgba(91, 33, 182, 0.06);
+  box-shadow:
+    0 16px 34px -10px rgba(101, 63, 216, 0.22),
+    0 4px 12px -2px rgba(101, 63, 216, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.98);
 }
 
 .dark .mp-card-interactive:hover {
-  box-shadow: 0 18px 38px -10px rgba(3, 1, 14, 0.65), 0 0 0 1px rgba(167, 139, 250, 0.22);
+  box-shadow:
+    0 18px 38px -10px rgba(3, 1, 16, 0.70),
+    0 0 0 1px rgba(167, 139, 250, 0.28);
 }
 
+/* Glossy 3D Soft-Lavender Icon Badge Tile */
+.mp-icon-tile {
+  background: linear-gradient(145deg, #f5f0ff 0%, #e4daff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--mp-shadow-icon);
+}
+
+.dark .mp-icon-tile {
+  background: linear-gradient(145deg, rgba(139, 92, 246, 0.26) 0%, rgba(99, 56, 246, 0.16) 100%);
+  border-color: rgba(167, 139, 250, 0.24);
+}
+
+/* Signature Vibrant Violet Hero Banners */
 .mp-hero-violet {
-  background: linear-gradient(135deg, #2d197b 0%, #4e25b8 54%, #7c3aed 100%);
-  box-shadow: 0 18px 40px -12px rgba(67, 31, 158, 0.42);
+  background: linear-gradient(125deg, #5b28d8 0%, #6f3ef5 48%, #8f63ff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 18px 38px -12px rgba(93, 47, 214, 0.44),
+    inset 0 2px 3px rgba(255, 255, 255, 0.26);
+}
+
+.dark .mp-hero-violet {
+  background: linear-gradient(125deg, #371a8a 0%, #5627cf 50%, #7644f0 100%);
+  border-color: rgba(196, 181, 253, 0.24);
+  box-shadow:
+    0 18px 40px -12px rgba(4, 2, 20, 0.65),
+    inset 0 1px 2px rgba(255, 255, 255, 0.18);
 }
 
 .mp-hero-home-desktop {
-  background: linear-gradient(135deg, #f2edff 0%, #e4dcff 52%, #d5c7ff 100%);
-  border: 1px solid rgba(124, 58, 237, 0.14);
-  box-shadow: 0 14px 36px -12px rgba(91, 33, 182, 0.15);
+  background: linear-gradient(130deg, #f3eeff 0%, #e2d6ff 52%, #d2bfff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  box-shadow:
+    0 16px 36px -12px rgba(105, 65, 216, 0.20),
+    inset 0 2px 4px rgba(255, 255, 255, 0.92),
+    inset 0 -3px 8px rgba(124, 58, 237, 0.10);
 }
 
 .dark .mp-hero-home-desktop {
-  background: linear-gradient(135deg, #241663 0%, #3d2094 52%, #5c2fd1 100%);
-  border-color: rgba(167, 139, 250, 0.22);
-  box-shadow: 0 16px 40px -12px rgba(4, 2, 20, 0.55);
+  background: linear-gradient(130deg, #27176c 0%, #4222a3 52%, #6334e0 100%);
+  border-color: rgba(167, 139, 250, 0.26);
+  box-shadow:
+    0 16px 40px -12px rgba(4, 2, 20, 0.60),
+    inset 0 1px 2px rgba(255, 255, 255, 0.16);
 }
 
 .mp-hero-home-mobile {
-  background: linear-gradient(135deg, #431f9e 0%, #6531d5 54%, #8b5cf6 100%);
-  box-shadow: 0 14px 34px -10px rgba(76, 29, 149, 0.42);
+  background: linear-gradient(130deg, #6533e6 0%, #8253fb 55%, #a27dff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 16px 34px -10px rgba(98, 48, 224, 0.44),
+    inset 0 2px 3px rgba(255, 255, 255, 0.28);
 }
 
+/* Signature Purple Gradient Header Bar for Activity Cards (matches Planning Desktop & Mobile refs) */
+.mp-activity-header {
+  background: linear-gradient(95deg, #6b38f5 0%, #8354ff 55%, #9970ff 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.28);
+}
+
+.dark .mp-activity-header {
+  background: linear-gradient(95deg, #4b22bd 0%, #6433df 55%, #7c4df2 100%);
+}
+
+/* Primary Glossy Pill CTA */
 .mp-btn-primary {
-  background: linear-gradient(135deg, #7c3aed 0%, #6338f6 52%, #4f46e5 100%);
+  background: linear-gradient(135deg, #8b5cf6 0%, #6e35f7 52%, #5925dc 100%);
   color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: var(--mp-shadow-brand);
   transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
 }
 
 .mp-btn-primary:hover:not(:disabled) {
   filter: brightness(1.06);
-  box-shadow: 0 12px 28px -6px rgba(109, 40, 217, 0.52);
+  box-shadow:
+    0 12px 28px -6px rgba(109, 40, 217, 0.55),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
 }
 
 .mp-btn-primary:active:not(:disabled) {
   transform: scale(0.985);
 }
 
+/* Tactile Soft-3D White Pill/Surface Button */
 .mp-btn-surface {
-  background-color: var(--mp-surface);
-  border: 1px solid var(--mp-border);
+  background: linear-gradient(180deg, #ffffff 0%, #f6f3ff 100%);
+  border: 1px solid var(--mp-border-gloss);
   color: var(--mp-ink-primary);
-  box-shadow: 0 4px 14px -4px rgba(91, 33, 182, 0.08);
-  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  box-shadow:
+    0 5px 14px -4px rgba(101, 63, 216, 0.14),
+    0 1px 3px rgba(101, 63, 216, 0.05),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.96);
+  transition: background 150ms ease, border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.dark .mp-btn-surface {
+  background: linear-gradient(180deg, #211c44 0%, #191536 100%);
+  border-color: var(--mp-border);
+  color: var(--mp-ink-primary);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.42);
 }
 
 .mp-btn-surface:hover:not(:disabled) {
   border-color: var(--mp-border-strong);
-  background-color: var(--mp-surface-soft);
+  transform: translateY(-1px);
+  box-shadow:
+    0 8px 18px -4px rgba(101, 63, 216, 0.18),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.98);
 }
 
 .mp-sidebar-active {
-  background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 52%, #5b21b6 100%);
+  background: linear-gradient(135deg, #9568ff 0%, #7339f7 54%, #5d26df 100%);
   color: #ffffff;
-  box-shadow: 0 8px 20px -5px rgba(109, 40, 217, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 10px 22px -6px rgba(109, 40, 217, 0.48),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.36);
 }
 
 .mp-modal-surface {
@@ -202,13 +338,10 @@
 
 /*
  * Android Tauri 2 Edge-to-Edge & Mobile System Bar Safe Offsets
- * Ensures the bottom navigation tabs sit completely ABOVE Android's 48dp–54dp
- * system navigation bar (Back / Home / Recents) even when WebView reports env() as 0px.
  */
 @media (max-width: 767px) {
   .mobile-safe-header {
-    padding-top: max(env(safe-area-inset-top, 0px), 12px);
-    height: calc(3.75rem + max(env(safe-area-inset-top, 0px), 12px));
+    padding-top: max(env(safe-area-inset-top, 0px), 10px);
   }
 
   .mobile-bottom-nav-shell {

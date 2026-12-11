@@ -155,13 +155,13 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
             setIsModalOpen(true);
           }
         }}
-        className={`group relative overflow-hidden rounded-2xl border border-amber-300/85 dark:border-amber-700/75 bg-gradient-to-l from-amber-50/95 via-emerald-50/80 to-indigo-50/90 dark:from-amber-950/45 dark:via-emerald-950/35 dark:to-indigo-950/45 px-4 py-2.5 shadow-sm hover:shadow-md transition-all cursor-pointer flex items-center justify-between gap-3 ${
+        className={`group relative overflow-hidden rounded-[22px] border border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-l from-[#FFFBEB] via-[#FEF9E7] to-[#F7F4FF] dark:from-amber-950/45 dark:via-emerald-950/35 dark:to-indigo-950/45 px-4 py-2.5 shadow-[0_8px_22px_-8px_rgba(217,119,6,0.20)] hover:shadow-[0_12px_26px_-8px_rgba(217,119,6,0.28)] transition-all cursor-pointer flex items-center justify-between gap-3 ${
           celebrationEnabled ? 'martia-spring-pop' : ''
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`relative w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25 ${
+            className={`relative w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 shadow-[0_6px_14px_-3px_rgba(245,158,11,0.45)] ${
               celebrationEnabled ? 'martia-gift-spring-icon' : ''
             }`}
           >
@@ -173,22 +173,22 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
+              <span className="text-xs sm:text-[13.5px] font-black text-[#1E1846] dark:text-white truncate">
                 تبریک! هدف برنامه‌ریزی این روز با موفقیت محقق شد
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0">
+              <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0">
                 <Trophy className="w-3 h-3" />
                 دستاورد روزانه
               </span>
             </div>
-            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300 truncate mt-0.5 tabular-nums">
+            <p className="text-[11px] font-bold text-[#665F8A] dark:text-slate-300 truncate mt-0.5 tabular-nums">
               {toPersianDigits(stats.completedTasks)} از {toPersianDigits(stats.totalTasks)} مأموریت تکمیل شد •{' '}
               {formatHoursAndMinutesPersian(stats.actualStudyMinutes)} مطالعه مفید — برای مشاهده کارت جایزه کلیک کنید
             </p>
           </div>
         </div>
 
-        <span className="shrink-0 rounded-xl bg-amber-500/20 dark:bg-amber-400/20 border border-amber-400/40 px-2.5 py-1 text-[11px] font-black text-amber-900 dark:text-amber-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors whitespace-nowrap">
+        <span className="shrink-0 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#FCD34D] dark:bg-amber-400/20 border border-amber-400/50 px-3.5 py-1.5 text-[11px] font-black text-amber-950 dark:text-amber-200 shadow-xs group-hover:brightness-105 transition-all whitespace-nowrap">
           مشاهده دستاورد
         </span>
       </div>

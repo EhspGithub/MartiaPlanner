@@ -182,7 +182,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Page Header Row */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
         <div className="relative z-10">
           <h1 className="text-xl sm:text-2xl font-black tracking-tight">
@@ -197,7 +197,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
           <button
             type="button"
             onClick={handleStartEdit}
-            className="relative z-10 inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[42px] shadow-md"
+            className="relative z-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] shadow-md"
           >
             <Edit3 className="w-4 h-4 text-[#6338F6] shrink-0" />
             <span>ویرایش پروفایل</span>

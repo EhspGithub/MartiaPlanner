@@ -471,15 +471,15 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Vibrant Header Banner */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-6">
+      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6">
         <div className="pointer-events-none absolute -top-20 -left-20 h-56 w-56 rounded-full bg-[#A78BFA]/20 blur-3xl" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
               <Sparkles className="w-4 h-4" />
               <span>قفسه کتاب‌های درسی متوسطه اول (هفتم، هشتم و نهم)</span>
             </div>
-            <h1 className="text-2xl font-black tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">
               تعریف درس‌ها و ساختار آموزشی کتاب‌ها
             </h1>
             <p className="text-xs sm:text-sm text-[#EDE9FE]">
@@ -498,7 +498,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               setSubjectError(null);
               setShowAddSubjectModal(true);
             }}
-            className="flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 text-xs font-black text-[#231942] hover:bg-[#F5F3FF] transition-colors cursor-pointer self-start sm:self-auto min-h-[42px] shadow-md shrink-0"
+            className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-[#231942] hover:bg-[#F5F3FF] transition-colors cursor-pointer self-start sm:self-auto min-h-[40px] shadow-md shrink-0"
           >
             <Plus className="w-4 h-4 text-[#6338F6]" />
             <span>افزودن کتاب درسی جدید</span>
@@ -807,7 +807,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         </div>
 
         {/* Left Column: Units (فصل‌ها / درس‌ها) of Selected Subject */}
-        <div className="lg:col-span-7 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+        <div className="lg:col-span-7 mp-card rounded-[24px] overflow-hidden">
           {activeSubject ? (
             <>
               <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
