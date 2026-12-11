@@ -337,7 +337,7 @@ export default function App() {
     const seq = ++bootstrapRequestSeqRef.current;
     try {
       setError(null);
-      api.invalidateCache('bootstrap', fromCloudSync);
+      api.invalidateCache(fromCloudSync ? 'all' : 'bootstrap', fromCloudSync);
       const data = await api.getBootstrap();
       if (seq !== bootstrapRequestSeqRef.current) return;
       setBootstrapData(data);

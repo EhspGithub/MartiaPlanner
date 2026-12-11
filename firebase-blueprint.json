@@ -424,7 +424,11 @@
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserAccount" },
-      "description": "Private user account profiles restricted strictly to owner UID."
+      "description": "Private user account profiles (including myWorkspaceIds) restricted strictly to owner UID (Anonymous or Linked)."
+    },
+    "/workspaceInvites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvite" },
+      "description": "Non-enumerable exact-code invite registry enabling atomic server-verified invite redemption without leaking student data."
     },
     "/workspaceDirectory/{workspaceCode}": {
       "schema": { "$ref": "#/entities/WorkspaceDirectoryEntry" },

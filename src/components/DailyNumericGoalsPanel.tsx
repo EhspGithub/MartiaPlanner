@@ -121,6 +121,14 @@ export const DailyNumericGoalsPanel: React.FC = () => {
     loadDayGoalsAndActuals(selectedDate);
   }, [selectedDate, loadDayGoalsAndActuals]);
 
+  useEffect(() => {
+    const onCloudUpdated = () => {
+      void loadDayGoalsAndActuals(selectedDate);
+    };
+    window.addEventListener('martia:cloud-sync-updated', onCloudUpdated);
+    return () => window.removeEventListener('martia:cloud-sync-updated', onCloudUpdated);
+  }, [selectedDate, loadDayGoalsAndActuals]);
+
   // Calculate live actuals for the selected day from logged study plans
   const studyPlans = dayPlans.filter((p) => Number(p.is_study) === 1);
   const actualStudyMinutes = studyPlans.reduce(

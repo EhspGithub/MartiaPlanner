@@ -5,6 +5,7 @@ import {
   RefreshCw,
   Copy,
   Check,
+  Share2,
   AlertTriangle,
   CheckCircle2,
   ArrowUpCircle,
@@ -15,42 +16,37 @@ import {
   Users,
   UserPlus,
   PlusCircle,
-  LogIn,
   LogOut,
-  HelpCircle,
   KeyRound,
   Crown,
   Ban,
   UserCheck,
   Trash2,
-  Clock,
   WifiOff,
   FileClock,
-  Database,
   ChevronDown,
   ChevronUp,
   X,
+  Wrench,
+  Lock,
+  Mail,
+  Archive,
+  Info,
 } from 'lucide-react';
 import {
   firebaseCloudSync,
-  FIREBASE_CONFIG_METADATA,
-  SUPABASE_SETUP_SQL_SCRIPT,
-  extractSupabaseProjectRef,
   type CloudSyncStatus,
-  type CloudProviderType,
   type ConnectionModeType,
   type WorkspaceMemberRecord,
-  type WorkspaceJoinRequestRecord,
 } from '../services/firebaseCloudSync.ts';
 import { api } from '../services/api.ts';
 import { toPersianDigits, formatJalaliNumeric } from '../utils/jalali.ts';
 import { loadUserAccount, USER_ACCOUNT_EVENT_NAME, type LocalUserAccount } from '../utils/userAccount.ts';
 import {
   WORKSPACE_ROLE_LABELS,
-  WORKSPACE_ROLE_DESCRIPTIONS,
-  MEMBERSHIP_STATUS_LABELS,
   type WorkspaceMemberRole,
 } from '../utils/permissions.ts';
+import { CloudInfrastructureDrawer } from './CloudInfrastructureDrawer.tsx';
 
 interface DatabaseConnectionViewProps {
   onDataSynced?: () => Promise<void> | void;
@@ -74,12 +70,12 @@ const SYNC_STATE_META: Record<
   { label: string; badgeClass: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   offline_local: {
-    label: 'حالت آفلاین فعال',
+    label: 'استفاده شخصی (آفلاین)',
     badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
     icon: HardDrive,
   },
   synced: {
-    label: 'آنلاین و همگام‌شده',
+    label: 'متصل و همگام‌سازی فعال',
     badgeClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
     icon: CheckCircle2,
   },
@@ -89,100 +85,75 @@ const SYNC_STATE_META: Record<
     icon: RefreshCw,
   },
   pending_changes: {
-    label: 'تغییرات در انتظار ارسال',
+    label: 'در حال همگام‌سازی (تغییرات در انتظار)',
     badgeClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-    icon: Clock,
+    icon: RefreshCw,
   },
   disconnected: {
-    label: 'قطع ارتباط با سرور',
+    label: 'اتصال قطع شده',
     badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
     icon: WifiOff,
   },
   error: {
-    label: 'خطای همگام‌سازی',
+    label: 'خطا در همگام‌سازی',
     badgeClass: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+    icon: AlertTriangle,
+  },
+  needs_check: {
+    label: 'نیاز به بررسی اتصال',
+    badgeClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
     icon: AlertTriangle,
   },
 };
 
-const FieldTooltip: React.FC<{ text: string }> = ({ text }) => {
-  const [open, setOpen] = useState(false);
-  const blurTimerRef = useRef<number | null>(null);
-  useEffect(() => {
-    return () => {
-      if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
-    };
-  }, []);
-  return (
-    <span className="relative inline-flex items-center">
-      <button
-        type="button"
-        onClick={() => setOpen((p) => !p)}
-        onBlur={() => {
-          if (blurTimerRef.current !== null) window.clearTimeout(blurTimerRef.current);
-          blurTimerRef.current = window.setTimeout(() => {
-            blurTimerRef.current = null;
-            setOpen(false);
-          }, 180);
-        }}
-        aria-label="راهنمای دریافت مقدار"
-        className="p-0.5 rounded-full text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer"
-      >
-        <HelpCircle className="w-3.5 h-3.5" />
-      </button>
-      {open && (
-        <span className="absolute bottom-full right-0 mb-1.5 z-40 w-64 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 text-white text-[11px] font-medium leading-relaxed p-2.5 shadow-lg">
-          {text}
-        </span>
-      )}
-    </span>
-  );
-};
-
 export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   onDataSynced,
-  onNavigateToProfile,
 }) => {
   const [status, setStatus] = useState<CloudSyncStatus>(() => firebaseCloudSync.getStatus());
   const [localAccount, setLocalAccount] = useState<LocalUserAccount | null>(() => loadUserAccount());
 
-  // Supabase config & auth inputs
-  const [sbUrlInput, setSbUrlInput] = useState<string>(status.supabaseUrl);
-  const [sbKeyInput, setSbKeyInput] = useState<string>(status.supabaseAnonKey);
-  const [sbEmail, setSbEmail] = useState<string>('');
-  const [sbPassword, setSbPassword] = useState<string>('');
-  const [sbAuthMode, setSbAuthMode] = useState<'signin' | 'signup'>('signin');
-  const [showSqlScript, setShowSqlScript] = useState<boolean>(false);
-
-  // Create / Join Workspace inputs
+  // Create Workspace Form (Minimal: Name + Optional Description + Local Data Migration choice)
   const [newWsName, setNewWsName] = useState<string>(
     localAccount?.fullName ? `فضای کاری ${localAccount.fullName}` : 'فضای کاری مطالعاتی'
   );
-  const [joinCodeInput, setJoinCodeInput] = useState<string>('');
-  const [joinInviteInput, setJoinInviteInput] = useState<string>('');
+  const [newWsDesc, setNewWsDesc] = useState<string>('');
+  const [migrateLocalData, setMigrateLocalData] = useState<boolean>(true);
+
+  // Join by Invite Code Form (ONLY Invite Code + Display Name — zero technical fields!)
+  const [inviteCodeInput, setInviteCodeInput] = useState<string>('');
   const [joinDisplayName, setJoinDisplayName] = useState<string>(
     status.collaboratorName || localAccount?.fullName || ''
   );
-  const [joinRequestedRole, setJoinRequestedRole] = useState<WorkspaceMemberRole>(
-    localAccount?.userType || 'parent'
-  );
 
-  // My Workspace Display Name edit
-  const [myDisplayNameInput, setMyDisplayNameInput] = useState<string>(status.collaboratorName);
-
-  // Manager invite creation & transfer ownership confirmation
+  // Invite Creation Controls (Owner Only)
   const [inviteRole, setInviteRole] = useState<WorkspaceMemberRole>('parent');
-  const [requestRoleOverrides, setRequestRoleOverrides] = useState<
-    Record<string, { role: WorkspaceMemberRole; canEdit: boolean }>
-  >({});
+  const [inviteCanEdit, setInviteCanEdit] = useState<boolean>(false);
+  const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(168); // 7 days
+  const [inviteMaxUses, setInviteMaxUses] = useState<number>(5);
+  const [revokePrevOnRotate, setRevokePrevOnRotate] = useState<boolean>(false);
+  const [showInviteAdvanced, setShowInviteAdvanced] = useState<boolean>(false);
+
+  // Member & Workspace Lifecycle Confirmations
   const [transferTarget, setTransferTarget] = useState<WorkspaceMemberRecord | null>(null);
+  const [confirmLeaveOpen, setConfirmLeaveOpen] = useState<boolean>(false);
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState<boolean>(false);
   const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
+  const [showTechErrorDetail, setShowTechErrorDetail] = useState<boolean>(false);
+
+  // Optional Identity Linking / Device Recovery Drawer
+  const [showIdentitySection, setShowIdentitySection] = useState<boolean>(false);
+  const [identityTab, setIdentityTab] = useState<'link' | 'recover'>('link');
+  const [identityEmail, setIdentityEmail] = useState<string>('');
+  const [identityPassword, setIdentityPassword] = useState<string>('');
+
+  // Technical Infrastructure Drawer (Hidden from regular UX)
+  const [infraDrawerOpen, setInfraDrawerOpen] = useState<boolean>(false);
 
   // Conflict resolution per-record choices
   const [perRecordChoices, setPerRecordChoices] = useState<Record<string, 'local' | 'remote'>>({});
   const [showConflictDetails, setShowConflictDetails] = useState<boolean>(false);
 
-  // UI feedback
+  // Feedback & Busy State
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -199,15 +170,11 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus((next) => {
       setStatus(next);
-      setMyDisplayNameInput((prev) => (prev ? prev : next.collaboratorName));
     });
     const onAccountUpdated = (e: Event) => {
       const detail = (e as CustomEvent<LocalUserAccount | null>).detail;
       const acct = detail !== undefined ? detail : loadUserAccount();
       setLocalAccount(acct);
-      if (acct?.userType) {
-        setJoinRequestedRole(acct.userType);
-      }
       if (acct?.fullName) {
         setJoinDisplayName((prev) => (prev ? prev : acct.fullName));
       }
@@ -241,10 +208,11 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     }, 6000);
   };
 
-  const handleCopy = async (key: string, value: string) => {
+  const handleCopy = async (key: string, value: string, successText?: string) => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKey(key);
+      if (successText) showToast('success', successText);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => {
         copyTimerRef.current = null;
@@ -253,87 +221,55 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     } catch {}
   };
 
+  const handleShareInvite = async (code: string) => {
+    const shareText = `دعوت به فضای کاری «${status.workspaceName}» در مارتیا پلنر\nکد دعوت اختصاصی: ${code}\n\nدر برنامه مارتیا پلنر، وارد بخش «تنظیمات ← اتصال و فضای ابری» شوید، «استفاده مشترک» را انتخاب کنید و کد بالا را در قسمت «پیوستن با کد دعوت» وارد نمایید.`;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `دعوت به ${status.workspaceName}`,
+          text: shareText,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard if user cancels or share unsupported
+      }
+    }
+    await handleCopy(`share-${code}`, shareText, 'متن آماده دعوت همراه با کد کپی شد؛ اکنون می‌توانید آن را در پیام‌رسان ارسال کنید.');
+  };
+
   const handleSwitchMode = async (mode: ConnectionModeType) => {
     setBusyAction(`mode-${mode}`);
     setFeedback(null);
     await firebaseCloudSync.setConnectionMode(mode);
     setBusyAction(null);
     if (mode === 'offline') {
-      showToast('success', 'حالت آفلاین فعال شد. تمام داده‌ها فقط روی همین دستگاه ذخیره می‌شوند و هیچ درخواستی به سرور ارسال نمی‌شود.');
+      showToast('success', 'حالت استفاده شخصی فعال شد. اطلاعات شما فقط روی همین دستگاه نگهداری می‌شوند.');
     } else {
-      showToast('success', 'حالت آنلاین فعال شد. برای اتصال یا ساخت فضای کاری مشترک، موتور ابری و احراز هویت را تکمیل کنید.');
-    }
-  };
-
-  const handleSwitchProvider = async (provider: CloudProviderType) => {
-    setBusyAction(`provider-${provider}`);
-    await firebaseCloudSync.setProvider(provider);
-    setBusyAction(null);
-  };
-
-  const handleSaveSupabaseConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sbUrlInput.trim() || !sbKeyInput.trim()) {
-      showToast('error', 'وارد کردن Project URL و کلید عمومی (Publishable Key) الزامی است.');
-      return;
-    }
-    const cleanKeyLower = sbKeyInput.trim().toLowerCase();
-    if (cleanKeyLower.includes('service_role') || cleanKeyLower.startsWith('sb_secret_')) {
-      showToast('error', 'هرگز Service Role Key یا Secret Key را وارد نکنید! فقط Publishable / Anon Key مجاز است.');
-      return;
-    }
-    setBusyAction('save-sb-config');
-    const saved = await firebaseCloudSync.setSupabaseCredentials(sbUrlInput, sbKeyInput);
-    setBusyAction(null);
-    if (saved) {
-      showToast('success', 'تنظیمات اتصال Supabase ذخیره شد. اکنون وارد حساب کاربری Supabase شوید.');
-    } else {
-      showToast('error', 'کلید واردشده نامعتبر است (احتمالاً کلید Service Role / Secret). فقط کلید عمومی Anon / Publishable مجاز است.');
-    }
-  };
-
-  const handleSupabaseGoogleSignIn = async () => {
-    setBusyAction('sb-google-auth');
-    const ok = await firebaseCloudSync.signInSupabaseWithGoogle();
-    setBusyAction(null);
-    if (ok) {
-      showToast('success', 'در حال انتقال به صفحه ورود گوگل در Supabase...');
-    }
-  };
-
-  const handleFirebaseGoogleSignIn = async () => {
-    setBusyAction('fb-auth');
-    const ok = await firebaseCloudSync.signInWithGoogleForFirebase();
-    setBusyAction(null);
-    if (ok) {
-      showToast('success', 'ورود امن با حساب گوگل انجام شد. اکنون می‌توانید فضای کاری جدید بسازید یا به فضای کاری موجود بپیوندید.');
-    }
-  };
-
-  const handleSupabaseAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!sbEmail.trim() || sbPassword.length < 6) {
-      showToast('error', 'ایمیل معتبر و رمز عبور حداقل ۶ کاراکتری وارد کنید.');
-      return;
-    }
-    setBusyAction('sb-auth');
-    const ok = await firebaseCloudSync.signInSupabaseWithEmail(sbEmail, sbPassword, sbAuthMode);
-    setBusyAction(null);
-    if (ok) {
-      setSbPassword('');
-      showToast('success', 'احراز هویت در Supabase با موفقیت انجام شد.');
+      showToast('success', 'حالت فضای ابری فعال شد. اکنون می‌توانید فضای کاری جدید بسازید یا با کد دعوت بپیوندید.');
     }
   };
 
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newWsName.trim()) {
+      showToast('error', 'لطفاً نام فضای کاری را وارد کنید.');
+      return;
+    }
     setBusyAction('create-ws');
-    const res = await firebaseCloudSync.createNewWorkspace(newWsName);
+    const res = await firebaseCloudSync.createNewWorkspace(newWsName, {
+      description: newWsDesc,
+      migrateLocalData,
+      inviteRole: 'parent',
+      inviteCanEdit: false,
+      inviteExpiresHours: 168,
+      inviteMaxUses: 5,
+    });
     setBusyAction(null);
-    if (res.success && res.workspaceId) {
+    if (res.success && res.inviteCode) {
+      setNewWsDesc('');
       showToast(
         'success',
-        `فضای کاری جدید با کد اختصاصی ${res.workspaceId} ساخته شد و شما به‌عنوان مدیر اولیه ثبت شدید.`
+        `فضای کاری با موفقیت ایجاد شد و کد دعوت اختصاصی (${res.inviteCode}) آماده اشتراک‌گذاری با والدین است.`
       );
       if (onDataSynced) await onDataSynced();
     } else if (res.error) {
@@ -341,92 +277,70 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     }
   };
 
-  const handleRequestJoin = async (e: React.FormEvent) => {
+  const handleJoinByInviteCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusyAction('join-ws');
-    const res = await firebaseCloudSync.requestJoinWorkspace({
-      workspaceCode: joinCodeInput,
-      inviteCode: joinInviteInput,
-      displayName: joinDisplayName,
-      requestedRole: joinRequestedRole,
+    if (!inviteCodeInput.trim()) {
+      showToast('error', 'لطفاً کد دعوت دریافت‌شده را وارد کنید.');
+      return;
+    }
+    setBusyAction('join-invite');
+    const res = await firebaseCloudSync.joinWorkspaceByInviteCode(inviteCodeInput, joinDisplayName);
+    setBusyAction(null);
+    if (res.success) {
+      setInviteCodeInput('');
+      showToast('success', res.message || 'با موفقیت به فضای کاری متصل شدید.');
+      if (onDataSynced) await onDataSynced();
+    } else {
+      showToast('error', res.message || 'اتصال با این کد دعوت ناموفق بود.');
+    }
+  };
+
+  const handleCreateOrRotateInvite = async (forceRevokePrevious = false) => {
+    setBusyAction('create-invite');
+    const res = await firebaseCloudSync.createWorkspaceInvite(inviteRole, {
+      canEditPlans: inviteRole === 'student' ? true : inviteCanEdit,
+      expiresHours: inviteExpiryHours,
+      maxUses: inviteMaxUses,
+      revokePrevious: forceRevokePrevious || revokePrevOnRotate,
     });
     setBusyAction(null);
-    if (res.success) {
-      showToast('success', res.message || 'درخواست عضویت ثبت شد.');
-    } else {
-      showToast('error', res.message || 'ارسال درخواست عضویت ناموفق بود.');
-    }
-  };
-
-  const handleSaveMyDisplayName = async () => {
-    setBusyAction('save-display-name');
-    const res = await firebaseCloudSync.updateMyWorkspaceDisplayName(myDisplayNameInput);
-    setBusyAction(null);
-    if (res.success) {
-      showToast('success', 'نام نمایشی شما در فضای کاری مشترک به‌روزرسانی شد.');
+    if (res.success && res.inviteCode) {
+      showToast('success', `کد دعوت جدید (${res.inviteCode}) تولید شد.`);
     } else if (res.error) {
       showToast('error', res.error);
     }
   };
 
-  const handleDownloadSafetyBackup = async () => {
-    try {
-      const dump = await api.exportBackup();
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `MartiaPlanner-SafetyBackup-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('success', 'نسخه پشتیبان احتیاطی با موفقیت روی دستگاه ذخیره شد.');
-    } catch {
-      showToast('error', 'خطا در تهیه نسخه پشتیبان احتیاطی.');
-    }
-  };
-
-  const handleResolveConflict = async (action: 'smart_merge' | 'use_cloud' | 'use_local' | 'cancel') => {
-    setBusyAction(`conflict-${action}`);
-    const ok = await firebaseCloudSync.resolveConflictWithAction(
-      action,
-      action === 'smart_merge' ? perRecordChoices : undefined
-    );
-    setBusyAction(null);
-    if (ok) {
-      if (action !== 'cancel' && onDataSynced) await onDataSynced();
-      const labels: Record<typeof action, string> = {
-        smart_merge: 'ادغام هوشمند بدون تکرار (با اعمال انتخاب‌ها و حذف‌ها) با موفقیت انجام شد.',
-        use_cloud: 'نسخه فضای ابری با موفقیت روی دستگاه جایگزین شد.',
-        use_local: 'نسخه محلی شما با موفقیت در فضای ابری ذخیره شد.',
-        cancel: 'عملیات لغو شد و هیچ تغییری در داده‌های محلی یا ابری ایجاد نشد.',
-      };
-      showToast('success', labels[action]);
-    }
-  };
-
-  const handleApproveRequest = async (req: WorkspaceJoinRequestRecord) => {
-    const override = requestRoleOverrides[req.requesterUid] || {
-      role: req.requestedRole,
-      canEdit: req.requestedRole === 'student' || req.requestedRole === 'manager',
-    };
-    setBusyAction(`approve-${req.requesterUid}`);
-    const res = await firebaseCloudSync.approveJoinRequest(req, override.role, override.canEdit);
+  const handleRevokeInvite = async (code: string) => {
+    setBusyAction(`revoke-${code}`);
+    const res = await firebaseCloudSync.revokeWorkspaceInvite(code);
     setBusyAction(null);
     if (res.success) {
-      showToast('success', `عضویت ${req.displayName} با نقش «${WORKSPACE_ROLE_LABELS[override.role]}» تأیید شد.`);
+      showToast('success', 'کد دعوت انتخاب‌شده با موفقیت لغو شد و دیگر قابل استفاده نیست.');
     } else if (res.error) {
       showToast('error', res.error);
     }
   };
 
-  const handleRejectRequest = async (req: WorkspaceJoinRequestRecord) => {
-    setBusyAction(`reject-${req.requesterUid}`);
-    const res = await firebaseCloudSync.rejectJoinRequest(req);
+  const handleLeaveWorkspace = async () => {
+    setBusyAction('leave-ws');
+    const res = await firebaseCloudSync.leaveWorkspaceOnServer();
     setBusyAction(null);
+    setConfirmLeaveOpen(false);
     if (res.success) {
-      showToast('success', `درخواست عضویت ${req.displayName} رد شد.`);
+      showToast('success', 'از فضای کاری خارج شدید. اطلاعات اصلی فضای کاری بدون تغییر باقی ماند.');
+    } else if (res.error) {
+      showToast('error', res.error);
+    }
+  };
+
+  const handleCloseWorkspace = async () => {
+    setBusyAction('close-ws');
+    const res = await firebaseCloudSync.closeCurrentWorkspace();
+    setBusyAction(null);
+    setConfirmCloseOpen(false);
+    if (res.success) {
+      showToast('success', 'فضای کاری بسته شد و تمام کدهای دعوت آن لغو گردید. نسخه محلی شما روی دستگاه حفظ شده است.');
     } else if (res.error) {
       showToast('error', res.error);
     }
@@ -443,16 +357,16 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     }
   };
 
-  const handleToggleCounselorEdit = async (member: WorkspaceMemberRecord, allow: boolean) => {
-    setBusyAction(`counselor-${member.uid}`);
+  const handleToggleMemberEdit = async (member: WorkspaceMemberRecord, allow: boolean) => {
+    setBusyAction(`edit-${member.uid}`);
     const res = await firebaseCloudSync.updateMemberRoleAndStatus(member, { canEditPlans: allow });
     setBusyAction(null);
     if (res.success) {
       showToast(
         'success',
         allow
-          ? `مجوز ویرایش برنامه برای مشاور «${member.displayName}» فعال شد.`
-          : `دسترسی مشاور «${member.displayName}» به حالت فقط‌خواندنی تغییر یافت.`
+          ? `مجوز ویرایش اطلاعات برای «${member.displayName}» فعال شد.`
+          : `دسترسی «${member.displayName}» به حالت فقط مشاهده تغییر یافت.`
       );
     } else if (res.error) {
       showToast('error', res.error);
@@ -468,7 +382,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       showToast(
         'success',
         nextStatus === 'disabled'
-          ? `دسترسی ${member.displayName} محدود (غیرفعال) شد.`
+          ? `دسترسی ${member.displayName} محدود شد.`
           : `دسترسی ${member.displayName} مجدداً فعال شد.`
       );
     } else if (res.error) {
@@ -481,7 +395,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     const res = await firebaseCloudSync.removeMember(member);
     setBusyAction(null);
     if (res.success) {
-      showToast('success', `عضویت ${member.displayName} لغو شد.`);
+      showToast('success', `عضویت ${member.displayName} حذف شد (اطلاعات فضای کاری بدون تغییر باقی ماند).`);
     } else if (res.error) {
       showToast('error', res.error);
     }
@@ -494,63 +408,165 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     setBusyAction(null);
     setTransferTarget(null);
     if (res.success) {
-      showToast('success', `مالکیت فضای کاری با موفقیت به ${transferTarget.displayName} منتقل شد.`);
+      showToast('success', `مالکیت فضای کاری به «${transferTarget.displayName}» منتقل شد.`);
     } else if (res.error) {
       showToast('error', res.error);
     }
   };
 
-  const handleCreateInvite = async () => {
-    setBusyAction('create-invite');
-    const res = await firebaseCloudSync.createWorkspaceInvite(inviteRole);
+  const handleIdentityEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identityEmail.trim() || identityPassword.length < 6) {
+      showToast('error', 'ایمیل معتبر و رمز عبور حداقل ۶ کاراکتری وارد کنید.');
+      return;
+    }
+    setBusyAction('identity-email');
+    if (identityTab === 'link') {
+      const res = await firebaseCloudSync.linkAccountWithEmail(identityEmail, identityPassword);
+      setBusyAction(null);
+      if (res.success) {
+        setIdentityPassword('');
+        showToast('success', res.message || 'حساب شما به ایمیل پیوند داده شد.');
+      } else {
+        showToast('error', res.message || 'پیوند ایمیل ناموفق بود.');
+      }
+    } else {
+      const ok =
+        status.provider === 'supabase'
+          ? await firebaseCloudSync.signInSupabaseWithEmail(identityEmail, identityPassword, 'signin')
+          : await firebaseCloudSync.signInFirebaseWithEmail(identityEmail, identityPassword);
+      setBusyAction(null);
+      if (ok) {
+        setIdentityPassword('');
+        showToast('success', 'حساب قبلی شما بازیابی شد و فهرست فضاهای کاری به‌روزرسانی گردید.');
+      }
+    }
+  };
+
+  const handleIdentityGoogle = async () => {
+    setBusyAction('identity-google');
+    if (identityTab === 'link') {
+      const res = await firebaseCloudSync.linkAccountWithGoogle();
+      setBusyAction(null);
+      if (res.success) {
+        showToast('success', res.message || 'پیوند با حساب گوگل انجام شد.');
+      } else if (res.message) {
+        showToast('error', res.message);
+      }
+    } else {
+      const ok =
+        status.provider === 'supabase'
+          ? await firebaseCloudSync.signInSupabaseWithGoogle()
+          : await firebaseCloudSync.signInWithGoogleForFirebase();
+      setBusyAction(null);
+      if (ok) {
+        showToast('success', 'بازیابی حساب با گوگل انجام شد.');
+      }
+    }
+  };
+
+  const handleDownloadSafetyBackup = async () => {
+    try {
+      const dump = await api.exportBackup();
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MartiaPlanner-SafetyBackup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('success', 'نسخه پشتیبان احتیاطی روی دستگاه ذخیره شد.');
+    } catch {
+      showToast('error', 'خطا در تهیه نسخه پشتیبان احتیاطی.');
+    }
+  };
+
+  const handleResolveConflict = async (action: 'smart_merge' | 'use_cloud' | 'use_local' | 'cancel') => {
+    setBusyAction(`conflict-${action}`);
+    const ok = await firebaseCloudSync.resolveConflictWithAction(
+      action,
+      action === 'smart_merge' ? perRecordChoices : undefined
+    );
     setBusyAction(null);
-    if (res.success && res.inviteCode) {
-      showToast('success', `کد دعوت جدید (${res.inviteCode}) ساخته شد.`);
-    } else if (res.error) {
-      showToast('error', res.error);
+    if (ok) {
+      if (action !== 'cancel' && onDataSynced) await onDataSynced();
+      const labels: Record<typeof action, string> = {
+        smart_merge: 'ادغام هوشمند بدون تکرار با موفقیت انجام شد.',
+        use_cloud: 'نسخه فضای ابری با موفقیت روی دستگاه دریافت شد.',
+        use_local: 'نسخه محلی شما با موفقیت در فضای ابری ذخیره شد.',
+        cancel: 'عملیات لغو شد و هیچ تغییری اعمال نگردید.',
+      };
+      showToast('success', labels[action]);
     }
   };
 
   const syncMeta = SYNC_STATE_META[status.syncState];
   const SyncStateIcon = syncMeta.icon;
   const isOnlineMode = status.connectionMode === 'cloud';
-  const supabaseRef = extractSupabaseProjectRef(sbUrlInput || status.supabaseUrl);
+  const hasActiveWorkspace = isOnlineMode && Boolean(status.workspaceId) && status.membershipStatus === 'active';
+  const activeInvites = status.invites.filter((i) => i.isActive && !i.revokedAt);
+  const primaryActiveInvite = activeInvites[0] || null;
+  const activeMembers = status.members.filter((m) => m.status === 'active');
+  const ownerMember = status.members.find((m) => m.isOwner) || null;
+  const studentMember = status.members.find((m) => m.role === 'student') || ownerMember;
 
   return (
     <div className="space-y-5">
       {/* =====================================================================
-          1. HEADER CARD + PRIMARY MODE BADGE (Strictly Offline vs Online Active)
+          SECTION 1: USAGE MODE (استفاده شخصی vs استفاده مشترک فضای ابری)
       ===================================================================== */}
       <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="w-11 h-11 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
-              <Database className="w-5 h-5" />
+              <Cloud className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                اتصال به دیتابیس و شیوه ذخیره‌سازی اطلاعات
+                اتصال و فضای ابری
               </h2>
               <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                انتخاب کاملاً مستقل بین اجرای صددرصد آفلاین روی دستگاه یا همگام‌سازی ابری بین چند دستگاه.
+                شیوه نگهداری و اشتراک‌گذاری اطلاعات مطالعاتی خود را انتخاب کنید.
               </p>
             </div>
           </div>
 
-          {/* Primary Top Status Badge: strictly "حالت آفلاین فعال" or "حالت آنلاین فعال" */}
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-black whitespace-nowrap shrink-0 self-start ${
-              isOnlineMode
-                ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-            }`}
-          >
-            {isOnlineMode ? <Cloud className="w-3.5 h-3.5" /> : <HardDrive className="w-3.5 h-3.5" />}
-            <span>{isOnlineMode ? 'حالت آنلاین فعال' : 'حالت آفلاین فعال'}</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2 self-start">
+            {isOnlineMode && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-black whitespace-nowrap ${
+                  status.provider === 'supabase'
+                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                    : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    status.isConnected
+                      ? 'bg-emerald-500 animate-pulse'
+                      : status.isInfrastructureConfigured
+                      ? 'bg-amber-500'
+                      : 'bg-slate-400'
+                  }`}
+                />
+                <span>موتور ابری: {status.provider === 'supabase' ? 'Supabase' : 'Firebase'}</span>
+              </span>
+            )}
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-black whitespace-nowrap shrink-0 ${syncMeta.badgeClass}`}
+            >
+              <SyncStateIcon
+                className={`w-3.5 h-3.5 ${status.syncState === 'syncing' ? 'animate-spin' : ''}`}
+              />
+              <span>{syncMeta.label}</span>
+            </span>
+          </div>
         </div>
 
-        {/* Mode Selection Cards: Offline vs Cloud */}
+        {/* Two Clean Usage Mode Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <button
             type="button"
@@ -574,13 +590,13 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                   <HardDrive className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-black text-slate-900 dark:text-white">
-                  ۱. استفاده شخصی (آفلاین)
+                  استفاده شخصی
                 </span>
               </div>
               {!isOnlineMode && <CheckCircle2 className="w-5 h-5 text-[#6338F6] shrink-0" />}
             </div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-              اجرای صددرصد مستقل روی حافظه داخلی دستگاه (SQLite / LocalStorage)، بدون هیچ درخواست شبکه‌ای به Firebase یا Supabase.
+              اطلاعات فقط روی دستگاه شما نگهداری می‌شود و از فضای کاری مشترک استفاده نمی‌کنید.
             </p>
           </button>
 
@@ -606,18 +622,18 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                   <Cloud className="w-4 h-4" />
                 </div>
                 <span className="text-sm font-black text-slate-900 dark:text-white">
-                  ۲. استفاده مشترک (دیتابیس ابری - آنلاین)
+                  استفاده مشترک (فضای ابری)
                 </span>
               </div>
               {isOnlineMode && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />}
             </div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-              فضای کاری ایزوله و چندکاربره با احراز هویت واقعی، تأیید عضویت توسط مدیر و کنترل سطح دسترسی دانش‌آموز، والدین و مشاور.
+              اطلاعات شما در فضای کاری ذخیره می‌شود و اعضای مجاز می‌توانند از دستگاه‌های دیگر به آن دسترسی داشته باشند.
             </p>
           </button>
         </div>
 
-        {/* Inline Feedback / Error Banner */}
+        {/* Toast Feedback */}
         {feedback && (
           <div
             role="status"
@@ -634,16 +650,38 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
           </div>
         )}
 
+        {/* Friendly Persian Error Banner + Optional Technical Detail Collapse */}
         {status.errorMessage && (
-          <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs font-bold text-rose-800 dark:text-rose-200 flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{status.errorMessage}</span>
+          <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-xs text-rose-800 dark:text-rose-200 space-y-2">
+            <div className="flex items-start justify-between gap-2 font-bold">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{status.errorMessage}</span>
+              </div>
+              {status.technicalErrorDetail && (
+                <button
+                  type="button"
+                  onClick={() => setShowTechErrorDetail((p) => !p)}
+                  className="text-[11px] underline whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  {showTechErrorDetail ? 'بستن گزارش خطا' : 'گزارش خطا'}
+                </button>
+              )}
+            </div>
+            {showTechErrorDetail && status.technicalErrorDetail && (
+              <pre
+                dir="ltr"
+                className="rounded-xl bg-rose-950/10 dark:bg-black/30 p-2.5 text-[10px] font-mono overflow-x-auto whitespace-pre-wrap"
+              >
+                {status.technicalErrorDetail}
+              </pre>
+            )}
           </div>
         )}
       </section>
 
       {/* =====================================================================
-          CONFLICT RESOLUTION PANEL (Tombstone-aware + Per-Record Selection + 5 Actions)
+          CONFLICT RESOLUTION PANEL (Tombstone-aware + Per-Record Selection)
       ===================================================================== */}
       {status.pendingSyncConflict && (
         <section className="rounded-[24px] border-2 border-amber-400 dark:border-amber-700 bg-amber-50/80 dark:bg-amber-950/30 p-5 sm:p-6 space-y-4">
@@ -653,34 +691,25 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             </div>
             <div>
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                شناسایی تفاوت بین داده‌های محلی و فضای ابری (تعارض همگام‌سازی)
+                تفاوت بین اطلاعات دستگاه شما و فضای ابری شناسایی شد
               </h3>
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">
-                بین داده‌های ذخیره‌شده روی دستگاه شما و داده‌های فضای کاری مشترک تفاوت وجود دارد. هیچ داده‌ای به‌صورت خودکار بازنویسی نشده است؛ روش ادغام یا جایگزینی را انتخاب کنید:
+                هیچ اطلاعاتی به‌صورت خودکار حذف یا جایگزین نشده است. روش مورد نظر برای ترکیب اطلاعات را انتخاب کنید:
               </p>
             </div>
           </div>
 
-          {/* Side-by-Side Comparison Summary */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-white dark:bg-slate-900 p-4 space-y-1.5 text-xs">
-              <div className="font-black text-indigo-700 dark:text-indigo-300">
-                نسخه محلی (روی دستگاه شما)
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-white dark:bg-slate-900 p-4 space-y-1.5">
+              <div className="font-black text-indigo-700 dark:text-indigo-300">نسخه روی دستگاه شما</div>
               <div className="flex justify-between">
-                <span className="text-slate-500">تعداد برنامه‌ها:</span>
+                <span className="text-slate-500">برنامه‌ها:</span>
                 <span className="font-black tabular-nums">
                   {toPersianDigits(status.pendingSyncConflict.diff.localSummary.plansCount)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">تعداد فعالیت‌ها:</span>
-                <span className="font-black tabular-nums">
-                  {toPersianDigits(status.pendingSyncConflict.diff.localSummary.activitiesCount)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">سوابق آموزشی (دروس/فصل‌ها/عملکرد):</span>
+                <span className="text-slate-500">سوابق آموزشی:</span>
                 <span className="font-black tabular-nums">
                   {toPersianDigits(status.pendingSyncConflict.diff.localSummary.educationalRecordsCount)}
                 </span>
@@ -693,24 +722,18 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-white dark:bg-slate-900 p-4 space-y-1.5 text-xs">
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-white dark:bg-slate-900 p-4 space-y-1.5">
               <div className="font-black text-emerald-700 dark:text-emerald-300">
                 نسخه فضای ابری ({status.pendingSyncConflict.remoteUpdatedByName})
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">تعداد برنامه‌ها:</span>
+                <span className="text-slate-500">برنامه‌ها:</span>
                 <span className="font-black tabular-nums">
                   {toPersianDigits(status.pendingSyncConflict.diff.remoteSummary.plansCount)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">تعداد فعالیت‌ها:</span>
-                <span className="font-black tabular-nums">
-                  {toPersianDigits(status.pendingSyncConflict.diff.remoteSummary.activitiesCount)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">سوابق آموزشی (دروس/فصل‌ها/عملکرد):</span>
+                <span className="text-slate-500">سوابق آموزشی:</span>
                 <span className="font-black tabular-nums">
                   {toPersianDigits(status.pendingSyncConflict.diff.remoteSummary.educationalRecordsCount)}
                 </span>
@@ -724,13 +747,6 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             </div>
           </div>
 
-          {status.pendingSyncConflict.diff.tombstoneDeletionsCount > 0 && (
-            <div className="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-200 dark:border-amber-800 px-3.5 py-2.5 text-xs font-bold text-amber-900 dark:text-amber-200">
-              {toPersianDigits(status.pendingSyncConflict.diff.tombstoneDeletionsCount)} مورد حذف ثبت‌شده (Tombstone) شناسایی شد تا در ادغام هوشمند دوباره برگردانده نشود.
-            </div>
-          )}
-
-          {/* Per-Record Manual Conflict Inspection */}
           {status.pendingSyncConflict.diff.conflictingRecords.length > 0 && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-900 overflow-hidden">
               <button
@@ -739,14 +755,12 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 className="w-full px-4 py-3 flex items-center justify-between text-xs font-black text-slate-900 dark:text-white cursor-pointer"
               >
                 <span>
-                  بررسی و انتخاب دستی رکوردهای متعارض (
-                  {toPersianDigits(status.pendingSyncConflict.diff.conflictingRecords.length)} مورد)
+                  انتخاب دستی موارد متعارض ({toPersianDigits(status.pendingSyncConflict.diff.conflictingRecords.length)} مورد)
                 </span>
                 {showConflictDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
-
               {showConflictDetails && (
-                <div className="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-72 overflow-y-auto">
+                <div className="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
                   {status.pendingSyncConflict.diff.conflictingRecords.map((rec) => {
                     const chosen = perRecordChoices[rec.key] || rec.recommendedSide;
                     return (
@@ -759,40 +773,26 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() =>
-                                setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'local' }))
-                              }
+                              onClick={() => setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'local' }))}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer border ${
                                 chosen === 'local'
                                   ? 'bg-indigo-600 text-white border-indigo-600'
                                   : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
-                              نگهداری نسخه محلی
+                              نسخه دستگاه
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'remote' }))
-                              }
+                              onClick={() => setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'remote' }))}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer border ${
                                 chosen === 'remote'
                                   ? 'bg-emerald-600 text-white border-emerald-600'
                                   : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                               }`}
                             >
-                              نگهداری نسخه ابری
+                              نسخه فضای ابری
                             </button>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-                          <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-2">
-                            <strong className="text-indigo-700 dark:text-indigo-300">محلی: </strong>
-                            {rec.localSummaryText}
-                          </div>
-                          <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 p-2">
-                            <strong className="text-emerald-700 dark:text-emerald-300">ابری: </strong>
-                            {rec.remoteSummaryText}
                           </div>
                         </div>
                       </div>
@@ -803,7 +803,6 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             </div>
           )}
 
-          {/* 5 Mandatory Operational Actions */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             <button
               type="button"
@@ -811,9 +810,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
             >
               <Download className="w-4 h-4 text-indigo-600 shrink-0" />
-              <span>۱. دریافت پشتیبان احتیاطی</span>
+              <span>دریافت پشتیبان احتیاطی</span>
             </button>
-
             <button
               type="button"
               disabled={busyAction !== null}
@@ -821,9 +819,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2.5 text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
             >
               <GitMerge className="w-4 h-4 shrink-0" />
-              <span>۲. ادغام هوشمند بدون تکرار (پیشنهادی)</span>
+              <span>ادغام هوشمند بدون تکرار (پیشنهادی)</span>
             </button>
-
             <button
               type="button"
               disabled={busyAction !== null}
@@ -831,9 +828,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
             >
               <ArrowDownCircle className="w-4 h-4 shrink-0" />
-              <span>۳. دریافت و جایگزینی از فضای ابری</span>
+              <span>دریافت نسخه فضای ابری</span>
             </button>
-
             <button
               type="button"
               disabled={busyAction !== null || status.permissions.isReadOnly}
@@ -841,9 +837,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               className="rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white px-3.5 py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
             >
               <ArrowUpCircle className="w-4 h-4 shrink-0" />
-              <span>۴. ارسال محلی و جایگزینی ابری</span>
+              <span>ارسال نسخه دستگاه</span>
             </button>
-
             <button
               type="button"
               disabled={busyAction !== null}
@@ -851,377 +846,72 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               className="sm:col-span-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
             >
               <X className="w-4 h-4 shrink-0" />
-              <span>۵. انصراف بدون تغییر وضعیت فعلی</span>
+              <span>انصراف</span>
             </button>
           </div>
         </section>
       )}
 
       {/* =====================================================================
-          ONLINE MODE PANELS (Shown ONLY when Online Mode is active)
+          CLOUD MODE EXPERIENCE (Zero technical jargon!)
       ===================================================================== */}
       {isOnlineMode && (
         <>
-          {/* 2. COMPACT SYNC STATUS BAR + ENGINE SELECTION */}
-          <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-5">
-            {/* Sync Status Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-extrabold ${syncMeta.badgeClass}`}
-                >
-                  <SyncStateIcon
-                    className={`w-3.5 h-3.5 ${status.syncState === 'syncing' ? 'animate-spin' : ''}`}
-                  />
-                  <span>{syncMeta.label}</span>
-                </span>
-
-                {status.lastSyncedAt && (
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    آخرین همگام‌سازی: {formatSyncTimeFa(status.lastSyncedAt)}
-                  </span>
-                )}
+          {/* If cloud infrastructure is not yet configured by technical admin */}
+          {!status.isInfrastructureConfigured ? (
+            <section className="mp-card rounded-[24px] p-5 sm:p-6 text-center space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+                <AlertTriangle className="w-6 h-6" />
               </div>
-
-              {status.membershipStatus === 'active' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={status.autoSyncEnabled}
-                      onChange={(e) => firebaseCloudSync.setAutoSyncEnabled(e.target.checked)}
-                      className="rounded border-slate-300 text-[#6338F6] focus:ring-[#6338F6]"
-                    />
-                    <span>همگام‌سازی خودکار</span>
-                  </label>
-
-                  <button
-                    type="button"
-                    disabled={status.isSyncing}
-                    onClick={() => void firebaseCloudSync.pullFromCloudNow()}
-                    className="mp-btn-surface rounded-xl px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <ArrowDownCircle className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>دریافت</span>
-                  </button>
-
-                  {!status.permissions.isReadOnly && (
-                    <button
-                      type="button"
-                      disabled={status.isSyncing}
-                      onClick={() => void firebaseCloudSync.pushToCloudNow(undefined, 'ارسال دستی داده‌ها به فضای ابری')}
-                      className="mp-btn-primary rounded-xl px-3 py-1.5 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <ArrowUpCircle className="w-3.5 h-3.5" />
-                      <span>ارسال اکنون</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Dual Cloud Engine Selector */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                  انتخاب موتور دیتابیس ابری
-                </h3>
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                  تغییر موتور با حفظ کامل داده‌ها و بررسی تعارض انجام می‌شود
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => void handleSwitchProvider('firebase')}
-                  className={`text-right rounded-2xl border p-3.5 transition-all cursor-pointer ${
-                    status.provider === 'firebase'
-                      ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/25'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-amber-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-slate-900 dark:text-white">
-                      Firebase Firestore (پیشنهادی و آماده)
-                    </span>
-                    {status.provider === 'firebase' && (
-                      <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                    )}
-                  </div>
-                  <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1">
-                    پیکربندی‌شده با احراز هویت گوگل، همگام‌سازی لحظه‌ای و قوانین امنیتی RBAC روی سرور.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleSwitchProvider('supabase')}
-                  className={`text-right rounded-2xl border p-3.5 transition-all cursor-pointer ${
-                    status.provider === 'supabase'
-                      ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/25'
-                      : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-black text-slate-900 dark:text-white">
-                      Supabase PostgreSQL (اختیاری)
-                    </span>
-                    {status.provider === 'supabase' && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    )}
-                  </div>
-                  <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400 mt-1">
-                    اتصال به پروژه Supabase اختصاصی شما با Auth ایمیل و سیاست‌های Row Level Security.
-                  </p>
-                </button>
-              </div>
-            </div>
-
-            {/* Engine-Specific Configuration & Authentication */}
-            {status.provider === 'firebase' ? (
-              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
-                    <span>پروژه متصل Firebase:</span>
-                    <code dir="ltr" className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-[11px]">
-                      {FIREBASE_CONFIG_METADATA.projectId} / {FIREBASE_CONFIG_METADATA.firestoreDatabaseId}
-                    </code>
-                    <FieldTooltip text="شناسه پروژه و دیتابیس Firestore به‌صورت آماده روی سامانه تنظیم شده‌اند و قوانین امنیتی RBAC روی سرور فعال است. نیازی به وارد کردن کلید مخفی در کلاینت نیست." />
-                  </div>
-                </div>
-
-                {!status.cloudUser ? (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                      برای ساخت فضای کاری یا پیوستن به فضای کاری مشترک، احراز هویت واقعی با حساب گوگل الزامی است تا سرور بتواند نقش و مجوز شما را ایمن بررسی کند.
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleFirebaseGoogleSignIn()}
-                      className="mp-btn-primary rounded-xl px-4 py-2.5 text-xs font-black text-white flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 min-h-[42px]"
-                    >
-                      <LogIn className="w-4 h-4 shrink-0" />
-                      <span>
-                        {busyAction === 'fb-auth' ? 'در حال ورود...' : 'ورود امن با حساب گوگل'}
-                      </span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                      <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>احراز هویت فعال:</span>
-                      <span dir="ltr" className="font-mono">
-                        {status.cloudUser.email || status.cloudUser.uid}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void firebaseCloudSync.signOutCloudAuth()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-rose-600 cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>خروج از حساب ابری</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* Supabase Config + Auth */
-              <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-4">
-                <form onSubmit={handleSaveSupabaseConfig} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="flex items-center gap-1 text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                      <span>آدرس پروژه (Project URL)</span>
-                      <FieldTooltip text="از پنل Supabase ← بخش Project Settings ← Data API ← مقدار Project URL را کپی کنید (مثال: https://xyz.supabase.co)." />
-                    </label>
-                    <input
-                      type="url"
-                      dir="ltr"
-                      value={sbUrlInput}
-                      onChange={(e) => setSbUrlInput(e.target.value)}
-                      placeholder="https://xxxxx.supabase.co"
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="flex items-center gap-1 text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                      <span>کلید عمومی (Publishable / Anon Key)</span>
-                      <FieldTooltip text="از پنل Supabase ← بخش Project Settings ← API Keys ← کلید publishable یا anon را کپی کنید. هشدار: هرگز کلید service_role را اینجا وارد نکنید." />
-                    </label>
-                    <input
-                      type="password"
-                      dir="ltr"
-                      value={sbKeyInput}
-                      onChange={(e) => setSbKeyInput(e.target.value)}
-                      placeholder="sb_publishable_... یا eyJ..."
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowSqlScript((p) => !p)}
-                      className="text-xs font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                    >
-                      {showSqlScript ? 'پنهان کردن اسکریپت SQL و RLS' : 'مشاهده اسکریپت یک‌باره ساخت جداول و RLS در Supabase'}
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={busyAction !== null}
-                      className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
-                    >
-                      {busyAction === 'save-sb-config' ? 'در حال ذخیره...' : `ذخیره مشخصات Supabase ${supabaseRef ? `(${supabaseRef})` : ''}`}
-                    </button>
-                  </div>
-                </form>
-
-                {(showSqlScript || status.needsSupabaseTableSetup) && (
-                  <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-slate-950 text-emerald-200 p-3 space-y-2">
-                    <div className="flex items-center justify-between text-[11px] font-bold">
-                      <span>اسکریپت PostgreSQL + Row Level Security (اجرا در Supabase SQL Editor)</span>
-                      <button
-                        type="button"
-                        onClick={() => void handleCopy('sb-sql', SUPABASE_SETUP_SQL_SCRIPT)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-white cursor-pointer"
-                      >
-                        {copiedKey === 'sb-sql' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedKey === 'sb-sql' ? 'کپی شد' : 'کپی SQL'}</span>
-                      </button>
-                    </div>
-                    <pre dir="ltr" className="text-[10px] leading-relaxed max-h-48 overflow-auto font-mono whitespace-pre">
-                      {SUPABASE_SETUP_SQL_SCRIPT}
-                    </pre>
-                  </div>
-                )}
-
-                {status.isSupabaseConfigured && (
-                  !status.cloudUser ? (
-                    <form onSubmit={handleSupabaseAuthSubmit} className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-black text-slate-800 dark:text-slate-100">
-                          ورود یا ثبت‌نام با Supabase Auth (نشست پایدار + تمدید خودکار توکن)
-                        </span>
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                          <button
-                            type="button"
-                            onClick={() => setSbAuthMode('signin')}
-                            className={`px-2.5 py-1 rounded-lg cursor-pointer ${
-                              sbAuthMode === 'signin'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            ورود
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSbAuthMode('signup')}
-                            className={`px-2.5 py-1 rounded-lg cursor-pointer ${
-                              sbAuthMode === 'signup'
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            ثبت‌نام جدید
-                          </button>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <input
-                          type="email"
-                          dir="ltr"
-                          required
-                          value={sbEmail}
-                          onChange={(e) => setSbEmail(e.target.value)}
-                          placeholder="ایمیل حساب"
-                          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
-                        />
-                        <input
-                          type="password"
-                          dir="ltr"
-                          required
-                          minLength={6}
-                          value={sbPassword}
-                          onChange={(e) => setSbPassword(e.target.value)}
-                          placeholder="رمز عبور (حداقل ۶ کاراکتر)"
-                          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
-                        />
-                        <button
-                          type="submit"
-                          disabled={busyAction !== null}
-                          className="rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-black cursor-pointer"
-                        >
-                          {sbAuthMode === 'signin' ? 'ورود به Supabase' : 'ایجاد حساب در Supabase'}
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          یا ورود سریع با OAuth (در صورت فعال بودن Google Provider در پروژه Supabase):
-                        </span>
-                        <button
-                          type="button"
-                          disabled={busyAction !== null}
-                          onClick={() => void handleSupabaseGoogleSignIn()}
-                          className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        >
-                          <LogIn className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>
-                            {busyAction === 'sb-google-auth' ? 'در حال انتقال...' : 'ورود با Google در Supabase'}
-                          </span>
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                      <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>حساب متصل Supabase: {status.cloudUser.email}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void firebaseCloudSync.signOutCloudAuth()}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        <span>خروج</span>
-                      </button>
-                    </div>
-                  )
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* =====================================================================
-              3. CREATE OR JOIN WORKSPACE (When Signed In & Not Yet Active Member)
-          ===================================================================== */}
-          {status.cloudUser && status.membershipStatus !== 'active' && (
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                سرویس فضای ابری نیاز به تنظیم اولیه دارد
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                زیرساخت ابری این نسخه هنوز توسط مدیر فنی پیکربندی نشده است. پس از تنظیم اولیه، کاربران بدون نیاز به هیچ اطلاعات فنی به فضای کاری متصل می‌شوند.
+              </p>
+              <button
+                type="button"
+                onClick={() => setInfraDrawerOpen(true)}
+                className="mp-btn-primary rounded-2xl px-5 py-2.5 text-xs font-black text-white inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Wrench className="w-4 h-4" />
+                <span>تنظیمات فنی زیرساخت ابری</span>
+              </button>
+            </section>
+          ) : !hasActiveWorkspace ? (
+            /* ===============================================================
+               SECTION 2A: NO WORKSPACE YET — CREATE OR JOIN WITH INVITE CODE
+            =============================================================== */
             <section className="space-y-4">
-              {status.membershipStatus === 'pending' && status.workspaceId && (
-                <div className="rounded-[24px] border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/35 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <Clock className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div>
-                      <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                        درخواست عضویت در فضای کاری «{status.workspaceName || status.workspaceId}» در انتظار تأیید مدیر است
-                      </h3>
-                      <p className="text-xs font-medium text-slate-700 dark:text-slate-300 mt-1">
-                        کد فضای کاری: <code dir="ltr" className="font-mono font-bold">{status.workspaceId}</code> — برای حفظ امنیت اطلاعات، تا زمان تأیید مدیر هیچ داده‌ای بارگذاری نمی‌شود.
-                      </p>
-                    </div>
+              {/* Existing Workspaces Quick Reconnect (if user belongs to any) */}
+              {status.myWorkspaces.length > 0 && (
+                <div className="mp-card rounded-[24px] p-5 space-y-3">
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    فضاهای کاری شما
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {status.myWorkspaces.map((ws) => (
+                      <button
+                        key={ws.workspaceId}
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void firebaseCloudSync.switchActiveWorkspace(ws.workspaceId)}
+                        className="text-right rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[#6338F6] p-3.5 transition-all cursor-pointer flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-black text-slate-900 dark:text-white truncate">
+                            {ws.workspaceName}
+                          </div>
+                          <div className="text-[11px] font-bold text-slate-500 mt-0.5">
+                            {ws.isOwner ? 'مالک' : WORKSPACE_ROLE_LABELS[ws.role]} • {toPersianDigits(ws.memberCount)} عضو
+                          </div>
+                        </div>
+                        <span className="rounded-xl bg-[#6338F6] text-white px-3 py-1.5 text-xs font-extrabold shrink-0">
+                          اتصال
+                        </span>
+                      </button>
+                    ))}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => firebaseCloudSync.leaveCurrentWorkspace()}
-                    className="rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-extrabold text-amber-800 dark:text-amber-200 cursor-pointer whitespace-nowrap"
-                  >
-                    تغییر کد یا لغو انتظار
-                  </button>
                 </div>
               )}
 
@@ -1229,26 +919,26 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 {/* Create New Workspace */}
                 <form
                   onSubmit={handleCreateWorkspace}
-                  className="mp-card rounded-[24px] p-5 space-y-4 flex flex-col justify-between"
+                  className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
                         <PlusCircle className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                           ایجاد فضای کاری جدید
                         </h3>
                         <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          ساخت فضای کاری ایزوله با کد یکتای غیرقابل تغییر (مثل MARTIA-7KX92P)
+                          فضای کاری اختصاصی بسازید و کد دعوت آن را برای والدین ارسال کنید
                         </p>
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                        نام فضای کاری دانش‌آموز
+                        نام فضای کاری *
                       </label>
                       <input
                         type="text"
@@ -1256,612 +946,912 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         maxLength={80}
                         value={newWsName}
                         onChange={(e) => setNewWsName(e.target.value)}
-                        placeholder="مثلاً: فضای کاری مطالعاتی مارتیا"
+                        placeholder="مثلاً: برنامه تحصیلی مارتیا"
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold min-h-[44px]"
                       />
                     </div>
 
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-                      شما به‌صورت خودکار به‌عنوان مدیر اولیه فضای کاری ثبت می‌شوید و می‌توانید کد دعوت برای والدین، مشاور یا دانش‌آموز بسازید.
-                    </p>
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                        توضیح کوتاه (اختیاری)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={newWsDesc}
+                        onChange={(e) => setNewWsDesc(e.target.value)}
+                        placeholder="مثلاً: سال تحصیلی ۱۴۰۵ — پایه هشتم"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs font-medium min-h-[42px]"
+                      />
+                    </div>
+
+                    <label className="flex items-start gap-2 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-3 text-xs cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={migrateLocalData}
+                        onChange={(e) => setMigrateLocalData(e.target.checked)}
+                        className="mt-0.5 rounded border-slate-300 text-[#6338F6] focus:ring-[#6338F6]"
+                      />
+                      <span className="font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
+                        انتقال اطلاعات مطالعاتی فعلی این دستگاه به فضای کاری جدید (اطلاعات قبلی شما حفظ می‌شود)
+                      </span>
+                    </label>
                   </div>
 
                   <button
                     type="submit"
                     disabled={busyAction !== null}
-                    className="w-full mp-btn-primary rounded-2xl px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px]"
+                    className="w-full mp-btn-primary rounded-2xl px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px] disabled:opacity-60"
                   >
-                    {busyAction === 'create-ws' ? 'در حال ساخت فضای کاری...' : 'ایجاد فضای کاری جدید'}
+                    {busyAction === 'create-ws' ? 'در حال ایجاد فضای کاری...' : 'ایجاد فضای کاری جدید'}
                   </button>
                 </form>
 
-                {/* Join Existing Workspace */}
+                {/* Join by Invite Code — Zero technical fields! */}
                 <form
-                  onSubmit={handleRequestJoin}
-                  className="mp-card rounded-[24px] p-5 space-y-4 flex flex-col justify-between"
+                  onSubmit={handleJoinByInviteCode}
+                  className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     <div className="flex items-center gap-2.5">
                       <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                         <UserPlus className="w-5 h-5" />
                       </div>
                       <div>
-                        <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                          پیوستن به فضای کاری موجود
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          پیوستن به فضای کاری با کد دعوت
                         </h3>
                         <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          ارسال درخواست عضویت با کد فضای کاری (نیازمند تأیید مدیر)
+                          فقط کد دعوت دریافت‌شده از دانش‌آموز یا مالک را وارد کنید
                         </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="space-y-1">
-                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                          کد فضای کاری *
-                        </label>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          required
-                          value={joinCodeInput}
-                          onChange={(e) => setJoinCodeInput(e.target.value)}
-                          placeholder="MARTIA-7KX92P"
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono font-bold uppercase min-h-[42px]"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                          کد دعوت (اختیاری)
-                        </label>
-                        <input
-                          type="text"
-                          dir="ltr"
-                          value={joinInviteInput}
-                          onChange={(e) => setJoinInviteInput(e.target.value)}
-                          placeholder="INV-XXXXXXXX"
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono min-h-[42px]"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                          نام نمایشی شما
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={joinDisplayName}
-                          onChange={(e) => setJoinDisplayName(e.target.value)}
-                          placeholder="مثلاً: پدر مارتیا"
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold min-h-[42px]"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                          نقش پیشنهادی شما
-                        </label>
-                        <select
-                          value={joinRequestedRole}
-                          onChange={(e) => setJoinRequestedRole(e.target.value as WorkspaceMemberRole)}
-                          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold min-h-[42px]"
-                        >
-                          <option value="student">دانش‌آموز</option>
-                          <option value="parent">والدین</option>
-                          <option value="counselor">مشاور</option>
-                        </select>
-                      </div>
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                        کد دعوت *
+                      </label>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        required
+                        value={inviteCodeInput}
+                        onChange={(e) => setInviteCodeInput(e.target.value)}
+                        placeholder="MP-XXXX-XXXX-XXXX"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-3 text-sm font-mono font-black tracking-wider text-center uppercase min-h-[46px]"
+                      />
                     </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                        نام شما در فضای کاری
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={80}
+                        value={joinDisplayName}
+                        onChange={(e) => setJoinDisplayName(e.target.value)}
+                        placeholder="مثلاً: مادر مارتیا"
+                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold min-h-[44px]"
+                      />
+                    </div>
+
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
+                      بدون نیاز به ساخت حساب جداگانه یا وارد کردن تنظیمات فنی؛ بلافاصله پس از تأیید کد، به فضای کاری متصل می‌شوید.
+                    </p>
                   </div>
 
                   <button
                     type="submit"
                     disabled={busyAction !== null}
-                    className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px]"
+                    className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px] disabled:opacity-60"
                   >
-                    {busyAction === 'join-ws' ? 'در حال ارسال درخواست...' : 'ارسال درخواست پیوستن'}
+                    {busyAction === 'join-invite' ? 'در حال بررسی کد دعوت...' : 'پیوستن به فضای کاری با کد دعوت'}
                   </button>
                 </form>
               </div>
             </section>
-          )}
+          ) : (
+            /* ===============================================================
+               SECTION 2B: ACTIVE CONNECTED WORKSPACE SUMMARY & SYNC STATUS
+            =============================================================== */
+            <>
+              {/* Workspace Overview Card */}
+              <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                        {status.workspaceName || 'فضای کاری مشترک'}
+                      </h3>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 px-2.5 py-0.5 text-[11px] font-black text-indigo-700 dark:text-indigo-300">
+                        {status.isWorkspaceOwner && <Crown className="w-3 h-3 text-amber-500" />}
+                        <span>
+                          {status.isWorkspaceOwner
+                            ? `مالک (${WORKSPACE_ROLE_LABELS[status.memberRole]})`
+                            : WORKSPACE_ROLE_LABELS[status.memberRole]}
+                        </span>
+                      </span>
+                    </div>
+                    {status.workspaceDescription && (
+                      <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        {status.workspaceDescription}
+                      </p>
+                    )}
+                  </div>
 
-          {/* =====================================================================
-              4. USER INFO IN SHARED WORKSPACE CARD (§9)
-          ===================================================================== */}
-          {status.cloudUser && status.workspaceId && status.membershipStatus === 'active' && (
-            <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    اطلاعات شما در فضای کاری مشترک
-                  </h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    {status.workspaceName || status.workspaceId} — {WORKSPACE_ROLE_DESCRIPTIONS[status.memberRole]}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => firebaseCloudSync.leaveCurrentWorkspace()}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-rose-600 cursor-pointer"
-                >
-                  تغییر فضای کاری
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
-                {/* Account Username (Read-only from Profile) */}
-                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-slate-500">نام کاربری حساب (فقط‌خواندنی)</span>
-                    {onNavigateToProfile && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {status.myWorkspaces.length > 1 && (
                       <button
                         type="button"
-                        onClick={onNavigateToProfile}
-                        className="text-[11px] font-extrabold text-[#6338F6] hover:underline cursor-pointer"
+                        onClick={() => firebaseCloudSync.leaveCurrentWorkspace()}
+                        className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer"
                       >
-                        تغییر در پروفایل
+                        تغییر فضای کاری
+                      </button>
+                    )}
+                    {!status.isWorkspaceOwner && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmLeaveOpen(true)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 dark:border-rose-800 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>خروج از فضای کاری</span>
                       </button>
                     )}
                   </div>
-                  <div dir="ltr" className="text-sm font-mono font-black text-slate-900 dark:text-white">
-                    @{localAccount?.username || 'martia_user'}
+                </div>
+
+                {/* Key Workspace Metrics Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-500">
+                      {status.memberRole === 'parent' ? 'دانش‌آموز / مالک فضای کاری' : 'سطح دسترسی شما'}
+                    </span>
+                    <div className="text-sm font-black text-slate-900 dark:text-white">
+                      {status.memberRole === 'parent'
+                        ? studentMember?.displayName || ownerMember?.displayName || status.workspaceName
+                        : status.permissions.isReadOnly
+                        ? 'فقط مشاهده'
+                        : 'مشاهده و ویرایش اطلاعات'}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-500">
+                      {status.memberRole === 'parent' ? 'سطح دسترسی شما' : 'اعضای فعال'}
+                    </span>
+                    <div className="text-sm font-black text-slate-900 dark:text-white">
+                      {status.memberRole === 'parent'
+                        ? status.permissions.isReadOnly
+                          ? 'فقط مشاهده گزارش‌ها و برنامه‌ها'
+                          : 'مشاهده و ویرایش (با مجوز مالک)'
+                        : `${toPersianDigits(Math.max(activeMembers.length, 1))} عضو`}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
+                    <span className="text-[11px] font-bold text-slate-500">آخرین همگام‌سازی</span>
+                    <div className="text-sm font-black text-emerald-700 dark:text-emerald-300">
+                      {formatSyncTimeFa(status.lastSyncedAt)}
+                    </div>
                   </div>
                 </div>
 
-                {/* Role (Read-only, Manager-assigned) */}
-                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500">نقش شما در فضای کاری</span>
-                  <div className="flex items-center gap-1.5 text-sm font-black text-slate-900 dark:text-white">
-                    {status.isWorkspaceOwner && <Crown className="w-4 h-4 text-amber-500 shrink-0" />}
-                    <span>{WORKSPACE_ROLE_LABELS[status.memberRole]}</span>
-                    {status.memberRole === 'counselor' && (
-                      <span className="text-[10px] font-bold text-slate-500">
-                        ({status.counselorCanEdit ? 'با مجوز ویرایش' : 'فقط‌خواندنی'})
+                {/* Leave Workspace Confirmation (Non-Owner) */}
+                {confirmLeaveOpen && (
+                  <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <span className="font-bold text-rose-900 dark:text-rose-200">
+                      آیا می‌خواهید از فضای کاری «{status.workspaceName}» خارج شوید؟ خروج شما باعث حذف اطلاعات اصلی دانش‌آموز نمی‌شود.
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleLeaveWorkspace()}
+                        className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 font-black cursor-pointer"
+                      >
+                        تأیید خروج
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmLeaveOpen(false)}
+                        className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-bold cursor-pointer"
+                      >
+                        انصراف
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* SECTION 4: SYNC STATUS & CONTROLS BAR */}
+                <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                    <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={status.autoSyncEnabled}
+                        onChange={(e) => firebaseCloudSync.setAutoSyncEnabled(e.target.checked)}
+                        className="rounded border-slate-300 text-[#6338F6] focus:ring-[#6338F6]"
+                      />
+                      <span>همگام‌سازی خودکار</span>
+                    </label>
+                    {status.lastUpdatedByName && (
+                      <span className="text-[11px] text-slate-500">
+                        • آخرین به‌روزرسانی توسط {status.lastUpdatedByName}
                       </span>
                     )}
                   </div>
-                </div>
 
-                {/* Membership Status */}
-                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500">وضعیت عضویت</span>
-                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-300">
-                    {MEMBERSHIP_STATUS_LABELS[status.membershipStatus]}
-                  </div>
-                </div>
-
-                {/* Immutable Workspace Code (Read-only + Copy) */}
-                <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1">
-                  <span className="text-[11px] font-bold text-slate-500">کد یکتای فضای کاری (غیرقابل تغییر)</span>
-                  <div className="flex items-center justify-between gap-2">
-                    <code dir="ltr" className="text-sm font-mono font-black text-[#6338F6] dark:text-[#C4B5FD]">
-                      {status.workspaceId}
-                    </code>
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => void handleCopy('ws-code', status.workspaceId)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-bold cursor-pointer"
+                      disabled={status.isSyncing}
+                      onClick={() => void firebaseCloudSync.pullFromCloudNow()}
+                      className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
                     >
-                      {copiedKey === 'ws-code' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-                      <span>{copiedKey === 'ws-code' ? 'کپی شد' : 'کپی'}</span>
+                      <ArrowDownCircle className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>دریافت آخرین تغییرات</span>
                     </button>
+
+                    {!status.permissions.isReadOnly && (
+                      <button
+                        type="button"
+                        disabled={status.isSyncing}
+                        onClick={() =>
+                          void firebaseCloudSync.pushToCloudNow(undefined, 'ارسال دستی اطلاعات به فضای ابری')
+                        }
+                        className="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <ArrowUpCircle className="w-3.5 h-3.5" />
+                        <span>همگام‌سازی اکنون</span>
+                      </button>
+                    )}
                   </div>
                 </div>
+              </section>
 
-                {/* Editable Workspace Display Name */}
-                <div className="sm:col-span-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 space-y-1.5">
-                  <label className="block text-[11px] font-bold text-slate-500">
-                    نام نمایشی شما در این فضای کاری (قابل ویرایش)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={80}
-                      value={myDisplayNameInput}
-                      onChange={(e) => setMyDisplayNameInput(e.target.value)}
-                      className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold min-h-[36px]"
-                    />
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleSaveMyDisplayName()}
-                      className="mp-btn-primary rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer min-h-[36px]"
-                    >
-                      ذخیره نام
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* =====================================================================
-              5. MEMBER & ROLE MANAGEMENT SECTION (Manager Only — §10)
-          ===================================================================== */}
-          {status.cloudUser && status.membershipStatus === 'active' && status.permissions.canManageMembers && (
-            <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      مدیریت اعضای فضای کاری
-                    </h3>
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      تأیید درخواست‌های عضویت، تعیین نقش و مجوز ویرایش مشاور، دعوت کاربران و انتقال مالکیت
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => void firebaseCloudSync.loadWorkspaceManagementData()}
-                  className="mp-btn-surface rounded-xl px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>بروزرسانی لیست</span>
-                </button>
-              </div>
-
-              {/* Pending Join Requests Queue */}
-              {status.joinRequests.length > 0 && (
-                <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/25 p-4 space-y-3">
-                  <div className="text-xs font-black text-amber-900 dark:text-amber-200">
-                    درخواست‌های عضویت در انتظار تأیید ({toPersianDigits(status.joinRequests.length)})
-                  </div>
-                  <div className="space-y-2.5">
-                    {status.joinRequests.map((req) => {
-                      const chosen = requestRoleOverrides[req.requesterUid] || {
-                        role: req.requestedRole,
-                        canEdit: req.requestedRole === 'student' || req.requestedRole === 'manager',
-                      };
-                      return (
-                        <div
-                          key={req.requesterUid}
-                          className="rounded-xl border border-amber-200/80 dark:border-amber-800/70 bg-white dark:bg-slate-900 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
-                        >
-                          <div>
-                            <div className="font-black text-slate-900 dark:text-white">
-                              {req.displayName}{' '}
-                              <span dir="ltr" className="font-mono text-slate-500 font-semibold">
-                                (@{req.username})
-                              </span>
-                            </div>
-                            <div className="text-[11px] text-slate-500 mt-0.5">
-                              نام کامل: {req.fullName} • نقش درخواستی: {WORKSPACE_ROLE_LABELS[req.requestedRole]}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <select
-                              value={chosen.role}
-                              onChange={(e) =>
-                                setRequestRoleOverrides((prev) => ({
-                                  ...prev,
-                                  [req.requesterUid]: {
-                                    ...chosen,
-                                    role: e.target.value as WorkspaceMemberRole,
-                                  },
-                                }))
-                              }
-                              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold"
-                            >
-                              <option value="student">دانش‌آموز</option>
-                              <option value="parent">والدین</option>
-                              <option value="counselor">مشاور</option>
-                              <option value="manager">مدیر فضای کاری</option>
-                            </select>
-
-                            {chosen.role === 'counselor' && (
-                              <label className="inline-flex items-center gap-1 text-[11px] font-bold">
-                                <input
-                                  type="checkbox"
-                                  checked={chosen.canEdit}
-                                  onChange={(e) =>
-                                    setRequestRoleOverrides((prev) => ({
-                                      ...prev,
-                                      [req.requesterUid]: { ...chosen, canEdit: e.target.checked },
-                                    }))
-                                  }
-                                />
-                                <span>مجوز ویرایش</span>
-                              </label>
-                            )}
-
-                            <button
-                              type="button"
-                              disabled={busyAction !== null}
-                              onClick={() => void handleApproveRequest(req)}
-                              className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-extrabold cursor-pointer"
-                            >
-                              تأیید عضویت
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyAction !== null}
-                              onClick={() => void handleRejectRequest(req)}
-                              className="rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 px-3 py-1.5 text-xs font-bold cursor-pointer"
-                            >
-                              رد درخواست
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Members Responsive List */}
-              <div className="space-y-2.5">
-                <div className="text-xs font-black text-slate-700 dark:text-slate-300">
-                  اعضای ثبت‌شده ({toPersianDigits(status.members.length)})
-                </div>
-
-                <div className="space-y-2.5">
-                  {status.members.map((m) => (
-                    <div
-                      key={m.uid}
-                      className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-black text-slate-900 dark:text-white">
-                            {m.displayName}
-                          </span>
-                          <span dir="ltr" className="font-mono text-[11px] text-slate-500">
-                            @{m.username}
-                          </span>
-                          {m.isOwner && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-black text-amber-800 dark:text-amber-300">
-                              <Crown className="w-3 h-3" />
-                              <span>مالک</span>
-                            </span>
-                          )}
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                              m.status === 'active'
-                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                                : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                            }`}
-                          >
-                            {m.status === 'active' ? 'فعال' : 'غیرفعال'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          نام کامل: {m.fullName}
-                        </div>
+              {/* =============================================================
+                  SECTION 3: INVITE MANAGEMENT (Owner / Manager Only)
+              ============================================================= */}
+              {status.permissions.canManageInvites && (
+                <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
+                        <KeyRound className="w-5 h-5" />
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          disabled={m.isOwner || busyAction !== null}
-                          value={m.role}
-                          onChange={(e) =>
-                            void handleMemberRoleChange(m, e.target.value as WorkspaceMemberRole)
-                          }
-                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold disabled:opacity-60"
-                        >
-                          <option value="manager">مدیر فضای کاری</option>
-                          <option value="student">دانش‌آموز</option>
-                          <option value="parent">والدین</option>
-                          <option value="counselor">مشاور</option>
-                        </select>
-
-                        {m.role === 'counselor' && (
-                          <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={m.canEditPlans}
-                              onChange={(e) => void handleToggleCounselorEdit(m, e.target.checked)}
-                            />
-                            <span>مجوز ویرایش</span>
-                          </label>
-                        )}
-
-                        {!m.isOwner && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyAction !== null}
-                              onClick={() => void handleToggleMemberStatus(m)}
-                              title={m.status === 'active' ? 'محدود کردن دسترسی' : 'فعال‌سازی مجدد'}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold cursor-pointer"
-                            >
-                              {m.status === 'active' ? (
-                                <>
-                                  <Ban className="w-3.5 h-3.5 text-amber-600" />
-                                  <span>محدود کردن</span>
-                                </>
-                              ) : (
-                                <>
-                                  <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                                  <span>فعال‌سازی</span>
-                                </>
-                              )}
-                            </button>
-
-                            {status.permissions.canTransferOwnership && m.status === 'active' && (
-                              <button
-                                type="button"
-                                onClick={() => setTransferTarget(m)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300 cursor-pointer"
-                              >
-                                <Crown className="w-3.5 h-3.5" />
-                                <span>انتقال مالکیت</span>
-                              </button>
-                            )}
-
-                            <button
-                              type="button"
-                              disabled={busyAction !== null}
-                              onClick={() => void handleRemoveMember(m)}
-                              aria-label="حذف عضو"
-                              className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </>
-                        )}
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          مدیریت دعوت
+                        </h3>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          کد دعوت اختصاصی را برای والدین یا اعضای مجاز ارسال کنید تا مستقیم به فضای کاری بپیوندند
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                  </div>
 
-              {/* Transfer Ownership Confirmation Box */}
-              {transferTarget && (
-                <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="font-bold text-amber-900 dark:text-amber-200">
-                    آیا از انتقال مالکیت فضای کاری به «{transferTarget.displayName}» مطمئن هستید؟ مالکیت به‌صورت اتمی منتقل می‌شود تا فضای کاری همیشه مالک معتبر داشته باشد.
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleConfirmOwnershipTransfer()}
-                      className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 font-black cursor-pointer"
-                    >
-                      تأیید انتقال مالکیت
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTransferTarget(null)}
-                      className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-bold cursor-pointer"
-                    >
-                      انصراف
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Invite Codes Generator */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-black text-slate-800 dark:text-slate-100">
-                    <KeyRound className="w-4 h-4 text-[#6338F6]" />
-                    <span>دعوت کاربران جدید با کد دعوت</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value as WorkspaceMemberRole)}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
-                    >
-                      <option value="parent">والدین</option>
-                      <option value="student">دانش‌آموز</option>
-                      <option value="counselor">مشاور</option>
-                    </select>
-                    <button
-                      type="button"
-                      disabled={busyAction !== null}
-                      onClick={() => void handleCreateInvite()}
-                      className="mp-btn-primary rounded-xl px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer"
-                    >
-                      ساخت کد دعوت
-                    </button>
-                  </div>
-                </div>
-
-                {status.invites.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {status.invites.map((inv) => (
-                      <div
-                        key={inv.inviteCode}
-                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 px-3 py-2 flex items-center justify-between gap-2 text-xs"
-                      >
-                        <div>
-                          <code dir="ltr" className="font-mono font-black text-indigo-700 dark:text-indigo-300">
-                            {inv.inviteCode}
-                          </code>
-                          <span className="text-[11px] text-slate-500 mr-2">
-                            ({WORKSPACE_ROLE_LABELS[inv.suggestedRole]})
+                  {/* Primary Active Invite Highlight Card */}
+                  {primaryActiveInvite ? (
+                    <div className="rounded-2xl border-2 border-indigo-200 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/30 p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                            کد دعوت فعال ({WORKSPACE_ROLE_LABELS[primaryActiveInvite.suggestedRole]}
+                            {primaryActiveInvite.suggestedRole !== 'student' && primaryActiveInvite.canEditPlans
+                              ? ' — با مجوز ویرایش'
+                              : ''}
+                            )
                           </span>
+                          <div
+                            dir="ltr"
+                            className="text-lg sm:text-xl font-mono font-black tracking-widest text-slate-900 dark:text-white"
+                          >
+                            {primaryActiveInvite.inviteCode}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            استفاده‌شده: {toPersianDigits(primaryActiveInvite.usedCount)}
+                            {primaryActiveInvite.maxUses > 0
+                              ? ` از ${toPersianDigits(primaryActiveInvite.maxUses)}`
+                              : ' (نامحدود)'}
+                            {primaryActiveInvite.expiresAt
+                              ? ` • اعتبار تا ${formatSyncTimeFa(primaryActiveInvite.expiresAt)}`
+                              : ''}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1">
+
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={() =>
                               void handleCopy(
-                                inv.inviteCode,
-                                `کد فضای کاری: ${status.workspaceId}\nکد دعوت: ${inv.inviteCode}`
+                                primaryActiveInvite.inviteCode,
+                                primaryActiveInvite.inviteCode,
+                                'کد دعوت کپی شد.'
                               )
                             }
-                            className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer"
-                            title="کپی کد فضای کاری و کد دعوت"
+                            className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            {copiedKey === inv.inviteCode ? (
+                            {copiedKey === primaryActiveInvite.inviteCode ? (
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
+                            <span>{copiedKey === primaryActiveInvite.inviteCode ? 'کپی شد' : 'کپی کد'}</span>
                           </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleShareInvite(primaryActiveInvite.inviteCode)}
+                            className="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-extrabold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span>اشتراک‌گذاری</span>
+                          </button>
+
                           <button
                             type="button"
                             disabled={busyAction !== null}
-                            onClick={async () => {
-                              setBusyAction(`revoke-${inv.inviteCode}`);
-                              try {
-                                await firebaseCloudSync.revokeWorkspaceInvite(inv.inviteCode);
-                              } finally {
-                                setBusyAction(null);
-                              }
-                            }}
-                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 cursor-pointer"
-                            title="ابطال کد دعوت"
+                            onClick={() => void handleRevokeInvite(primaryActiveInvite.inviteCode)}
+                            className="rounded-xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            لغو کد
                           </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-4 text-center text-xs font-bold text-slate-500">
+                      در حال حاضر کد دعوت فعالی وجود ندارد. برای دعوت اعضای جدید یک کد تازه تولید کنید.
+                    </div>
+                  )}
+
+                  {/* Generate New Invite Controls */}
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                          تولید کد جدید برای:
+                        </span>
+                        <select
+                          value={inviteRole}
+                          onChange={(e) => {
+                            const nextRole = e.target.value as WorkspaceMemberRole;
+                            setInviteRole(nextRole);
+                            setInviteCanEdit(nextRole === 'student');
+                          }}
+                          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold"
+                        >
+                          <option value="parent">والدین (مشاهده گزارش‌ها)</option>
+                          <option value="student">دانش‌آموز (دسترسی کامل مطالعه)</option>
+                          <option value="counselor">مشاور</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowInviteAdvanced((p) => !p)}
+                          className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                        >
+                          {showInviteAdvanced ? 'بستن تنظیمات کد' : 'تنظیمات اعتبار و مجوز'}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyAction !== null}
+                          onClick={() => void handleCreateOrRotateInvite(false)}
+                          className="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-black text-white cursor-pointer disabled:opacity-50"
+                        >
+                          {busyAction === 'create-invite' ? 'در حال تولید...' : 'تولید کد جدید'}
+                        </button>
+                        {activeInvites.length > 0 && (
+                          <button
+                            type="button"
+                            disabled={busyAction !== null}
+                            onClick={() => void handleCreateOrRotateInvite(true)}
+                            className="mp-btn-surface rounded-xl px-3 py-2 text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                          >
+                            لغو قبلی و تولید کد تازه
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {showInviteAdvanced && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800 text-xs">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                            مهلت اعتبار کد
+                          </label>
+                          <select
+                            value={inviteExpiryHours}
+                            onChange={(e) => setInviteExpiryHours(Number(e.target.value))}
+                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
+                          >
+                            <option value={24}>۲۴ ساعت</option>
+                            <option value={168}>۷ روز (پیشنهادی)</option>
+                            <option value={720}>۳۰ روز</option>
+                            <option value={0}>بدون محدودیت زمانی</option>
+                          </select>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                            حداکثر تعداد استفاده
+                          </label>
+                          <select
+                            value={inviteMaxUses}
+                            onChange={(e) => setInviteMaxUses(Number(e.target.value))}
+                            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
+                          >
+                            <option value={1}>۱ بار (تک‌مصرف)</option>
+                            <option value={3}>۳ بار</option>
+                            <option value={5}>۵ بار (پیشنهادی)</option>
+                            <option value={0}>نامحدود تا زمان لغو</option>
+                          </select>
+                        </div>
+
+                        <div className="flex flex-col justify-center gap-1.5">
+                          {inviteRole !== 'student' && (
+                            <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={inviteCanEdit}
+                                onChange={(e) => setInviteCanEdit(e.target.checked)}
+                                className="rounded border-slate-300 text-[#6338F6]"
+                              />
+                              <span>اجازه ویرایش اطلاعات</span>
+                            </label>
+                          )}
+                          <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={revokePrevOnRotate}
+                              onChange={(e) => setRevokePrevOnRotate(e.target.checked)}
+                              className="rounded border-slate-300 text-[#6338F6]"
+                            />
+                            <span>لغو خودکار کدهای قبلی</span>
+                          </label>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Additional Active Invites List */}
+                    {activeInvites.length > 1 && (
+                      <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+                        <div className="text-[11px] font-bold text-slate-500">
+                          سایر کدهای دعوت فعال ({toPersianDigits(activeInvites.length - 1)})
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {activeInvites.slice(1).map((inv) => (
+                            <div
+                              key={inv.inviteCode}
+                              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                            >
+                              <div>
+                                <code dir="ltr" className="font-mono font-black text-indigo-700 dark:text-indigo-300">
+                                  {inv.inviteCode}
+                                </code>
+                                <span className="text-[11px] text-slate-500 mr-2">
+                                  ({WORKSPACE_ROLE_LABELS[inv.suggestedRole]})
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopy(inv.inviteCode, inv.inviteCode, 'کد دعوت کپی شد.')}
+                                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                  title="کپی کد"
+                                >
+                                  {copiedKey === inv.inviteCode ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyAction !== null}
+                                  onClick={() => void handleRevokeInvite(inv.inviteCode)}
+                                  className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                                  title="لغو کد"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {/* =============================================================
+                  MEMBERS MANAGEMENT (Owner / Manager Only)
+              ============================================================= */}
+              {status.permissions.canManageMembers && (
+                <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <Users className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                          اعضای فضای کاری ({toPersianDigits(status.members.length)})
+                        </h3>
+                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                          مدیریت نقش‌ها، مجوز ویرایش والدین یا مشاور، محدودسازی و انتقال مالکیت
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void firebaseCloudSync.loadWorkspaceManagementData()}
+                      className="mp-btn-surface rounded-xl px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>به‌روزرسانی</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {status.members.map((m) => (
+                      <div
+                        key={m.uid}
+                        className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-black text-slate-900 dark:text-white">{m.displayName}</span>
+                            {m.isOwner && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-black text-amber-800 dark:text-amber-300">
+                                <Crown className="w-3 h-3" />
+                                <span>مالک</span>
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                                m.status === 'active'
+                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {m.status === 'active' ? 'فعال' : 'محدودشده'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">
+                            {WORKSPACE_ROLE_LABELS[m.role]}
+                            {(m.role === 'parent' || m.role === 'counselor') &&
+                              ` — ${m.canEditPlans ? 'مجاز به ویرایش' : 'فقط مشاهده'}`}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            disabled={m.isOwner || busyAction !== null}
+                            value={m.role}
+                            onChange={(e) =>
+                              void handleMemberRoleChange(m, e.target.value as WorkspaceMemberRole)
+                            }
+                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold disabled:opacity-60"
+                          >
+                            <option value="student">دانش‌آموز</option>
+                            <option value="parent">والدین</option>
+                            <option value="counselor">مشاور</option>
+                            <option value="manager">مدیر فضای کاری</option>
+                          </select>
+
+                          {(m.role === 'parent' || m.role === 'counselor') && !m.isOwner && (
+                            <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={m.canEditPlans}
+                                disabled={busyAction !== null}
+                                onChange={(e) => void handleToggleMemberEdit(m, e.target.checked)}
+                              />
+                              <span>اجازه ویرایش</span>
+                            </label>
+                          )}
+
+                          {!m.isOwner && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busyAction !== null}
+                                onClick={() => void handleToggleMemberStatus(m)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold cursor-pointer"
+                              >
+                                {m.status === 'active' ? (
+                                  <>
+                                    <Ban className="w-3.5 h-3.5 text-amber-600" />
+                                    <span>محدود کردن</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                                    <span>فعال‌سازی</span>
+                                  </>
+                                )}
+                              </button>
+
+                              {status.permissions.canTransferOwnership && m.status === 'active' && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTransferTarget(m)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1.5 text-[11px] font-extrabold text-amber-800 dark:text-amber-300 cursor-pointer"
+                                >
+                                  <Crown className="w-3.5 h-3.5" />
+                                  <span>انتقال مالکیت</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={busyAction !== null}
+                                onClick={() => void handleRemoveMember(m)}
+                                aria-label="حذف عضو"
+                                className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-800 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
-            </section>
+
+                  {/* Ownership Transfer Confirmation */}
+                  {transferTarget && (
+                    <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                      <span className="font-bold text-amber-900 dark:text-amber-200">
+                        آیا از انتقال مالکیت فضای کاری به «{transferTarget.displayName}» مطمئن هستید؟
+                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          disabled={busyAction !== null}
+                          onClick={() => void handleConfirmOwnershipTransfer()}
+                          className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 font-black cursor-pointer"
+                        >
+                          تأیید انتقال
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTransferTarget(null)}
+                          className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-bold cursor-pointer"
+                        >
+                          انصراف
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Close Workspace (Owner Only) */}
+                  {status.permissions.canCloseWorkspace && (
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+                      {!confirmCloseOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCloseOpen(true)}
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                          <span>بستن فضای کاری و لغو تمام کدهای دعوت</span>
+                        </button>
+                      ) : (
+                        <div className="rounded-2xl border border-rose-200 dark:border-rose-800 bg-rose-50/80 dark:bg-rose-950/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                          <span className="font-bold text-rose-900 dark:text-rose-200">
+                            با بستن این فضای کاری، همگام‌سازی ابری و تمام کدهای دعوت آن غیرفعال می‌شود (نسخه روی دستگاه شما حفظ خواهد شد). ادامه می‌دهید؟
+                          </span>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              disabled={busyAction !== null}
+                              onClick={() => void handleCloseWorkspace()}
+                              className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 font-black cursor-pointer"
+                            >
+                              بله، بسته شود
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCloseOpen(false)}
+                              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-bold cursor-pointer"
+                            >
+                              انصراف
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Audit Trail (Collapsible) */}
+              {status.auditLogs.length > 0 && (
+                <section className="mp-card rounded-[24px] overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowAuditLogs((p) => !p)}
+                    className="w-full px-5 py-4 flex items-center justify-between text-xs sm:text-sm font-black text-slate-900 dark:text-white cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FileClock className="w-4 h-4 text-[#6338F6]" />
+                      <span>تاریخچه رویدادهای فضای کاری ({toPersianDigits(status.auditLogs.length)})</span>
+                    </span>
+                    {showAuditLogs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
+                  {showAuditLogs && (
+                    <div className="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+                      {status.auditLogs.map((log) => (
+                        <div key={log.logId} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div>
+                            <div className="font-bold text-slate-800 dark:text-slate-100">{log.summary}</div>
+                            <div className="text-[11px] text-slate-500">توسط: {log.actorName}</div>
+                          </div>
+                          <span className="text-[11px] text-slate-500 whitespace-nowrap">
+                            {formatSyncTimeFa(log.createdAt)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
           )}
 
-          {/* =====================================================================
-              6. AUDIT LOG TRAIL (§12 — Active Members)
-          ===================================================================== */}
-          {status.cloudUser && status.membershipStatus === 'active' && status.auditLogs.length > 0 && (
+          {/* =================================================================
+              OPTIONAL IDENTITY RECOVERY & LINKING (Non-intrusive, Collapsible)
+          ================================================================= */}
+          {status.isInfrastructureConfigured && (
             <section className="mp-card rounded-[24px] overflow-hidden">
               <button
                 type="button"
-                onClick={() => setShowAuditLogs((p) => !p)}
-                className="w-full px-5 py-4 flex items-center justify-between text-xs sm:text-sm font-black text-slate-900 dark:text-white cursor-pointer"
+                onClick={() => setShowIdentitySection((p) => !p)}
+                className="w-full px-5 py-4 flex items-center justify-between gap-3 text-right cursor-pointer"
               >
-                <span className="flex items-center gap-2">
-                  <FileClock className="w-4 h-4 text-[#6338F6]" />
-                  <span>گزارش رویدادهای اخیر فضای کاری ({toPersianDigits(status.auditLogs.length)})</span>
-                </span>
-                {showAuditLogs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex flex-wrap items-center gap-2">
+                      <span>پشتیبان و بازیابی هویت روی دستگاه‌های جدید (اختیاری)</span>
+                      {status.cloudUser && !status.cloudUser.isAnonymous && (
+                        <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+                          پیوندشده ({status.cloudUser.email || 'متصل'})
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                      {status.cloudUser?.isAnonymous !== false
+                        ? 'هویت شما روی این دستگاه به‌صورت خودکار فعال است. برای حفظ دسترسی هنگام تعویض گوشی یا حذف برنامه، می‌توانید ایمیل یا گوگل پیوند دهید.'
+                        : 'حساب ابری شما به ایمیل یا گوگل متصل است و روی هر دستگاهی قابل بازیابی می‌باشد.'}
+                    </p>
+                  </div>
+                </div>
+                {showIdentitySection ? <ChevronUp className="w-4 h-4 shrink-0" /> : <ChevronDown className="w-4 h-4 shrink-0" />}
               </button>
 
-              {showAuditLogs && (
-                <div className="border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 max-h-64 overflow-y-auto">
-                  {status.auditLogs.map((log) => (
-                    <div key={log.logId} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="space-y-0.5">
-                        <div className="font-bold text-slate-800 dark:text-slate-100">{log.summary}</div>
-                        <div className="text-[11px] text-slate-500">
-                          توسط: {log.actorName} • شناسه عملیات: <span dir="ltr" className="font-mono">{log.operationId}</span>
-                        </div>
-                      </div>
-                      <span className="text-[11px] text-slate-500 whitespace-nowrap">
-                        {formatSyncTimeFa(log.createdAt)}
+              {showIdentitySection && (
+                <div className="border-t border-slate-100 dark:border-slate-800 p-5 space-y-4">
+                  <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900 p-3 flex items-start gap-2 text-[11px] text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                    <Info className="w-4 h-4 shrink-0 mt-0.5 text-indigo-600" />
+                    <span>
+                      در حالت خودکار (ناشناس)، نشست شما تا زمانی که برنامه و داده‌های مرورگر/دستگاه پاک نشوند معتبر می‌ماند.
+                      با پیوند به ایمیل یا گوگل، بدون ساخت حساب تکراری می‌توانید فضاهای کاری فعلی خود را روی دستگاه جدید بازیابی کنید.
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIdentityTab('link')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        identityTab === 'link'
+                          ? 'bg-[#6338F6] text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      پیوند همین دستگاه به ایمیل / گوگل
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIdentityTab('recover')}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        identityTab === 'recover'
+                          ? 'bg-[#6338F6] text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      بازیابی حساب قبلی روی دستگاه جدید
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleIdentityEmailSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input
+                      type="email"
+                      dir="ltr"
+                      required
+                      value={identityEmail}
+                      onChange={(e) => setIdentityEmail(e.target.value)}
+                      placeholder="ایمیل شما"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="password"
+                      dir="ltr"
+                      required
+                      minLength={6}
+                      value={identityPassword}
+                      onChange={(e) => setIdentityPassword(e.target.value)}
+                      placeholder="رمز عبور (حداقل ۶ کاراکتر)"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busyAction !== null}
+                      className="mp-btn-primary rounded-xl px-4 py-2 text-xs font-black text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>
+                        {identityTab === 'link' ? 'پیوند به ایمیل' : 'ورود و بازیابی حساب'}
                       </span>
+                    </button>
+                  </form>
+
+                  {status.canUsePopupOAuth && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <span className="text-[11px] font-medium text-slate-500">
+                        همچنین در نسخه وب می‌توانید از حساب گوگل برای پیوند یا بازیابی استفاده کنید:
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busyAction !== null}
+                        onClick={() => void handleIdentityGoogle()}
+                        className="mp-btn-surface rounded-xl px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>
+                          {identityTab === 'link' ? 'پیوند با حساب گوگل' : 'بازیابی با حساب گوگل'}
+                        </span>
+                      </button>
                     </div>
-                  ))}
+                  )}
                 </div>
               )}
             </section>
           )}
         </>
       )}
+
+      {/* Discreet Technical Admin Footer Link — Completely Separated from End-User UX */}
+      <div className="flex items-center justify-end pt-1">
+        <button
+          type="button"
+          onClick={() => setInfraDrawerOpen(true)}
+          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+        >
+          <Wrench className="w-3.5 h-3.5" />
+          <span>تنظیمات فنی زیرساخت ابری (توسعه‌دهنده / مدیر فنی)</span>
+        </button>
+      </div>
+
+      <CloudInfrastructureDrawer
+        open={infraDrawerOpen}
+        onClose={() => setInfraDrawerOpen(false)}
+        status={status}
+      />
     </div>
   );
 };

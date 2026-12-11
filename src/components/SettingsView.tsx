@@ -140,8 +140,8 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
   },
   {
     id: 'database',
-    label: 'اتصال به دیتابیس',
-    mobileLabel: 'اتصال به دیتابیس',
+    label: 'اتصال و فضای ابری',
+    mobileLabel: 'فضای ابری',
     icon: Cloud,
     iconColorClass: 'text-emerald-600 dark:text-emerald-400',
   },

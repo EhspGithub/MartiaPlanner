@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.32.0';
+export const APP_VERSION = '1.33.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.33.0',
+    tag: 'v1.33.0',
+    title: 'بازطراحی کامل فضای ابری و فضاهای کاری با احراز هویت خودکار (Anonymous-First)، کد دعوت اختصاصی سرورمحور، همگام‌سازی لحظه‌ای Firebase و Supabase و رفع خطاهای دسترسی',
+    changes: [
+      'تفکیک کامل تنظیمات فنی زیرساخت ابری (cloudInfrastructure.ts و CloudInfrastructureDrawer.tsx) از تجربه کاربری ساده «اتصال و فضای ابری» با نمایش نشانگر موتور متصل (Firebase / Supabase) در حالت ابری و رد خودکار کلیدهای service_role و sb_secret_',
+      'پیاده‌سازی احراز هویت ناشناس خودکار (Anonymous Authentication) در هر دو سرویس Firebase و Supabase بدون نیاز به ساخت حساب یا وارد کردن URL/Key توسط والدین، همراه با پیوند اختیاری ایمیل/گوگل و رفع چرخه بازگشتی RangeError در mapFirebaseUserToCloudUser',
+      'سیستم کامل کد دعوت اختصاصی غیرقابل حدس (MP-XXXX-XXXX-XXXX) با اعتبارسنجی اتمیک سمت سرور، تاریخ انقضا، سقف استفاده، لغو/تولید مجدد، محدودیت نرخ تلاش (Rate Limiting) و پشتیبانی از مجوز ویرایش اختیاری والدین توسط مالک',
+      'مهاجرت نسخه‌بندی‌شده Supabase (001a_tables_grants_rls.sql و 001b_atomic_rpcs.sql) با GRANTهای صریح برای رفع ریشه‌ای Permission denied for table workspace_members، فعال‌سازی Supabase Realtime (postgres_changes)، صف‌بندی تغییرات پیاپی و به‌روزرسانی لحظه‌ای کل برنامه بدون نیاز به رفرش صفحه',
+      'بازنویسی و سخت‌سازی firestore.rules برای پشتیبانی از Anonymous Auth و Redeem اتمیک کد دعوت در /workspaceInvites/{inviteCode} (پاس کامل ESLint امنیتی) و تدوین راهنمای جامع docs/CLOUD_SETUP_GUIDE.md',
+    ],
+  },
   {
     version: '1.32.0',
     tag: 'v1.32.0',

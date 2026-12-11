@@ -7,22 +7,22 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // HARDENED GLOBAL HELPERS
+    // HARDENED GLOBAL HELPERS (Supports Anonymous Auth + Optional Google/Email)
     // =========================================================================
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
     }
 
     function isOwner(userId) {
-      return isVerifiedUser() && request.auth.uid == userId;
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     function isValidWorkspaceId(id) {
       return id is string && id.size() >= 6 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidInviteCode(code) {
+      return code is string && code.size() >= 8 && code.size() <= 64 && code.matches('^[A-Z0-9_\\-]+$');
     }
 
     function isValidUid(uid) {
@@ -45,7 +45,7 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // Master Membership Gates (Server-Side RBAC)
+    // Master Membership & Invite Paths
     function memberPath(workspaceId, uid) {
       return /databases/$(database)/documents/workspaces/$(workspaceId)/members/$(uid);
     }
@@ -54,8 +54,12 @@ service cloud.firestore {
       return /databases/$(database)/documents/workspaces/$(workspaceId);
     }
 
+    function invitePath(inviteCode) {
+      return /databases/$(database)/documents/workspaceInvites/$(inviteCode);
+    }
+
     function isActiveMember(workspaceId) {
-      return isVerifiedUser()
+      return isAuthenticated()
         && exists(memberPath(workspaceId, request.auth.uid))
         && get(memberPath(workspaceId, request.auth.uid)).data.status == 'active';
     }
@@ -66,26 +70,38 @@ service cloud.firestore {
 
     function isWorkspaceManager(workspaceId) {
       return isActiveMember(workspaceId)
-        && currentMemberData(workspaceId).role == 'manager';
+        && (
+          currentMemberData(workspaceId).isOwner == true
+          || currentMemberData(workspaceId).role == 'manager'
+        );
     }
 
     function canEditWorkspaceData(workspaceId) {
       return isActiveMember(workspaceId)
         && (
-          currentMemberData(workspaceId).role == 'manager'
+          currentMemberData(workspaceId).isOwner == true
+          || currentMemberData(workspaceId).role == 'manager'
           || currentMemberData(workspaceId).role == 'student'
           || (
-            currentMemberData(workspaceId).role == 'counselor'
+            currentMemberData(workspaceId).role in ['parent', 'counselor']
             && currentMemberData(workspaceId).canEditPlans == true
           )
         );
     }
 
     function isBootstrappingWorkspace(workspaceId) {
-      return isVerifiedUser()
+      return isAuthenticated()
         && !exists(workspacePath(workspaceId))
         && existsAfter(workspacePath(workspaceId))
         && getAfter(workspacePath(workspaceId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidRedeemableInvite(invData, workspaceId) {
+      return invData.workspaceId == workspaceId
+        && invData.isActive == true
+        && invData.revokedAt == null
+        && (invData.expiresAt == null || invData.expiresAt > request.time)
+        && (invData.maxUses == 0 || invData.usedCount < invData.maxUses);
     }
 
     // =========================================================================
@@ -109,6 +125,7 @@ service cloud.firestore {
           'userType',
           'gradeLevel',
           'activeWorkspaceId',
+          'myWorkspaceIds',
           'createdAt',
           'updatedAt'
         ])
@@ -119,6 +136,7 @@ service cloud.firestore {
         && isValidRole(data.userType)
         && data.gradeLevel is string && data.gradeLevel.size() <= 60
         && data.activeWorkspaceId is string && data.activeWorkspaceId.size() <= 128
+        && (!('myWorkspaceIds' in data) || (data.myWorkspaceIds is list && data.myWorkspaceIds.size() <= 50))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -135,6 +153,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'workspaceId',
           'workspaceName',
+          'description',
           'ownerId',
           'isActive',
           'createdAt',
@@ -143,6 +162,7 @@ service cloud.firestore {
         && data.workspaceId == workspaceCode
         && isValidWorkspaceId(data.workspaceId)
         && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 100
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
         && isValidUid(data.ownerId)
         && data.isActive is bool
         && data.createdAt is timestamp
@@ -165,18 +185,22 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'workspaceId',
           'workspaceName',
+          'description',
           'ownerId',
           'lastUpdatedByUid',
           'lastUpdatedByName',
           'lastOperationId',
           'payloadJson',
           'syncRevision',
+          'isClosed',
           'createdAt',
           'updatedAt'
         ])
         && data.workspaceId == workspaceId
         && isValidWorkspaceId(data.workspaceId)
         && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 100
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && (!('isClosed' in data) || data.isClosed is bool)
         && isValidUid(data.ownerId)
         && isValidUid(data.lastUpdatedByUid)
         && data.lastUpdatedByName is string && data.lastUpdatedByName.size() >= 1 && data.lastUpdatedByName.size() <= 120
@@ -213,6 +237,7 @@ service cloud.firestore {
           'status',
           'isOwner',
           'canEditPlans',
+          'joinedViaInviteCode',
           'joinedAt',
           'updatedAt'
         ])
@@ -228,6 +253,7 @@ service cloud.firestore {
         && data.status in ['active', 'disabled']
         && data.isOwner is bool
         && data.canEditPlans is bool
+        && (!('joinedViaInviteCode' in data) || (data.joinedViaInviteCode is string && data.joinedViaInviteCode.size() <= 64))
         && data.joinedAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -274,6 +300,54 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidGlobalInvite(data, inviteCode) {
+      return data.keys().hasAll([
+          'inviteCode',
+          'workspaceId',
+          'workspaceName',
+          'suggestedRole',
+          'canEditPlans',
+          'createdByUid',
+          'isActive',
+          'expiresAt',
+          'maxUses',
+          'usedCount',
+          'revokedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'inviteCode',
+          'workspaceId',
+          'workspaceName',
+          'suggestedRole',
+          'canEditPlans',
+          'createdByUid',
+          'isActive',
+          'expiresAt',
+          'maxUses',
+          'usedCount',
+          'revokedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.inviteCode == inviteCode
+        && isValidInviteCode(data.inviteCode)
+        && isValidWorkspaceId(data.workspaceId)
+        && data.inviteCode != data.workspaceId
+        && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 100
+        && data.suggestedRole in ['parent', 'student', 'counselor']
+        && data.canEditPlans is bool
+        && isValidUid(data.createdByUid)
+        && data.isActive is bool
+        && (data.expiresAt == null || data.expiresAt is timestamp)
+        && data.maxUses is int && data.maxUses >= 0 && data.maxUses <= 1000
+        && data.usedCount is int && data.usedCount >= 0
+        && (data.revokedAt == null || data.revokedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isValidInvite(data, workspaceId, inviteCode) {
       return data.keys().hasAll([
           'inviteCode',
@@ -288,18 +362,29 @@ service cloud.firestore {
           'inviteCode',
           'workspaceId',
           'suggestedRole',
+          'canEditPlans',
           'createdByUid',
           'isActive',
+          'expiresAt',
+          'maxUses',
+          'usedCount',
+          'revokedAt',
           'createdAt',
           'updatedAt'
         ])
         && data.inviteCode == inviteCode
-        && data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 64 && data.inviteCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidInviteCode(data.inviteCode)
         && data.workspaceId == workspaceId
         && isValidWorkspaceId(data.workspaceId)
+        && data.inviteCode != data.workspaceId
         && isValidRole(data.suggestedRole)
+        && (!('canEditPlans' in data) || data.canEditPlans is bool)
         && isValidUid(data.createdByUid)
         && data.isActive is bool
+        && (!('expiresAt' in data) || data.expiresAt == null || data.expiresAt is timestamp)
+        && (!('maxUses' in data) || (data.maxUses is int && data.maxUses >= 0))
+        && (!('usedCount' in data) || (data.usedCount is int && data.usedCount >= 0))
+        && (!('revokedAt' in data) || data.revokedAt == null || data.revokedAt is timestamp)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -360,6 +445,7 @@ service cloud.firestore {
           'userType',
           'gradeLevel',
           'activeWorkspaceId',
+          'myWorkspaceIds',
           'updatedAt'
         ]);
 
@@ -367,14 +453,74 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 2. WORKSPACE DIRECTORY (/workspaceDirectory/{workspaceCode})
-    //    Minimal non-PII existence lookup for joining — never leaks student data
+    // 2. WORKSPACE INVITE REGISTRY (/workspaceInvites/{inviteCode})
+    //    Non-enumerable exact-code lookup + atomic server-verified redemption
     // =========================================================================
-    match /workspaceDirectory/{workspaceCode} {
-      allow get: if isVerifiedUser() && isValidWorkspaceId(workspaceCode);
+    match /workspaceInvites/{inviteCode} {
+      allow get: if isAuthenticated() && isValidInviteCode(inviteCode);
       allow list: if false;
 
-      allow create: if isVerifiedUser()
+      allow create: if isAuthenticated()
+        && isValidInviteCode(inviteCode)
+        && isValidGlobalInvite(incoming(), inviteCode)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().isActive == true
+        && incoming().usedCount == 0
+        && incoming().revokedAt == null
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isWorkspaceManager(incoming().workspaceId)
+          || isBootstrappingWorkspace(incoming().workspaceId)
+        );
+
+      allow update: if isAuthenticated()
+        && isValidInviteCode(inviteCode)
+        && isValidGlobalInvite(incoming(), inviteCode)
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner/Manager revoking or updating invite settings
+          (
+            isWorkspaceManager(existing().workspaceId)
+            && incoming().usedCount == existing().usedCount
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'isActive',
+              'suggestedRole',
+              'canEditPlans',
+              'expiresAt',
+              'maxUses',
+              'revokedAt',
+              'workspaceName',
+              'updatedAt'
+            ])
+          )
+          // Action B: Invited user atomically redeeming this invite in same batch as member create
+          || (
+            isValidRedeemableInvite(existing(), existing().workspaceId)
+            && incoming().usedCount == existing().usedCount + 1
+            && incoming().isActive == (existing().maxUses > 0 && incoming().usedCount >= existing().maxUses ? false : existing().isActive)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'isActive', 'updatedAt'])
+            && existsAfter(memberPath(existing().workspaceId, request.auth.uid))
+          )
+        );
+
+      allow delete: if isAuthenticated()
+        && isValidInviteCode(inviteCode)
+        && isWorkspaceManager(existing().workspaceId);
+    }
+
+    // =========================================================================
+    // 3. WORKSPACE DIRECTORY (/workspaceDirectory/{workspaceCode})
+    // =========================================================================
+    match /workspaceDirectory/{workspaceCode} {
+      allow get: if isAuthenticated() && isValidWorkspaceId(workspaceCode);
+      allow list: if false;
+
+      allow create: if isAuthenticated()
         && isValidWorkspaceId(workspaceCode)
         && isValidDirectoryEntry(incoming(), workspaceCode)
         && incoming().ownerId == request.auth.uid
@@ -392,7 +538,7 @@ service cloud.firestore {
         && (
           (
             incoming().ownerId == existing().ownerId
-            && incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'isActive', 'updatedAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'description', 'isActive', 'updatedAt'])
           )
           || (
             existing().ownerId == request.auth.uid
@@ -404,37 +550,37 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 3. STUDENT WORKSPACES (/workspaces/{workspaceId})
+    // 4. STUDENT WORKSPACES (/workspaces/{workspaceId})
     // =========================================================================
     match /workspaces/{workspaceId} {
-      // Strictly isolated: only approved active members can read
       allow get: if isValidWorkspaceId(workspaceId) && isActiveMember(workspaceId);
       allow list: if false;
 
-      // Atomic creation requires matching manager member doc created in same batch
-      allow create: if isVerifiedUser()
+      // Atomic creation requires matching owner member doc created in same batch
+      allow create: if isAuthenticated()
         && isValidWorkspaceId(workspaceId)
         && isValidStudentWorkspace(incoming(), workspaceId)
         && incoming().ownerId == request.auth.uid
         && incoming().lastUpdatedByUid == request.auth.uid
         && incoming().syncRevision == 1
+        && (!('isClosed' in incoming()) || incoming().isClosed == false)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && existsAfter(memberPath(workspaceId, request.auth.uid))
-        && getAfter(memberPath(workspaceId, request.auth.uid)).data.role == 'manager'
+        && getAfter(memberPath(workspaceId, request.auth.uid)).data.role in ['manager', 'student']
         && getAfter(memberPath(workspaceId, request.auth.uid)).data.isOwner == true
         && getAfter(memberPath(workspaceId, request.auth.uid)).data.status == 'active';
 
-      // Action-Based Update: Split data sync vs manager metadata/ownership transfer
       allow update: if isValidWorkspaceId(workspaceId)
         && isValidStudentWorkspace(incoming(), workspaceId)
         && incoming().workspaceId == existing().workspaceId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action A: Authorized Study Data Sync (Manager, Student, or Approved Counselor)
+          // Action A: Authorized Study Data Sync (Owner, Manager, Student, or Approved Parent/Counselor)
           (
             canEditWorkspaceData(workspaceId)
+            && (!('isClosed' in existing()) || existing().isClosed == false)
             && incoming().ownerId == existing().ownerId
             && incoming().workspaceName == existing().workspaceName
             && incoming().lastUpdatedByUid == request.auth.uid
@@ -448,19 +594,20 @@ service cloud.firestore {
               'updatedAt'
             ])
           )
-          // Action B: Manager Renaming Workspace
+          // Action B: Manager / Owner Updating Metadata or Owner Closing Workspace
           || (
             isWorkspaceManager(workspaceId)
             && incoming().ownerId == existing().ownerId
-            && incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'updatedAt'])
+            && (!('isClosed' in incoming()) || incoming().isClosed == false || existing().ownerId == request.auth.uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['workspaceName', 'description', 'isClosed', 'updatedAt'])
           )
-          // Action C: Current Owner Transferring Ownership to an Active Manager
+          // Action C: Current Owner Transferring Ownership Atomically
           || (
             isWorkspaceManager(workspaceId)
             && existing().ownerId == request.auth.uid
             && incoming().ownerId != existing().ownerId
             && existsAfter(memberPath(workspaceId, incoming().ownerId))
-            && getAfter(memberPath(workspaceId, incoming().ownerId)).data.role == 'manager'
+            && getAfter(memberPath(workspaceId, incoming().ownerId)).data.role in ['manager', 'student']
             && getAfter(memberPath(workspaceId, incoming().ownerId)).data.isOwner == true
             && getAfter(memberPath(workspaceId, incoming().ownerId)).data.status == 'active'
             && incoming().diff(existing()).affectedKeys().hasOnly(['ownerId', 'updatedAt'])
@@ -470,11 +617,11 @@ service cloud.firestore {
       allow delete: if false;
 
       // -----------------------------------------------------------------------
-      // 3a. WORKSPACE MEMBERS (/workspaces/{workspaceId}/members/{memberUid})
+      // 4a. WORKSPACE MEMBERS (/workspaces/{workspaceId}/members/{memberUid})
       // -----------------------------------------------------------------------
       match /members/{memberUid} {
         allow get: if isValidWorkspaceId(workspaceId)
-          && isVerifiedUser()
+          && isAuthenticated()
           && (request.auth.uid == memberUid || isActiveMember(workspaceId));
 
         allow list: if isValidWorkspaceId(workspaceId)
@@ -486,20 +633,38 @@ service cloud.firestore {
           && incoming().joinedAt == request.time
           && incoming().updatedAt == request.time
           && (
-            // Bootstrap creator as initial active owner/manager in atomic batch
+            // Case 1: Bootstrap creator as active owner (student or manager) in atomic batch
             (
               isBootstrappingWorkspace(workspaceId)
               && request.auth.uid == memberUid
-              && incoming().role == 'manager'
+              && incoming().role in ['manager', 'student']
               && incoming().isOwner == true
               && incoming().status == 'active'
               && incoming().canEditPlans == true
             )
-            // Manager approving a join request / adding member
+            // Case 2: Manager/Owner adding an approved member
             || (
               isWorkspaceManager(workspaceId)
               && incoming().isOwner == false
               && incoming().status == 'active'
+            )
+            // Case 3: Server-verified Atomic Invite Code Redemption (role & edit flag enforced from invite doc)
+            || (
+              isAuthenticated()
+              && request.auth.uid == memberUid
+              && incoming().isOwner == false
+              && incoming().status == 'active'
+              && 'joinedViaInviteCode' in incoming()
+              && isValidInviteCode(incoming().joinedViaInviteCode)
+              && exists(invitePath(incoming().joinedViaInviteCode))
+              && isValidRedeemableInvite(get(invitePath(incoming().joinedViaInviteCode)).data, workspaceId)
+              && incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
+              && incoming().canEditPlans == (
+                get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole == 'student'
+                || get(invitePath(incoming().joinedViaInviteCode)).data.canEditPlans == true
+              )
+              && getAfter(invitePath(incoming().joinedViaInviteCode)).data.usedCount
+                == get(invitePath(incoming().joinedViaInviteCode)).data.usedCount + 1
             )
           );
 
@@ -516,10 +681,10 @@ service cloud.firestore {
               && request.auth.uid == memberUid
               && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
             )
-            // Action B: Manager updating member role, counselor permission, or status (cannot demote/disable owner)
+            // Action B: Owner/Manager updating member role, edit permission, or status (cannot demote/disable owner)
             || (
               isWorkspaceManager(workspaceId)
-              && !(existing().isOwner == true && (incoming().role != 'manager' || incoming().status != 'active'))
+              && !(existing().isOwner == true && (incoming().role != existing().role || incoming().status != 'active'))
               && incoming().isOwner == existing().isOwner
               && incoming().diff(existing()).affectedKeys().hasOnly([
                 'role',
@@ -542,18 +707,21 @@ service cloud.firestore {
             )
           );
 
+        // Manager can remove non-owner members, OR non-owner member can self-leave without touching workspace data
         allow delete: if isValidWorkspaceId(workspaceId)
-          && isWorkspaceManager(workspaceId)
           && existing().isOwner == false
-          && request.auth.uid != memberUid;
+          && (
+            (isWorkspaceManager(workspaceId) && request.auth.uid != memberUid)
+            || (isAuthenticated() && request.auth.uid == memberUid)
+          );
       }
 
       // -----------------------------------------------------------------------
-      // 3b. JOIN REQUESTS (/workspaces/{workspaceId}/joinRequests/{requesterUid})
+      // 4b. JOIN REQUESTS (/workspaces/{workspaceId}/joinRequests/{requesterUid})
       // -----------------------------------------------------------------------
       match /joinRequests/{requesterUid} {
         allow get: if isValidWorkspaceId(workspaceId)
-          && isVerifiedUser()
+          && isAuthenticated()
           && (request.auth.uid == requesterUid || isWorkspaceManager(workspaceId));
 
         allow list: if isValidWorkspaceId(workspaceId)
@@ -561,7 +729,7 @@ service cloud.firestore {
           && request.query.limit <= 100;
 
         allow create: if isValidWorkspaceId(workspaceId)
-          && isVerifiedUser()
+          && isAuthenticated()
           && request.auth.uid == requesterUid
           && isValidJoinRequest(incoming(), workspaceId, requesterUid)
           && exists(/databases/$(database)/documents/workspaceDirectory/$(workspaceId))
@@ -577,9 +745,8 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
-            // Action A: Requester resubmitting after rejection or previous removal
             (
-              isVerifiedUser()
+              isAuthenticated()
               && request.auth.uid == requesterUid
               && existing().status in ['rejected', 'approved']
               && !exists(memberPath(workspaceId, request.auth.uid))
@@ -594,7 +761,6 @@ service cloud.firestore {
                 'updatedAt'
               ])
             )
-            // Action B: Manager approving or rejecting a pending request
             || (
               isWorkspaceManager(workspaceId)
               && existing().status == 'pending'
@@ -609,15 +775,15 @@ service cloud.firestore {
           );
 
         allow delete: if isValidWorkspaceId(workspaceId)
-          && isVerifiedUser()
+          && isAuthenticated()
           && (request.auth.uid == requesterUid || isWorkspaceManager(workspaceId));
       }
 
       // -----------------------------------------------------------------------
-      // 3c. WORKSPACE INVITES (/workspaces/{workspaceId}/invites/{inviteCode})
+      // 4c. WORKSPACE INVITES MIRROR (/workspaces/{workspaceId}/invites/{inviteCode})
       // -----------------------------------------------------------------------
       match /invites/{inviteCode} {
-        allow get: if isValidWorkspaceId(workspaceId) && isVerifiedUser();
+        allow get: if isValidWorkspaceId(workspaceId) && isWorkspaceManager(workspaceId);
 
         allow list: if isValidWorkspaceId(workspaceId)
           && isWorkspaceManager(workspaceId)
@@ -642,6 +808,11 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'isActive',
             'suggestedRole',
+            'canEditPlans',
+            'expiresAt',
+            'maxUses',
+            'usedCount',
+            'revokedAt',
             'updatedAt'
           ]);
 
@@ -649,7 +820,7 @@ service cloud.firestore {
       }
 
       // -----------------------------------------------------------------------
-      // 3d. IMMUTABLE AUDIT LOGS (/workspaces/{workspaceId}/auditLogs/{logId})
+      // 4d. IMMUTABLE AUDIT LOGS (/workspaces/{workspaceId}/auditLogs/{logId})
       // -----------------------------------------------------------------------
       match /auditLogs/{logId} {
         allow get: if isValidWorkspaceId(workspaceId) && isActiveMember(workspaceId);
@@ -662,7 +833,11 @@ service cloud.firestore {
           && isValidAuditLog(incoming(), workspaceId, logId)
           && incoming().actorUid == request.auth.uid
           && incoming().createdAt == request.time
-          && (isActiveMember(workspaceId) || isBootstrappingWorkspace(workspaceId));
+          && (
+            isActiveMember(workspaceId)
+            || isBootstrappingWorkspace(workspaceId)
+            || existsAfter(memberPath(workspaceId, request.auth.uid))
+          );
 
         allow update, delete: if false;
       }

@@ -4,6 +4,16 @@
 
 ---
 
+## [1.33.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
+### بازطراحی جامع سیستم فضای ابری، احراز هویت ناشناس خودکار، کد دعوت سرورمحور و همگام‌سازی لحظه‌ای Firebase/Supabase (Redesigned & Fixed)
+- **تفکیک کامل زیرساخت ابری از تجربه کاربری (`cloudInfrastructure.ts`، `CloudInfrastructureDrawer.tsx`، `DatabaseConnectionView.tsx`، `SettingsView.tsx`):** انتقال تنظیمات فنی Supabase/Firebase به پنجره مستقل مدیر فنی (با رد خودکار کلیدهای `service_role`/`sb_secret_` و دکمه‌های یک‌کلیک کپی/دانلود SQL و `firestore.rules`) و ارائه رابط مینیمال «اتصال و فضای ابری» همراه با نشانگر زنده موتور متصل (`Firebase` / `Supabase`) در حالت ابری.
+- **احراز هویت خودکار (Anonymous-First) و رفع خطای Recursion (`firebaseCloudSync.ts`):** ایجاد و حفظ خودکار نشست ناشناس بدون الزام ساخت حساب یا وارد کردن URL/Key توسط والدین، پیوند اختیاری به ایمیل/گوگل برای بازیابی روی دستگاه جدید با `emailRedirectTo` معتبر، و رفع چرخه بازگشتی `RangeError: Maximum call stack size exceeded` با تابع برگ `getLocalFallbackDisplayName()`.
+- **کد دعوت اختصاصی سرورمحور و تفکیک نقش مالک/دانش‌آموز/والدین (`permissions.ts`، `firestore.rules`، `supabase/migrations/001b_atomic_rpcs.sql`):** تولید کدهای تصادفی با آنتروپی بالا (`MP-XXXX-XXXX-XXXX`)، اعتبارسنجی اتمیک سمت سرور با Rate Limiting (حداکثر ۵ تلاش ناموفق در ۱۵ دقیقه)، تاریخ انقضا، سقف استفاده، لغو و چرخش کد، خروج امن عضو بدون حذف داده‌های فضای کاری و امکان اعطای صریح مجوز ویرایش به والدین توسط مالک.
+- **رفع ریشه‌ای `Permission denied for table workspace_members` و همگام‌سازی لحظه‌ای بدون رفرش (`supabase/migrations/001a_tables_grants_rls.sql`، `firebaseCloudSync.ts`، `App.tsx`، `DailyNumericGoalsPanel.tsx`):** اعمال `GRANT USAGE ON SCHEMA public` و `GRANT`های صریح جداول برای `authenticated` همراه با RLS سخت‌گیرانه، اشتراک WebSocket زنده `Supabase Realtime (postgres_changes)` در کنار `Firestore onSnapshot`، صف‌بندی تغییرات سریع و پاک‌سازی کامل کش API برای نمایش آنی تغییرات روی دستگاه دوم بدون رفرش صفحه.
+- **مستندسازی کامل راه‌اندازی (`docs/CLOUD_SETUP_GUIDE.md`):** راهنمای گام‌به‌گام تفکیک‌شده برای ساخت و پیکربندی Firebase و Supabase و جدول رفع خطاهای شناخته‌شده.
+
+---
+
 ## [1.32.0] — ۱۴۰۵/۰۹/۲۱ (2026-12-11)
 ### سخت‌سازی جامع امنیت Supabase/RLS/CAS، جداسازی حساب‌ها، امنیت Express و Tauri، اصلاح موتور تحلیلی و پایداری رابط کاربری (Hardened & Fixed)
 - **سخت‌سازی Supabase، احراز هویت و کنترل هم‌زمانی (`firebaseCloudSync.ts`، `DatabaseConnectionView.tsx`، `firestore.rules`، `package.json`):** مهاجرت به SDK رسمی `@supabase/supabase-js` با Session پایدار، تمدید خودکار توکن و ورود با Google OAuth، مسدودسازی `service_role`/`sb_secret_` با decode توکن JWT، سخت‌سازی کامل `SUPABASE_SETUP_SQL_SCRIPT` (افزودن `SET search_path = public, pg_temp`، Triggerهای بستن Privilege Escalation و تصاحب مالکیت، RPCهای اتمیک و `martia_sync_workspace_payload_cas` با باز کردن خودکار پنل Smart Merge در تعارض)، رفع سقف 940KB برای Supabase و اصلاح `syncRevision == existing().syncRevision + 1` در `firestore.rules`.

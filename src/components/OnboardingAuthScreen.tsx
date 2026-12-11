@@ -188,7 +188,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.32.0',
+          version: currentBackup?.version || '1.33.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -515,7 +515,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   چگونه می‌خواهید از مارتیا پلنر استفاده کنید؟
                 </h2>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed">
-                  هر زمان بعداً می‌توانید از منوی «تنظیمات ← اتصال به دیتابیس» بدون حذف اطلاعات بین این دو حالت جابه‌جا شوید.
+                  هر زمان بعداً می‌توانید از منوی «تنظیمات ← اتصال و فضای ابری» بدون حذف اطلاعات بین این دو حالت جابه‌جا شوید.
                 </p>
               </div>
 
@@ -578,7 +578,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     استفاده مشترک و آنلاین
                   </div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                    اتصال به دیتابیس ابری برای ساخت یا پیوستن به فضای کاری مشترک بین دانش‌آموز، والدین و مشاور.
+                    اتصال به فضای ابری برای ساخت فضای کاری یا پیوستن با کد دعوت بین دانش‌آموز و والدین.
                   </p>
                 </button>
               </div>
@@ -604,7 +604,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                       ? 'در حال آماده‌سازی...'
                       : selectedMode === 'offline'
                       ? 'ورود مستقیم به برنامه'
-                      : 'ادامه به تنظیم اتصال دیتابیس'}
+                      : 'ادامه به فضای ابری'}
                   </span>
                   <ArrowLeft className="w-4 h-4" />
                 </button>

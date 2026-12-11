@@ -46,6 +46,8 @@ export interface EffectivePermissions {
   canBackupRestore: boolean;
   /** Owner-only (active cloud workspace): transfer workspace ownership */
   canTransferOwnership: boolean;
+  /** Owner-only (active cloud workspace): close/archive or delete workspace */
+  canCloseWorkspace: boolean;
   /** Strictly reflects whether educational/study data is read-only for this role */
   isReadOnly: boolean;
 }
@@ -59,15 +61,15 @@ export const WORKSPACE_ROLE_LABELS: Record<WorkspaceMemberRole, string> = {
 
 export const WORKSPACE_ROLE_DESCRIPTIONS: Record<WorkspaceMemberRole, string> = {
   manager: 'دسترسی کامل به داده‌ها، تنظیمات و ضرایب مدیریتی، مدیریت اعضا و نقش‌ها، دعوت کاربران، پشتیبان‌گیری و انتقال مالکیت',
-  student: 'ایجاد و ویرایش دروس و برنامه‌های روزانه، ثبت عملکرد، همگام‌سازی ابری و شخصی‌سازی ظاهر (بدون دسترسی به تنظیمات مدیریتی و ضرایب)',
-  parent: 'مشاهده فقط‌خواندنی برنامه‌ها، گزارش عملکرد، پیشرفت تحصیلی و وضعیت همگام‌سازی',
-  counselor: 'مشاهده برنامه‌ها و گزارش‌ها؛ امکان ویرایش برنامه فقط در صورت فعال‌سازی مجوز توسط مدیر',
+  student: 'ایجاد و ویرایش دروس و برنامه‌های روزانه، ثبت عملکرد، همگام‌سازی ابری و شخصی‌سازی ظاهر (در صورت مالکیت، مدیریت اعضا و کد دعوت نیز فعال است)',
+  parent: 'مشاهده برنامه‌ها، گزارش عملکرد و پیشرفت تحصیلی؛ امکان ویرایش فقط در صورت اعطای مجوز صریح توسط مالک فضای کاری',
+  counselor: 'مشاهده برنامه‌ها و گزارش‌ها؛ امکان ویرایش برنامه فقط در صورت فعال‌سازی مجوز توسط مالک فضای کاری',
 };
 
 export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
   active: 'فعال',
-  pending: 'در انتظار تأیید مدیر',
-  disabled: 'غیرفعال',
+  pending: 'در انتظار تأیید',
+  disabled: 'محدودشده',
   rejected: 'ردشده',
   none: 'متصل نشده',
 };
@@ -78,10 +80,13 @@ export function resolveEffectivePermissions(params: {
   membershipStatus: MembershipStatus;
   isOwner?: boolean;
   counselorCanEdit?: boolean;
+  memberCanEdit?: boolean;
 }): EffectivePermissions {
   const { connectionMode, role, membershipStatus } = params;
   const hasActiveCloudWorkspace = connectionMode === 'cloud' && membershipStatus === 'active';
   const isDisabledInWorkspace = connectionMode === 'cloud' && membershipStatus === 'disabled';
+  const isActiveOwner = hasActiveCloudWorkspace && Boolean(params.isOwner);
+  const explicitEditGrant = Boolean(params.memberCanEdit ?? params.counselorCanEdit);
 
   switch (role) {
     case 'manager':
@@ -101,7 +106,8 @@ export function resolveEffectivePermissions(params: {
         canManageInvites: hasActiveCloudWorkspace,
         canManageWorkspaceSettings: !isDisabledInWorkspace,
         canBackupRestore: !isDisabledInWorkspace,
-        canTransferOwnership: hasActiveCloudWorkspace && Boolean(params.isOwner),
+        canTransferOwnership: isActiveOwner,
+        canCloseWorkspace: isActiveOwner,
         isReadOnly: isDisabledInWorkspace,
       };
 
@@ -117,17 +123,20 @@ export function resolveEffectivePermissions(params: {
         canEditAppearance: true,
         canUseCloudSync: true,
         canSyncWithCloud: hasActiveCloudWorkspace,
+        // Student role never alters management coefficients/admin settings/backups,
+        // while Owner+Student retains workspace ownership controls (members, invites, close).
         canManageCoefficients: false,
-        canManageMembers: false,
-        canManageInvites: false,
+        canManageMembers: isActiveOwner,
+        canManageInvites: isActiveOwner,
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
-        canTransferOwnership: false,
+        canTransferOwnership: isActiveOwner,
+        canCloseWorkspace: isActiveOwner,
         isReadOnly: isDisabledInWorkspace,
       };
 
     case 'counselor': {
-      const allowEdit = !isDisabledInWorkspace && Boolean(params.counselorCanEdit);
+      const allowEdit = !isDisabledInWorkspace && explicitEditGrant;
       return {
         role: 'counselor',
         connectionMode,
@@ -145,30 +154,35 @@ export function resolveEffectivePermissions(params: {
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
         canTransferOwnership: false,
+        canCloseWorkspace: false,
         isReadOnly: !allowEdit,
       };
     }
 
     case 'parent':
-    default:
+    default: {
+      // Parent is read-only by default; Owner may explicitly grant edit access via `canEditPlans`
+      const allowEdit = !isDisabledInWorkspace && explicitEditGrant;
       return {
         role: 'parent',
         connectionMode,
         membershipStatus,
         canViewData: !isDisabledInWorkspace,
-        canEditPlans: false,
-        canEditPerformances: false,
-        canEditSubjects: false,
+        canEditPlans: allowEdit,
+        canEditPerformances: allowEdit,
+        canEditSubjects: allowEdit,
         canEditAppearance: true,
         canUseCloudSync: true,
-        canSyncWithCloud: false,
+        canSyncWithCloud: hasActiveCloudWorkspace && allowEdit,
         canManageCoefficients: false,
         canManageMembers: false,
         canManageInvites: false,
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
         canTransferOwnership: false,
-        isReadOnly: true,
+        canCloseWorkspace: false,
+        isReadOnly: !allowEdit,
       };
+    }
   }
 }
