@@ -1002,7 +1002,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 12, right: 15, left: -10, bottom: 10 }}
                       barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       {/* 2 columns -> horizontal labels */}
                       <XAxis
                         dataKey="name"
@@ -1040,7 +1040,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       barGap={4}
                       barCategoryGap="24%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="label"
                         tickFormatter={(val) => toPersianDigits(val)}
@@ -1067,7 +1067,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       <Bar
                         dataKey="actualStudyMins"
                         name="زمان واقعی مطالعه"
-                        fill="#4f46e5"
+                        fill="var(--mp-chart-primary)"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={34}
                       />
@@ -1101,7 +1101,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 12, right: 15, left: -10, bottom: 10 }}
                       barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="name"
                         angle={0}
@@ -1138,7 +1138,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       barGap={4}
                       barCategoryGap="24%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="label"
                         tickFormatter={(val) => toPersianDigits(val)}
@@ -1165,7 +1165,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       <Bar
                         dataKey="actualExercises"
                         name="تست حل‌شده واقعی"
-                        fill="#2563eb"
+                        fill="var(--mp-chart-secondary)"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={34}
                       />
@@ -1201,7 +1201,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
                       barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="name"
                         angle={0}
@@ -1237,7 +1237,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       data={chartData}
                       margin={{ top: 10, right: 15, left: -15, bottom: 15 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="label"
                         tickFormatter={(val) => toPersianDigits(val)}
@@ -1294,7 +1294,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
                       barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="name"
                         angle={0}
@@ -1331,7 +1331,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
                       barCategoryGap="24%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="label"
                         tickFormatter={(val) => toPersianDigits(val)}
@@ -1394,7 +1394,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
                       barCategoryGap="28%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="name"
                         angle={0}
@@ -1431,7 +1431,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       barGap={3}
                       barCategoryGap="24%"
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                       <XAxis
                         dataKey="label"
                         tickFormatter={(val) => toPersianDigits(val)}
@@ -1552,7 +1552,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         margin={{ top: 10, right: 10, left: -15, bottom: 10 }}
                         barCategoryGap="26%"
                       >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                         {/* 4 columns -> horizontal labels */}
                         <XAxis
                           dataKey="name"
@@ -1589,7 +1589,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
                         barCategoryGap="24%"
                       >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                         <XAxis
                           dataKey="label"
                           tickFormatter={(val) => toPersianDigits(val)}

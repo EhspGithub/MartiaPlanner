@@ -3,6 +3,124 @@ import { safeGetItem, safeSetItem, safeRemoveItem } from './safeStorage.ts';
 export const APPEARANCE_PREFS_STORAGE_KEY = 'martia_appearance_prefs_v1';
 export const APPEARANCE_CHANGED_EVENT = 'martia:appearance-changed';
 
+export type ThemePresetId =
+  | 'default'
+  | 'indigo-classic'
+  | 'ocean-blue'
+  | 'calm-mint'
+  | 'midnight-navy';
+
+export interface ThemePresetDefinition {
+  id: ThemePresetId;
+  name: string;
+  modeLabel: string;
+  isDarkPreset: boolean;
+  /** Exact reference swatches (bg, soft, primary, accent, muted, ink) */
+  colors: {
+    bg: string;
+    soft: string;
+    primary: string;
+    accent: string;
+    muted: string;
+    ink: string;
+    card: string;
+    headerPreview: string;
+  };
+}
+
+export const THEME_PRESETS: ThemePresetDefinition[] = [
+  {
+    id: 'default',
+    name: 'پیش‌فرض',
+    modeLabel: 'روشن',
+    isDarkPreset: false,
+    colors: {
+      bg: '#ECE8FF',
+      soft: '#F5F2FF',
+      primary: '#7C3AED',
+      accent: '#EA580C',
+      muted: '#4E4677',
+      ink: '#1E1846',
+      card: '#FFFFFF',
+      headerPreview: 'linear-gradient(118deg, #C2410C 0%, #EA580C 52%, #F97316 100%)',
+    },
+  },
+  {
+    id: 'indigo-classic',
+    name: 'نیلی کلاسیک',
+    modeLabel: 'روشن',
+    isDarkPreset: false,
+    colors: {
+      bg: '#F6F7FF',
+      soft: '#E4E6FF',
+      primary: '#3730A3',
+      accent: '#F59E0B',
+      muted: '#5B5A7E',
+      ink: '#1E1B4B',
+      card: '#FFFFFF',
+      headerPreview: 'linear-gradient(118deg, #312E81 0%, #3730A3 55%, #4F46E5 100%)',
+    },
+  },
+  {
+    id: 'ocean-blue',
+    name: 'آبی اقیانوسی',
+    modeLabel: 'روشن، هماهنگ با لوگو',
+    isDarkPreset: false,
+    colors: {
+      bg: '#F1F7FF',
+      soft: '#DBE9FF',
+      primary: '#1D4ED8',
+      accent: '#FBBF24',
+      muted: '#475A7A',
+      ink: '#0F1B3D',
+      card: '#FFFFFF',
+      headerPreview: 'linear-gradient(118deg, #1E40AF 0%, #1D4ED8 55%, #2563EB 100%)',
+    },
+  },
+  {
+    id: 'calm-mint',
+    name: 'نعنایی آرام',
+    modeLabel: 'روشن',
+    isDarkPreset: false,
+    colors: {
+      bg: '#F1F9F7',
+      soft: '#D6F1EC',
+      primary: '#0F766E',
+      accent: '#F97316',
+      muted: '#4B6561',
+      ink: '#10302D',
+      card: '#FFFFFF',
+      headerPreview: 'linear-gradient(118deg, #115E59 0%, #0F766E 55%, #0D9488 100%)',
+    },
+  },
+  {
+    id: 'midnight-navy',
+    name: 'شب سرمه‌ای',
+    modeLabel: 'تیره',
+    isDarkPreset: true,
+    colors: {
+      bg: '#0B1230',
+      soft: '#232F6B',
+      primary: '#7C9CFF',
+      accent: '#FBBF24',
+      muted: '#A3ACD6',
+      ink: '#EEF1FF',
+      card: '#131C42',
+      headerPreview: 'linear-gradient(118deg, #172356 0%, #232F6B 55%, #2F3F8C 100%)',
+    },
+  },
+];
+
+const VALID_THEME_PRESET_IDS = new Set<ThemePresetId>(THEME_PRESETS.map((t) => t.id));
+
+export function isValidThemePresetId(val: unknown): val is ThemePresetId {
+  return typeof val === 'string' && VALID_THEME_PRESET_IDS.has(val as ThemePresetId);
+}
+
+export function getThemePresetById(id: ThemePresetId): ThemePresetDefinition {
+  return THEME_PRESETS.find((t) => t.id === id) || THEME_PRESETS[0];
+}
+
 export interface ColorGradientPreference {
   enabled: boolean;
   startHex: string;
@@ -11,6 +129,7 @@ export interface ColorGradientPreference {
 }
 
 export interface AppearancePreferences {
+  themePresetId: ThemePresetId;
   header: ColorGradientPreference;
   banner: ColorGradientPreference;
 }
@@ -30,6 +149,7 @@ export const DEFAULT_BANNER_STYLE: ColorGradientPreference = {
 };
 
 export const DEFAULT_APPEARANCE_PREFERENCES: AppearancePreferences = {
+  themePresetId: 'default',
   header: { ...DEFAULT_HEADER_STYLE },
   banner: { ...DEFAULT_BANNER_STYLE },
 };
@@ -151,8 +271,12 @@ export function normalizeAppearancePreferences(raw: unknown): AppearancePreferen
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, any>) : {};
   const rawHeader = obj.header && typeof obj.header === 'object' ? obj.header : {};
   const rawBanner = obj.banner && typeof obj.banner === 'object' ? obj.banner : {};
+  const themePresetId: ThemePresetId = isValidThemePresetId(obj.themePresetId)
+    ? obj.themePresetId
+    : 'default';
 
   return {
+    themePresetId,
     header: {
       enabled: Boolean(rawHeader.enabled),
       startHex: normalizeHex(rawHeader.startHex, DEFAULT_HEADER_STYLE.startHex),
@@ -181,6 +305,12 @@ export function loadAppearancePreferences(): AppearancePreferences {
 export function applyAppearancePreferencesToDom(prefs: AppearancePreferences): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+
+  if (prefs.themePresetId && prefs.themePresetId !== 'default') {
+    root.setAttribute('data-theme-preset', prefs.themePresetId);
+  } else {
+    root.removeAttribute('data-theme-preset');
+  }
 
   if (prefs.header.enabled) {
     const tokens = computeContrastPalette(prefs.header);
@@ -227,7 +357,11 @@ export function applyAppearancePreferencesToDom(prefs: AppearancePreferences): v
 
 export function saveAppearancePreferences(next: AppearancePreferences): AppearancePreferences {
   const normalized = normalizeAppearancePreferences(next);
-  if (!normalized.header.enabled && !normalized.banner.enabled) {
+  if (
+    normalized.themePresetId === 'default' &&
+    !normalized.header.enabled &&
+    !normalized.banner.enabled
+  ) {
     safeRemoveItem(APPEARANCE_PREFS_STORAGE_KEY);
   } else {
     safeSetItem(APPEARANCE_PREFS_STORAGE_KEY, JSON.stringify(normalized));
@@ -237,4 +371,16 @@ export function saveAppearancePreferences(next: AppearancePreferences): Appearan
     window.dispatchEvent(new CustomEvent(APPEARANCE_CHANGED_EVENT, { detail: normalized }));
   }
   return normalized;
+}
+
+/**
+ * Updates only the global Theme Preset without touching the user's independent
+ * custom Header or Page Banner color overrides.
+ */
+export function selectThemePreset(themePresetId: ThemePresetId): AppearancePreferences {
+  const current = loadAppearancePreferences();
+  return saveAppearancePreferences({
+    ...current,
+    themePresetId,
+  });
 }

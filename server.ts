@@ -1475,7 +1475,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.33.2',
+      version: '1.34.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
@@ -2306,6 +2306,162 @@ app.post('/api/github/push', async (req, res) => {
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'خطا در پوش کردن پروژه به گیت‌هاب' });
+  }
+});
+
+// ============================================================================
+// 7B. MULTI-PROVIDER IRANIAN SMS GATEWAY RELAY (CORS-SAFE, ZERO KEY PERSISTENCE)
+// ============================================================================
+app.post('/api/sms/send', async (req, res) => {
+  try {
+    const {
+      provider = 'farazsms',
+      senderNumber = '',
+      username = '',
+      password = '',
+      apiKey = '',
+      patternCode = '',
+      customEndpointUrl = '',
+      recipients = [],
+      message = '',
+    } = req.body || {};
+
+    const cleanRecipients: string[] = Array.isArray(recipients)
+      ? recipients.map((r: any) => String(r || '').trim()).filter((r: string) => /^09\d{9}$/.test(r))
+      : [];
+    const cleanMessage = String(message || '').trim();
+    const cleanSender = String(senderNumber || '').trim();
+    const cleanApiKey = String(apiKey || '').trim();
+    const cleanUsername = String(username || '').trim();
+    const cleanPassword = String(password || '');
+    const cleanPattern = String(patternCode || '').trim();
+
+    if (cleanRecipients.length === 0) {
+      return res.status(400).json({ success: false, error: 'شماره موبایل گیرنده معتبر ارسال نشده است.' });
+    }
+    if (!cleanMessage) {
+      return res.status(400).json({ success: false, error: 'متن پیامک خالی است.' });
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+
+    try {
+      let targetUrl = '';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      let bodyPayload: string = '';
+
+      if (provider === 'farazsms') {
+        if (!cleanApiKey) {
+          return res.status(400).json({ success: false, error: 'کلید API فراز اس‌ام‌اس الزامی است.' });
+        }
+        headers['apikey'] = cleanApiKey;
+        if (cleanPattern) {
+          targetUrl = 'https://api2.ippanel.com/api/v1/sms/pattern/normal/send';
+          bodyPayload = JSON.stringify({
+            code: cleanPattern,
+            sender: cleanSender,
+            recipient: cleanRecipients[0],
+            variable: { message: cleanMessage },
+          });
+        } else {
+          targetUrl = 'https://api2.ippanel.com/api/v1/sms/send/webservice/single';
+          bodyPayload = JSON.stringify({
+            sender: cleanSender,
+            recipient: cleanRecipients,
+            message: cleanMessage,
+          });
+        }
+      } else if (provider === 'kavenegar') {
+        if (!cleanApiKey) {
+          return res.status(400).json({ success: false, error: 'کلید API کاوه‌نگار الزامی است.' });
+        }
+        targetUrl = `https://api.kavenegar.com/v1/${encodeURIComponent(cleanApiKey)}/sms/send.json`;
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        bodyPayload = new URLSearchParams({
+          receptor: cleanRecipients.join(','),
+          sender: cleanSender,
+          message: cleanMessage,
+        }).toString();
+      } else if (provider === 'melipayamak') {
+        if (!cleanApiKey && (!cleanUsername || !cleanPassword)) {
+          return res.status(400).json({ success: false, error: 'نام کاربری/رمز عبور یا کلید API ملی‌پیامک الزامی است.' });
+        }
+        targetUrl = 'https://rest.payamak-panel.com/api/SendSMS/SendSMS';
+        bodyPayload = JSON.stringify({
+          username: cleanUsername,
+          password: cleanPassword || cleanApiKey,
+          to: cleanRecipients.join(','),
+          from: cleanSender,
+          text: cleanMessage,
+          isFlash: false,
+        });
+      } else if (provider === 'smsir') {
+        if (!cleanApiKey) {
+          return res.status(400).json({ success: false, error: 'کلید X-API-KEY برای SMS.ir الزامی است.' });
+        }
+        targetUrl = 'https://api.sms.ir/v1/send/bulk';
+        headers['X-API-KEY'] = cleanApiKey;
+        bodyPayload = JSON.stringify({
+          lineNumber: Number(cleanSender) || cleanSender,
+          messageText: cleanMessage,
+          mobiles: cleanRecipients,
+        });
+      } else if (provider === 'custom') {
+        let parsedUrl: URL;
+        try {
+          parsedUrl = new URL(String(customEndpointUrl || '').trim());
+        } catch {
+          return res.status(400).json({ success: false, error: 'آدرس وب‌سرویس سفارشی معتبر نیست.' });
+        }
+        if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+          return res.status(400).json({ success: false, error: 'فقط پروتکل‌های http/https مجاز هستند.' });
+        }
+        const host = parsedUrl.hostname.toLowerCase();
+        if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '169.254.169.254') {
+          return res.status(400).json({ success: false, error: 'ارسال به آدرس‌های داخلی مجاز نیست.' });
+        }
+        targetUrl = parsedUrl.toString();
+        if (cleanApiKey) {
+          headers['Authorization'] = cleanApiKey.startsWith('Bearer ')
+            ? cleanApiKey
+            : `Bearer ${cleanApiKey}`;
+        }
+        bodyPayload = JSON.stringify({
+          sender: cleanSender,
+          recipients: cleanRecipients,
+          message: cleanMessage,
+          date: getTodayISO(),
+        });
+      } else {
+        return res.status(400).json({ success: false, error: 'سرویس پیامک انتخاب‌شده پشتیبانی نمی‌شود.' });
+      }
+
+      const upstream = await fetch(targetUrl, {
+        method: 'POST',
+        headers,
+        body: bodyPayload,
+        signal: controller.signal,
+      });
+      const responseText = await upstream.text();
+      if (!upstream.ok) {
+        return res.status(502).json({
+          success: false,
+          error: `سرویس‌دهنده پیامک خطای ${upstream.status} برگرداند: ${responseText.slice(0, 180)}`,
+        });
+      }
+      return res.json({
+        success: true,
+        message: `پیامک با موفقیت به ${cleanRecipients.join('، ')} ارسال شد.`,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return res.status(504).json({ success: false, error: 'پاسخ سرویس‌دهنده پیامک بیش از حد طول کشید.' });
+    }
+    return res.status(500).json({ success: false, error: err?.message || 'خطا در ارسال پیامک' });
   }
 });
 

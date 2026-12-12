@@ -4,6 +4,15 @@
 
 ---
 
+## [1.34.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
+### سیستم ۵ پالت رنگی هوشمند، لوگوی رسمی گرد جدید، ناوبری ۵تایی مستقیم موبایل، تب جدید ارسال پیامک گزارش روزانه و بازبینی جامع UI/UX (Feature Release)
+- **سیستم ۵ پالت رنگی (Theme Presets) و ساده‌سازی ظاهر برنامه (`src/utils/appearancePreferences.ts`، `src/components/AppearanceSettingsPanel.tsx`، `src/index.css`، `src/components/HomeHubView.tsx`، `src/components/PerformanceAnalyticsView.tsx`، `src/components/ReportsHubView.tsx`):** افزودن انتخابگر ۵ پالت رنگی (پیش‌فرض، نیلی کلاسیک، آبی اقیانوسی، نعنایی آرام و شب سرمه‌ای) با بازنگاشت کامل پله‌های رنگ Tailwind v4 در `index.css` برای تغییر محسوس و یکپارچه کل برنامه و نمودارها، ذخیره ماندگار، حفظ تنظیمات مستقل رنگ هدر/بنر همراه با دکمه اختیاری هماهنگ‌سازی و حذف متن‌های توضیحی اضافه.
+- **لوگو و آیکون رسمی گرد جدید در تمام پلتفرم‌ها (`public/*`، `src-tauri/icons/*`، `src/assets/martia-icon.png`، `.github/workflows/release-builds.yml`، `src/App.tsx`، `src/components/OnboardingAuthScreen.tsx`):** جایگزینی کامل آیکون‌های ویندوز (ICO ۷فریمه)، اندروید (Adaptive Icon با پس‌زمینه `#000000`)، PWA، Tauri و لوگوی داخلی برنامه با فایل رسمی جدید دارای کادر آبی گرد و گوشه‌های بیرونی شفاف.
+- **اصلاح عناوین منوها، ناوبری ۵تایی موبایل، پنهان‌سازی بخش فنی GitHub و UI Audit (`src/config/navigation.ts`، `src/components/MobileBottomNav.tsx`، `src/components/OtherActivitiesReportView.tsx`، `src/components/SettingsView.tsx`، `src/components/SubjectsView.tsx`، `src/components/PlannerView.tsx`، `src/components/PerformanceModal.tsx`):** تغییر عناوین دسکتاپ به «لیگ دروس» و «فعالیت غیردرسی»، حذف دکمه «سایر» و تبدیل ناوبری پایین موبایل به ۵ تب مستقیم (`خانه`، `عملکرد`، `برنامه‌ریزی`، `دروس`، `غیردرسی`)، انتقال «اتصال به GitHub و خروجی» به بخش فنی مخفی و اصلاح ارتفاع/Z-Index مودال‌ها در موبایل.
+- **تب جدید «ارسال پیامک» و زمان‌بند گزارش روزانه (`src/services/smsReportService.ts`، `src/components/SmsSettingsPanel.tsx`، `src/components/SettingsView.tsx`، `server.ts`، `src/App.tsx`، `src-tauri/tauri.conf.json`):** پشتیبانی از ۵ درگاه پیامکی (فراز اس‌ام‌اس/IPPanel، کاوه‌نگار، ملی‌پیامک، SMS.ir و وب‌هوک سفارشی)، سفارشی‌سازی ۱۰ شاخص گزارش روزانه همراه با پیش‌نمایش زنده و شمارنده پارت پیامک فارسی، زمان‌بندی روزانه یا روزهای انتخابی هفته، جلوگیری از ارسال تکراری، پروکسی امن سرور (`POST /api/sms/send`)، افزودن دامنه‌های درگاه پیامکی به CSP در Tauri و جدول تاریخچه ارسال‌ها.
+
+---
+
 ## [1.33.2] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
 ### لوگوی رسمی یکپارچه، رفع نشت اسکرول موبایل، دسترسی تنظیمات فنی و بهینه‌سازی جامع عملکرد و دیتابیس (Polished & Optimized)
 - **هویت بصری و لوگوی رسمی یکپارچه (`public/*`، `src-tauri/icons/*`، `src/assets/martia-icon.png`، `.github/workflows/release-builds.yml`، `vite.config.ts`):** جایگزینی کامل تمام آیکون‌های ویندوز، اندروید، PWA و محیط برنامه با فایل رسمی شفاف `MartiaPlanner-Logo-Transparent.ico` و نسخه‌های PNG/Maskable، حذف `public/icon.svg` قدیمی و حفظ دقیق `icon.ico` در بیلد ویندوز همراه با پس‌زمینه `#FFFFFF` برای Adaptive Icon اندروید.

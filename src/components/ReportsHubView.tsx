@@ -1095,7 +1095,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           barGap={4}
                           barCategoryGap="24%"
                         >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                           <XAxis
                             dataKey="subjectName"
                             {...getSmartXAxisProps(comparedSubjectsAnalytics.length)}
@@ -1143,7 +1143,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
                           barCategoryGap="26%"
                         >
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                           <XAxis
                             dataKey="subjectName"
                             {...getSmartXAxisProps(comparedSubjectsAnalytics.length)}
@@ -1578,7 +1578,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             margin={{ top: 10, right: 10, left: -10, bottom: 10 }}
                             barCategoryGap="28%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="name"
                               angle={0}
@@ -1609,7 +1609,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             barGap={4}
                             barCategoryGap="24%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="label"
                               {...getSmartXAxisProps(singleSubjectSummary.dailyTrend.length)}
@@ -1702,7 +1702,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             margin={{ top: 10, right: 10, left: -10, bottom: 10 }}
                             barCategoryGap="28%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="name"
                               angle={0}
@@ -1734,7 +1734,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
                             barCategoryGap="24%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="label"
                               {...getSmartXAxisProps(singleSubjectSummary.dailyTrend.length)}
@@ -1983,7 +1983,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             margin={{ top: 10, right: 10, left: -18, bottom: 10 }}
                             barCategoryGap="28%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="unitTitle"
                               {...getSmartXAxisProps(singleSubjectSummary.unitBreakdown.length)}
@@ -2023,7 +2023,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             barGap={4}
                             barCategoryGap="26%"
                           >
-                            <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                             <XAxis
                               dataKey="unitTitle"
                               {...getSmartXAxisProps(singleSubjectSummary.unitBreakdown.length)}

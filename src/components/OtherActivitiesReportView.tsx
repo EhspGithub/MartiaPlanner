@@ -184,7 +184,7 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
           <div className="flex items-center gap-2 min-w-0">
             <Gamepad2 className="w-5 h-5 text-amber-300 shrink-0" />
             <h1 className="text-base sm:text-xl font-black tracking-tight whitespace-nowrap truncate">
-              گزارش سایر فعالیت‌ها
+              فعالیت غیردرسی
             </h1>
           </div>
           <span className="text-[11px] sm:text-xs font-bold text-indigo-100/90 tabular-nums truncate">

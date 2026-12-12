@@ -2493,8 +2493,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           SMART COMPACT PLAN FORM MODAL (CENTERED WITH DROPDOWNS)
       ===================================================================== */}
       {showPlanForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/60 p-4 sm:p-6">
-          <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[84vh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/60 p-3 sm:p-6">
+          <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[88dvh] flex flex-col overflow-hidden">
             {/* Fixed Modal Header */}
             <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#EAE6FE] dark:border-[#2B2554] bg-white/90 dark:bg-[#171430]/95">
               <div className="min-w-0">

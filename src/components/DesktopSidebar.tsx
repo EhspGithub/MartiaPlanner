@@ -68,7 +68,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
               } ${
                 isActive
                   ? 'mp-sidebar-active font-extrabold'
-                  : 'text-[#241E52] dark:text-slate-200 hover:bg-[#F5F2FF] dark:hover:bg-white/5 font-bold'
+                  : 'text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)] font-bold'
               }`}
             >
               <span
@@ -92,9 +92,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
       </nav>
 
       {/* Subtle Dynamic Version Footer (Moved out of Main Header) */}
-      <div className="px-3 py-2.5 border-t border-[#ECE7FF] dark:border-white/10 text-center">
+      <div className="px-3 py-2.5 border-t border-[var(--mp-border)] text-center">
         <span
-          className="text-[11px] font-bold text-[#746C9B] dark:text-slate-400 tabular-nums whitespace-nowrap select-none"
+          className="text-[11px] font-bold text-[var(--mp-ink-muted)] tabular-nums whitespace-nowrap select-none"
           title={`مارتیا پلنر — نسخه ${toPersianDigits(APP_VERSION)}`}
         >
           {collapsed

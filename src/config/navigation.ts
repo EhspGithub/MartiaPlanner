@@ -60,8 +60,8 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
   },
   reports: {
     id: 'reports',
-    label: 'کارنامه دروس',
-    shortLabel: 'کارنامه دروس',
+    label: 'لیگ دروس',
+    shortLabel: 'دروس',
     description: 'گزارش، سطح و تحلیل تخصصی هر درس',
     icon: BookOpen,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',
@@ -80,8 +80,8 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
   },
   'other-activities': {
     id: 'other-activities',
-    label: 'گزارش سایر فعالیت‌ها',
-    shortLabel: 'سایر فعالیت‌ها',
+    label: 'فعالیت غیردرسی',
+    shortLabel: 'غیردرسی',
     description: 'گزارش و تحلیل فعالیت‌های تفریحی و غیردرسی',
     icon: Gamepad2,
     circleBgClass: 'bg-[#EDE9FE] dark:bg-violet-950/75',

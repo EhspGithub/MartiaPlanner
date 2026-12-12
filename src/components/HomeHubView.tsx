@@ -71,13 +71,13 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
                 onClick={() => onSelectMenu(item.id)}
                 className="mp-card-interactive group rounded-[22px] px-3.5 py-3.5 flex flex-col items-center text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-violet-600 min-w-0"
               >
-                <span className="mp-icon-tile w-11 h-11 rounded-[14px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 group-hover:bg-orange-50 dark:group-hover:bg-orange-950/30 flex items-center justify-center">
+                <span className="mp-icon-tile w-11 h-11 rounded-[14px] text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] group-hover:text-[var(--mp-accent-orange)] flex items-center justify-center">
                   <Icon className="w-[22px] h-[22px] stroke-[2.1]" />
                 </span>
-                <span className="mt-2.5 text-[14.5px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
+                <span className="mt-2.5 text-[14.5px] font-black text-[var(--mp-ink-primary)] tracking-tight whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
-                <span className="mt-1 text-[11.5px] font-semibold text-[#6E6796] dark:text-slate-400 leading-snug line-clamp-2 max-w-[205px]">
+                <span className="mt-1 text-[11.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug line-clamp-2 max-w-[205px]">
                   {item.description}
                 </span>
               </button>
@@ -126,10 +126,10 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
                 onClick={() => onSelectMenu(item.id)}
                 className="mp-card-interactive group rounded-[18px] py-2 px-2 flex flex-col items-center justify-center gap-1 text-center cursor-pointer min-h-[64px] min-w-0"
               >
-                <span className="mp-icon-tile w-8 h-8 rounded-[11px] text-[#5B21B6] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
+                <span className="mp-icon-tile w-8 h-8 rounded-[11px] text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] group-hover:text-[var(--mp-accent-orange)] flex items-center justify-center shrink-0">
                   <Icon className="w-[17px] h-[17px] stroke-[2.1]" />
                 </span>
-                <span className="text-[12px] font-black text-[#1E1846] dark:text-white tracking-tight whitespace-nowrap truncate max-w-full">
+                <span className="text-[12px] font-black text-[var(--mp-ink-primary)] tracking-tight whitespace-nowrap truncate max-w-full">
                   {item.label}
                 </span>
               </button>

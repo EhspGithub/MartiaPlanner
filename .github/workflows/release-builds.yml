@@ -176,7 +176,7 @@ jobs:
           npx tauri android init
           npx tauri icon public/pwa-512x512.png
           if [ -f src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml ]; then
-            sed -i 's/#[0-9A-Fa-f]\{6,8\}/#FFFFFF/g' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
+            sed -i 's/#[0-9A-Fa-f]\{6,8\}/#000000/g' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
           fi
           ls -la src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi/
           cat src-tauri/gen/android/app/tauri.properties || true

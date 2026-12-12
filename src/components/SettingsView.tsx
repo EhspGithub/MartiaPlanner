@@ -32,6 +32,8 @@ import {
   BookOpenCheck,
   Award,
   Cloud,
+  Wrench,
+  MessageSquareText,
 } from 'lucide-react';
 import type {
   ActivityCategory,
@@ -61,6 +63,7 @@ import {
 import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
 import { DatabaseConnectionView } from './DatabaseConnectionView.tsx';
+import { SmsSettingsPanel } from './SmsSettingsPanel.tsx';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
 import { downloadStandaloneAppHtml } from '../utils/standaloneHtmlExport.ts';
 import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
@@ -70,6 +73,7 @@ export type SettingsTabId =
   | 'general'
   | 'appearance'
   | 'database'
+  | 'sms'
   | 'backup'
   | 'sampleData'
   | 'categories'
@@ -146,6 +150,13 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     iconColorClass: 'text-emerald-600 dark:text-emerald-400',
   },
   {
+    id: 'sms',
+    label: 'ارسال پیامک',
+    mobileLabel: 'ارسال پیامک',
+    icon: MessageSquareText,
+    iconColorClass: 'text-teal-600 dark:text-teal-400',
+  },
+  {
     id: 'backup',
     label: 'پشتیبان‌گیری و بازیابی',
     mobileLabel: 'پشتیبان و بازیابی',
@@ -187,14 +198,16 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     icon: Sliders,
     iconColorClass: 'text-rose-600 dark:text-rose-400',
   },
-  {
-    id: 'github',
-    label: 'اتصال به گیت‌هاب و خروجی',
-    mobileLabel: 'گیت‌هاب و خروجی',
-    icon: Github,
-    iconColorClass: 'text-slate-700 dark:text-slate-300',
-  },
 ];
+
+// Technical admin section (kept out of public Settings tabs; accessible via discreet admin footer)
+const GITHUB_ADMIN_TAB_META: SettingsTabMeta = {
+  id: 'github',
+  label: 'اتصال به گیت‌هاب و خروجی',
+  mobileLabel: 'گیت‌هاب و خروجی',
+  icon: Github,
+  iconColorClass: 'text-slate-700 dark:text-slate-300',
+};
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   categories,
@@ -940,7 +953,10 @@ git push -u origin main`;
     }, 2500);
   };
 
-  const activeTabMeta = SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
+  const activeTabMeta =
+    activeSubTab === 'github'
+      ? GITHUB_ADMIN_TAB_META
+      : SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
 
   const handleSelectDesktopTab = (tabId: SettingsTabId) => {
     setActiveSubTab(tabId);
@@ -976,8 +992,8 @@ git push -u origin main`;
         </div>
       </div>
 
-      {/* DESKTOP: Compact Unified Tab Bar (All 9 Sections) */}
-      <div className="hidden md:flex flex-wrap items-center gap-1.5 p-1.5 bg-white/95 dark:bg-[#17142B] border border-[#E4DFF8] dark:border-[#2C2550] rounded-[20px]">
+      {/* DESKTOP: Compact Unified Tab Bar (All 9 Public Sections) */}
+      <div className="hidden md:flex flex-wrap items-center gap-1.5 p-1.5 mp-card rounded-[20px]">
         {SETTINGS_TABS.map((tab) => {
           const IconComp = tab.icon;
           const isActive = activeSubTab === tab.id;
@@ -989,7 +1005,7 @@ git push -u origin main`;
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[38px] ${
                 isActive
                   ? 'mp-btn-primary text-white'
-                  : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#231942] dark:hover:text-white hover:bg-[#F5F3FF] dark:hover:bg-[#241E42]'
+                  : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)]'
               }`}
             >
               <IconComp className="w-3.5 h-3.5 shrink-0" />
@@ -1246,7 +1262,7 @@ git push -u origin main`;
         )}
 
         {/* ===================================================================
-            TAB: DATABASE CONNECTION & SHARED WORKSPACE («اتصال به دیتابیس»)
+            TAB: DATABASE CONNECTION & SHARED WORKSPACE («اتصال و فضای ابری»)
         =================================================================== */}
         {activeSubTab === 'database' && (
           <DatabaseConnectionView
@@ -1254,6 +1270,11 @@ git push -u origin main`;
             onNavigateToProfile={onNavigateToProfile}
           />
         )}
+
+        {/* ===================================================================
+            TAB: DAILY SMS REPORT GATEWAY & SCHEDULER («ارسال پیامک»)
+        =================================================================== */}
+        {activeSubTab === 'sms' && <SmsSettingsPanel />}
 
         {/* ===================================================================
             TAB: BACKUP & RESTORE ONLY («پشتیبان‌گیری و بازیابی»)
@@ -2055,10 +2076,26 @@ git push -u origin main`;
       )}
 
       {/* =====================================================================
-          TAB 5: GITHUB PUSH & TAURI 2 / GIT CLI GUIDE
+          TECHNICAL ADMIN SECTION: GITHUB PUSH & STANDALONE EXPORT
+          (Hidden from public Settings menu; all logic and features preserved)
       ===================================================================== */}
       {activeSubTab === 'github' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="space-y-4">
+          <div className="hidden md:flex items-center justify-between gap-3 mp-card rounded-2xl px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
+              <Wrench className="w-4 h-4 text-slate-500" />
+              <span>بخش فنی مدیر برنامه — اتصال به GitHub و خروجی نسخه</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleSelectDesktopTab('general')}
+              className="mp-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>بازگشت به تنظیمات</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
@@ -2350,8 +2387,26 @@ git push -u origin main`;
             </div>
           </div>
         </div>
+        </div>
       )}
       </div>
+
+      {/* Discreet Technical Admin Access for GitHub & Release Export (Hidden from regular menu) */}
+      {activeSubTab !== 'github' && (mobileSubPage === null || activeSubTab === 'general') && (
+        <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveSubTab('github');
+              setMobileSubPage('github');
+            }}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+          >
+            <Wrench className="w-3.5 h-3.5 shrink-0" />
+            <span>ابزارهای فنی مدیر برنامه (اتصال به GitHub و خروجی نسخه)</span>
+          </button>
+        </div>
+      )}
 
       {/* =====================================================================
           MODAL 1: EXPLICIT RESTORE CONFIRMATION & PRE-RESTORE VALIDATION PREVIEW

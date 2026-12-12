@@ -14,6 +14,10 @@
 :root {
   --mp-canvas: #ece8ff;
   --mp-canvas-elevated: #f7f5ff;
+  --mp-canvas-gradient: linear-gradient(180deg, #ede9ff 0%, #f4f1ff 50%, #eae4ff 100%);
+  --mp-header-dock-bg: #ede9ff;
+  --mp-bottom-dock-bg: #eae4ff;
+  --mp-bottom-dock-border: rgba(109, 40, 217, 0.14);
   --mp-surface: #ffffff;
   --mp-surface-soft: #f5f2ff;
   --mp-surface-tint: #ebe4ff;
@@ -32,11 +36,38 @@
   --mp-accent-orange: #ea580c;
   --mp-accent-orange-hover: #c2410c;
   --mp-accent-orange-soft: rgba(234, 88, 12, 0.10);
+  /* Theme-driven structural surfaces & gradients */
+  --mp-header-bg: linear-gradient(118deg, #c2410c 0%, #ea580c 48%, #f97316 100%);
+  --mp-header-border: rgba(255, 255, 255, 0.18);
+  --mp-hero-bg: linear-gradient(125deg, #4f25cc 0%, #6638eb 52%, #7c52f5 100%);
+  --mp-hero-border: rgba(255, 255, 255, 0.18);
+  --mp-hero-home-bg: linear-gradient(125deg, #4338ca 0%, #5b3df5 54%, #6d4aff 100%);
+  --mp-hero-home-border: rgba(255, 255, 255, 0.18);
+  --mp-activity-header-bg: linear-gradient(95deg, #6b38f5 0%, #8354ff 55%, #9970ff 100%);
+  --mp-btn-primary-bg: linear-gradient(135deg, #7c3aed 0%, #6328e8 100%);
+  --mp-sidebar-active-bg: linear-gradient(135deg, #7c3aed 0%, #5d26df 100%);
+  --mp-icon-tile-bg: #f3eeff;
+  --mp-icon-tile-border: rgba(109, 40, 217, 0.12);
+  --mp-card-hover-bg: #fdfcff;
+  --mp-card-hover-border: rgba(234, 88, 12, 0.28);
+  --mp-btn-surface-bg: #ffffff;
+  --mp-btn-surface-hover: #f8f5ff;
+  --mp-input-bg: #ffffff;
+  --mp-input-border: rgba(124, 58, 237, 0.20);
+  --mp-input-focus: #7c3aed;
+  --mp-chart-primary: #4f46e5;
+  --mp-chart-secondary: #2563eb;
+  --mp-chart-accent: #f59e0b;
+  --mp-chart-grid: #e2e8f0;
 }
 
 .dark {
   --mp-canvas: #0d0a1f;
   --mp-canvas-elevated: #14102c;
+  --mp-canvas-gradient: linear-gradient(180deg, #0f0b24 0%, #130f2b 52%, #0d0a1f 100%);
+  --mp-header-dock-bg: #0f0b24;
+  --mp-bottom-dock-bg: #0d0a1f;
+  --mp-bottom-dock-border: rgba(255, 255, 255, 0.10);
   --mp-surface: #181433;
   --mp-surface-soft: #201b42;
   --mp-surface-tint: rgba(139, 92, 246, 0.20);
@@ -49,6 +80,355 @@
   --mp-accent-orange: #fb923c;
   --mp-accent-orange-hover: #fdba74;
   --mp-accent-orange-soft: rgba(251, 146, 60, 0.16);
+  --mp-header-bg: linear-gradient(118deg, #7c2d12 0%, #9a3412 52%, #c2410c 100%);
+  --mp-header-border: rgba(251, 146, 60, 0.28);
+  --mp-hero-bg: linear-gradient(125deg, #32187d 0%, #4d24ba 52%, #683ad9 100%);
+  --mp-hero-border: rgba(196, 181, 253, 0.22);
+  --mp-hero-home-bg: linear-gradient(125deg, #271a73 0%, #3d24a3 54%, #5534cc 100%);
+  --mp-hero-home-border: rgba(167, 139, 250, 0.24);
+  --mp-activity-header-bg: linear-gradient(95deg, #4b22bd 0%, #6433df 55%, #7c4df2 100%);
+  --mp-icon-tile-bg: rgba(139, 92, 246, 0.18);
+  --mp-icon-tile-border: rgba(167, 139, 250, 0.20);
+  --mp-card-hover-bg: #201b42;
+  --mp-card-hover-border: rgba(251, 146, 60, 0.34);
+  --mp-btn-surface-bg: #201b42;
+  --mp-btn-surface-hover: #282252;
+  --mp-input-bg: #1e1a3d;
+  --mp-input-border: rgba(167, 139, 250, 0.24);
+  --mp-chart-primary: #818cf8;
+  --mp-chart-secondary: #60a5fa;
+  --mp-chart-accent: #fbbf24;
+  --mp-chart-grid: rgba(148, 163, 184, 0.22);
+}
+
+/* ============================================================================
+   CENTRALIZED THEME PRESETS (4 Reference Palettes + Default)
+   Remaps both MartiaPlanner (--mp-*) AND Tailwind v4 primary color ramps
+   (--color-indigo-* / --color-violet-*) so EVERY page, card, badge, button,
+   tab, input, and chart transforms visibly and cohesively on 1 click.
+============================================================================ */
+html[data-theme-preset='indigo-classic'] {
+  --mp-canvas: #e4e6ff;
+  --mp-canvas-elevated: #f6f7ff;
+  --mp-canvas-gradient: linear-gradient(180deg, #e4e6ff 0%, #f1f2ff 50%, #dce0ff 100%);
+  --mp-header-dock-bg: #e4e6ff;
+  --mp-bottom-dock-bg: #dce0ff;
+  --mp-bottom-dock-border: rgba(55, 48, 163, 0.22);
+  --mp-surface: #ffffff;
+  --mp-surface-soft: #e4e6ff;
+  --mp-surface-tint: #d6daff;
+  --mp-border: rgba(55, 48, 163, 0.20);
+  --mp-border-strong: rgba(55, 48, 163, 0.36);
+  --mp-ink-primary: #1e1b4b;
+  --mp-ink-secondary: #5b5a7e;
+  --mp-ink-muted: #5b5a7e;
+  --mp-brand-400: #6366f1;
+  --mp-brand-500: #3730a3;
+  --mp-brand-600: #312e81;
+  --mp-brand-700: #27246b;
+  --mp-brand-indigo: #3730a3;
+  --mp-accent-orange: #f59e0b;
+  --mp-accent-orange-hover: #d97706;
+  --mp-accent-orange-soft: rgba(245, 158, 11, 0.16);
+  --mp-header-bg: linear-gradient(118deg, #1e1b4b 0%, #3730a3 58%, #4338ca 100%);
+  --mp-hero-bg: linear-gradient(125deg, #272270 0%, #3730a3 52%, #4f46e5 100%);
+  --mp-hero-home-bg: linear-gradient(125deg, #1e1b4b 0%, #3730a3 54%, #4f46e5 100%);
+  --mp-activity-header-bg: linear-gradient(95deg, #312e81 0%, #3730a3 55%, #4f46e5 100%);
+  --mp-btn-primary-bg: linear-gradient(135deg, #3730a3 0%, #312e81 100%);
+  --mp-sidebar-active-bg: linear-gradient(135deg, #3730a3 0%, #4338ca 100%);
+  --mp-icon-tile-bg: #e4e6ff;
+  --mp-icon-tile-border: rgba(55, 48, 163, 0.22);
+  --mp-card-hover-bg: #f6f7ff;
+  --mp-card-hover-border: rgba(245, 158, 11, 0.55);
+  --mp-btn-surface-bg: #ffffff;
+  --mp-btn-surface-hover: #e4e6ff;
+  --mp-input-bg: #f6f7ff;
+  --mp-input-border: rgba(55, 48, 163, 0.26);
+  --mp-input-focus: #3730a3;
+  --mp-chart-primary: #3730a3;
+  --mp-chart-secondary: #4f46e5;
+  --mp-chart-accent: #f59e0b;
+  --mp-chart-grid: #d4d8f7;
+  /* Tailwind v4 ramp override */
+  --color-indigo-50: #f6f7ff;
+  --color-indigo-100: #e4e6ff;
+  --color-indigo-200: #c7cbff;
+  --color-indigo-300: #a5adff;
+  --color-indigo-400: #6366f1;
+  --color-indigo-500: #4338ca;
+  --color-indigo-600: #3730a3;
+  --color-indigo-700: #312e81;
+  --color-indigo-800: #27246b;
+  --color-indigo-900: #1e1b4b;
+  --color-violet-50: #f6f7ff;
+  --color-violet-100: #e4e6ff;
+  --color-violet-200: #c7cbff;
+  --color-violet-300: #a5adff;
+  --color-violet-400: #6366f1;
+  --color-violet-500: #4338ca;
+  --color-violet-600: #3730a3;
+  --color-violet-700: #312e81;
+  --color-violet-800: #27246b;
+  --color-violet-900: #1e1b4b;
+}
+
+html.dark[data-theme-preset='indigo-classic'] {
+  --mp-canvas: #0f1029;
+  --mp-canvas-elevated: #17183c;
+  --mp-canvas-gradient: linear-gradient(180deg, #0f1029 0%, #151638 55%, #0e0f26 100%);
+  --mp-header-dock-bg: #0f1029;
+  --mp-bottom-dock-bg: #0e0f26;
+  --mp-surface: #181a40;
+  --mp-surface-soft: #222557;
+  --mp-border: rgba(129, 140, 248, 0.24);
+  --mp-border-strong: rgba(129, 140, 248, 0.40);
+  --mp-ink-primary: #eef0ff;
+  --mp-ink-secondary: #c7cbeb;
+  --mp-ink-muted: #989ec9;
+  --mp-icon-tile-bg: rgba(99, 102, 241, 0.22);
+  --mp-btn-surface-bg: #222557;
+  --mp-btn-surface-hover: #2b2f6e;
+  --mp-input-bg: #1c1f4a;
+  --mp-card-hover-bg: #1e214d;
+  --mp-chart-primary: #818cf8;
+  --mp-chart-accent: #fbbf24;
+  --mp-chart-grid: rgba(165, 180, 252, 0.18);
+}
+
+html[data-theme-preset='ocean-blue'] {
+  --mp-canvas: #dbe9ff;
+  --mp-canvas-elevated: #f1f7ff;
+  --mp-canvas-gradient: linear-gradient(180deg, #dbe9ff 0%, #eef5ff 50%, #cfe2ff 100%);
+  --mp-header-dock-bg: #dbe9ff;
+  --mp-bottom-dock-bg: #cfe2ff;
+  --mp-bottom-dock-border: rgba(29, 78, 216, 0.22);
+  --mp-surface: #ffffff;
+  --mp-surface-soft: #dbe9ff;
+  --mp-surface-tint: #c7dfff;
+  --mp-border: rgba(29, 78, 216, 0.22);
+  --mp-border-strong: rgba(29, 78, 216, 0.38);
+  --mp-ink-primary: #0f1b3d;
+  --mp-ink-secondary: #475a7a;
+  --mp-ink-muted: #475a7a;
+  --mp-brand-400: #3b82f6;
+  --mp-brand-500: #1d4ed8;
+  --mp-brand-600: #1e40af;
+  --mp-brand-700: #1e3a8a;
+  --mp-brand-indigo: #1d4ed8;
+  --mp-accent-orange: #fbbf24;
+  --mp-accent-orange-hover: #f59e0b;
+  --mp-accent-orange-soft: rgba(251, 191, 36, 0.22);
+  --mp-header-bg: linear-gradient(118deg, #0f1b3d 0%, #1d4ed8 56%, #0284c7 100%);
+  --mp-hero-bg: linear-gradient(125deg, #1e3a8a 0%, #1d4ed8 52%, #0ea5e9 100%);
+  --mp-hero-home-bg: linear-gradient(125deg, #0f1b3d 0%, #1d4ed8 54%, #0284c7 100%);
+  --mp-activity-header-bg: linear-gradient(95deg, #1e40af 0%, #1d4ed8 55%, #0284c7 100%);
+  --mp-btn-primary-bg: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+  --mp-sidebar-active-bg: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  --mp-icon-tile-bg: #dbe9ff;
+  --mp-icon-tile-border: rgba(29, 78, 216, 0.22);
+  --mp-card-hover-bg: #f1f7ff;
+  --mp-card-hover-border: rgba(29, 78, 216, 0.44);
+  --mp-btn-surface-bg: #ffffff;
+  --mp-btn-surface-hover: #dbe9ff;
+  --mp-input-bg: #f1f7ff;
+  --mp-input-border: rgba(29, 78, 216, 0.28);
+  --mp-input-focus: #1d4ed8;
+  --mp-chart-primary: #1d4ed8;
+  --mp-chart-secondary: #0284c7;
+  --mp-chart-accent: #fbbf24;
+  --mp-chart-grid: #c8defc;
+  /* Tailwind v4 ramp override — turns all violet/indigo UI elements Ocean Blue */
+  --color-indigo-50: #f1f7ff;
+  --color-indigo-100: #dbe9ff;
+  --color-indigo-200: #bfd8ff;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #3b82f6;
+  --color-indigo-500: #2563eb;
+  --color-indigo-600: #1d4ed8;
+  --color-indigo-700: #1e40af;
+  --color-indigo-800: #1e3a8a;
+  --color-indigo-900: #0f1b3d;
+  --color-violet-50: #f1f7ff;
+  --color-violet-100: #dbe9ff;
+  --color-violet-200: #bfd8ff;
+  --color-violet-300: #93c5fd;
+  --color-violet-400: #3b82f6;
+  --color-violet-500: #2563eb;
+  --color-violet-600: #1d4ed8;
+  --color-violet-700: #1e40af;
+  --color-violet-800: #1e3a8a;
+  --color-violet-900: #0f1b3d;
+}
+
+html.dark[data-theme-preset='ocean-blue'] {
+  --mp-canvas: #0a142c;
+  --mp-canvas-elevated: #101e40;
+  --mp-canvas-gradient: linear-gradient(180deg, #0a142c 0%, #0f1d3d 55%, #091228 100%);
+  --mp-header-dock-bg: #0a142c;
+  --mp-bottom-dock-bg: #091228;
+  --mp-surface: #122146;
+  --mp-surface-soft: #1b2f61;
+  --mp-border: rgba(96, 165, 250, 0.24);
+  --mp-border-strong: rgba(96, 165, 250, 0.40);
+  --mp-ink-primary: #eff6ff;
+  --mp-ink-secondary: #bfdbfe;
+  --mp-ink-muted: #93b4dc;
+  --mp-icon-tile-bg: rgba(59, 130, 246, 0.22);
+  --mp-btn-surface-bg: #1b2f61;
+  --mp-btn-surface-hover: #233c7a;
+  --mp-input-bg: #162854;
+  --mp-card-hover-bg: #182b59;
+  --mp-chart-primary: #60a5fa;
+  --mp-chart-accent: #fbbf24;
+  --mp-chart-grid: rgba(147, 197, 253, 0.18);
+}
+
+html[data-theme-preset='calm-mint'] {
+  --mp-canvas: #d6f1ec;
+  --mp-canvas-elevated: #f1f9f7;
+  --mp-canvas-gradient: linear-gradient(180deg, #d6f1ec 0%, #eaf8f5 50%, #c6ebe4 100%);
+  --mp-header-dock-bg: #d6f1ec;
+  --mp-bottom-dock-bg: #c6ebe4;
+  --mp-bottom-dock-border: rgba(15, 118, 110, 0.24);
+  --mp-surface: #ffffff;
+  --mp-surface-soft: #d6f1ec;
+  --mp-surface-tint: #bfe9e1;
+  --mp-border: rgba(15, 118, 110, 0.22);
+  --mp-border-strong: rgba(15, 118, 110, 0.38);
+  --mp-ink-primary: #10302d;
+  --mp-ink-secondary: #4b6561;
+  --mp-ink-muted: #4b6561;
+  --mp-brand-400: #14b8a6;
+  --mp-brand-500: #0f766e;
+  --mp-brand-600: #115e59;
+  --mp-brand-700: #10302d;
+  --mp-brand-indigo: #0f766e;
+  --mp-accent-orange: #f97316;
+  --mp-accent-orange-hover: #ea580c;
+  --mp-accent-orange-soft: rgba(249, 115, 22, 0.18);
+  --mp-header-bg: linear-gradient(118deg, #10302d 0%, #0f766e 56%, #0d9488 100%);
+  --mp-hero-bg: linear-gradient(125deg, #115e59 0%, #0f766e 52%, #14b8a6 100%);
+  --mp-hero-home-bg: linear-gradient(125deg, #10302d 0%, #0f766e 54%, #14b8a6 100%);
+  --mp-activity-header-bg: linear-gradient(95deg, #115e59 0%, #0f766e 55%, #14b8a6 100%);
+  --mp-btn-primary-bg: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  --mp-sidebar-active-bg: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  --mp-icon-tile-bg: #d6f1ec;
+  --mp-icon-tile-border: rgba(15, 118, 110, 0.22);
+  --mp-card-hover-bg: #f1f9f7;
+  --mp-card-hover-border: rgba(249, 115, 22, 0.45);
+  --mp-btn-surface-bg: #ffffff;
+  --mp-btn-surface-hover: #d6f1ec;
+  --mp-input-bg: #f1f9f7;
+  --mp-input-border: rgba(15, 118, 110, 0.28);
+  --mp-input-focus: #0f766e;
+  --mp-chart-primary: #0f766e;
+  --mp-chart-secondary: #14b8a6;
+  --mp-chart-accent: #f97316;
+  --mp-chart-grid: #bfe6df;
+  /* Tailwind v4 ramp override — turns all violet/indigo UI elements Calm Mint Teal */
+  --color-indigo-50: #f1f9f7;
+  --color-indigo-100: #d6f1ec;
+  --color-indigo-200: #a7e4d9;
+  --color-indigo-300: #5eead4;
+  --color-indigo-400: #2dd4bf;
+  --color-indigo-500: #14b8a6;
+  --color-indigo-600: #0f766e;
+  --color-indigo-700: #115e59;
+  --color-indigo-800: #134e4a;
+  --color-indigo-900: #10302d;
+  --color-violet-50: #f1f9f7;
+  --color-violet-100: #d6f1ec;
+  --color-violet-200: #a7e4d9;
+  --color-violet-300: #5eead4;
+  --color-violet-400: #2dd4bf;
+  --color-violet-500: #14b8a6;
+  --color-violet-600: #0f766e;
+  --color-violet-700: #115e59;
+  --color-violet-800: #134e4a;
+  --color-violet-900: #10302d;
+}
+
+html.dark[data-theme-preset='calm-mint'] {
+  --mp-canvas: #071b19;
+  --mp-canvas-elevated: #0d2926;
+  --mp-canvas-gradient: linear-gradient(180deg, #071b19 0%, #0b2421 55%, #061715 100%);
+  --mp-header-dock-bg: #071b19;
+  --mp-bottom-dock-bg: #061715;
+  --mp-surface: #0f2c29;
+  --mp-surface-soft: #163d39;
+  --mp-border: rgba(45, 212, 191, 0.22);
+  --mp-border-strong: rgba(45, 212, 191, 0.38);
+  --mp-ink-primary: #ecfdf5;
+  --mp-ink-secondary: #a7f3d0;
+  --mp-ink-muted: #7ab8ae;
+  --mp-icon-tile-bg: rgba(20, 184, 166, 0.20);
+  --mp-btn-surface-bg: #163d39;
+  --mp-btn-surface-hover: #1d4e49;
+  --mp-input-bg: #12332f;
+  --mp-card-hover-bg: #143834;
+  --mp-chart-primary: #2dd4bf;
+  --mp-chart-accent: #fb923c;
+  --mp-chart-grid: rgba(94, 234, 212, 0.18);
+}
+
+html[data-theme-preset='midnight-navy'],
+html.dark[data-theme-preset='midnight-navy'] {
+  --mp-canvas: #0b1230;
+  --mp-canvas-elevated: #131c42;
+  --mp-canvas-gradient: linear-gradient(180deg, #0b1230 0%, #10193d 55%, #0b1230 100%);
+  --mp-header-dock-bg: #0b1230;
+  --mp-bottom-dock-bg: #0b1230;
+  --mp-bottom-dock-border: rgba(124, 156, 255, 0.24);
+  --mp-surface: #141e47;
+  --mp-surface-soft: #232f6b;
+  --mp-surface-tint: rgba(124, 156, 255, 0.22);
+  --mp-border: rgba(124, 156, 255, 0.24);
+  --mp-border-strong: rgba(124, 156, 255, 0.42);
+  --mp-ink-primary: #eef1ff;
+  --mp-ink-secondary: #c9d2f5;
+  --mp-ink-muted: #a3acd6;
+  --mp-brand-400: #7c9cff;
+  --mp-brand-500: #5c7ef7;
+  --mp-brand-600: #4a6be6;
+  --mp-brand-700: #3958cc;
+  --mp-brand-indigo: #7c9cff;
+  --mp-accent-orange: #fbbf24;
+  --mp-accent-orange-hover: #f59e0b;
+  --mp-accent-orange-soft: rgba(251, 191, 36, 0.20);
+  --mp-header-bg: linear-gradient(118deg, #172356 0%, #232f6b 55%, #304291 100%);
+  --mp-header-border: rgba(124, 156, 255, 0.30);
+  --mp-hero-bg: linear-gradient(125deg, #172356 0%, #232f6b 54%, #35499e 100%);
+  --mp-hero-border: rgba(124, 156, 255, 0.30);
+  --mp-hero-home-bg: linear-gradient(125deg, #131d47 0%, #232f6b 54%, #364ba6 100%);
+  --mp-hero-home-border: rgba(124, 156, 255, 0.28);
+  --mp-activity-header-bg: linear-gradient(95deg, #232f6b 0%, #34489c 55%, #4760c4 100%);
+  --mp-btn-primary-bg: linear-gradient(135deg, #4b6ef2 0%, #3858d6 100%);
+  --mp-sidebar-active-bg: linear-gradient(135deg, #4b6ef2 0%, #3858d6 100%);
+  --mp-icon-tile-bg: #232f6b;
+  --mp-icon-tile-border: rgba(124, 156, 255, 0.28);
+  --mp-card-hover-bg: #1a2657;
+  --mp-card-hover-border: rgba(251, 191, 36, 0.42);
+  --mp-btn-surface-bg: #1c285c;
+  --mp-btn-surface-hover: #232f6b;
+  --mp-input-bg: #111a3e;
+  --mp-input-border: rgba(124, 156, 255, 0.30);
+  --mp-input-focus: #7c9cff;
+  --mp-chart-primary: #7c9cff;
+  --mp-chart-secondary: #60a5fa;
+  --mp-chart-accent: #fbbf24;
+  --mp-chart-grid: rgba(163, 172, 214, 0.20);
+  /* Tailwind v4 ramp override — turns dark slates & accents into Midnight Navy */
+  --color-slate-800: #1f2b5e;
+  --color-slate-900: #141e47;
+  --color-slate-950: #0b1230;
+  --color-indigo-300: #9cb4ff;
+  --color-indigo-400: #7c9cff;
+  --color-indigo-500: #5c7ef7;
+  --color-indigo-600: #4a6be6;
+  --color-violet-300: #9cb4ff;
+  --color-violet-400: #7c9cff;
+  --color-violet-500: #5c7ef7;
+  --color-violet-600: #4a6be6;
 }
 
 @layer base {
@@ -81,31 +461,21 @@
   text-justify: inter-word;
 }
 
-/* Clean Soft-Lavender Atmospheric Canvas (lightweight single linear gradient) */
+/* Clean Soft Atmospheric Canvas (adapts smoothly to active Theme Preset) */
 .bg-student-canvas {
   background-color: var(--mp-canvas);
-  background-image: linear-gradient(180deg, #ede9ff 0%, #f4f1ff 50%, #eae4ff 100%);
-}
-
-.dark .bg-student-canvas {
-  background-color: var(--mp-canvas);
-  background-image: linear-gradient(180deg, #0f0b24 0%, #130f2b 52%, #0d0a1f 100%);
+  background-image: var(--mp-canvas-gradient);
+  transition: background-color 220ms ease, color 180ms ease;
 }
 
 /* ============================================================================
-   MAIN APP HEADER — REFINED WARM ORANGE GRADIENT (Light & Dark, WCAG AA+)
-   Inspired by the warm orange book & tassel in the Home welcome illustration
+   MAIN APP HEADER — THEME-DRIVEN GRADIENT (Preserves Custom Header Override)
 ============================================================================ */
 .mp-header-orange {
-  background: linear-gradient(118deg, #c2410c 0%, #ea580c 48%, #f97316 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--mp-header-bg);
+  border: 1px solid var(--mp-header-border);
   color: #ffffff;
-}
-
-.dark .mp-header-orange {
-  background: linear-gradient(118deg, #7c2d12 0%, #9a3412 52%, #c2410c 100%);
-  border-color: rgba(251, 146, 60, 0.28);
-  color: #ffffff;
+  transition: background 220ms ease, border-color 200ms ease;
 }
 
 .mp-header-control {
@@ -153,43 +523,26 @@ html[data-custom-header='true'] .mp-header-orange .mp-header-control:hover:not(:
    LIGHTWEIGHT SINGLE-ELEVATION DESIGN PRIMITIVES (Zero Heavy Shadows/Blur)
 ============================================================================ */
 .mp-header-float {
-  background-color: #ffffff;
+  background-color: var(--mp-surface);
   border: 1px solid var(--mp-border);
-}
-
-.dark .mp-header-float {
-  background-color: #181433;
-  border-color: var(--mp-border);
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .mp-sidebar-float {
-  background-color: #ffffff;
+  background-color: var(--mp-surface);
   border: 1px solid var(--mp-border);
-}
-
-.dark .mp-sidebar-float {
-  background-color: #181433;
-  border-color: var(--mp-border);
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 .mp-shell {
-  background-color: rgba(255, 255, 255, 0.88);
+  background-color: var(--mp-surface);
   border: 1px solid var(--mp-border);
-}
-
-.dark .mp-shell {
-  background-color: #15112e;
-  border-color: var(--mp-border);
 }
 
 .mp-card {
   background-color: var(--mp-surface);
   border: 1px solid var(--mp-border);
-}
-
-.dark .mp-card {
-  background-color: #1a1636;
-  border-color: var(--mp-border);
+  transition: background-color 200ms ease, border-color 200ms ease;
 }
 
 /* Interactive Card: Subtle color/surface hover only — NO scale, NO shadow jump */
@@ -199,57 +552,32 @@ html[data-custom-header='true'] .mp-header-orange .mp-header-control:hover:not(:
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.dark .mp-card-interactive {
-  background-color: #1a1636;
-  border-color: var(--mp-border);
-}
-
 .mp-card-interactive:hover {
-  background-color: #fdfcff;
-  border-color: rgba(234, 88, 12, 0.28);
+  background-color: var(--mp-card-hover-bg);
+  border-color: var(--mp-card-hover-border);
 }
 
-.dark .mp-card-interactive:hover {
-  background-color: #201b42;
-  border-color: rgba(251, 146, 60, 0.34);
-}
-
-/* Clean Soft-Lavender Icon Tile (No heavy shadows) */
+/* Clean Soft Icon Tile (No heavy shadows) */
 .mp-icon-tile {
-  background-color: #f3eeff;
-  border: 1px solid rgba(109, 40, 217, 0.12);
-  transition: color 150ms ease, background-color 150ms ease;
+  background-color: var(--mp-icon-tile-bg);
+  border: 1px solid var(--mp-icon-tile-border);
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
-.dark .mp-icon-tile {
-  background-color: rgba(139, 92, 246, 0.18);
-  border-color: rgba(167, 139, 250, 0.20);
-}
-
-/* Unified Vibrant Violet Hero Banner (Performance & Planning) */
+/* Unified Hero Banner (Performance & Planning) */
 .mp-hero-violet {
-  background: linear-gradient(125deg, #4f25cc 0%, #6638eb 52%, #7c52f5 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--mp-hero-bg);
+  border: 1px solid var(--mp-hero-border);
+  transition: background 220ms ease, border-color 200ms ease;
 }
 
-.dark .mp-hero-violet {
-  background: linear-gradient(125deg, #32187d 0%, #4d24ba 52%, #683ad9 100%);
-  border-color: rgba(196, 181, 253, 0.22);
-}
-
-/* Unified Blue-Indigo Welcome Banner for BOTH Desktop & Mobile Home */
+/* Unified Welcome Banner for BOTH Desktop & Mobile Home */
 .mp-hero-home-unified,
 .mp-hero-home-desktop,
 .mp-hero-home-mobile {
-  background: linear-gradient(125deg, #4338ca 0%, #5b3df5 54%, #6d4aff 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.dark .mp-hero-home-unified,
-.dark .mp-hero-home-desktop,
-.dark .mp-hero-home-mobile {
-  background: linear-gradient(125deg, #271a73 0%, #3d24a3 54%, #5534cc 100%);
-  border-color: rgba(167, 139, 250, 0.24);
+  background: var(--mp-hero-home-bg);
+  border: 1px solid var(--mp-hero-home-border);
+  transition: background 220ms ease, border-color 200ms ease;
 }
 
 /* Custom User-Selected Page Title Banner Palette (WCAG AA Contrast-Managed) */
@@ -296,18 +624,14 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
   color: var(--mp-custom-banner-accent) !important;
 }
 
-/* Purple Gradient Header Bar for Activity Cards */
+/* Gradient Header Bar for Activity Cards */
 .mp-activity-header {
-  background: linear-gradient(95deg, #6b38f5 0%, #8354ff 55%, #9970ff 100%);
-}
-
-.dark .mp-activity-header {
-  background: linear-gradient(95deg, #4b22bd 0%, #6433df 55%, #7c4df2 100%);
+  background: var(--mp-activity-header-bg);
 }
 
 /* Clean Primary Pill CTA (No scale transform, no heavy shadow) */
 .mp-btn-primary {
-  background: linear-gradient(135deg, #7c3aed 0%, #6328e8 100%);
+  background: var(--mp-btn-primary-bg);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.16);
   transition: background-color 150ms ease, filter 150ms ease;
@@ -364,30 +688,19 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
 
 /* Clean Surface Pill/Button (No transform, no shadow jump) */
 .mp-btn-surface {
-  background-color: #ffffff;
+  background-color: var(--mp-btn-surface-bg);
   border: 1px solid var(--mp-border);
   color: var(--mp-ink-primary);
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.dark .mp-btn-surface {
-  background-color: #201b42;
-  border-color: var(--mp-border);
-  color: var(--mp-ink-primary);
-}
-
 .mp-btn-surface:hover:not(:disabled) {
-  background-color: #f8f5ff;
-  border-color: var(--mp-border-strong);
-}
-
-.dark .mp-btn-surface:hover:not(:disabled) {
-  background-color: #282252;
+  background-color: var(--mp-btn-surface-hover);
   border-color: var(--mp-border-strong);
 }
 
 .mp-sidebar-active {
-  background: linear-gradient(135deg, #7c3aed 0%, #5d26df 100%);
+  background: var(--mp-sidebar-active-bg);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.18);
 }
@@ -397,26 +710,16 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
   border: 1px solid var(--mp-border-strong);
 }
 
-.dark .mp-modal-surface {
-  background-color: #16132e;
-}
-
 .mp-input {
-  background-color: var(--mp-surface);
-  border: 1px solid rgba(124, 58, 237, 0.20);
+  background-color: var(--mp-input-bg);
+  border: 1px solid var(--mp-input-border);
   color: var(--mp-ink-primary);
-  transition: border-color 150ms ease;
-}
-
-.dark .mp-input {
-  background-color: #1e1a3d;
-  border-color: rgba(167, 139, 250, 0.24);
-  color: #f8fafc;
+  transition: border-color 150ms ease, background-color 180ms ease;
 }
 
 .mp-input:focus {
   outline: none;
-  border-color: #7c3aed;
+  border-color: var(--mp-input-focus);
 }
 
 /*
@@ -425,23 +728,16 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
  * above the floating top header or below the floating bottom navigation bar.
  */
 .mp-sticky-header-dock {
-  background-color: #ede9ff;
+  background-color: var(--mp-header-dock-bg);
   padding-top: 0.625rem;
-}
-
-.dark .mp-sticky-header-dock {
-  background-color: #0f0b24;
+  transition: background-color 220ms ease;
 }
 
 .mp-mobile-bottom-dock {
-  background-color: #eae4ff;
-  border-top: 1px solid rgba(109, 40, 217, 0.14);
+  background-color: var(--mp-bottom-dock-bg);
+  border-top: 1px solid var(--mp-bottom-dock-border);
   padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 6px), 10px);
-}
-
-.dark .mp-mobile-bottom-dock {
-  background-color: #0d0a1f;
-  border-top-color: rgba(255, 255, 255, 0.1);
+  transition: background-color 220ms ease, border-color 200ms ease;
 }
 
 @media (max-width: 767px) {

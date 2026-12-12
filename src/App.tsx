@@ -12,6 +12,7 @@ import {
   CLOUD_RECONNECT_EVENT,
   type CloudSyncStatus,
 } from './services/firebaseCloudSync.ts';
+import { checkAndRunScheduledDailySms } from './services/smsReportService.ts';
 import { getTodayISO, formatJalaliWeekdaySlash } from './utils/jalali.ts';
 import { safeGetItem, safeSetItem } from './utils/safeStorage.ts';
 import {
@@ -47,8 +48,12 @@ import { SectionPageSkeleton } from './components/SectionSkeleton.tsx';
 import type { AnalyticsCoefficientsConfig } from './utils/analyticsCoefficients.ts';
 import { backNavigationManager, useBackHandler } from './utils/backNavigationManager.ts';
 import {
+  APPEARANCE_CHANGED_EVENT,
   applyAppearancePreferencesToDom,
+  getThemePresetById,
   loadAppearancePreferences,
+  type AppearancePreferences,
+  type ThemePresetId,
 } from './utils/appearancePreferences.ts';
 import type { SettingsTabId } from './components/SettingsView.tsx';
 import martiaIconUrl from './assets/martia-icon.png?inline';
@@ -103,9 +108,12 @@ export default function App() {
   const [bootstrapData, setBootstrapData] = useState<AppBootstrapData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState<boolean>(
-    () => safeGetItem(DARK_MODE_STORAGE_KEY) === '1'
-  );
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    const prefs = loadAppearancePreferences();
+    if (getThemePresetById(prefs.themePresetId).isDarkPreset) return true;
+    return safeGetItem(DARK_MODE_STORAGE_KEY) === '1';
+  });
+  const prevThemePresetRef = useRef<ThemePresetId>(loadAppearancePreferences().themePresetId);
   const [todayIsoState, setTodayIsoState] = useState<string>(() => getTodayISO());
   const bootstrapRequestSeqRef = useRef<number>(0);
   const reconnectToastTimerRef = useRef<number | null>(null);
@@ -130,7 +138,26 @@ export default function App() {
   );
 
   useEffect(() => {
-    applyAppearancePreferencesToDom(loadAppearancePreferences());
+    const initialPrefs = loadAppearancePreferences();
+    applyAppearancePreferencesToDom(initialPrefs);
+
+    const onAppearanceChanged = (e: Event) => {
+      const nextPrefs =
+        (e as CustomEvent<AppearancePreferences>).detail || loadAppearancePreferences();
+      const prevPresetId = prevThemePresetRef.current;
+      const nextPresetId = nextPrefs.themePresetId;
+      if (prevPresetId !== nextPresetId) {
+        prevThemePresetRef.current = nextPresetId;
+        const nextPreset = getThemePresetById(nextPresetId);
+        if (nextPreset.isDarkPreset) {
+          setIsDark(true);
+        } else if (getThemePresetById(prevPresetId).isDarkPreset) {
+          setIsDark(false);
+        }
+      }
+    };
+    window.addEventListener(APPEARANCE_CHANGED_EVENT, onAppearanceChanged);
+    return () => window.removeEventListener(APPEARANCE_CHANGED_EVENT, onAppearanceChanged);
   }, []);
 
   useEffect(() => {
@@ -194,9 +221,14 @@ export default function App() {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         refreshTodayIso();
+        void checkAndRunScheduledDailySms();
       }
     };
-    const midnightCheckTimer = window.setInterval(refreshTodayIso, 60_000);
+    const midnightCheckTimer = window.setInterval(() => {
+      refreshTodayIso();
+      void checkAndRunScheduledDailySms();
+    }, 60_000);
+    void checkAndRunScheduledDailySms();
     window.addEventListener(STUDENT_PROFILE_EVENT_NAME, onProfileChange);
     window.addEventListener(USER_ACCOUNT_EVENT_NAME, onAccountChange);
     window.addEventListener(SMART_REMINDER_EVENT_NAME, onReminderChange);
@@ -486,7 +518,7 @@ export default function App() {
               <img
                 src={martiaIconUrl}
                 alt="لوگوی رسمی مارتیا پلنر"
-                className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/95 p-0.5 shrink-0 object-contain"
+                className="w-8 h-8 md:w-9 md:h-9 rounded-xl shrink-0 object-contain"
               />
               <div className="flex flex-col justify-center min-w-0">
                 <span className="mp-header-text-main text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
@@ -754,16 +786,12 @@ export default function App() {
       </div>
 
       {/* =====================================================================
-          MOBILE 5-ITEM BOTTOM NAVIGATION BAR + 4-ITEM "سایر" SUBMENU
-          ۱. خانه | ۲. عملکرد | ۳. برنامه‌ریزی (مرکز - برجسته) | ۴. دروس | ۵. سایر
+          MOBILE 5-ITEM BOTTOM NAVIGATION BAR
+          ۱. خانه | ۲. عملکرد | ۳. برنامه‌ریزی (مرکز - برجسته) | ۴. دروس | ۵. غیردرسی
       ===================================================================== */}
       <MobileBottomNav
         activeMenu={activeMenu}
-        isMorePopoverOpen={isMorePopoverOpen}
-        onToggleMorePopover={handleToggleMorePopover}
-        onCloseMorePopover={handleCloseMorePopover}
         onSelectMenu={handleSelectMenu}
-        onSelectMoreItem={handleSelectCoreSection}
       />
 
       {exitToastVisible && (
