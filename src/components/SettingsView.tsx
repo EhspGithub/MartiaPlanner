@@ -34,6 +34,7 @@ import {
   Cloud,
   Wrench,
   MessageSquareText,
+  KeyRound,
 } from 'lucide-react';
 import type {
   ActivityCategory,
@@ -64,6 +65,15 @@ import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
 import { DatabaseConnectionView } from './DatabaseConnectionView.tsx';
 import { SmsSettingsPanel } from './SmsSettingsPanel.tsx';
+import { LicenseSettingsPanel } from './LicenseSettingsPanel.tsx';
+import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
+import {
+  getLicenseStateSync,
+  isCloudSyncAllowedByLicense,
+  isSmsAllowedByLicense,
+  isBackupExportAllowedByLicense,
+  type ActiveLicenseState,
+} from '../services/licenseService.ts';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
 import { downloadStandaloneAppHtml } from '../utils/standaloneHtmlExport.ts';
 import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
@@ -72,6 +82,7 @@ import { backNavigationManager, useBackHandler } from '../utils/backNavigationMa
 export type SettingsTabId =
   | 'general'
   | 'appearance'
+  | 'license'
   | 'database'
   | 'sms'
   | 'backup'
@@ -92,6 +103,8 @@ interface SettingsViewProps {
   onNavigateToDefinition?: (definitionId: string) => void;
   onNavigateToTableRow?: (rowId: string) => void;
   onNavigateToProfile?: () => void;
+  licenseState?: ActiveLicenseState;
+  onOpenLicenseModal?: (tab: 'activate' | 'buy') => void;
 }
 
 const ACTIVITY_GROUP_LABELS: Record<ActivityGroupType, string> = {
@@ -141,6 +154,13 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     mobileLabel: 'ظاهر برنامه',
     icon: Palette,
     iconColorClass: 'text-orange-600 dark:text-orange-400',
+  },
+  {
+    id: 'license',
+    label: 'لایسنس و فعال‌سازی',
+    mobileLabel: 'لایسنس',
+    icon: KeyRound,
+    iconColorClass: 'text-amber-600 dark:text-amber-400',
   },
   {
     id: 'database',
@@ -219,7 +239,24 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onNavigateToDefinition,
   onNavigateToTableRow,
   onNavigateToProfile,
+  licenseState,
+  onOpenLicenseModal,
 }) => {
+  const activeLicenseState = licenseState || getLicenseStateSync();
+  const handleOpenActivateLicense = () => {
+    if (onOpenLicenseModal) onOpenLicenseModal('activate');
+    else {
+      setActiveSubTab('license');
+      setMobileSubPage('license');
+    }
+  };
+  const handleOpenBuyLicense = () => {
+    if (onOpenLicenseModal) onOpenLicenseModal('buy');
+    else {
+      setActiveSubTab('license');
+      setMobileSubPage('license');
+    }
+  };
   const [activeSubTab, setActiveSubTab] = useState<SettingsTabId>(initialSubTab || 'general');
   const [mobileSubPage, setMobileSubPage] = useState<SettingsTabId | null>(() =>
     highlightedCoeffKey ? 'coefficients' : null
@@ -1262,24 +1299,58 @@ git push -u origin main`;
         )}
 
         {/* ===================================================================
+            TAB: OFFLINE LICENSE & ACTIVATION («لایسنس و فعال‌سازی»)
+        =================================================================== */}
+        {activeSubTab === 'license' && (
+          <LicenseSettingsPanel licenseState={activeLicenseState} />
+        )}
+
+        {/* ===================================================================
             TAB: DATABASE CONNECTION & SHARED WORKSPACE («اتصال و فضای ابری»)
         =================================================================== */}
-        {activeSubTab === 'database' && (
-          <DatabaseConnectionView
-            onDataSynced={onRefreshBootstrap}
-            onNavigateToProfile={onNavigateToProfile}
-          />
-        )}
+        {activeSubTab === 'database' &&
+          (isCloudSyncAllowedByLicense(activeLicenseState) ? (
+            <DatabaseConnectionView
+              onDataSynced={onRefreshBootstrap}
+              onNavigateToProfile={onNavigateToProfile}
+            />
+          ) : (
+            <DemoFeatureLockCard
+              featureTitle="اتصال به فضای ابری و همگام‌سازی"
+              description="همگام‌سازی لحظه‌ای اطلاعات بین دستگاه دانش‌آموز، والدین و مشاور در نسخه کامل (بسته‌های دانش‌آموز، خانوادگی و حرفه‌ای) فعال می‌شود."
+              onOpenActivate={handleOpenActivateLicense}
+              onOpenBuy={handleOpenBuyLicense}
+            />
+          ))}
 
         {/* ===================================================================
             TAB: DAILY SMS REPORT GATEWAY & SCHEDULER («ارسال پیامک»)
         =================================================================== */}
-        {activeSubTab === 'sms' && <SmsSettingsPanel />}
+        {activeSubTab === 'sms' &&
+          (isSmsAllowedByLicense(activeLicenseState) ? (
+            <SmsSettingsPanel />
+          ) : (
+            <DemoFeatureLockCard
+              featureTitle="ارسال پیامک گزارش روزانه"
+              description="اتصال به درگاه‌های پیامکی و ارسال خودکار گزارش عملکرد پایان روز برای والدین در نسخه کامل فعال می‌شود."
+              onOpenActivate={handleOpenActivateLicense}
+              onOpenBuy={handleOpenBuyLicense}
+            />
+          ))}
 
         {/* ===================================================================
             TAB: BACKUP & RESTORE ONLY («پشتیبان‌گیری و بازیابی»)
         =================================================================== */}
-      {activeSubTab === 'backup' && (
+      {activeSubTab === 'backup' && !isBackupExportAllowedByLicense(activeLicenseState) && (
+        <DemoFeatureLockCard
+          featureTitle="پشتیبان‌گیری و بازیابی کامل"
+          description="دریافت فایل پشتیبان JSON و بازیابی کامل اطلاعات در نسخه کامل فعال می‌شود. اطلاعات شما در حالت دمو همچنان امن روی دستگاه نگهداری می‌شوند."
+          onOpenActivate={handleOpenActivateLicense}
+          onOpenBuy={handleOpenBuyLicense}
+        />
+      )}
+
+      {activeSubTab === 'backup' && isBackupExportAllowedByLicense(activeLicenseState) && (
         <div className="space-y-5">
           {!cloudPermissions.canBackupRestore && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">

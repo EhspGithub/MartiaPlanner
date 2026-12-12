@@ -1,4 +1,106 @@
+use base64::Engine;
+use ed25519_dalek::{Signature, VerifyingKey};
+use sha2::{Digest, Sha256};
+use std::fs;
+use std::time::{SystemTime, UNIX_EPOCH};
+use tauri::Manager;
 use tauri_plugin_sql::{Migration, MigrationKind};
+
+fn decode_base64_flexible(input: &str) -> Result<Vec<u8>, String> {
+    let cleaned: String = input
+        .chars()
+        .filter(|c| !c.is_whitespace())
+        .map(|c| match c {
+            '-' => '+',
+            '_' => '/',
+            other => other,
+        })
+        .collect();
+    if cleaned.is_empty() {
+        return Err("empty base64".to_string());
+    }
+    let pad = (4 - (cleaned.len() % 4)) % 4;
+    let padded = format!("{}{}", cleaned, "=".repeat(pad));
+    base64::engine::general_purpose::STANDARD
+        .decode(padded.as_bytes())
+        .map_err(|e| format!("invalid base64: {}", e))
+}
+
+#[tauri::command]
+fn get_martia_device_id(app: tauri::AppHandle) -> Result<String, String> {
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("app_data_dir error: {}", e))?;
+    let _ = fs::create_dir_all(&data_dir);
+    let seed_path = data_dir.join("martia_device_seed.dat");
+
+    let seed_bytes: Vec<u8> = match fs::read(&seed_path) {
+        Ok(existing) if existing.len() >= 16 => existing,
+        _ => {
+            let now_nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0);
+            let mut hasher = Sha256::new();
+            hasher.update(b"martiaplanner-seed-v1:");
+            hasher.update(now_nanos.to_le_bytes());
+            hasher.update(std::process::id().to_le_bytes());
+            hasher.update(data_dir.to_string_lossy().as_bytes());
+            if let Ok(host) = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")) {
+                hasher.update(host.as_bytes());
+            }
+            let generated = hasher.finalize().to_vec();
+            let _ = fs::write(&seed_path, &generated);
+            generated
+        }
+    };
+
+    let mut id_hasher = Sha256::new();
+    id_hasher.update(b"martiaplanner-device-id-v1:");
+    id_hasher.update(&seed_bytes);
+    id_hasher.update(std::env::consts::OS.as_bytes());
+    id_hasher.update(std::env::consts::ARCH.as_bytes());
+    if let Ok(host) = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")) {
+        id_hasher.update(host.as_bytes());
+    }
+    let digest = id_hasher.finalize();
+    let hex_part = format!(
+        "{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
+        digest[0], digest[1], digest[2], digest[3], digest[4], digest[5]
+    );
+    Ok(format!(
+        "MP-{}-{}-{}",
+        &hex_part[0..4],
+        &hex_part[4..8],
+        &hex_part[8..12]
+    ))
+}
+
+#[tauri::command]
+fn verify_martia_license_signature(
+    payload_b64: String,
+    signature_b64: String,
+    public_key_b64: String,
+) -> Result<bool, String> {
+    let sig_bytes = decode_base64_flexible(&signature_b64)?;
+    let pk_bytes = decode_base64_flexible(&public_key_b64)?;
+
+    let sig_arr: [u8; 64] = sig_bytes
+        .try_into()
+        .map_err(|_| "signature must be 64 bytes".to_string())?;
+    let pk_arr: [u8; 32] = pk_bytes
+        .try_into()
+        .map_err(|_| "public key must be 32 bytes".to_string())?;
+
+    let verifying_key =
+        VerifyingKey::from_bytes(&pk_arr).map_err(|e| format!("invalid public key: {}", e))?;
+    let signature = Signature::from_bytes(&sig_arr);
+
+    Ok(verifying_key
+        .verify_strict(payload_b64.trim().as_bytes(), &signature)
+        .is_ok())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -133,6 +235,10 @@ pub fn run() {
                 .add_migrations("sqlite:martia_planner.db", migrations)
                 .build(),
         )
+        .invoke_handler(tauri::generate_handler![
+            get_martia_device_id,
+            verify_martia_license_signature
+        ])
         .run(tauri::generate_context!())
         .expect("error while running MartiaPlanner tauri application");
 }

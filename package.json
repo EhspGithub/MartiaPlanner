@@ -1,12 +1,13 @@
 {
   "name": "martia-planner",
   "private": true,
-  "version": "1.34.0",
+  "version": "1.35.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
     "build:singlefile": "tsx scripts/build-singlefile.ts",
+    "build:singlefile:demo": "tsx scripts/build-singlefile.ts --demo",
     "start": "node --import tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

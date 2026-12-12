@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays } from 'lucide-react';
+import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays, KeyRound, Sparkles } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
 import { api } from './services/api.ts';
 import {
@@ -13,6 +13,14 @@ import {
   type CloudSyncStatus,
 } from './services/firebaseCloudSync.ts';
 import { checkAndRunScheduledDailySms } from './services/smsReportService.ts';
+import {
+  getLicenseStateSync,
+  refreshLicenseState,
+  setDemoPreviewMode,
+  LICENSE_CHANGED_EVENT,
+  type ActiveLicenseState,
+} from './services/licenseService.ts';
+import { LicenseGateModal, type LicenseGateInitialTab } from './components/LicenseGateModal.tsx';
 import { getTodayISO, formatJalaliWeekdaySlash } from './utils/jalali.ts';
 import { safeGetItem, safeSetItem } from './utils/safeStorage.ts';
 import {
@@ -136,6 +144,10 @@ export default function App() {
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
+  const [licenseState, setLicenseState] = useState<ActiveLicenseState>(() =>
+    getLicenseStateSync()
+  );
+  const [licenseModalTab, setLicenseModalTab] = useState<LicenseGateInitialTab | null>(null);
 
   useEffect(() => {
     const initialPrefs = loadAppearancePreferences();
@@ -187,6 +199,16 @@ export default function App() {
   useEffect(() => {
     const unsub = firebaseCloudSync.subscribeStatus(setCloudStatus);
     return unsub;
+  }, []);
+
+  useEffect(() => {
+    void refreshLicenseState();
+    const onLicenseChanged = (e: Event) => {
+      const detail = (e as CustomEvent<ActiveLicenseState>).detail;
+      setLicenseState(detail || getLicenseStateSync());
+    };
+    window.addEventListener(LICENSE_CHANGED_EVENT, onLicenseChanged);
+    return () => window.removeEventListener(LICENSE_CHANGED_EVENT, onLicenseChanged);
   }, []);
 
   useEffect(() => {
@@ -483,6 +505,17 @@ export default function App() {
     [todayIsoState]
   );
 
+  // Show initial Demo / Buy / Activate launch gate ONLY in Demo edition (or active Demo Preview) until acknowledged
+  if (licenseState.isDemoEnforced && !licenseState.demoAcknowledged) {
+    return (
+      <LicenseGateModal
+        variant="fullscreen"
+        initialTab="menu"
+        licenseState={licenseState}
+      />
+    );
+  }
+
   // Show simple 2-step initial registration / mode selection OR returning sign-in screen
   if (!userAccount || !userAccount.onboardingCompleted || userAccount.isSignedOut) {
     return (
@@ -646,6 +679,50 @@ export default function App() {
               </div>
             )}
 
+            {/* Slim non-intrusive Demo mode strip (ONLY in Demo builds or Developer Demo Preview) */}
+            {licenseState.isDemoEnforced && (
+              <div className="mp-card mb-3 rounded-2xl px-3.5 py-2 border border-amber-300/75 dark:border-amber-700/60 bg-amber-50/85 dark:bg-amber-950/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 text-amber-950 dark:text-amber-100 min-w-0">
+                  <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+                  <span className="font-extrabold">
+                    {licenseState.isDemoPreview ? 'پیش‌نمایش نسخه دمو فعال است' : 'نسخه دمو فعال است'}
+                  </span>
+                  <span className="hidden sm:inline text-[11px] font-bold text-amber-800/85 dark:text-amber-200/80">
+                    • شناسه دستگاه:{' '}
+                    <span dir="ltr" className="font-mono font-black">
+                      {licenseState.deviceId}
+                    </span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {licenseState.isDemoPreview && (
+                    <button
+                      type="button"
+                      onClick={() => setDemoPreviewMode(false)}
+                      className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
+                    >
+                      خروج از پیش‌نمایش
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLicenseModalTab('activate')}
+                    className="mp-btn-primary inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-white cursor-pointer"
+                  >
+                    <KeyRound className="w-3 h-3" />
+                    فعال‌سازی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLicenseModalTab('buy')}
+                    className="px-2.5 py-1 rounded-xl text-[11px] font-extrabold border border-amber-400/80 dark:border-amber-600/80 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-900/40 cursor-pointer"
+                  >
+                    خرید لایسنس
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Quiet operational banner strictly in Cloud mode when offline-queued, disconnected, pending approval, or read-only role */}
             {cloudStatus.connectionMode === 'cloud' &&
               (cloudStatus.permissions.isReadOnly ||
@@ -750,6 +827,8 @@ export default function App() {
                     <SubjectsView
                       subjects={bootstrapData.subjects}
                       onRefreshBootstrap={loadBootstrap}
+                      licenseState={licenseState}
+                      onOpenLicenseModal={(tab) => setLicenseModalTab(tab)}
                     />
                   </div>
                 )}
@@ -766,6 +845,8 @@ export default function App() {
                       onNavigateToDefinition={handleNavigateToDefinitionFromSettings}
                       onNavigateToTableRow={handleNavigateToTableRowFromSettings}
                       onNavigateToProfile={handleNavigateToProfile}
+                      licenseState={licenseState}
+                      onOpenLicenseModal={(tab) => setLicenseModalTab(tab)}
                     />
                   </div>
                 )}
@@ -812,6 +893,16 @@ export default function App() {
         >
           {reconnectToast}
         </div>
+      )}
+
+      {licenseModalTab !== null && (
+        <LicenseGateModal
+          variant="modal"
+          initialTab={licenseModalTab}
+          licenseState={licenseState}
+          onClose={() => setLicenseModalTab(null)}
+          onActivated={() => setLicenseModalTab(null)}
+        />
       )}
     </div>
   );

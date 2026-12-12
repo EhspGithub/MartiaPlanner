@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.34.0';
+export const APP_VERSION = '1.35.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.35.0',
+    tag: 'v1.35.0',
+    title: 'سیستم جامع لایسنس آفلاین Ed25519 وابسته به دستگاه، تفکیک نسخه اصلی (Full) و تجاری دمو (Demo) و اتوماسیون انتشار دو مخزنه',
+    changes: [
+      'پیاده‌سازی موتور رمزنگاری آفلاین Ed25519 بدون وابستگی (RFC 8032) و لایه بومی Rust در Tauri (get_martia_device_id و verify_martia_license_signature با ed25519-dalek) برای تولید شناسه اختصاصی دستگاه (MP-XXXX-XXXX-XXXX) و اعتبارسنجی کدهای فعال‌سازی MP1 و فایل .mplic همراه با محافظت ضد دستکاری ساعت دستگاه',
+      'طراحی صفحه خوش‌آمدگویی ۳گزینه‌ای نسخه دمو (مشاهده نسخه دمو، خرید لایسنس با بسته‌های Student/Family/Family Plus/Professional و کپی متن سفارش، فعال‌سازی آفلاین) و تب جدید «لایسنس و فعال‌سازی» در تنظیمات همراه با محدودیت‌های شفاف دمو (سقف ۳ درس فعال، قفل فضای ابری، ارسال پیامک و بکاپ/خروجی)',
+      'تفکیک کامل بیلد نسخه اصلی (VITE_APP_EDITION=full بدون قفل دمو برای مالک همراه با ابزار پیش‌نمایش دمو در تنظیمات) از بیلد تجاری دمو (VITE_APP_EDITION=demo) و پشتیبانی خودکار در build-singlefile.ts و GitHub Actions برای تولید تمام ۵ خروجی دمو با پیشوند MartiaPlanner-Demo',
+      'تدوین مستند استاندارد پروتکل لایسنس (docs/LICENSE_PROTOCOL_SPEC.md) برای هماهنگی یکپارچه با نرم‌افزار مستقل Martia License Manager',
+    ],
+  },
   {
     version: '1.34.0',
     tag: 'v1.34.0',

@@ -4,6 +4,14 @@
 
 ---
 
+## [1.35.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
+### سیستم جامع لایسنس آفلاین Ed25519 وابسته به دستگاه، تفکیک نسخه اصلی (Full) و دمو (Demo) و اتوماسیون انتشار دو مخزنه (Feature Release)
+- **موتور رمزنگاری آفلاین Ed25519 و لایه بومی Rust (`src/utils/ed25519Verify.ts`، `src/services/licenseService.ts`، `src/config/licenseConfig.ts`، `src-tauri/src/lib.rs`، `src-tauri/Cargo.toml`):** تولید شناسه اختصاصی پایدار دستگاه (`MP-XXXX-XXXX-XXXX`) در Rust و مرورگر، اعتبارسنجی آفلاین امضای `Ed25519` روی کدهای `MP1` و فایل‌های `.mplic` با محافظت ضد دستکاری ساعت (`Anti-Clock-Rollback`) و قفل دقیق روی دستگاه و شناسه محصول.
+- **صفحه خوش‌آمدگویی دمو/خرید/فعال‌سازی و تب «لایسنس و فعال‌سازی» (`src/components/LicenseGateModal.tsx`، `src/components/LicenseSettingsPanel.tsx`، `src/components/DemoFeatureLockCard.tsx`، `src/App.tsx`، `src/components/SettingsView.tsx`، `src/components/SubjectsView.tsx`):** جریان ۳گزینه‌ای شروع دمو، نمایش بسته‌های `Student`/`Family`/`Family Plus`/`Professional` با کپی متن سفارش، محدودیت شفاف دمو (سقف ۳ درس فعال، قفل فضای ابری، ارسال پیامک و بکاپ/خروجی) بدون حذف داده‌های کاربر و باز شدن فوری کل برنامه پس از فعال‌سازی.
+- **تفکیک بیلد Full و Demo و نام‌گذاری خودکار خروجی‌های دمو (`scripts/build-singlefile.ts`، `package.json`، `.github/workflows/release-builds.yml`، `docs/LICENSE_PROTOCOL_SPEC.md`):** پیش‌فرض `VITE_APP_EDITION=full` برای مخزن اصلی و `localhost` (همراه با ابزار پیش‌نمایش حالت دمو در تنظیمات)، فعال‌سازی خودکار `VITE_APP_EDITION=demo` در مخزن `MartiaPlanner-demo` با پیشوند `MartiaPlanner-Demo` روی تمامی ۵ فایل خروجی و تدوین سند پروتکل `MP1` برای هماهنگی با `Martia License Manager`.
+
+---
+
 ## [1.34.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
 ### سیستم ۵ پالت رنگی هوشمند، لوگوی رسمی گرد جدید، ناوبری ۵تایی مستقیم موبایل، تب جدید ارسال پیامک گزارش روزانه و بازبینی جامع UI/UX (Feature Release)
 - **سیستم ۵ پالت رنگی (Theme Presets) و ساده‌سازی ظاهر برنامه (`src/utils/appearancePreferences.ts`، `src/components/AppearanceSettingsPanel.tsx`، `src/index.css`، `src/components/HomeHubView.tsx`، `src/components/PerformanceAnalyticsView.tsx`، `src/components/ReportsHubView.tsx`):** افزودن انتخابگر ۵ پالت رنگی (پیش‌فرض، نیلی کلاسیک، آبی اقیانوسی، نعنایی آرام و شب سرمه‌ای) با بازنگاشت کامل پله‌های رنگ Tailwind v4 در `index.css` برای تغییر محسوس و یکپارچه کل برنامه و نمودارها، ذخیره ماندگار، حفظ تنظیمات مستقل رنگ هدر/بنر همراه با دکمه اختیاری هماهنگ‌سازی و حذف متن‌های توضیحی اضافه.

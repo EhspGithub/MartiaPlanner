@@ -14,18 +14,30 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 async function buildSingleFile() {
+  const isDemoEdition =
+    process.argv.includes('--demo') ||
+    String(process.env.VITE_APP_EDITION || '').trim().toLowerCase() === 'demo';
+  if (isDemoEdition) {
+    process.env.VITE_APP_EDITION = 'demo';
+  }
   const pkgPath = path.join(rootDir, 'package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
   const version = pkg.version || '1.2.0';
-  const outputFileName = `MartiaPlanner-v${version}.html`;
+  const filePrefix = isDemoEdition ? 'MartiaPlanner-Demo' : 'MartiaPlanner';
+  const outputFileName = `${filePrefix}-v${version}.html`;
 
-  console.log(`📦 شروع ساخت پکیج تک‌فایل HTML برای MartiaPlanner نسخه ${version}...`);
+  console.log(
+    `📦 شروع ساخت پکیج تک‌فایل HTML برای ${filePrefix} نسخه ${version} (Edition: ${isDemoEdition ? 'demo' : 'full'})...`
+  );
 
-  // Clean any previous single-file HTML bundles from root and public/ to prevent stale version files
+  // Clean any previous single-file HTML bundles of the same edition from root and public/
+  const staleRegex = isDemoEdition
+    ? /^MartiaPlanner-Demo-v[\d.]+\.html$/i
+    : /^MartiaPlanner-v[\d.]+\.html$/i;
   for (const dir of [rootDir, path.join(rootDir, 'public')]) {
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
-        if (/^MartiaPlanner-v[\d.]+\.html$/i.test(f)) {
+        if (staleRegex.test(f)) {
           fs.unlinkSync(path.join(dir, f));
         }
       }

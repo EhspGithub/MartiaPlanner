@@ -28,10 +28,19 @@ import { api } from '../services/api.ts';
 import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import { toPersianDigits } from '../utils/jalali.ts';
 import { GRADE_LEVEL_OPTIONS } from '../utils/studentProfile.ts';
+import {
+  getLicenseStateSync,
+  canCreateMoreSubjectsByLicense,
+  type ActiveLicenseState,
+} from '../services/licenseService.ts';
+import { DEMO_LIMITS } from '../config/licenseConfig.ts';
+import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
 
 interface SubjectsViewProps {
   subjects: Subject[];
   onRefreshBootstrap: () => Promise<void>;
+  licenseState?: ActiveLicenseState;
+  onOpenLicenseModal?: (tab: 'activate' | 'buy') => void;
 }
 
 const GRADE_OPTIONS = [...GRADE_LEVEL_OPTIONS];
@@ -146,7 +155,18 @@ function getTextbookVisual(name: string) {
 export const SubjectsView: React.FC<SubjectsViewProps> = ({
   subjects,
   onRefreshBootstrap,
+  licenseState,
+  onOpenLicenseModal,
 }) => {
+  const activeLicenseState = licenseState || getLicenseStateSync();
+  const activeSubjectsCount = useMemo(
+    () => subjects.filter((s) => !s.is_archived).length,
+    [subjects]
+  );
+  const canCreateMoreByLicense = canCreateMoreSubjectsByLicense(
+    activeSubjectsCount,
+    activeLicenseState
+  );
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
     subjects[0]?.id || ''
   );
@@ -312,6 +332,12 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   const handleCreateSubject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreateMoreByLicense) {
+      setSubjectError(
+        `در نسخه دمو حداکثر ${toPersianDigits(DEMO_LIMITS.maxActiveSubjects)} کتاب درسی فعال قابل ثبت است. برای ثبت نامحدود دروس، نسخه کامل را فعال کنید.`
+      );
+      return;
+    }
     if (!newSubjectName.trim()) {
       setSubjectError('نام درس نمی‌تواند خالی باشد.');
       return;
@@ -557,6 +583,15 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
             <button
               type="button"
               onClick={() => {
+                if (!canCreateMoreByLicense) {
+                  if (onOpenLicenseModal) onOpenLicenseModal('activate');
+                  else {
+                    setSubjectError(
+                      `در نسخه دمو حداکثر ${toPersianDigits(DEMO_LIMITS.maxActiveSubjects)} کتاب درسی فعال قابل ثبت است. برای افزودن دروس بیشتر، نسخه کامل را از بخش تنظیمات ← لایسنس فعال کنید.`
+                    );
+                  }
+                  return;
+                }
                 setNewSubjectName(searchQuery.trim());
                 setNewSubjectUnitType('درس');
                 setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
@@ -573,6 +608,16 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
           )}
         </div>
       </div>
+
+      {activeLicenseState.isDemoEnforced && !canCreateMoreByLicense && (
+        <DemoFeatureLockCard
+          compact
+          featureTitle={`سقف نسخه دمو (${toPersianDigits(DEMO_LIMITS.maxActiveSubjects)} درس فعال)`}
+          description="دروس فعلی شما کاملاً قابل استفاده هستند؛ برای ایجاد دروس نامحدود نسخه کامل را فعال نمایید."
+          onOpenActivate={() => onOpenLicenseModal?.('activate')}
+          onOpenBuy={() => onOpenLicenseModal?.('buy')}
+        />
+      )}
 
       {!canEditSubjects && (
         <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200">
@@ -709,6 +754,10 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        if (!canCreateMoreByLicense) {
+                          if (onOpenLicenseModal) onOpenLicenseModal('activate');
+                          return;
+                        }
                         setNewSubjectName(searchQuery.trim());
                         setNewSubjectGrade(gradeFilter !== 'all' ? gradeFilter : 'هشتم');
                         setNewSubjectUnitType('درس');
