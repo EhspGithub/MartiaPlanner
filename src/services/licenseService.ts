@@ -1,24 +1,25 @@
 /**
- * MartiaPlanner — Offline Device-Bound License Service
+ * MartiaPlanner — Offline Device-Bound License Service (Martia License Manager v1 Compatible)
  *
- * Implements:
- * 1. Persistent Device Fingerprint (`MP-XXXX-XXXX-XXXX`):
- *    - On Tauri (Windows & Android): invokes native Rust `get_martia_device_id`
- *    - On Web / PWA / Single-File HTML: deterministic SHA-512 over persistent device seed + platform salt
- * 2. Offline Ed25519 License Verification (`MP1.<base64urlPayload>.<base64urlSignature>` or `.mplic` JSON):
- *    - On Tauri (Windows & Android): invokes native Rust `verify_martia_license_signature` (ed25519-dalek)
- *      with pure-TS RFC 8032 verification parity
- *    - On Web / PWA / Single-File HTML: pure-TS RFC 8032 Ed25519 verifier
- * 3. Anti-Clock-Rollback Guard (`lastSeenUtcMs`) for time-limited licenses
- * 4. Demo Mode Acknowledgment & Reactive Event Bus (`martia:license-changed`)
+ * Exact cryptographic compatibility with Martia License Manager:
+ * - Algorithm: Ed25519 (RFC 8032)
+ * - Public Key: 32-byte raw Ed25519 public key encoded as Base64URL without padding (43 chars)
+ * - Device ID: `MP1-` + 43 Base64URL chars (32 raw bytes), Regex: /^MP1-[A-Za-z0-9_-]{43}$/
+ * - License file (`.lic`): JSON `{"payload":"<base64url>","signature":"<base64url>"}`
+ * - Signed bytes: UTF-8 bytes of `"Martia-v1." + payload`
+ * - Signature: 64-byte raw Ed25519 signature encoded as Base64URL without padding
+ * - Payload JSON:
+ *   {"version":1,"order":"<uuid>","license":"<uuid>","product":"martia-planner",
+ *    "role":"student|parent|advisor|user","device":"MP1-...","issued":<ms>,"expires":<0|ms>}
  */
 
 import { safeGetItem, safeSetItem, safeRemoveItem } from '../utils/safeStorage.ts';
 import { sha512, verifyEd25519Signature } from '../utils/ed25519Verify.ts';
 import {
   LICENSE_PRODUCT_ID,
-  LICENSE_ENVELOPE_PREFIX,
+  LICENSE_SIGNING_DOMAIN,
   LICENSE_DEVICE_ID_PREFIX,
+  LICENSE_DEVICE_ID_REGEX,
   LICENSE_TIER_LABELS,
   LICENSE_ROLE_LABELS,
   DEMO_LIMITS,
@@ -29,28 +30,35 @@ import {
   type LicensedDeviceRole,
 } from '../config/licenseConfig.ts';
 
-const STORAGE_KEY_LICENSE_RAW = 'martia_license_key_v1';
+const STORAGE_KEY_LICENSE_RAW = 'martia_license_key_v2';
 const STORAGE_KEY_DEVICE_SEED = 'martia_device_seed_v1';
-const STORAGE_KEY_DEVICE_ID_CACHE = 'martia_device_id_cache_v1';
+const STORAGE_KEY_DEVICE_ID_CACHE = 'martia_device_id_mp1_v2';
 const STORAGE_KEY_DEMO_ACK = 'martia_demo_mode_ack_v1';
 const STORAGE_KEY_LAST_SEEN_MS = 'martia_license_last_seen_ms_v1';
 const STORAGE_KEY_DEMO_PREVIEW = 'martia_demo_preview_v1';
 
 export const LICENSE_CHANGED_EVENT = 'martia:license-changed';
 
+/**
+ * Exact Martia License Manager payload schema (with friendly normalized display fields).
+ */
 export interface MartiaLicensePayload {
-  v: 1;
-  productId: string;
-  licenseId: string;
-  customerName: string;
-  customerPhone?: string;
-  tier: Exclude<LicenseTierId, 'demo'>;
+  version: 1;
+  order: string;
+  license: string;
+  product: string;
   role: LicensedDeviceRole;
+  device: string;
+  issued: number;
+  expires: number; // 0 = perpetual, >0 = epoch ms
+  // Normalized display fields derived from payload (or optional extensions)
+  licenseId: string;
+  orderId: string;
+  customerName: string;
+  tier: Exclude<LicenseTierId, 'demo'>;
   maxDevices: number;
-  deviceId: string;
   issuedAt: string;
   expiresAt: string | null;
-  notes?: string;
 }
 
 export type LicenseValidationErrorCode =
@@ -78,7 +86,7 @@ export interface ActiveLicenseState {
   isLicensed: boolean;
   /** True ONLY in `full` edition when developer manually toggles Demo Preview on localhost */
   isDemoPreview: boolean;
-  /** True whenever Demo restrictions & gates must be enforced (either `demo` build without license, or `full` build with Demo Preview ON) */
+  /** True whenever Demo restrictions & gates must be enforced */
   isDemoEnforced: boolean;
   mode: 'licensed' | 'demo' | 'full_owner';
   tier: LicenseTierId;
@@ -95,8 +103,8 @@ export interface ActiveLicenseState {
 }
 
 const VALID_TIERS = new Set<string>(['student', 'family', 'family_plus', 'professional']);
-const VALID_ROLES = new Set<string>(['student', 'parent', 'counselor', 'admin']);
-const CLOCK_ROLLBACK_TOLERANCE_MS = 24 * 60 * 60 * 1000; // 24 hours tolerance for timezone/NTP drift
+const VALID_ROLES = new Set<string>(['student', 'parent', 'advisor', 'user']);
+const CLOCK_ROLLBACK_TOLERANCE_MS = 24 * 60 * 60 * 1000;
 
 // ── Base64 & Base64URL Helpers (Browser + Node.js safe) ──────────────────────
 
@@ -164,40 +172,34 @@ function getTauriInvoke(): ((cmd: string, args?: Record<string, unknown>) => Pro
   }
 }
 
-// ── Stable Device ID Generation (`MP-XXXX-XXXX-XXXX`) ────────────────────────
+// ── Stable Device ID (`MP1-<43 Base64URL chars>`, 32 raw bytes) ──────────────
 
+/**
+ * Preserves exact Base64URL case sensitivity! Only trims surrounding whitespace.
+ */
 export function normalizeDeviceId(raw: string): string {
-  const cleaned = String(raw || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9-]/g, '');
-  if (!cleaned) return '';
-  if (/^[A-Z]{2}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(cleaned)) {
-    return cleaned;
-  }
-  const hexOnly = cleaned.replace(/^MP-?/, '').replace(/[^A-F0-9]/g, '');
-  if (hexOnly.length === 12) {
-    return `${LICENSE_DEVICE_ID_PREFIX}-${hexOnly.slice(0, 4)}-${hexOnly.slice(4, 8)}-${hexOnly.slice(8, 12)}`;
-  }
-  return cleaned;
+  return String(raw || '').trim().replace(/\s+/g, '');
+}
+
+export function isValidDeviceId(id: string): boolean {
+  return LICENSE_DEVICE_ID_REGEX.test(normalizeDeviceId(id));
 }
 
 function formatHashAsDeviceId(hashBytes: Uint8Array): string {
-  const hex = Array.from(hashBytes.subarray(0, 6))
-    .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
-    .join('');
-  return `${LICENSE_DEVICE_ID_PREFIX}-${hex.slice(0, 4)}-${hex.slice(4, 8)}-${hex.slice(8, 12)}`;
+  // First 32 bytes -> Base64URL without padding = exactly 43 chars
+  const bytes32 = hashBytes.subarray(0, 32);
+  return `${LICENSE_DEVICE_ID_PREFIX}${encodeBase64Url(bytes32)}`;
 }
 
 function getOrCreateBrowserDeviceId(): string {
   const cached = safeGetItem(STORAGE_KEY_DEVICE_ID_CACHE);
-  if (cached && /^MP-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(cached)) {
+  if (cached && LICENSE_DEVICE_ID_REGEX.test(cached)) {
     return cached;
   }
 
   let seed = safeGetItem(STORAGE_KEY_DEVICE_SEED);
   if (!seed || seed.length < 16) {
-    const randomBytes = new Uint8Array(24);
+    const randomBytes = new Uint8Array(32);
     if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
       crypto.getRandomValues(randomBytes);
     } else {
@@ -247,7 +249,7 @@ export async function resolveDeviceId(): Promise<{
     try {
       const nativeId = await invoke('get_martia_device_id');
       const normalized = normalizeDeviceId(String(nativeId || ''));
-      if (/^MP-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/.test(normalized)) {
+      if (LICENSE_DEVICE_ID_REGEX.test(normalized)) {
         cachedNativeDeviceId = normalized;
         cachedDeviceIdSource = 'tauri-rust';
         safeSetItem(STORAGE_KEY_DEVICE_ID_CACHE, normalized);
@@ -265,50 +267,56 @@ export async function resolveDeviceId(): Promise<{
 // ── License Parsing & Cryptographic Verification ─────────────────────────────
 
 /**
- * Extracts `MP1.<payloadB64>.<sigB64>` from either:
- * - Raw license text string (`MP1.xxx.yyy`)
- * - Multi-line text containing the key
- * - `.mplic` / `.json` license file `{ licenseKey: "MP1..." }` or `{ payloadB64, signatureB64 }`
+ * Extracts `{ payloadB64, signatureB64 }` from:
+ * 1. Official Martia License Manager `.lic` JSON: `{"payload":"<base64url>","signature":"<base64url>"}`
+ * 2. Compact pasted string: `Martia-v1.<payload>.<signature>` or `MP1.<payload>.<signature>`
  */
 export function extractLicenseEnvelope(rawInput: string): {
-  envelope: string;
+  canonicalJson: string;
   payloadB64: string;
   signatureB64: string;
 } | null {
   const trimmed = String(rawInput || '').trim();
   if (!trimmed) return null;
 
-  let candidate = trimmed;
+  // 1. Official `.lic` JSON format: {"payload":"<base64url>","signature":"<base64url>"}
   if (trimmed.startsWith('{')) {
     try {
       const parsed = JSON.parse(trimmed);
+      if (typeof parsed?.payload === 'string' && typeof parsed?.signature === 'string') {
+        const payloadB64 = parsed.payload.trim().replace(/\s+/g, '');
+        const signatureB64 = parsed.signature.trim().replace(/\s+/g, '');
+        if (!payloadB64 || !signatureB64) return null;
+        return {
+          canonicalJson: JSON.stringify({ payload: payloadB64, signature: signatureB64 }),
+          payloadB64,
+          signatureB64,
+        };
+      }
       if (typeof parsed?.licenseKey === 'string') {
-        candidate = parsed.licenseKey.trim();
-      } else if (typeof parsed?.key === 'string') {
-        candidate = parsed.key.trim();
-      } else if (typeof parsed?.payloadB64 === 'string' && typeof parsed?.signatureB64 === 'string') {
-        candidate = `${LICENSE_ENVELOPE_PREFIX}.${parsed.payloadB64.trim()}.${parsed.signatureB64.trim()}`;
+        return extractLicenseEnvelope(parsed.licenseKey);
       }
     } catch {
       return null;
     }
-  }
-
-  // Strip whitespace/line breaks inside pasted codes (common in Telegram/WhatsApp wrapping)
-  const compact = candidate.replace(/\s+/g, '');
-  const parts = compact.split('.');
-  if (parts.length !== 3 || parts[0].toUpperCase() !== LICENSE_ENVELOPE_PREFIX) {
     return null;
   }
-  const payloadB64 = parts[1];
-  const signatureB64 = parts[2];
-  if (!payloadB64 || !signatureB64) return null;
 
-  return {
-    envelope: `${LICENSE_ENVELOPE_PREFIX}.${payloadB64}.${signatureB64}`,
-    payloadB64,
-    signatureB64,
-  };
+  // 2. Compact pasted string fallback: Martia-v1.<payload>.<signature> or MP1.<payload>.<signature>
+  const compact = trimmed.replace(/\s+/g, '');
+  const parts = compact.split('.');
+  if (parts.length === 3 && (parts[0] === 'Martia-v1' || parts[0].toUpperCase() === 'MP1')) {
+    const payloadB64 = parts[1];
+    const signatureB64 = parts[2];
+    if (!payloadB64 || !signatureB64) return null;
+    return {
+      canonicalJson: JSON.stringify({ payload: payloadB64, signature: signatureB64 }),
+      payloadB64,
+      signatureB64,
+    };
+  }
+
+  return null;
 }
 
 function updateAndCheckClockRollback(nowMs: number): boolean {
@@ -316,7 +324,7 @@ function updateAndCheckClockRollback(nowMs: number): boolean {
   const prevMs = prevRaw ? Number(prevRaw) : 0;
   if (Number.isFinite(prevMs) && prevMs > 0) {
     if (nowMs + CLOCK_ROLLBACK_TOLERANCE_MS < prevMs) {
-      return true; // Clock rolled back significantly
+      return true;
     }
   }
   if (!Number.isFinite(prevMs) || nowMs > prevMs) {
@@ -338,7 +346,7 @@ export async function verifyLicenseString(
     return {
       valid: false,
       errorCode: 'EMPTY_INPUT',
-      errorMessage: 'لطفاً کد فعال‌سازی را وارد کنید یا فایل لایسنس (.mplic) را انتخاب نمایید.',
+      errorMessage: 'لطفاً فایل لایسنس (.lic) را انتخاب کنید یا محتوای آن را در کادر وارد نمایید.',
     };
   }
 
@@ -348,26 +356,32 @@ export async function verifyLicenseString(
       valid: false,
       errorCode: 'INVALID_FORMAT',
       errorMessage:
-        'ساختار کد لایسنس معتبر نیست. کد باید با MP1. شروع شود یا یک فایل استاندارد .mplic باشد.',
+        'ساختار فایل یا کد لایسنس معتبر نیست. فایل استاندارد .lic باید دارای فیلدهای payload و signature باشد.',
     };
   }
 
-  const { envelope, payloadB64, signatureB64 } = parsedEnvelope;
+  const { canonicalJson, payloadB64, signatureB64 } = parsedEnvelope;
   const payloadBytes = decodeBase64Flexible(payloadB64);
   const signatureBytes = decodeBase64Flexible(signatureB64);
   const pubKeyB64 = options?.publicKeyB64 || getActiveLicensePublicKeyB64();
   const publicKeyBytes = decodeBase64Flexible(pubKeyB64);
 
-  if (!payloadBytes || !signatureBytes || !publicKeyBytes || signatureBytes.length !== 64 || publicKeyBytes.length !== 32) {
+  if (
+    !payloadBytes ||
+    !signatureBytes ||
+    !publicKeyBytes ||
+    signatureBytes.length !== 64 ||
+    publicKeyBytes.length !== 32
+  ) {
     return {
       valid: false,
       errorCode: 'INVALID_BASE64',
-      errorMessage: 'کد لایسنس ناقص یا آسیب‌دیده است. لطفاً کل کد را بدون کم و کاست کپی کنید.',
+      errorMessage: 'کد یا فایل لایسنس ناقص یا آسیب‌دیده است. لطفاً فایل .lic اصلی را بدون تغییر وارد کنید.',
     };
   }
 
-  // Verify Ed25519 signature over the exact Base64URL payload string UTF-8 bytes
-  const signingMessage = utf8Encode(payloadB64);
+  // Exact Martia License Manager signing string: UTF-8 bytes of "Martia-v1." + payload
+  const signingMessage = utf8Encode(`${LICENSE_SIGNING_DOMAIN}${payloadB64}`);
   let signatureOk = false;
   let verifiedBy: 'tauri-rust' | 'web-ed25519' = 'web-ed25519';
 
@@ -384,7 +398,6 @@ export async function verifyLicenseString(
         verifiedBy = 'tauri-rust';
       }
     } catch {
-      // Fallback to pure-TS RFC 8032 Ed25519 verifier
       signatureOk = verifyEd25519Signature(signatureBytes, signingMessage, publicKeyBytes);
       verifiedBy = 'web-ed25519';
     }
@@ -398,7 +411,7 @@ export async function verifyLicenseString(
       valid: false,
       errorCode: 'INVALID_SIGNATURE',
       errorMessage:
-        'امضای دیجیتال لایسنس نامعتبر است. احتمالاً کد دستکاری شده یا توسط نرم‌افزار رسمی مدیریت لایسنس صادر نشده است.',
+        'امضای دیجیتال Ed25519 لایسنس نامعتبر است. احتمالاً فایل دستکاری شده یا توسط Martia License Manager رسمی صادر نشده است.',
     };
   }
 
@@ -409,12 +422,20 @@ export async function verifyLicenseString(
     return {
       valid: false,
       errorCode: 'INVALID_JSON',
-      errorMessage: 'محتوای داخلی لایسنس قابل خواندن نیست.',
+      errorMessage: 'محتوای JSON داخل لایسنس قابل خواندن نیست.',
     };
   }
 
-  const productId = String(payloadObj?.productId || '').trim().toLowerCase();
-  if (productId !== LICENSE_PRODUCT_ID) {
+  if (Number(payloadObj?.version) !== 1) {
+    return {
+      valid: false,
+      errorCode: 'INVALID_FORMAT',
+      errorMessage: 'نسخه ساختار لایسنس پشتیبانی نمی‌شود (version باید 1 باشد).',
+    };
+  }
+
+  const product = String(payloadObj?.product || '').trim().toLowerCase();
+  if (product !== LICENSE_PRODUCT_ID) {
     return {
       valid: false,
       errorCode: 'WRONG_PRODUCT',
@@ -422,41 +443,36 @@ export async function verifyLicenseString(
     };
   }
 
-  const targetDeviceId =
-    options?.expectedDeviceId || (await resolveDeviceId()).deviceId;
-  const payloadDeviceId = normalizeDeviceId(String(payloadObj?.deviceId || ''));
-  if (!payloadDeviceId || payloadDeviceId !== normalizeDeviceId(targetDeviceId)) {
+  const targetDeviceId = normalizeDeviceId(
+    options?.expectedDeviceId || (await resolveDeviceId()).deviceId
+  );
+  const payloadDeviceId = normalizeDeviceId(String(payloadObj?.device || ''));
+  if (!LICENSE_DEVICE_ID_REGEX.test(payloadDeviceId) || payloadDeviceId !== targetDeviceId) {
     return {
       valid: false,
       errorCode: 'DEVICE_MISMATCH',
-      errorMessage: `این لایسنس برای دستگاه دیگری (${payloadDeviceId || 'نامشخص'}) صادر شده است و روی این دستگاه (${targetDeviceId}) قابل فعال‌سازی نیست.`,
+      errorMessage:
+        'این لایسنس برای دستگاه دیگری صادر شده است و روی این دستگاه قابل فعال‌سازی نیست.',
     };
   }
 
-  const tierRaw = String(payloadObj?.tier || 'student').toLowerCase();
-  const tier: Exclude<LicenseTierId, 'demo'> = VALID_TIERS.has(tierRaw)
-    ? (tierRaw as Exclude<LicenseTierId, 'demo'>)
-    : 'student';
-  const roleRaw = String(payloadObj?.role || 'student').toLowerCase();
+  const roleRaw = String(payloadObj?.role || 'student').trim().toLowerCase();
   const role: LicensedDeviceRole = VALID_ROLES.has(roleRaw)
     ? (roleRaw as LicensedDeviceRole)
-    : 'student';
+    : 'user';
 
-  const expiresAt =
-    typeof payloadObj?.expiresAt === 'string' && payloadObj.expiresAt.trim()
-      ? payloadObj.expiresAt.trim()
-      : null;
+  const issuedMs = Number(payloadObj?.issued);
+  const expiresMs = Number(payloadObj?.expires ?? 0);
+  if (!Number.isFinite(issuedMs) || issuedMs <= 0 || !Number.isFinite(expiresMs) || expiresMs < 0) {
+    return {
+      valid: false,
+      errorCode: 'INVALID_JSON',
+      errorMessage: 'تاریخ صدور یا انقضای ثبت‌شده در لایسنس معتبر نیست.',
+    };
+  }
 
   const nowMs = typeof options?.nowMs === 'number' ? options.nowMs : Date.now();
-  if (expiresAt) {
-    const expMs = Date.parse(expiresAt);
-    if (!Number.isFinite(expMs)) {
-      return {
-        valid: false,
-        errorCode: 'INVALID_JSON',
-        errorMessage: 'تاریخ انقضای ثبت‌شده در لایسنس معتبر نیست.',
-      };
-    }
+  if (expiresMs > 0) {
     if (!options?.skipClockGuard && updateAndCheckClockRollback(nowMs)) {
       return {
         valid: false,
@@ -465,7 +481,7 @@ export async function verifyLicenseString(
           'تغییر غیرعادی تاریخ/ساعت دستگاه تشخیص داده شد. لطفاً ساعت دستگاه را به زمان واقعی تنظیم کنید.',
       };
     }
-    if (nowMs > expMs) {
+    if (nowMs > expiresMs) {
       return {
         valid: false,
         errorCode: 'EXPIRED',
@@ -475,25 +491,43 @@ export async function verifyLicenseString(
     }
   }
 
+  const tierRaw = String(payloadObj?.tier || '').trim().toLowerCase();
+  const inferredTier: Exclude<LicenseTierId, 'demo'> = VALID_TIERS.has(tierRaw)
+    ? (tierRaw as Exclude<LicenseTierId, 'demo'>)
+    : role === 'parent'
+    ? 'family'
+    : role === 'advisor'
+    ? 'family_plus'
+    : 'student';
+
+  const orderId = String(payloadObj?.order || '').trim();
+  const licenseId = String(payloadObj?.license || '').trim();
+
   const normalizedPayload: MartiaLicensePayload = {
-    v: 1,
-    productId: LICENSE_PRODUCT_ID,
-    licenseId: String(payloadObj?.licenseId || 'LIC-MARTIA'),
-    customerName: String(payloadObj?.customerName || 'کاربر گرامی').trim(),
-    customerPhone: typeof payloadObj?.customerPhone === 'string' ? payloadObj.customerPhone.trim() : undefined,
-    tier,
+    version: 1,
+    order: orderId,
+    license: licenseId,
+    product: LICENSE_PRODUCT_ID,
     role,
-    maxDevices: Math.max(1, Number(payloadObj?.maxDevices) || 1),
-    deviceId: payloadDeviceId,
-    issuedAt: String(payloadObj?.issuedAt || new Date(nowMs).toISOString()),
-    expiresAt,
-    notes: typeof payloadObj?.notes === 'string' ? payloadObj.notes.trim() : undefined,
+    device: payloadDeviceId,
+    issued: issuedMs,
+    expires: expiresMs,
+    licenseId: licenseId || 'LIC-MARTIA',
+    orderId: orderId || 'ORD-MARTIA',
+    customerName:
+      typeof payloadObj?.customerName === 'string' && payloadObj.customerName.trim()
+        ? payloadObj.customerName.trim()
+        : `دارنده مجوز ${LICENSE_ROLE_LABELS[role]}`,
+    tier: inferredTier,
+    maxDevices: Math.max(1, Number(payloadObj?.maxDevices) || (inferredTier === 'family' ? 2 : inferredTier === 'family_plus' ? 3 : inferredTier === 'professional' ? 4 : 1)),
+    issuedAt: new Date(issuedMs).toISOString(),
+    expiresAt: expiresMs > 0 ? new Date(expiresMs).toISOString() : null,
   };
 
   return {
     valid: true,
     payload: normalizedPayload,
-    normalizedKey: envelope,
+    normalizedKey: canonicalJson,
     verifiedBy,
   };
 }
@@ -503,7 +537,6 @@ export async function verifyLicenseString(
 let currentLicenseState: ActiveLicenseState | null = null;
 
 function isDemoPreviewStored(edition: AppEdition): boolean {
-  // Security invariant: in commercial `demo` builds, preview toggle can NEVER disable Demo enforcement
   if (edition !== 'full') return false;
   return safeGetItem(STORAGE_KEY_DEMO_PREVIEW) === '1';
 }
@@ -547,8 +580,8 @@ function buildLicensedState(
 ): ActiveLicenseState {
   const appEdition = editionOverride || getBuildAppEdition();
   let daysRemaining: number | null = null;
-  if (payload.expiresAt) {
-    const diffMs = Date.parse(payload.expiresAt) - Date.now();
+  if (payload.expires > 0) {
+    const diffMs = payload.expires - Date.now();
     daysRemaining = Math.max(0, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
   }
   return {
@@ -564,7 +597,7 @@ function buildLicensedState(
     deviceIdSource,
     payload,
     daysRemaining,
-    isPerpetual: payload.expiresAt === null,
+    isPerpetual: payload.expires === 0,
     verifiedBy,
     storedError: null,
     demoAcknowledged: true,
@@ -640,9 +673,6 @@ export function acknowledgeDemoMode(): ActiveLicenseState {
   return next;
 }
 
-/**
- * Developer-only preview helper (effective ONLY in `full` builds, ignored in `demo` builds).
- */
 export function setDemoPreviewMode(enabled: boolean, showWelcomeGate: boolean = false): ActiveLicenseState {
   const edition = getBuildAppEdition();
   const cur = getLicenseStateSync();

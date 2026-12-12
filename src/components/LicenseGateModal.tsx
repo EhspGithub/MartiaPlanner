@@ -199,7 +199,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
               </div>
               <div
                 dir="ltr"
-                className="font-mono text-sm sm:text-base font-black tracking-wider text-slate-900 dark:text-white select-all"
+                className="font-mono text-[11px] sm:text-xs font-black tracking-wide text-slate-900 dark:text-white select-all break-all"
               >
                 {licenseState.deviceId}
               </div>
@@ -335,7 +335,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                     فعال‌سازی برنامه
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                    کد فعال‌سازی یا فایل لایسنس (.mplic) دارید؟ همین الان وارد کنید
+                    فایل لایسنس (<span dir="ltr">.lic</span>) یا کد فعال‌سازی دارید؟ همین الان وارد کنید
                   </p>
                 </div>
                 <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
@@ -454,7 +454,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                 htmlFor="mp-license-code-input"
                 className="block text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100"
               >
-                کد فعال‌سازی امضاشده را وارد کنید (یا فایل <span dir="ltr">.mplic</span> را انتخاب کنید)
+                فایل لایسنس (<span dir="ltr">.lic</span>) را انتخاب کنید یا محتوای آن را اینجا جای‌گذاری نمایید
               </label>
               <textarea
                 id="mp-license-code-input"
@@ -465,7 +465,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                   setLicenseInput(e.target.value);
                   setErrorMsg(null);
                 }}
-                placeholder="MP1.eyJ2IjoxLCJwcm9kdWN0SWQiOiJtYXJ0aWFwbGFubmVyIi4uLn0...."
+                placeholder='{"payload":"eyJ2ZXJzaW9uIjoxLC4uLn0","signature":"..."}'
                 className="w-full rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-3 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -499,7 +499,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".mplic,.json,.txt"
+                  accept=".lic,.mplic,.json,.txt"
                   onChange={handleImportLicenseFile}
                   className="hidden"
                 />
@@ -509,7 +509,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
-                  بارگذاری فایل .mplic
+                  انتخاب فایل لایسنس (.lic)
                 </button>
               </div>
 

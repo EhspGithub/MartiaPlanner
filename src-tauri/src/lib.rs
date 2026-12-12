@@ -65,16 +65,10 @@ fn get_martia_device_id(app: tauri::AppHandle) -> Result<String, String> {
         id_hasher.update(host.as_bytes());
     }
     let digest = id_hasher.finalize();
-    let hex_part = format!(
-        "{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
-        digest[0], digest[1], digest[2], digest[3], digest[4], digest[5]
-    );
-    Ok(format!(
-        "MP-{}-{}-{}",
-        &hex_part[0..4],
-        &hex_part[4..8],
-        &hex_part[8..12]
-    ))
+    // 32-byte SHA-256 digest encoded as Base64URL without padding -> exactly 43 chars
+    // Matches Martia License Manager regex: /^MP1-[A-Za-z0-9_-]{43}$/
+    let b64url = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(digest);
+    Ok(format!("MP1-{}", b64url))
 }
 
 #[tauri::command]
@@ -96,9 +90,11 @@ fn verify_martia_license_signature(
     let verifying_key =
         VerifyingKey::from_bytes(&pk_arr).map_err(|e| format!("invalid public key: {}", e))?;
     let signature = Signature::from_bytes(&sig_arr);
+    // Exact Martia License Manager signing domain: UTF-8 bytes of "Martia-v1." + payload
+    let signing_message = format!("Martia-v1.{}", payload_b64.trim());
 
     Ok(verifying_key
-        .verify_strict(payload_b64.trim().as_bytes(), &signature)
+        .verify_strict(signing_message.as_bytes(), &signature)
         .is_ok())
 }
 

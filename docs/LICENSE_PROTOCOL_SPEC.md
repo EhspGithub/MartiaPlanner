@@ -1,69 +1,56 @@
-# استاندارد پروتکل لایسنس آفلاین وابسته به دستگاه — Martia License Protocol v1 (`MP1`)
+# استاندارد پروتکل لایسنس آفلاین وابسته به دستگاه — Martia-v1 (هماهنگ با Martia License Manager)
 
-این سند قرارداد دقیق رمزنگاری میان **Martia License Manager** (نرم‌افزار صدور لایسنس) و **MartiaPlanner** (و تمام محصولات آینده شما) را مشخص می‌کند تا هر دو طرف ۱۰۰٪ بدون نیاز به اینترنت و با امنیت `Ed25519` با هم کار کنند.
+این سند قرارداد دقیق رمزنگاری میان **Martia License Manager** و **MartiaPlanner** را ثبت می‌کند.
 
 ---
 
-## ۱. الگوریتم رمزنگاری و کلیدها
+## ۱. الگوریتم رمزنگاری و کلید عمومی متصل‌شده
 - **الگوریتم امضا:** `Ed25519` (استاندارد RFC 8032)
-- **کلید خصوصی (Private Key — ۳۲ بایت):** صرفاً در نرم‌افزار **Martia License Manager** نگهداری می‌شود و هرگز وارد مخزن اپلیکیشن‌ها نمی‌شود.
-- **کلید عمومی (Public Key — ۳۲ بایت خام به فرمت Base64):** در فایل [`src/config/licenseConfig.ts`](../src/config/licenseConfig.ts) (یا متغیر محیطی بیلد `VITE_LICENSE_PUBLIC_KEY`) قرار می‌گیرد.
+- **کلید عمومی (۳۲ بایت خام به صورت Base64URL بدون padding — طول ۴۳ کاراکتر):**
+  ```text
+  0JIRnDNeJ5r6tkMt4G4GQo5L31PAiN7ocla3EbruVvY
+  ```
+- محل نگهداری در پروژه: [`src/config/licenseConfig.ts`](../src/config/licenseConfig.ts) (قابل Override با متغیر محیطی `VITE_LICENSE_PUBLIC_KEY`).
+- کلید خصوصی هرگز وارد مخزن `MartiaPlanner` یا `MartiaPlanner-demo` نمی‌شود.
 
 ---
 
 ## ۲. فرمت شناسه اختصاصی دستگاه (`Device ID`)
-```text
-MP-XXXX-XXXX-XXXX
+```regex
+/^MP1-[A-Za-z0-9_-]{43}$/
 ```
-- شامل پیشوند `MP-` و ۳ گروه ۴کاراکتری هگزادسیمال با حروف بزرگ (مثال: `MP-8F29-A71C-964B`).
-- در نسخه ویندوز و اندروید (Tauri) در لایه Rust (`get_martia_device_id`) تولید و داخل `app_data_dir` ذخیره می‌شود تا در آپدیت‌های درجا (In-Place Upgrade) ثابت بماند.
+- پیشوند `MP1-` + دقیقاً ۴۳ کاراکتر Base64URL بدون padding (معادل ۳۲ بایت خام).
+- در Tauri (ویندوز و اندروید) توسط `get_martia_device_id` در [`src-tauri/src/lib.rs`](../src-tauri/src/lib.rs) تولید و ذخیره می‌شود و به بزرگی/کوچکی حروف حساس است.
 
 ---
 
-## ۳. ساختار Payload (JSON)
+## ۳. فرمت فایل لایسنس (`.lic`) و رشته امضاشده
+فایل `.lic` یک فایل JSON با ساختار زیر است:
 ```json
 {
-  "v": 1,
-  "productId": "martiaplanner",
-  "licenseId": "LIC-2026-0001",
-  "customerName": "نام مشتری",
-  "customerPhone": "09120000000",
-  "tier": "family",
+  "payload": "<base64url>",
+  "signature": "<base64url>"
+}
+```
+- **رشته امضاشده:** بایت‌های UTF-8 از `"Martia-v1." + payload`
+- **فرمت Signature:** امضای خام ۶۴ بایتی Ed25519 به صورت Base64URL بدون padding (۸۶ کاراکتر)
+- اعتبارسنجی در لایه بومی Rust (`verify_martia_license_signature` با `ed25519-dalek`) و در مرورگر با [`src/utils/ed25519Verify.ts`](../src/utils/ed25519Verify.ts) انجام می‌شود.
+
+---
+
+## ۴. ساختار JSON داخل `payload`
+```json
+{
+  "version": 1,
+  "order": "<uuid>",
+  "license": "<uuid>",
+  "product": "martia-planner",
   "role": "student",
-  "maxDevices": 2,
-  "deviceId": "MP-8F29-A71C-964B",
-  "issuedAt": "2026-12-12T10:00:00Z",
-  "expiresAt": null,
-  "notes": "بسته خانوادگی - دستگاه دانش‌آموز"
+  "device": "MP1-...",
+  "issued": 1765580000000,
+  "expires": 0
 }
 ```
-- `tier`: یکی از مقادیر `student` | `family` | `family_plus` | `professional`
-- `role`: یکی از مقادیر `student` | `parent` | `counselor` | `admin`
-- `expiresAt`: `null` برای لایسنس دائمی، یا تاریخ ISO-8601 (مانند `"2027-12-12T23:59:59Z"`) برای لایسنس مدت‌دار (۷ / ۳۰ / ۹۰ / ۳۶۵ روزه)
-
----
-
-## ۴. ساختار کد فعال‌سازی و فایل `.mplic`
-### کد متنی (مناسب ارسال در تلگرام / واتساپ / ایتا):
-```text
-MP1.<base64url(UTF8(JSON_Payload))>.<base64url(Ed25519_Sign(PrivateKey, UTF8(base64urlPayload)))>
-```
-- **نکته بسیار مهم:** امضای `Ed25519` دقیقاً روی بایت‌های UTF-8 رشته **`base64urlPayload`** انجام می‌شود (مشابه استاندارد JWS)، بنابراین تفاوت ترتیب کلیدها یا فاصله‌گذاری JSON در زبان‌های مختلف (Rust، Node.js، Python، TypeScript) هیچ‌گاه باعث خطای امضا نمی‌شود.
-
-### فایل لایسنس (`.mplic`):
-فایل `.mplic` می‌تواند دقیقاً خود رشته `MP1....` یا JSON زیر باشد:
-```json
-{
-  "licenseKey": "MP1.<payloadB64>.<signatureB64>",
-  "productId": "martiaplanner",
-  "deviceId": "MP-8F29-A71C-964B",
-  "customerName": "نام مشتری"
-}
-```
-
----
-
-## ۵. نحوه اتصال کلید عمومی واقعی از Martia License Manager
-پس از تولید جفت‌کلید `Ed25519` در **Martia License Manager**:
-1. کلید عمومی خام ۳۲ بایتی را به Base64 تبدیل کنید (۴۴ کاراکتر).
-2. در [`src/config/licenseConfig.ts`](../src/config/licenseConfig.ts) مقدار `DEFAULT_MARTIA_LICENSE_PUBLIC_KEY_B64` را با آن جایگزین کنید (یا در GitHub Actions به‌عنوان متغیر محیطی `VITE_LICENSE_PUBLIC_KEY` تنظیم نمایید).
+- `product`: باید دقیقاً `"martia-planner"` باشد.
+- `role`: یکی از مقادیر `student` | `parent` | `advisor` | `user`.
+- `expires`: مقدار `0` برای لایسنس دائمی، یا Timestamp میلی‌ثانیه برای لایسنس مدت‌دار.

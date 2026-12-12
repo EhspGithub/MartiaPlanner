@@ -7,9 +7,10 @@
  *   with the 32-byte Base64 raw Ed25519 Public Key exported from Martia License Manager.
  */
 
-export const LICENSE_PRODUCT_ID = 'martiaplanner' as const;
-export const LICENSE_ENVELOPE_PREFIX = 'MP1' as const;
-export const LICENSE_DEVICE_ID_PREFIX = 'MP' as const;
+export const LICENSE_PRODUCT_ID = 'martia-planner' as const;
+export const LICENSE_SIGNING_DOMAIN = 'Martia-v1.' as const;
+export const LICENSE_DEVICE_ID_PREFIX = 'MP1-' as const;
+export const LICENSE_DEVICE_ID_REGEX = /^MP1-[A-Za-z0-9_-]{43}$/;
 
 export type AppEdition = 'full' | 'demo';
 
@@ -39,11 +40,11 @@ export function getBuildAppEdition(): AppEdition {
 }
 
 /**
- * 32-byte raw Ed25519 Public Key (Base64).
- * Generated as a valid Ed25519 public key slot; swap with Martia License Manager's production
- * public key (or pass VITE_LICENSE_PUBLIC_KEY in CI/build environment) before commercial launch.
+ * Production 32-byte raw Ed25519 Public Key (Base64URL without padding, 43 chars)
+ * exported directly from Martia License Manager.
+ * Can optionally be overridden at build time via `VITE_LICENSE_PUBLIC_KEY`.
  */
-const DEFAULT_MARTIA_LICENSE_PUBLIC_KEY_B64 = '8n5v7o8T9qR2xL4mN6pW1zC3vB5nM7kJ9hG2fD4sA6Q=';
+const DEFAULT_MARTIA_LICENSE_PUBLIC_KEY_B64 = '0JIRnDNeJ5r6tkMt4G4GQo5L31PAiN7ocla3EbruVvY';
 
 export function getActiveLicensePublicKeyB64(): string {
   try {
@@ -58,7 +59,7 @@ export function getActiveLicensePublicKeyB64(): string {
 }
 
 export type LicenseTierId = 'demo' | 'student' | 'family' | 'family_plus' | 'professional';
-export type LicensedDeviceRole = 'student' | 'parent' | 'counselor' | 'admin';
+export type LicensedDeviceRole = 'student' | 'parent' | 'advisor' | 'user';
 
 export interface LicenseTierMeta {
   id: LicenseTierId;
@@ -133,8 +134,8 @@ export const LICENSE_TIER_LABELS: Record<LicenseTierId, string> = {
 export const LICENSE_ROLE_LABELS: Record<LicensedDeviceRole, string> = {
   student: 'دانش‌آموز',
   parent: 'والدین',
-  counselor: 'مشاور',
-  admin: 'مدیر',
+  advisor: 'مشاور',
+  user: 'کاربر',
 };
 
 /**
@@ -166,17 +167,17 @@ export const LICENSE_PURCHASE_INFO: LicensePurchaseInfo = {
   supportTitle: 'پشتیبانی و صدور لایسنس رسمی مارتیا پلنر',
   contactChannels: [
     {
-      label: 'تلگرام / ایتا / واتساپ پشتیبانی',
-      value: '@MartiaPlanner_Support',
-      hint: 'ارسال شناسه دستگاه و رسید واریز',
+      label: 'آیدی تلگرام پشتیبانی',
+      value: 'https://t.me/dr_ehassanpour',
+      hint: 'ارسال شناسه دستگاه، هماهنگی شماره کارت و ارسال رسید واریز',
     },
     {
       label: 'شماره تماس / پیامک پشتیبانی',
-      value: 'قابل تنظیم پیش از انتشار تجاری',
-      hint: 'هماهنگی شماره کارت و دریافت فوری کد فعال‌سازی',
+      value: '09149786202',
+      hint: 'شماره کارت: به آیدی تلگرام یا این شماره پیام بدهید تا ارسال شود',
     },
   ],
   paymentNote:
-    'پس از انتخاب بسته و هماهنگی واریز وجه، «شناسه اختصاصی دستگاه» و تصویر رسید پرداخت را برای پشتیبانی ارسال کنید تا کد فعال‌سازی یا فایل لایسنس اختصاصی همین دستگاه برایتان صادر شود.',
-  deliveryEta: 'کد فعال‌سازی به‌صورت اختصاصی برای همین دستگاه صادر و ارسال می‌شود و پس از فعال‌سازی کاملاً آفلاین کار می‌کند.',
+    'برای دریافت شماره کارت، به آیدی تلگرام (dr_ehassanpour) یا شماره 09149786202 پیام بدهید. پس از واریز وجه، «شناسه اختصاصی دستگاه» و تصویر رسید پرداخت را ارسال کنید تا فایل لایسنس (.lic) اختصاصی همین دستگاه برایتان صادر شود.',
+  deliveryEta: 'فایل لایسنس (.lic) به‌صورت اختصاصی برای همین دستگاه صادر و ارسال می‌شود و پس از فعال‌سازی کاملاً آفلاین کار می‌کند.',
 };

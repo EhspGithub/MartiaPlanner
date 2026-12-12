@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.35.0';
+export const APP_VERSION = '1.35.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.35.1',
+    tag: 'v1.35.1',
+    title: 'اتصال کلید عمومی نهایی Martia License Manager، تطبیق کامل پروتکل Martia-v1 و فایل .lic و درج اطلاعات تماس رسمی خرید لایسنس',
+    changes: [
+      'ثبت کلید عمومی واقعی Ed25519 صادرشده از Martia License Manager (۴۳ کاراکتر Base64URL / ۳۲ بایت خام) در src/config/licenseConfig.ts و درج اطلاعات تماس و تلگرام رسمی پشتیبانی در صفحه خرید لایسنس',
+      'تطبیق بایت‌به‌بایت پروتکل رمزنگاری در هر دو لایه مرورگر (licenseService.ts) و بومی Rust در Tauri (src-tauri/src/lib.rs): فرمت Device ID مطابق /^MP1-[A-Za-z0-9_-]{43}$/ (حساس به حروف)، امضای UTF-8 از "Martia-v1." + payload، فایل لایسنس .lic و ساختار payload رسمی Martia License Manager',
+      'به‌روزرسانی رابط انتخاب فایل لایسنس (.lic)، نمایش واکنش‌گرای شناسه ۴۷ کاراکتری دستگاه بدون سرریز در موبایل و به‌روزرسانی سند docs/LICENSE_PROTOCOL_SPEC.md',
+    ],
+  },
   {
     version: '1.35.0',
     tag: 'v1.35.0',

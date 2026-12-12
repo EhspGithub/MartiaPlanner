@@ -687,9 +687,9 @@ export default function App() {
                   <span className="font-extrabold">
                     {licenseState.isDemoPreview ? 'پیش‌نمایش نسخه دمو فعال است' : 'نسخه دمو فعال است'}
                   </span>
-                  <span className="hidden sm:inline text-[11px] font-bold text-amber-800/85 dark:text-amber-200/80">
-                    • شناسه دستگاه:{' '}
-                    <span dir="ltr" className="font-mono font-black">
+                  <span className="hidden md:inline-flex items-center gap-1 text-[11px] font-bold text-amber-800/85 dark:text-amber-200/80 min-w-0">
+                    <span>• شناسه دستگاه:</span>
+                    <span dir="ltr" className="font-mono font-black max-w-[200px] truncate">
                       {licenseState.deviceId}
                     </span>
                   </span>

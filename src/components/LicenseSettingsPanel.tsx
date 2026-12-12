@@ -313,7 +313,7 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
               </div>
               <div
                 dir="ltr"
-                className="font-mono text-base sm:text-xl font-black tracking-widest text-slate-900 dark:text-white select-all mt-0.5"
+                className="font-mono text-xs sm:text-sm font-black tracking-wide text-slate-900 dark:text-white select-all break-all mt-0.5"
               >
                 {licenseState.deviceId}
               </div>
@@ -354,7 +354,7 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
               {licenseState.isLicensed ? 'به‌روزرسانی یا جایگزینی لایسنس' : 'فعال‌سازی نسخه کامل'}
             </h4>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              کد فعال‌سازی دریافتی را جای‌گذاری کنید یا فایل <span dir="ltr">.mplic</span> را بارگذاری نمایید
+              فایل لایسنس (<span dir="ltr">.lic</span>) را انتخاب کنید یا محتوای JSON آن را در کادر زیر جای‌گذاری نمایید
             </p>
           </div>
         </div>
@@ -367,7 +367,7 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
             setLicenseInput(e.target.value);
             setErrorMsg(null);
           }}
-          placeholder="MP1.eyJ2IjoxLCJwcm9kdWN0SWQiOiJtYXJ0aWFwbGFubmVyIi4uLn0...."
+          placeholder='{"payload":"eyJ2ZXJzaW9uIjoxLC4uLn0","signature":"..."}'
           className="w-full rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-3 text-xs font-mono text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
 
@@ -399,7 +399,7 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
           <input
             ref={fileInputRef}
             type="file"
-            accept=".mplic,.json,.txt"
+            accept=".lic,.mplic,.json,.txt"
             onChange={handleImportFile}
             className="hidden"
           />
@@ -409,7 +409,7 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
-            انتخاب فایل .mplic
+            انتخاب فایل لایسنس (.lic)
           </button>
         </div>
       </div>

@@ -4,6 +4,14 @@
 
 ---
 
+## [1.35.1] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
+### اتصال کلید عمومی نهایی Martia License Manager، تطبیق کامل پروتکل Martia-v1 و درج اطلاعات تماس پشتیبانی (Production Licensing Ready)
+- **کلید عمومی نهایی و اطلاعات خرید (`src/config/licenseConfig.ts`):** جایگزینی کلید عمومی واقعی `Ed25519` صادرشده از `Martia License Manager` (۴۳ کاراکتر Base64URL بدون padding / ۳۲ بایت خام) و ثبت آیدی تلگرام و شماره تماس رسمی پشتیبانی در راهنمای خرید لایسنس.
+- **تطبیق بایت‌به‌بایت پروتکل `Martia-v1` در مرورگر و Rust (`src/services/licenseService.ts`، `src-tauri/src/lib.rs`، `docs/LICENSE_PROTOCOL_SPEC.md`):** تولید شناسه اختصاصی دستگاه دقیقاً با فرمت `/^MP1-[A-Za-z0-9_-]{43}$/` (حساس به بزرگی/کوچکی حروف)، بررسی امضای `Ed25519` روی بایت‌های UTF-8 از `"Martia-v1." + payload`، پشتیبانی رسمی از فایل `.lic` با ساختار `{"payload","signature"}` و فیلدهای رسمی `version`/`order`/`license`/`product: "martia-planner"`/`role`/`device`/`issued`/`expires`.
+- **بهبود نمایش واکنش‌گرا (`src/components/LicenseGateModal.tsx`، `src/components/LicenseSettingsPanel.tsx`، `src/App.tsx`):** به‌روزرسانی انتخابگر فایل لایسنس به `.lic` و نمایش مرتب شناسه ۴۷ کاراکتری دستگاه بدون سرریز افقی در موبایل.
+
+---
+
 ## [1.35.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
 ### سیستم جامع لایسنس آفلاین Ed25519 وابسته به دستگاه، تفکیک نسخه اصلی (Full) و دمو (Demo) و اتوماسیون انتشار دو مخزنه (Feature Release)
 - **موتور رمزنگاری آفلاین Ed25519 و لایه بومی Rust (`src/utils/ed25519Verify.ts`، `src/services/licenseService.ts`، `src/config/licenseConfig.ts`، `src-tauri/src/lib.rs`، `src-tauri/Cargo.toml`):** تولید شناسه اختصاصی پایدار دستگاه (`MP-XXXX-XXXX-XXXX`) در Rust و مرورگر، اعتبارسنجی آفلاین امضای `Ed25519` روی کدهای `MP1` و فایل‌های `.mplic` با محافظت ضد دستکاری ساعت (`Anti-Clock-Rollback`) و قفل دقیق روی دستگاه و شناسه محصول.
