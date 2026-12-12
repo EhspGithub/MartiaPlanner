@@ -26,6 +26,10 @@ export const DB_FILE_PATH = path.join(DB_DIR, 'martia_planner.sqlite');
 
 export const db = new Database(DB_FILE_PATH);
 db.pragma('journal_mode = WAL');
+db.pragma('synchronous = NORMAL');
+db.pragma('temp_store = MEMORY');
+db.pragma('cache_size = -16000');
+db.pragma('busy_timeout = 5000');
 db.pragma('foreign_keys = ON');
 
 export function initDatabase() {
@@ -198,13 +202,15 @@ export function initDatabase() {
     } catch {}
   }
 
-  // Composite & foreign-key indexes for fast range scans, joins, and subject filtering
+  // Composite & foreign-key indexes for fast range scans, joins, status filters, and audits
   db.exec(`
     CREATE INDEX IF NOT EXISTS idx_daily_plans_date_order ON daily_plans(plan_date, custom_sort_order);
     CREATE INDEX IF NOT EXISTS idx_daily_plans_subject_date ON daily_plans(subject_id, plan_date);
     CREATE INDEX IF NOT EXISTS idx_daily_plans_study_date ON daily_plans(is_study, plan_date);
+    CREATE INDEX IF NOT EXISTS idx_daily_plans_status_date ON daily_plans(status, plan_date);
     CREATE INDEX IF NOT EXISTS idx_subject_units_subject_archived ON subject_units(subject_id, is_archived, sort_order);
     CREATE INDEX IF NOT EXISTS idx_performance_logs_plan_id ON performance_logs(plan_id);
+    CREATE INDEX IF NOT EXISTS idx_plan_history_audit_plan_id ON plan_history_audit(plan_id);
   `);
 
   seedInitialDataIfEmpty();

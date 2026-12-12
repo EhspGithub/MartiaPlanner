@@ -188,7 +188,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.33.1',
+          version: currentBackup?.version || '1.33.2',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],

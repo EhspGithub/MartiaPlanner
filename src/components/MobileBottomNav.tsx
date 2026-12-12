@@ -24,7 +24,7 @@ interface MobileBottomNavProps {
   onSelectMoreItem: (menu: CoreSectionMenu) => void;
 }
 
-export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
+export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
   activeMenu,
   isMorePopoverOpen,
   onToggleMorePopover,
@@ -63,15 +63,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <div
       ref={containerRef}
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none mobile-bottom-nav-shell bg-[#ECE8FF]/95 dark:bg-[#0D0A1F]/95 border-t border-[#DCD3FF]/70 dark:border-white/10 px-2.5 pt-1.5"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 pointer-events-none"
     >
       {/* Floating Sub-menu Popover above "سایر" (گزارش سایر فعالیت‌ها | تنظیمات | ایجاد درس | پروفایل کاربری | راهنما) */}
       {isMorePopoverOpen && (
-        <div className="pointer-events-auto mx-auto max-w-md mb-2 flex justify-end px-1">
+        <div className="pointer-events-auto mx-auto max-w-md mb-2 px-3 flex justify-end">
           <div
             role="menu"
             aria-label="منوی سایر"
-            className="mp-card w-60 rounded-[22px] p-1.5 space-y-1"
+            className="mp-card w-60 rounded-[22px] p-1.5 space-y-1 shadow-xl"
           >
             {MOBILE_MORE_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -105,12 +105,15 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         </div>
       )}
 
-      {/* Compact 5-item Bottom Navigation Bar (RTL right-to-left):
-          ۱. خانه | ۲. عملکرد دانش‌آموز | ۳. برنامه‌ریزی | ۴. کارنامه دروس | ۵. سایر */}
-      <nav
-        aria-label="ناوبری پایین صفحه موبایل"
-        className="mp-header-float pointer-events-auto relative mx-auto max-w-md rounded-[22px] grid grid-cols-5 items-center justify-items-center h-[56px] px-1 gap-0.5"
-      >
+      {/* Opaque Bottom Dock Shell: preserves floating nav pill & bottom gap while
+          100% blocking scrolled content from bleeding beneath the navigation bar */}
+      <div className="mp-mobile-bottom-dock pointer-events-auto px-2.5 pt-2">
+        {/* Compact 5-item Bottom Navigation Bar (RTL right-to-left):
+            ۱. خانه | ۲. عملکرد دانش‌آموز | ۳. برنامه‌ریزی | ۴. کارنامه دروس | ۵. سایر */}
+        <nav
+          aria-label="ناوبری پایین صفحه موبایل"
+          className="mp-header-float relative mx-auto max-w-md rounded-[22px] grid grid-cols-5 items-center justify-items-center h-[56px] px-1 gap-0.5"
+        >
         {/* ۱. خانه */}
         <button
           type="button"
@@ -196,12 +199,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
         </button>
       </nav>
 
-      {/* Subtle Dynamic Version Footer at bottom of Mobile UI */}
-      <div className="pointer-events-auto text-center pt-1 pb-0.5 leading-none">
-        <span className="text-[9.5px] font-bold text-[#746C9B]/85 dark:text-slate-400/80 tabular-nums select-none">
-          مارتیا پلنر · نسخه {toPersianDigits(APP_VERSION)}
-        </span>
+        {/* Subtle Dynamic Version Footer at bottom of Mobile UI */}
+        <div className="text-center pt-1.5 pb-0.5 leading-none">
+          <span className="text-[9.5px] font-bold text-[#746C9B]/85 dark:text-slate-400/80 tabular-nums select-none">
+            مارتیا پلنر · نسخه {toPersianDigits(APP_VERSION)}
+          </span>
+        </div>
       </div>
     </div>
   );
-};
+});

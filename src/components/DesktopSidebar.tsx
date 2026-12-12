@@ -11,7 +11,7 @@ interface DesktopSidebarProps {
   onSelectMenu: (menu: ActiveMenu) => void;
 }
 
-export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
+export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
   activeMenu,
   collapsed,
   onToggleCollapse,
@@ -104,4 +104,4 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       </div>
     </aside>
   );
-};
+});

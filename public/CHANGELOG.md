@@ -4,6 +4,14 @@
 
 ---
 
+## [1.33.2] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
+### لوگوی رسمی یکپارچه، رفع نشت اسکرول موبایل، دسترسی تنظیمات فنی و بهینه‌سازی جامع عملکرد و دیتابیس (Polished & Optimized)
+- **هویت بصری و لوگوی رسمی یکپارچه (`public/*`، `src-tauri/icons/*`، `src/assets/martia-icon.png`، `.github/workflows/release-builds.yml`، `vite.config.ts`):** جایگزینی کامل تمام آیکون‌های ویندوز، اندروید، PWA و محیط برنامه با فایل رسمی شفاف `MartiaPlanner-Logo-Transparent.ico` و نسخه‌های PNG/Maskable، حذف `public/icon.svg` قدیمی و حفظ دقیق `icon.ico` در بیلد ویندوز همراه با پس‌زمینه `#FFFFFF` برای Adaptive Icon اندروید.
+- **اصلاح اسکرول Header، Bottom Navigation و دسترسی تنظیمات فنی ابری (`src/index.css`، `src/App.tsx`، `src/components/MobileBottomNav.tsx`، `src/components/DatabaseConnectionView.tsx`، `src/components/CloudInfrastructureDrawer.tsx`):** پوشش مات `.mp-sticky-header-dock` بالای هدر، داک مات `.mp-mobile-bottom-dock` با حفظ ظاهر شناور نوار پایین، فضای اسکرول پایین `.mp-main-mobile-pad` با احتساب `env(safe-area-inset-bottom)` و دسترس‌پذیری کامل دکمه «تنظیمات فنی زیرساخت ابری» در تمام اندازه‌های گوشی.
+- **بهینه‌سازی جامع سرعت، ضدتکرار و پایداری دیتابیس/همگام‌سازی (`src/App.tsx`، `src/components/PlannerView.tsx`، `src/services/api.ts`، `src/services/localSqliteFallback.ts`، `src/server/db.ts`، `src/services/firebaseCloudSync.ts`):** حذف بازخوانی تب‌های مخفی و `React.memo` روی ناوبری، پنجره Idempotency و قفل ضدکلیک تکراری در ثبت/حذف/انتقال و دیبانس مرتب‌سازی، PRAGMAها و ایندکس‌های جدید SQLite و کش Map محلی، و قفل هم‌زمانی + رد ارسال بدون تغییر + Shallow Equality + Retry نمایی در همگام‌سازی ابری.
+
+---
+
 ## [1.33.1] — ۱۴۰۵/۰۹/۲۲ (2026-12-12)
 ### باندل محلی فونت فارسی Vazirmatn، یکسان‌سازی آیکون ویندوز/اندروید و تثبیت ارتقای درجا (Fixed & Unified)
 - **فونت فارسی محلی و ۱۰۰٪ آفلاین (`src/assets/fonts/`، `src/index.css`، `index.html`، `scripts/build-singlefile.ts`، `vite.config.ts`):** باندل محلی ۷ وزن رسمی `Vazirmatn v33.003` (`300` تا `900`)، تعریف `@theme --font-sans` و ارث‌بری فرم‌ها، حذف لینک `cdn.jsdelivr.net` که توسط CSP در اندروید و دسکتاپ مسدود می‌شد و درون‌ریزی Base64 فونت‌ها در نسخه تک‌فایل HTML.

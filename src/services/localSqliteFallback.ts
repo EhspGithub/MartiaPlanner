@@ -736,15 +736,31 @@ function loadDB(): LocalSQLiteDatabaseDump {
   return initial;
 }
 
+let cachedPerfMap: Map<string, PerformanceLog> | null = null;
+let cachedPrioRankMap: Map<string, number> | null = null;
+
+function invalidateLocalIndexMaps() {
+  cachedPerfMap = null;
+  cachedPrioRankMap = null;
+}
+
 function saveDB(db: LocalSQLiteDatabaseDump) {
   cachedDb = db;
+  invalidateLocalIndexMaps();
   safeSetItem(STORAGE_KEY, JSON.stringify(db));
 }
 
 function hydratePlans(db: LocalSQLiteDatabaseDump, rawPlans: Omit<DailyPlanItem, 'performance' | 'priority_rank'>[]): DailyPlanItem[] {
   if (rawPlans.length === 0) return [];
-  const perfMap = new Map(db.performances.map((p) => [p.plan_id, p]));
-  const prioRankMap = new Map(db.priorities.map((p) => [p.code, p.sort_rank]));
+  if (!cachedPerfMap) {
+    cachedPerfMap = new Map(db.performances.map((p) => [p.plan_id, p]));
+  }
+  if (!cachedPrioRankMap) {
+    cachedPrioRankMap = new Map(db.priorities.map((p) => [p.code, p.sort_rank]));
+  }
+
+  const perfMap = cachedPerfMap;
+  const prioRankMap = cachedPrioRankMap;
 
   return rawPlans.map((r) => ({
     ...r,

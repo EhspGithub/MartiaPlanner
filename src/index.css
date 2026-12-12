@@ -421,14 +421,40 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
 
 /*
  * Android Tauri 2 Edge-to-Edge & Mobile System Bar Safe Offsets
+ * Opaque header & bottom navigation docks prevent scrolled content from bleeding
+ * above the floating top header or below the floating bottom navigation bar.
  */
+.mp-sticky-header-dock {
+  background-color: #ede9ff;
+  padding-top: 0.625rem;
+}
+
+.dark .mp-sticky-header-dock {
+  background-color: #0f0b24;
+}
+
+.mp-mobile-bottom-dock {
+  background-color: #eae4ff;
+  border-top: 1px solid rgba(109, 40, 217, 0.14);
+  padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 6px), 10px);
+}
+
+.dark .mp-mobile-bottom-dock {
+  background-color: #0d0a1f;
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
 @media (max-width: 767px) {
-  .mobile-safe-header {
-    padding-top: max(env(safe-area-inset-top, 0px), 6px);
+  .mp-sticky-header-dock {
+    padding-top: max(env(safe-area-inset-top, 0px), 8px);
   }
 
-  .mobile-bottom-nav-shell {
-    padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 4px), 6px);
+  .mp-main-mobile-pad {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mp-main-mobile-pad-home {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   }
 }
 

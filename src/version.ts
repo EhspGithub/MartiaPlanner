@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.33.1';
+export const APP_VERSION = '1.33.2';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.33.2',
+    tag: 'v1.33.2',
+    title: 'یکپارچه‌سازی لوگوی رسمی شفاف در تمام پلتفرم‌ها، رفع کامل نشت اسکرول Header و Bottom Navigation، اصلاح دسترسی تنظیمات فنی ابری و بهینه‌سازی جامع سرعت، دیتابیس و همگام‌سازی',
+    changes: [
+      'استقرار یکپارچه لوگوی رسمی شفاف MartiaPlanner (فایل ۷فریمه ICO و PNGهای Lossless و Maskable) در ویندوز، اندروید، PWA، Favicon، Header، صفحه ورود و خروجی HTML همراه با حذف icon.svg قدیمی و تنظیم پس‌زمینه سفید Adaptive Icon اندروید',
+      'رفع ریشه‌ای نشت محتوای اسکرول‌شونده بالای Header و زیر Bottom Navigation در موبایل با داک‌های ۱۰۰٪ مات هم‌رنگ بوم، حفظ طراحی شناور نوار پایین، محاسبه دقیق env(safe-area-inset-top/bottom) و بازکردن کامل دسترسی به «تنظیمات فنی زیرساخت ابری» در همه گوشی‌ها',
+      'بهینه‌سازی اساسی عملکرد: جداسازی بازخوانی تب‌های مخفی در App.tsx (حذف کوئری‌ها و رندرهای پس‌زمینه هنگام ثبت مطالعه)، افزودن قفل ضدکلیک تکراری و Idempotency در api.ts و PlannerView.tsx، دیبانس مرتب‌سازی، بهینه‌سازی PRAGMAها و ایندکس‌های SQLite و کش Lookup محلی',
+      'بهینه‌سازی همگام‌سازی ابری در firebaseCloudSync.ts: قفل هم‌زمانی و تجمیع ارسال (pushInFlightPromise)، رد ارسال تکراری بدون تغییر، فیلتر Shallow Equality در emitStatus و Retry نمایی محدود روی خطاهای موقت شبکه',
+    ],
+  },
   {
     version: '1.33.1',
     tag: 'v1.33.1',

@@ -146,12 +146,12 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-5 overflow-y-auto"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-3 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="تنظیمات فنی زیرساخت ابری"
     >
-      <div className="w-full max-w-2xl rounded-[24px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto">
+      <div className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-[24px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/60">
           <div className="flex items-center gap-2.5">
@@ -178,7 +178,7 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-5 max-h-[78vh] overflow-y-auto">
+        <div className="flex-1 min-h-0 p-4 sm:p-5 space-y-5 overflow-y-auto">
           {/* Security Notice */}
           <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
             <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />

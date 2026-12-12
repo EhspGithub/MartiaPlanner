@@ -210,6 +210,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const activeTimersRef = useRef<number[]>([]);
   const dailyRequestSeqRef = useRef<number>(0);
   const weeklyRequestSeqRef = useRef<number>(0);
+  const formSubmittingRef = useRef<boolean>(false);
+  const inFlightPlanOpsRef = useRef<Set<string>>(new Set());
+  const reorderTimerRef = useRef<number | null>(null);
 
   const scheduleManagedTimeout = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
@@ -226,6 +229,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         window.clearTimeout(id);
       }
       activeTimersRef.current = [];
+      if (reorderTimerRef.current !== null) {
+        window.clearTimeout(reorderTimerRef.current);
+        reorderTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -486,7 +493,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
   const handlePlanFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isReadOnlyObserver) return;
+    if (isReadOnlyObserver || formSubmittingRef.current) return;
     setFormError(null);
 
     const mins = Number(formPredictedMinutes);
@@ -617,6 +624,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setWeeklyPlans((prev) => [...prev, optimisticNewPlan]);
     setShowPlanForm(false);
     setEditingPlan(null);
+    formSubmittingRef.current = true;
     setFormSubmitting(true);
 
     try {
@@ -642,6 +650,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setWeeklyPlans((prev) => prev.filter((p) => p.id !== tempId));
       setError(err.message || 'خطا در ثبت فعالیت جدید');
     } finally {
+      formSubmittingRef.current = false;
       setFormSubmitting(false);
     }
   };
@@ -649,6 +658,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const handleConfirmDelete = async () => {
     if (isReadOnlyObserver) return;
     if (!deletingPlan) return;
+    const opKey = `del:${deletingPlan.id}`;
+    if (inFlightPlanOpsRef.current.has(opKey)) return;
+    inFlightPlanOpsRef.current.add(opKey);
     const planToDelete = deletingPlan;
     setDeletingPlan(null);
 
@@ -666,6 +678,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       } else {
         void loadDailyData(selectedDate);
       }
+    } finally {
+      inFlightPlanOpsRef.current.delete(opKey);
     }
   };
 
@@ -806,6 +820,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   };
 
   const handleTransferPlanToNextDay = async (planId: string) => {
+    const opKey = `transfer:${planId}`;
+    if (inFlightPlanOpsRef.current.has(opKey)) return;
+    inFlightPlanOpsRef.current.add(opKey);
     // Optimistically remove from current day view and show instant toast
     setDailyPlans((prev) => prev.filter((p) => p.id !== planId));
     setTransferToastMessage('فعالیت با موفقیت به برنامه روز بعد منتقل شد.');
@@ -824,6 +841,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     } catch (err: any) {
       setError(err.message || 'خطا در انتقال فعالیت به روز بعد');
       void loadDailyData(selectedDate);
+    } finally {
+      inFlightPlanOpsRef.current.delete(opKey);
     }
   };
 
@@ -859,7 +878,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
     setSortBy('custom');
     setDailyPlans(list.map((item, idx) => ({ ...item, custom_sort_order: idx + 1 })));
-    void api.reorderPlans(list.map((item) => item.id));
+    const orderedIds = list.map((item) => item.id);
+    if (reorderTimerRef.current !== null) {
+      window.clearTimeout(reorderTimerRef.current);
+    }
+    reorderTimerRef.current = window.setTimeout(() => {
+      reorderTimerRef.current = null;
+      void api.reorderPlans(orderedIds);
+    }, 250);
   };
 
   // Modular Day Evaluation (Sections 5, 6, 7, 8, 9)

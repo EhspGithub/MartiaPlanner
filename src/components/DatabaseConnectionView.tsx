@@ -1835,14 +1835,15 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
         </>
       )}
 
-      {/* Discreet Technical Admin Footer Link — Completely Separated from End-User UX */}
-      <div className="flex items-center justify-end pt-1">
+      {/* Discreet Technical Admin Footer Link — Completely Separated from End-User UX,
+          with full touch clearance above MobileBottomNav on all screen sizes */}
+      <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
         <button
           type="button"
           onClick={() => setInfraDrawerOpen(true)}
-          className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
         >
-          <Wrench className="w-3.5 h-3.5" />
+          <Wrench className="w-3.5 h-3.5 shrink-0" />
           <span>تنظیمات فنی زیرساخت ابری (توسعه‌دهنده / مدیر فنی)</span>
         </button>
       </div>

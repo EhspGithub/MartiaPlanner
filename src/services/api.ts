@@ -82,6 +82,9 @@ const goalsRangeCache = new Map<string, DailyStudyGoalConfig[]>();
 const goalByDateCache = new Map<string, DailyStudyGoalConfig>();
 const dashboardMetricsCache = new Map<string, DashboardMetrics>();
 const inFlightRequests = new Map<string, Promise<any>>();
+const inFlightMutations = new Map<string, Promise<any>>();
+const recentCreatePlanFingerprints = new Map<string, { expiresAt: number; promise: Promise<DailyPlanItem> }>();
+const CREATE_PLAN_DEDUP_WINDOW_MS = 1500;
 
 export function invalidateApiCache(
   scope: 'all' | 'plans' | 'bootstrap' | 'budgets' | 'goals' = 'all',
@@ -117,6 +120,16 @@ function deduplicateRequest<T>(key: string, factory: () => Promise<T>): Promise<
     inFlightRequests.delete(key);
   });
   inFlightRequests.set(key, promise);
+  return promise;
+}
+
+function deduplicateMutation<T>(key: string, factory: () => Promise<T>): Promise<T> {
+  const existing = inFlightMutations.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = factory().finally(() => {
+    inFlightMutations.delete(key);
+  });
+  inFlightMutations.set(key, promise);
   return promise;
 }
 
@@ -308,13 +321,45 @@ export const api = {
     description: string;
   }): Promise<DailyPlanItem> {
     assertPermission('canEditPlans');
-    const created = await request(
-      '/api/plans',
-      { method: 'POST', body: JSON.stringify(payload) },
-      () => localSQLiteFallback.createPlan(payload)
-    );
-    invalidateApiCache('plans');
-    return created;
+    const now = Date.now();
+    for (const [k, entry] of recentCreatePlanFingerprints.entries()) {
+      if (entry.expiresAt <= now) recentCreatePlanFingerprints.delete(k);
+    }
+    const fingerprint = [
+      payload.plan_date,
+      payload.category_id,
+      payload.subject_id || '',
+      payload.unit_id || '',
+      payload.study_type_id || '',
+      payload.priority_code,
+      payload.predicted_minutes,
+      payload.target_exercises ?? '',
+      payload.reminder_time || '',
+      (payload.description || '').trim(),
+    ].join('|');
+    const recent = recentCreatePlanFingerprints.get(fingerprint);
+    if (recent && recent.expiresAt > now) {
+      return recent.promise;
+    }
+
+    const promise = (async () => {
+      const created = await request(
+        '/api/plans',
+        { method: 'POST', body: JSON.stringify(payload) },
+        () => localSQLiteFallback.createPlan(payload)
+      );
+      invalidateApiCache('plans');
+      return created;
+    })();
+
+    recentCreatePlanFingerprints.set(fingerprint, {
+      expiresAt: now + CREATE_PLAN_DEDUP_WINDOW_MS,
+      promise,
+    });
+    promise.catch(() => {
+      recentCreatePlanFingerprints.delete(fingerprint);
+    });
+    return promise;
   },
 
   async updatePlan(
@@ -356,24 +401,28 @@ export const api = {
 
   async transferPlanToNextDay(id: string): Promise<DailyPlanItem> {
     assertPermission('canEditPlans');
-    const res = await request(
-      `/api/plans/${encodeURIComponent(id)}/transfer-next-day`,
-      { method: 'POST' },
-      () => localSQLiteFallback.transferPlanToNextDay(id)
-    );
-    invalidateApiCache('plans');
-    return res;
+    return deduplicateMutation(`plan:transfer:${id}`, async () => {
+      const res = await request(
+        `/api/plans/${encodeURIComponent(id)}/transfer-next-day`,
+        { method: 'POST' },
+        () => localSQLiteFallback.transferPlanToNextDay(id)
+      );
+      invalidateApiCache('plans');
+      return res;
+    });
   },
 
   async deletePlan(id: string): Promise<{ success: boolean }> {
     assertPermission('canEditPlans');
-    const res = await request(
-      `/api/plans/${encodeURIComponent(id)}`,
-      { method: 'DELETE' },
-      () => localSQLiteFallback.deletePlan(id)
-    );
-    invalidateApiCache('plans');
-    return res;
+    return deduplicateMutation(`plan:delete:${id}`, async () => {
+      const res = await request(
+        `/api/plans/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        () => localSQLiteFallback.deletePlan(id)
+      );
+      invalidateApiCache('plans');
+      return res;
+    });
   },
 
   async savePerformance(
@@ -391,24 +440,28 @@ export const api = {
       ...payload,
       notes: payload.notes ?? '',
     };
-    const saved = await request(
-      `/api/plans/${encodeURIComponent(planId)}/performance`,
-      { method: 'POST', body: JSON.stringify(normalizedPayload) },
-      () => localSQLiteFallback.savePerformance(planId, normalizedPayload)
-    );
-    invalidateApiCache('plans');
-    return saved;
+    return deduplicateMutation(`plan:perf:save:${planId}`, async () => {
+      const saved = await request(
+        `/api/plans/${encodeURIComponent(planId)}/performance`,
+        { method: 'POST', body: JSON.stringify(normalizedPayload) },
+        () => localSQLiteFallback.savePerformance(planId, normalizedPayload)
+      );
+      invalidateApiCache('plans');
+      return saved;
+    });
   },
 
   async deletePerformance(planId: string): Promise<DailyPlanItem> {
     assertPermission('canEditPerformances');
-    const deleted = await request(
-      `/api/plans/${encodeURIComponent(planId)}/performance`,
-      { method: 'DELETE' },
-      () => localSQLiteFallback.deletePerformance(planId)
-    );
-    invalidateApiCache('plans');
-    return deleted;
+    return deduplicateMutation(`plan:perf:delete:${planId}`, async () => {
+      const deleted = await request(
+        `/api/plans/${encodeURIComponent(planId)}/performance`,
+        { method: 'DELETE' },
+        () => localSQLiteFallback.deletePerformance(planId)
+      );
+      invalidateApiCache('plans');
+      return deleted;
+    });
   },
 
   getDashboardMetrics(range: 'today' | 'week' | 'month', refDate: string): Promise<DashboardMetrics> {
@@ -467,13 +520,15 @@ export const api = {
 
   async deleteSubject(id: string): Promise<{ success: boolean }> {
     assertPermission('canEditSubjects');
-    const res = await request(
-      `/api/subjects/${encodeURIComponent(id)}`,
-      { method: 'DELETE' },
-      () => localSQLiteFallback.deleteSubject(id)
-    );
-    invalidateApiCache('bootstrap');
-    return res;
+    return deduplicateMutation(`subject:delete:${id}`, async () => {
+      const res = await request(
+        `/api/subjects/${encodeURIComponent(id)}`,
+        { method: 'DELETE' },
+        () => localSQLiteFallback.deleteSubject(id)
+      );
+      invalidateApiCache('bootstrap');
+      return res;
+    });
   },
 
   async createUnit(subjectId: string, title: string): Promise<SubjectUnit> {
@@ -514,13 +569,15 @@ export const api = {
 
   async deleteUnit(unitId: string): Promise<{ success: boolean }> {
     assertPermission('canEditSubjects');
-    const res = await request(
-      `/api/units/${encodeURIComponent(unitId)}`,
-      { method: 'DELETE' },
-      () => localSQLiteFallback.deleteUnit(unitId)
-    );
-    invalidateApiCache('bootstrap');
-    return res;
+    return deduplicateMutation(`unit:delete:${unitId}`, async () => {
+      const res = await request(
+        `/api/units/${encodeURIComponent(unitId)}`,
+        { method: 'DELETE' },
+        () => localSQLiteFallback.deleteUnit(unitId)
+      );
+      invalidateApiCache('bootstrap');
+      return res;
+    });
   },
 
   async createCategory(payload: {

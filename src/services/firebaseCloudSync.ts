@@ -681,9 +681,50 @@ let queuedRemoteSnapshot: {
   isInitialConnect: boolean;
 } | null = null;
 let pendingPushTimer: number | null = null;
+let pushInFlightPromise: Promise<boolean> | null = null;
+let pushQueuedAfterInFlight = false;
+let pushRetryTimer: number | null = null;
+let pushRetryAttempts = 0;
+const PUSH_RETRY_BACKOFFS_MS = [5_000, 15_000, 45_000];
 let lastPushedHash = '';
 let lastAppliedRemoteHash = '';
 let lastRemoteRevision = 0;
+
+function clearScheduledPushRetry() {
+  if (pushRetryTimer !== null) {
+    window.clearTimeout(pushRetryTimer);
+    pushRetryTimer = null;
+  }
+  pushRetryAttempts = 0;
+}
+
+function schedulePushRetryIfEligible() {
+  if (typeof window === 'undefined') return;
+  if (pushRetryTimer !== null) return;
+  if (pushRetryAttempts >= PUSH_RETRY_BACKOFFS_MS.length) return;
+  if (
+    currentStatus.connectionMode !== 'cloud' ||
+    currentStatus.membershipStatus !== 'active' ||
+    !currentStatus.isNetworkOnline ||
+    !currentStatus.autoSyncEnabled ||
+    currentStatus.pendingSyncConflict
+  ) {
+    return;
+  }
+  const delay = PUSH_RETRY_BACKOFFS_MS[pushRetryAttempts++];
+  pushRetryTimer = window.setTimeout(() => {
+    pushRetryTimer = null;
+    if (
+      currentStatus.connectionMode === 'cloud' &&
+      currentStatus.membershipStatus === 'active' &&
+      currentStatus.isNetworkOnline &&
+      currentStatus.hasPendingOfflineChanges &&
+      !currentStatus.pendingSyncConflict
+    ) {
+      void firebaseCloudSync.pushToCloudNow();
+    }
+  }, delay);
+}
 
 function emitStatus(partial: Partial<CloudSyncStatus>) {
   const mergedBase = { ...currentStatus, ...partial };
@@ -712,13 +753,40 @@ function emitStatus(partial: Partial<CloudSyncStatus>) {
     workspaceRole,
   });
 
-  currentStatus = {
+  const nextStatus: CloudSyncStatus = {
     ...mergedBase,
     isInfrastructureConfigured: isInfraReady,
     permissions,
     workspaceRole,
     syncState,
   };
+
+  // Shallow equality guard: avoid broadcasting no-op status updates that force unnecessary React re-renders
+  const prev = currentStatus;
+  let changed = false;
+  for (const key of Object.keys(nextStatus) as Array<keyof CloudSyncStatus>) {
+    if (key === 'permissions') {
+      const p1 = prev.permissions;
+      const p2 = nextStatus.permissions;
+      if (
+        p1.isReadOnly !== p2.isReadOnly ||
+        p1.canEditPlans !== p2.canEditPlans ||
+        p1.canEditSubjects !== p2.canEditSubjects ||
+        p1.canManageMembers !== p2.canManageMembers ||
+        p1.canSyncWithCloud !== p2.canSyncWithCloud ||
+        p1.canCloseWorkspace !== p2.canCloseWorkspace
+      ) {
+        changed = true;
+        break;
+      }
+    } else if (prev[key] !== nextStatus[key]) {
+      changed = true;
+      break;
+    }
+  }
+  if (!changed) return;
+
+  currentStatus = nextStatus;
 
   for (const listener of listeners) {
     try {
@@ -830,6 +898,8 @@ function parseSyncError(err: any): { userMessage: string; technicalDetail: strin
 }
 
 function stopRealtimeTransport() {
+  clearScheduledPushRetry();
+  pushQueuedAfterInFlight = false;
   if (firestoreUnsub) {
     try {
       firestoreUnsub();
@@ -934,6 +1004,7 @@ if (typeof window !== 'undefined') {
   });
 
   window.addEventListener('offline', () => {
+    clearScheduledPushRetry();
     emitStatus({
       isNetworkOnline: false,
       isConnected: false,
@@ -2269,7 +2340,7 @@ export const firebaseCloudSync = {
         options?.migrateLocalData === false
           ? {
               app: 'MartiaPlanner',
-              version: exportedLocal?.version || '1.33.1',
+              version: exportedLocal?.version || '1.33.2',
               schemaVersion: 2,
               activity_categories: Array.isArray(exportedLocal?.activity_categories) ? exportedLocal.activity_categories : [],
               study_activity_types: Array.isArray(exportedLocal?.study_activity_types) ? exportedLocal.study_activity_types : [],
@@ -3617,100 +3688,142 @@ export const firebaseCloudSync = {
       return false;
     }
 
-    const user = getActiveCloudUser();
-    if (!user || !localExportHandler) return false;
-
-    const payload = overridePayload || (await localExportHandler());
-    const payloadJson = JSON.stringify(payload);
-    const maxPayloadBytes = currentStatus.provider === 'firebase' ? 940000 : 5_000_000;
-    if (payloadJson.length > maxPayloadBytes) {
-      emitStatus({
-        errorMessage: 'حجم داده‌های فضای کاری از سقف مجاز همگام‌سازی ابری فراتر رفته است.',
-      });
-      return false;
+    // Coalesce overlapping background pushes so two requests never race on the same syncRevision
+    if (pushInFlightPromise && !overridePayload) {
+      pushQueuedAfterInFlight = true;
+      return pushInFlightPromise;
     }
 
-    const opId = generateOperationId('sync');
-    const actor = getActorMeta();
-    const expectedRevision =
-      expectedRevisionOverride !== undefined
-        ? expectedRevisionOverride
-        : Math.max(currentStatus.syncRevision, lastRemoteRevision);
-    let committedRevision = expectedRevision + 1;
+    const runPush = async (): Promise<boolean> => {
+      const user = getActiveCloudUser();
+      if (!user || !localExportHandler) return false;
 
-    emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
+      const payload = overridePayload || (await localExportHandler());
+      const payloadHash = computePayloadHash(payload);
 
-    try {
-      if (currentStatus.provider === 'firebase') {
-        await updateDoc(doc(db, 'workspaces', currentStatus.workspaceId), {
-          lastUpdatedByUid: user.uid,
-          lastUpdatedByName: actor.displayName,
-          lastOperationId: opId,
-          payloadJson,
-          syncRevision: committedRevision,
-          updatedAt: serverTimestamp(),
+      // Skip redundant network write when nothing actually changed since last committed snapshot
+      if (
+        !overridePayload &&
+        !actionNote &&
+        lastPushedHash &&
+        payloadHash === lastPushedHash &&
+        !currentStatus.hasPendingOfflineChanges
+      ) {
+        return true;
+      }
+
+      const payloadJson = JSON.stringify(payload);
+      const maxPayloadBytes = currentStatus.provider === 'firebase' ? 940000 : 5_000_000;
+      if (payloadJson.length > maxPayloadBytes) {
+        emitStatus({
+          errorMessage: 'حجم داده‌های فضای کاری از سقف مجاز همگام‌سازی ابری فراتر رفته است.',
         });
-      } else {
-        const client = requireSupabaseClient();
-        const { data: casRes, error: rpcErr } = await client.rpc('martia_sync_workspace_payload_cas', {
-          p_workspace_id: currentStatus.workspaceId,
-          p_expected_revision: expectedRevision,
-          p_payload_json: payloadJson,
-          p_last_updated_by_name: actor.displayName,
-          p_op_id: opId,
-        });
-        throwIfSupabaseError(rpcErr);
+        return false;
+      }
 
-        if (casRes && casRes.conflict === true) {
-          const remoteRev = Number(casRes.sync_revision || expectedRevision);
-          const remoteUpdatedBy = String(casRes.last_updated_by_name || 'عضو فضای کاری');
-          const parsedRemote = JSON.parse(String(casRes.payload_json || '{}'));
-          lastRemoteRevision = Math.max(lastRemoteRevision, remoteRev);
-          await handleIncomingRemoteSnapshot({
-            workspaceId: currentStatus.workspaceId,
-            provider: 'supabase',
-            remotePayload: parsedRemote,
-            remoteRevision: remoteRev,
-            remoteUpdatedByName: remoteUpdatedBy,
-            isInitialConnect: true,
+      const opId = generateOperationId('sync');
+      const actor = getActorMeta();
+      const expectedRevision =
+        expectedRevisionOverride !== undefined
+          ? expectedRevisionOverride
+          : Math.max(currentStatus.syncRevision, lastRemoteRevision);
+      let committedRevision = expectedRevision + 1;
+
+      emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
+
+      try {
+        if (currentStatus.provider === 'firebase') {
+          await updateDoc(doc(db, 'workspaces', currentStatus.workspaceId), {
+            lastUpdatedByUid: user.uid,
+            lastUpdatedByName: actor.displayName,
+            lastOperationId: opId,
+            payloadJson,
+            syncRevision: committedRevision,
+            updatedAt: serverTimestamp(),
           });
-          return false;
+        } else {
+          const client = requireSupabaseClient();
+          const { data: casRes, error: rpcErr } = await client.rpc('martia_sync_workspace_payload_cas', {
+            p_workspace_id: currentStatus.workspaceId,
+            p_expected_revision: expectedRevision,
+            p_payload_json: payloadJson,
+            p_last_updated_by_name: actor.displayName,
+            p_op_id: opId,
+          });
+          throwIfSupabaseError(rpcErr);
+
+          if (casRes && casRes.conflict === true) {
+            const remoteRev = Number(casRes.sync_revision || expectedRevision);
+            const remoteUpdatedBy = String(casRes.last_updated_by_name || 'عضو فضای کاری');
+            const parsedRemote = JSON.parse(String(casRes.payload_json || '{}'));
+            lastRemoteRevision = Math.max(lastRemoteRevision, remoteRev);
+            await handleIncomingRemoteSnapshot({
+              workspaceId: currentStatus.workspaceId,
+              provider: 'supabase',
+              remotePayload: parsedRemote,
+              remoteRevision: remoteRev,
+              remoteUpdatedByName: remoteUpdatedBy,
+              isInitialConnect: true,
+            });
+            return false;
+          }
+          if (casRes && typeof casRes.sync_revision === 'number') {
+            committedRevision = casRes.sync_revision;
+          }
         }
-        if (casRes && typeof casRes.sync_revision === 'number') {
-          committedRevision = casRes.sync_revision;
+
+        lastPushedHash = payloadHash;
+        lastAppliedRemoteHash = payloadHash;
+        lastRemoteRevision = committedRevision;
+        clearScheduledPushRetry();
+        setPendingOfflineFlag(false);
+
+        if (actionNote) {
+          void this.appendAuditLog('data_synced', actionNote, opId);
+        }
+
+        emitStatus({
+          isConnected: true,
+          isSyncing: false,
+          syncRevision: committedRevision,
+          lastUpdatedByName: actor.displayName,
+          lastSyncedAt: new Date().toISOString(),
+          pendingSyncConflict: null,
+          errorMessage: null,
+          technicalErrorDetail: null,
+        });
+        return true;
+      } catch (err) {
+        setPendingOfflineFlag(true);
+        const parsed = parseSyncError(err);
+        emitStatus({
+          isSyncing: false,
+          errorMessage: parsed.userMessage,
+          technicalErrorDetail: parsed.technicalDetail,
+        });
+        schedulePushRetryIfEligible();
+        return false;
+      }
+    };
+
+    const activePromise = runPush().finally(() => {
+      if (pushInFlightPromise === activePromise) {
+        pushInFlightPromise = null;
+      }
+      if (pushQueuedAfterInFlight) {
+        pushQueuedAfterInFlight = false;
+        if (
+          currentStatus.connectionMode === 'cloud' &&
+          currentStatus.membershipStatus === 'active' &&
+          currentStatus.isNetworkOnline &&
+          !currentStatus.pendingSyncConflict
+        ) {
+          void this.pushToCloudNow();
         }
       }
-
-      lastPushedHash = computePayloadHash(payload);
-      lastAppliedRemoteHash = lastPushedHash;
-      lastRemoteRevision = committedRevision;
-      setPendingOfflineFlag(false);
-
-      if (actionNote) {
-        void this.appendAuditLog('data_synced', actionNote, opId);
-      }
-
-      emitStatus({
-        isConnected: true,
-        isSyncing: false,
-        syncRevision: committedRevision,
-        lastUpdatedByName: actor.displayName,
-        lastSyncedAt: new Date().toISOString(),
-        pendingSyncConflict: null,
-        errorMessage: null,
-        technicalErrorDetail: null,
-      });
-      return true;
-    } catch (err) {
-      setPendingOfflineFlag(true);
-      const parsed = parseSyncError(err);
-      emitStatus({
-        isSyncing: false,
-        errorMessage: parsed.userMessage,
-        technicalErrorDetail: parsed.technicalDetail,
-      });
-      return false;
-    }
+    });
+    pushInFlightPromise = activePromise;
+    return activePromise;
   },
 
   async pullFromCloudNow(): Promise<boolean> {

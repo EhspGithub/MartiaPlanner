@@ -110,6 +110,8 @@ export default function App() {
   const bootstrapRequestSeqRef = useRef<number>(0);
   const reconnectToastTimerRef = useRef<number | null>(null);
   const [dataMutationTick, setDataMutationTick] = useState<number>(0);
+  const [externalRefreshTick, setExternalRefreshTick] = useState<number>(0);
+  const syncedTabTicksRef = useRef<Partial<Record<ActiveMenu, number>>>({});
   const [visitedMenus, setVisitedMenus] = useState<Set<ActiveMenu>>(
     () => new Set(['home'])
   );
@@ -342,6 +344,7 @@ export default function App() {
       if (seq !== bootstrapRequestSeqRef.current) return;
       setBootstrapData(data);
       setDataMutationTick((prev) => prev + 1);
+      setExternalRefreshTick((prev) => prev + 1);
     } catch (err: any) {
       if (seq !== bootstrapRequestSeqRef.current) return;
       setError(err.message || 'خطا در برقراری ارتباط با پایگاه داده SQLite');
@@ -410,6 +413,38 @@ export default function App() {
     setUserAccount(signedOut);
   }, []);
 
+  const handleToggleMorePopover = useCallback(() => {
+    setIsMorePopoverOpen((prev) => !prev);
+  }, []);
+
+  const handleCloseMorePopover = useCallback(() => {
+    setIsMorePopoverOpen(false);
+  }, []);
+
+  const handleNavigateToGuide = useCallback(() => {
+    handleSelectCoreSection('guide');
+  }, [handleSelectCoreSection]);
+
+  const handleNavigateToPlanner = useCallback(() => {
+    handleSelectCoreSection('planner');
+  }, [handleSelectCoreSection]);
+
+  const handleNavigateToProfile = useCallback(() => {
+    handleSelectCoreSection('profile');
+  }, [handleSelectCoreSection]);
+
+  const getTabRefreshTrigger = (menu: ActiveMenu): number => {
+    const sourceTick = menu === 'planner' ? externalRefreshTick : dataMutationTick;
+    if (activeMenu === menu) {
+      syncedTabTicksRef.current[menu] = sourceTick;
+      return sourceTick;
+    }
+    if (syncedTabTicksRef.current[menu] === undefined) {
+      syncedTabTicksRef.current[menu] = sourceTick;
+    }
+    return syncedTabTicksRef.current[menu] as number;
+  };
+
   const activeSectionTitle = getActiveMenuTitle(activeMenu);
   const todayHeaderDate = useMemo(
     () => formatJalaliWeekdaySlash(todayIsoState),
@@ -433,12 +468,11 @@ export default function App() {
     >
       {/* =====================================================================
           UNIFIED TOP HEADER BAR (Warm Orange Gradient — Desktop & Mobile)
-          - Right Zone: Martia icon + single-line Persian title «مارتیا پلنر» + section/date
-          - Center/Left-Adjacent: Authoritative Shamsi Date (single source of truth)
-          - Left Zone: PWA Install, Reminder Bell, Theme Toggle & Student Profile Pill
+          Opaque sticky dock masks safe-area-inset-top & rounded corners so
+          scrolled content cleanly disappears underneath and NEVER bleeds above.
       ===================================================================== */}
-      <div className="mobile-safe-header sticky top-0 z-30 px-2.5 sm:px-4 md:px-5 pt-1.5 md:pt-2.5 pb-1 pointer-events-none">
-        <header className="mp-header-orange pointer-events-auto mx-auto max-w-[1640px] flex items-center justify-between gap-2 px-3 md:px-5 h-[48px] md:h-[56px] rounded-[18px] md:rounded-[20px]">
+      <div className="mp-sticky-header-dock sticky top-0 z-40 px-2.5 sm:px-4 md:px-5 pb-1.5">
+        <header className="mp-header-orange mx-auto max-w-[1640px] flex items-center justify-between gap-2 px-3 md:px-5 h-[48px] md:h-[56px] rounded-[18px] md:rounded-[20px]">
           {/* Right Zone: Brand Lockup + Active Section / Mobile Date */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <a
@@ -451,7 +485,7 @@ export default function App() {
             >
               <img
                 src={martiaIconUrl}
-                alt="آیکون مارتیا پلنر"
+                alt="لوگوی رسمی مارتیا پلنر"
                 className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-white/95 p-0.5 shrink-0 object-contain"
               />
               <div className="flex flex-col justify-center min-w-0">
@@ -560,8 +594,8 @@ export default function App() {
         <main
           className={`flex-1 min-w-0 w-full px-3 sm:px-4 md:px-0 ${
             activeMenu === 'home'
-              ? 'py-2 md:py-3 pb-[84px] md:pb-8'
-              : 'py-2.5 md:py-3.5 pb-24 md:pb-10'
+              ? 'py-2 md:py-3 mp-main-mobile-pad-home md:pb-8'
+              : 'py-2.5 md:py-3.5 mp-main-mobile-pad md:pb-10'
           }`}
         >
           <div className="w-full mx-auto">
@@ -630,7 +664,7 @@ export default function App() {
 
                 {visitedMenus.has('dashboard') && (
                   <div className={activeMenu === 'dashboard' ? 'block' : 'hidden'}>
-                    <DashboardView refreshTrigger={dataMutationTick} />
+                    <DashboardView refreshTrigger={getTabRefreshTrigger('dashboard')} />
                   </div>
                 )}
 
@@ -642,9 +676,9 @@ export default function App() {
                       priorities={bootstrapData.priorities}
                       subjects={bootstrapData.subjects}
                       onDataMutated={handlePlanMutated}
-                      onNavigateToDefinitions={() => handleSelectCoreSection('guide')}
+                      onNavigateToDefinitions={handleNavigateToGuide}
                       onInspectSubject={handleInspectSubjectFromPlanner}
-                      refreshTrigger={dataMutationTick}
+                      refreshTrigger={getTabRefreshTrigger('planner')}
                     />
                   </div>
                 )}
@@ -654,9 +688,9 @@ export default function App() {
                     <ReportsHubView
                       subjects={bootstrapData.subjects}
                       categories={bootstrapData.categories}
-                      onNavigateToPlanner={() => handleSelectCoreSection('planner')}
+                      onNavigateToPlanner={handleNavigateToPlanner}
                       initialSubjectId={initialReportSubjectId}
-                      refreshTrigger={dataMutationTick}
+                      refreshTrigger={getTabRefreshTrigger('reports')}
                     />
                   </div>
                 )}
@@ -665,7 +699,7 @@ export default function App() {
                   <div className={activeMenu === 'other-activities' ? 'block' : 'hidden'}>
                     <OtherActivitiesReportView
                       categories={bootstrapData.categories}
-                      refreshTrigger={dataMutationTick}
+                      refreshTrigger={getTabRefreshTrigger('other-activities')}
                     />
                   </div>
                 )}
@@ -699,7 +733,7 @@ export default function App() {
                       highlightedCoeffKey={highlightedCoeffKey}
                       onNavigateToDefinition={handleNavigateToDefinitionFromSettings}
                       onNavigateToTableRow={handleNavigateToTableRowFromSettings}
-                      onNavigateToProfile={() => handleSelectCoreSection('profile')}
+                      onNavigateToProfile={handleNavigateToProfile}
                     />
                   </div>
                 )}
@@ -708,7 +742,7 @@ export default function App() {
                   <div className={activeMenu === 'profile' ? 'block' : 'hidden'}>
                     <UserProfileView
                       subjects={bootstrapData.subjects}
-                      refreshTrigger={dataMutationTick}
+                      refreshTrigger={getTabRefreshTrigger('profile')}
                       onSignOut={handleSignOutAccount}
                     />
                   </div>
@@ -726,8 +760,8 @@ export default function App() {
       <MobileBottomNav
         activeMenu={activeMenu}
         isMorePopoverOpen={isMorePopoverOpen}
-        onToggleMorePopover={() => setIsMorePopoverOpen((prev) => !prev)}
-        onCloseMorePopover={() => setIsMorePopoverOpen(false)}
+        onToggleMorePopover={handleToggleMorePopover}
+        onCloseMorePopover={handleCloseMorePopover}
         onSelectMenu={handleSelectMenu}
         onSelectMoreItem={handleSelectCoreSection}
       />
