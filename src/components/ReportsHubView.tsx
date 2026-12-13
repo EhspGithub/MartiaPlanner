@@ -56,13 +56,19 @@ import {
   getCardGradientTheme,
   calculateAllSubjectsProgressions,
 } from '../utils/analyticsEngine.ts';
-import type {
-  AnalyticsFilterMode,
-  ChartDisplayMode,
+import {
+  ShamsiDateField,
+  type ChartDisplayMode,
 } from './ShamsiDateField.tsx';
-import { ReportTimeframeBar } from './ReportTimeframeBar.tsx';
 import { SubjectLevelCard } from './LevelIdentityCard.tsx';
-import { SubjectsLevelMap } from './SubjectsLevelMap.tsx';
+import {
+  computeSubjectChapterAnalytics,
+  resolveLeagueTimeframeRange,
+  type LeagueTimeframePreset,
+} from '../utils/chapterAnalytics.ts';
+import { SubjectLeagueMap } from './league/SubjectLeagueMap.tsx';
+import { SubjectAnalyticsPanel } from './league/SubjectAnalyticsPanel.tsx';
+import { SubjectAnalyticsBottomSheet } from './league/SubjectAnalyticsBottomSheet.tsx';
 
 interface ReportsHubViewProps {
   subjects: Subject[];
@@ -146,13 +152,13 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   // Default internal view in «کارنامه دروس» is «گزارش هر درس» ('single')
   const [subjectSubMode, setSubjectSubMode] = useState<SubjectReportSubMode>('single');
 
-  // Timeframe Filter State (Daily, Weekly with offset, Monthly Jalali with offset, Custom)
-  const [filterMode, setFilterMode] = useState<AnalyticsFilterMode>('weekly');
-  const [singleDate, setSingleDate] = useState<string>(todayIso);
-  const [weekOffset, setWeekOffset] = useState<number>(0);
-  const [monthOffset, setMonthOffset] = useState<number>(0);
+  // 7-Preset Shamsi Timeframe Filter State (Phase 3.3)
+  // NOTE: Never alters Subject League XP or Level (those always use allTimePlans!)
+  const [timeframePreset, setTimeframePreset] = useState<LeagueTimeframePreset>('last_7d');
   const [customStart, setCustomStart] = useState<string>(addDaysISO(todayIso, -6));
   const [customEnd, setCustomEnd] = useState<string>(todayIso);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
+  const [showLegacyFullDetails, setShowLegacyFullDetails] = useState<boolean>(false);
 
   // Subject selection state
   const activeSubjectsList = useMemo(
@@ -221,50 +227,48 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   useEffect(() => {
     setSingleTimeChartMode('aggregate');
     setSingleScoreChartMode('aggregate');
-  }, [filterMode, singleDate, weekOffset, monthOffset, customStart, customEnd, selectedSingleSubjectId]);
+  }, [timeframePreset, customStart, customEnd, selectedSingleSubjectId]);
 
-  const activeDateRange = useMemo(() => {
-    if (filterMode === 'daily') {
-      return {
-        start: singleDate,
-        end: singleDate,
-        label: `روزانه (${formatJalaliFull(singleDate)})`,
-      };
-    }
-    if (filterMode === 'weekly') {
-      const refIso = addDaysISO(todayIso, weekOffset * 7);
-      const wDays = getPersianWeekDays(refIso);
-      return {
-        start: wDays[0].isoDate,
-        end: wDays[6].isoDate,
-        label: `هفتگی (${formatJalaliCompact(wDays[0].isoDate)} تا ${formatJalaliCompact(
-          wDays[6].isoDate
-        )})`,
-      };
-    }
-    if (filterMode === 'monthly') {
-      const mRange = getJalaliMonthRangeByOffset(todayIso, monthOffset);
-      return {
-        start: mRange.startIso,
-        end: mRange.endIso,
-        label: `ماهانه (${mRange.monthLabel})`,
-      };
-    }
-    const s = customStart <= customEnd ? customStart : customEnd;
-    const e = customStart <= customEnd ? customEnd : customStart;
-    return {
-      start: s,
-      end: e,
-      label: `بازه دلخواه (${formatJalaliCompact(s)} تا ${formatJalaliCompact(e)})`,
-    };
-  }, [filterMode, singleDate, weekOffset, monthOffset, customStart, customEnd, todayIso]);
-
-  const dateIsoList = useMemo(
-    () => getDateRangeISOList(activeDateRange.start, activeDateRange.end),
-    [activeDateRange.start, activeDateRange.end]
+  const activeDateRange = useMemo(
+    () =>
+      resolveLeagueTimeframeRange({
+        preset: timeframePreset,
+        todayIso,
+        customStart,
+        customEnd,
+      }),
+    [timeframePreset, todayIso, customStart, customEnd]
   );
 
-  // Fetch all-time plans (for independent permanent Subject Levels & Staircase Map)
+  // Clamp dateIsoList cleanly for 'all_time' / 'academic_year' to actual data bounds (never iterating 80 years!)
+  const effectiveTrendBounds = useMemo(() => {
+    if (timeframePreset !== 'all_time') {
+      return {
+        start: activeDateRange.start,
+        end:
+          timeframePreset === 'academic_year' && activeDateRange.end > todayIso
+            ? todayIso
+            : activeDateRange.end,
+      };
+    }
+    if (allTimePlans.length === 0) {
+      return { start: todayIso, end: todayIso };
+    }
+    let minD = todayIso;
+    let maxD = todayIso;
+    for (const p of allTimePlans) {
+      if (p.plan_date < minD) minD = p.plan_date;
+      if (p.plan_date > maxD) maxD = p.plan_date;
+    }
+    return { start: minD, end: maxD };
+  }, [timeframePreset, activeDateRange.start, activeDateRange.end, allTimePlans, todayIso]);
+
+  const dateIsoList = useMemo(
+    () => getDateRangeISOList(effectiveTrendBounds.start, effectiveTrendBounds.end),
+    [effectiveTrendBounds.start, effectiveTrendBounds.end]
+  );
+
+  // Fetch all-time plans (for independent permanent Subject Levels & Vertical League Map)
   // plus budgets for the active timeframe (silently on subsequent refreshes)
   useEffect(() => {
     let active = true;
@@ -325,6 +329,76 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       null,
     [allSubjectsProgressions, selectedSingleSubjectId]
   );
+
+  const selectedSubjectEntity = useMemo<Subject | null>(() => {
+    const found = activeSubjectsList.find(
+      (s) => s.id === (selectedSubjectProgression?.subjectId || selectedSingleSubjectId)
+    );
+    if (found) return found;
+    if (!selectedSubjectProgression) return null;
+    return {
+      id: selectedSubjectProgression.subjectId,
+      name: selectedSubjectProgression.subjectName,
+      grade_level: selectedSubjectProgression.gradeLevel,
+      unit_type_label: 'فصل',
+      color_code: '#0f766e',
+      sort_order: 99,
+      is_archived: 0,
+      units: [],
+    };
+  }, [activeSubjectsList, selectedSubjectProgression, selectedSingleSubjectId]);
+
+  const subjectColorMap = useMemo(() => {
+    const map = new Map<string, string>();
+    const paletteFallback = [
+      '#0f766e',
+      '#2563eb',
+      '#7c3aed',
+      '#d97706',
+      '#e11d48',
+      '#0284c7',
+      '#16a34a',
+      '#c026d3',
+    ];
+    activeSubjectsList.forEach((s, i) => {
+      const hex =
+        s.color_code && s.color_code.startsWith('#')
+          ? s.color_code
+          : paletteFallback[i % paletteFallback.length];
+      map.set(s.id, hex);
+    });
+    return map;
+  }, [activeSubjectsList]);
+
+  const selectedChapterAnalytics = useMemo(() => {
+    if (!selectedSubjectEntity) return null;
+    return computeSubjectChapterAnalytics({
+      subject: selectedSubjectEntity,
+      allTimePlans,
+      startDate: activeDateRange.start,
+      endDate: activeDateRange.end,
+      todayIso,
+      timeframeLabel: activeDateRange.label,
+      prevStartDate: activeDateRange.prevStart,
+      prevEndDate: activeDateRange.prevEnd,
+    });
+  }, [
+    selectedSubjectEntity,
+    allTimePlans,
+    activeDateRange.start,
+    activeDateRange.end,
+    activeDateRange.label,
+    activeDateRange.prevStart,
+    activeDateRange.prevEnd,
+    todayIso,
+  ]);
+
+  const handleSelectSubjectFromMap = (subjectId: string) => {
+    setSelectedSingleSubjectId(subjectId);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileSheetOpen(true);
+    }
+  };
 
   // Evaluate all subjects across the selected timeframe
   const allSubjectsAnalytics: SubjectAnalyticalSummary[] = useMemo(() => {
@@ -788,23 +862,81 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       </div>
 
       {/* =====================================================================
-          2. COMPACT SINGLE-ROW DESKTOP / 2-ROW MOBILE TIMEFRAME SELECTOR
+          2. 7-PRESET SHAMSI TIMEFRAME FILTER BAR (Phase 3.3)
+          Applies strictly to periodic analytics & chapter reports — never changes League XP/Level!
       ===================================================================== */}
-      <ReportTimeframeBar
-        filterMode={filterMode}
-        onChangeFilterMode={setFilterMode}
-        singleDate={singleDate}
-        onChangeSingleDate={setSingleDate}
-        weekOffset={weekOffset}
-        onChangeWeekOffset={setWeekOffset}
-        monthOffset={monthOffset}
-        onChangeMonthOffset={setMonthOffset}
-        customStart={customStart}
-        customEnd={customEnd}
-        onChangeCustomStart={setCustomStart}
-        onChangeCustomEnd={setCustomEnd}
-        activeRangeHint={activeDateRange.label}
-      />
+      <div className="mp-card rounded-[20px] px-3 py-2.5 sm:px-4 sm:py-3 space-y-2.5 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+            {(
+              [
+                { id: 'today', label: 'امروز' },
+                { id: 'last_7d', label: '۷ روز اخیر' },
+                { id: 'last_30d', label: '۳۰ روز اخیر' },
+                { id: 'current_jalali_month', label: 'ماه جاری شمسی' },
+                { id: 'academic_year', label: 'سال تحصیلی' },
+                { id: 'all_time', label: 'کل دوره' },
+                { id: 'custom', label: 'بازه دلخواه' },
+              ] as const
+            ).map((opt) => {
+              const isSelected = timeframePreset === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTimeframePreset(opt.id)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap min-h-[34px] ${
+                    isSelected
+                      ? 'mp-btn-primary text-white shadow-xs'
+                      : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0">
+            بازه گزارش: <strong className="text-slate-800 dark:text-slate-200">{activeDateRange.label}</strong>
+          </div>
+        </div>
+
+        {timeframePreset === 'custom' && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 shrink-0">
+                از تاریخ:
+              </span>
+              <div className="flex-1 min-w-0">
+                <ShamsiDateField
+                  selectedIso={customStart}
+                  onSelectIso={setCustomStart}
+                  compact
+                  shortFormat
+                  hideTodaySuffix
+                  fullWidth
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 shrink-0">
+                تا تاریخ:
+              </span>
+              <div className="flex-1 min-w-0">
+                <ShamsiDateField
+                  selectedIso={customEnd}
+                  onSelectIso={setCustomEnd}
+                  compact
+                  shortFormat
+                  hideTodaySuffix
+                  fullWidth
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -1358,35 +1490,103 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           </div>
         ) : (
           /* =================================================================
-             SINGLE-SUBJECT DEDICATED REPORT («گزارش هر درس»)
+             SINGLE-SUBJECT LEAGUE MAP + DYNAMIC SUBJECT & CHAPTER ANALYTICS
+             Desktop (lg+): 2-Column (Right ~42%: Vertical 13-Level Map | Left ~58%: Sticky Subject Analytics)
+             Mobile (<lg): Full-width Vertical Map + Tap-to-Open Bottom Sheet
           ================================================================= */
-          <div ref={singleReportSectionRef} className="space-y-6 min-w-0">
-            {/* Subject Selector Bar */}
-            <div className="mp-card rounded-[22px] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <span>انتخاب درس جهت مشاهده کارنامه تخصصی:</span>
+          <div ref={singleReportSectionRef} className="space-y-5 min-w-0">
+            {/* Compact Subject Quick Selector Bar (Bidirectionally synced with League Map) */}
+            <div className="mp-card rounded-[20px] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-900 dark:text-white min-w-0">
+                <BookOpen className="w-4 h-4 text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)] shrink-0" />
+                <span className="truncate">انتخاب سریع درس:</span>
               </div>
 
-              <select
-                value={selectedSingleSubjectId}
-                onChange={(e) => setSelectedSingleSubjectId(e.target.value)}
-                className="w-full sm:w-72 rounded-xl border border-indigo-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-extrabold text-slate-900 dark:text-white"
-              >
-                {allSubjectsAnalytics.map((subj) => (
-                  <option key={subj.subjectId} value={subj.subjectId}>
-                    {subj.subjectName} (پایه {subj.gradeLevel})
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <select
+                  aria-label="انتخاب درس"
+                  value={selectedSingleSubjectId}
+                  onChange={(e) => {
+                    setSelectedSingleSubjectId(e.target.value);
+                  }}
+                  className="flex-1 sm:w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-extrabold text-slate-900 dark:text-white cursor-pointer"
+                >
+                  {allSubjectsAnalytics.map((subj) => (
+                    <option key={subj.subjectId} value={subj.subjectId}>
+                      {subj.subjectName} (پایه {subj.gradeLevel})
+                    </option>
+                  ))}
+                </select>
+
+                {/* Mobile quick-open Analytics button for selected subject */}
+                {selectedSubjectProgression && selectedChapterAnalytics && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileSheetOpen(true)}
+                    className="lg:hidden mp-btn-primary px-3 py-2 rounded-xl text-xs font-extrabold text-white whitespace-nowrap cursor-pointer shrink-0"
+                  >
+                    تحلیل درس
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Independent Dedicated Subject Level Card */}
-            {selectedSubjectProgression && (
-              <SubjectLevelCard progression={selectedSubjectProgression} />
-            )}
+            {/* 2-COLUMN DESKTOP / 1-COLUMN MOBILE WORKSPACE */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start min-w-0">
+              {/* RIGHT COLUMN (~42%): Vertical 13-Level × 3-Step League Map */}
+              <div className="lg:col-span-5 min-w-0">
+                <SubjectLeagueMap
+                  subjectProgressions={allSubjectsProgressions}
+                  subjectColorMap={subjectColorMap}
+                  selectedSubjectId={selectedSubjectProgression?.subjectId || selectedSingleSubjectId}
+                  onSelectSubject={handleSelectSubjectFromMap}
+                />
+              </div>
 
-            {singleSubjectSummary && (
+              {/* LEFT COLUMN (~58%, Sticky on Desktop): Dynamic Subject & Chapter Analytics Panel */}
+              <div className="hidden lg:block lg:col-span-7 lg:sticky lg:top-[76px] min-w-0">
+                {selectedSubjectProgression && selectedChapterAnalytics ? (
+                  <SubjectAnalyticsPanel
+                    progression={selectedSubjectProgression}
+                    chapterAnalytics={selectedChapterAnalytics}
+                    subjectColorHex={
+                      subjectColorMap.get(selectedSubjectProgression.subjectId) || '#0f766e'
+                    }
+                    showFullDetailsButton
+                    isFullDetailsOpen={showLegacyFullDetails}
+                    onToggleFullDetails={() => setShowLegacyFullDetails((v) => !v)}
+                  />
+                ) : (
+                  <div className="mp-card rounded-[24px] p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
+                    یک درس را از نقشه سطوح انتخاب کنید تا تحلیل کامل و مقایسه فصل‌های آن نمایش داده شود.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Mobile Bottom Sheet for Tapped Subject */}
+            <SubjectAnalyticsBottomSheet
+              isOpen={mobileSheetOpen}
+              progression={selectedSubjectProgression}
+              chapterAnalytics={selectedChapterAnalytics}
+              subjectColorHex={
+                selectedSubjectProgression
+                  ? subjectColorMap.get(selectedSubjectProgression.subjectId) || '#0f766e'
+                  : '#0f766e'
+              }
+              onClose={() => setMobileSheetOpen(false)}
+              onOpenFullDetails={() => setShowLegacyFullDetails(true)}
+            />
+
+            {/* PRESERVED DEEP-DIVE DETAILS (Toggleable on demand so zero existing features are lost!) */}
+            {showLegacyFullDetails && (
+              <div className="space-y-6 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                {/* Independent Dedicated Subject Level Card (including full penalty/demotion ledger) */}
+                {selectedSubjectProgression && (
+                  <SubjectLevelCard progression={selectedSubjectProgression} />
+                )}
+
+                {singleSubjectSummary && (
               <>
                 {/* 6 UNIFORM 2-LINE STATISTICAL CARDS */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -2119,25 +2319,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 )}
               </>
             )}
+              </div>
+            )}
           </div>
           )}
-
-          {/* =================================================================
-              ALL-TIME SUBJECTS STAIRCASE PROGRESSION MAP («نقشه سطح و پیشرفت دروس»)
-          ================================================================= */}
-          <SubjectsLevelMap
-            subjectProgressions={allSubjectsProgressions}
-            onInspectSubjectReport={(subjectId) => {
-              setSelectedSingleSubjectId(subjectId);
-              setSubjectSubMode('single');
-              setTimeout(() => {
-                singleReportSectionRef.current?.scrollIntoView({
-                  behavior: 'smooth',
-                  block: 'start',
-                });
-              }, 60);
-            }}
-          />
         </div>
       )}
     </div>

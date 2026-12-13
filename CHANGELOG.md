@@ -4,6 +4,14 @@
 
 ---
 
+## [1.36.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
+### بازطراحی عمودی نقشه ۱۳ سطح و ۳۹ پله لیگ دروس، تحلیل و مقایسه فصل‌های هر کتاب و بینش هوشمند یادگیری (Feature Release)
+- **نقشه عمودی لیگ دروس (`src/components/league/SubjectLeagueMap.tsx`، `LeagueLevelCard.tsx`، `LeagueStepRow.tsx`، `LeagueLevelBadge3D.tsx`، `SubjectChip.tsx`):** تبدیل نقشه افقی قبلی به ستون عمودی ۱۳ سطح (`Stone` در پایین تا `Black Diamond` در بالا) با سپر سه‌بعدی اختصاصی هر سطح، ۳ ردیف افقی مجزا برای پله‌های `۳`، `۲` و `۱`، جستجوی درس، دکمه «جایگاه درس»، فیلتر «همه سطوح / فقط سطوح دارای درس»، پیمایش خودکار به درس فعال و مودال راهنمای ۱۳ سطح.
+- **تجربه واکنش‌گرا در دسکتاپ و موبایل (`src/components/ReportsHubView.tsx`، `src/components/league/SubjectAnalyticsBottomSheet.tsx`):** چیدمان دو ستونه در دسکتاپ (نقشه عمودی + پنل تحلیل Sticky) و تک‌ستونه + Bottom Sheet کشویی با قابلیت تمام‌صفحه و پشتیبانی دکمه برگشت اندروید در موبایل، بدون سرریز افقی (`0px`) در عرض‌های `320px` تا `1920px`.
+- **موتور تحلیل و مقایسه فصل‌ها + بینش هوشمند (`src/utils/chapterAnalytics.ts`، `SubjectProgressCard.tsx`، `ChapterComparison.tsx`، `ChapterAnalyticsChart.tsx`، `ChapterAnalyticsTable.tsx`، `ChapterDetailsPanel.tsx`، `SmartLearningInsights.tsx`):** افزودن ۷ بازه زمانی شمسی (امروز، ۷ روز، ۳۰ روز، ماه جاری شمسی، سال تحصیلی ۱ مهر تا ۳۱ شهریور، کل دوره، بازه دلخواه)، مقایسه فصل‌ها با ۳ شاخص اصلی + ۷ شاخص تکمیلی، نمای نمودار و جدول، مرتب‌سازی ۳ حالته، پنجره جزئیات و روند هر فصل و موتور بینش هوشمند آفلاین با حفظ کامل و دست‌نخورده فرمول‌های قبلی XP و لیگ در `src/utils/analyticsEngine.ts`.
+
+---
+
 ## [1.35.1] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
 ### اتصال کلید عمومی نهایی Martia License Manager، تطبیق کامل پروتکل Martia-v1 و درج اطلاعات تماس پشتیبانی (Production Licensing Ready)
 - **کلید عمومی نهایی و اطلاعات خرید (`src/config/licenseConfig.ts`):** جایگزینی کلید عمومی واقعی `Ed25519` صادرشده از `Martia License Manager` (۴۳ کاراکتر Base64URL بدون padding / ۳۲ بایت خام) و ثبت آیدی تلگرام و شماره تماس رسمی پشتیبانی در راهنمای خرید لایسنس.

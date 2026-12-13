@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.35.1';
+export const APP_VERSION = '1.36.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.36.0',
+    tag: 'v1.36.0',
+    title: 'بازطراحی عمودی نقشه ۱۳ سطح و ۳۹ پله لیگ دروس، سیستم تحلیل و مقایسه فصل‌های هر کتاب و بینش هوشمند یادگیری',
+    changes: [
+      'بازطراحی کامل نقشه سطوح «لیگ دروس» به ساختار عمودی ۱۳ کارت سطح (از Stone در پایین تا Black Diamond در بالا) با نشان سپر سه‌بعدی متناسب با جنس هر سطح، ۳ ردیف افقی مجزا برای پله‌های ۳، ۲ و ۱، چیپ‌های خوانای دروس با Flex-Wrap، جستجوی درس، دکمه جایگاه درس، فیلتر سطوح دارای درس و راهنمای ۱۳ سطح',
+      'چیدمان واکنش‌گرا در دسکتاپ (دو ستونه با پنل تحلیل Sticky) و موبایل (نقشه تمام‌عرض + SubjectAnalyticsBottomSheet با دکمه تمام‌صفحه، رعایت Safe Area و سازگاری با دکمه برگشت اندروید) بدون سرریز افقی در تمامی عرض‌ها',
+      'ساخت موتور خالص تحلیل فصل‌های کتاب (src/utils/chapterAnalytics.ts) با پشتیبانی از ۷ بازه زمانی شمسی (شامل سال تحصیلی ۱ مهر تا ۳۱ شهریور)، مقایسه فصل‌ها در ۳ شاخص اصلی + ۷ شاخص تکمیلی، نمای نمودار و جدول، ۳ حالت مرتب‌سازی، پنجره جزئیات و روند هر فصل (ChapterDetailsPanel) و موتور بینش هوشمند آفلاین با حفظ ۱۰۰٪ فرمول‌های XP، سطح، پله، جریمه، M-Depth و پیوستگی',
+    ],
+  },
   {
     version: '1.35.1',
     tag: 'v1.35.1',
