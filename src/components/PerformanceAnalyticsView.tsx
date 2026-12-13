@@ -89,13 +89,13 @@ interface ChartModeToggleProps {
 }
 
 const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => (
-  <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-[#EFEAFF] dark:bg-slate-800/90 border border-[#DDD4FF] dark:border-slate-700/70 shrink-0">
+  <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-[#EFEAFF] dark:bg-slate-800/90 border border-[var(--mp-border-strong)] dark:border-slate-700/70 shrink-0">
     <button
       type="button"
       onClick={() => onChange('aggregate')}
       className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
  mode === 'aggregate'
- ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+ ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-700)] dark:text-violet-300 border border-[var(--mp-border-strong)] dark:border-slate-700'
  : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
  }`}
     >
@@ -106,7 +106,7 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
       onClick={() => onChange('daily')}
       className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
  mode === 'daily'
- ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+ ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-700)] dark:text-violet-300 border border-[var(--mp-border-strong)] dark:border-slate-700'
  : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
  }`}
     >
@@ -692,8 +692,8 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         {/* Comparison Period A Selector when showComparison is active */}
         {showComparison && (
           <div className="mp-card rounded-[20px] p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2 font-extrabold text-[#5B21B6] dark:text-[#DDD6FE]">
-              <GitCompare className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD]" />
+            <div className="flex items-center gap-2 font-extrabold text-[var(--mp-brand-600)] dark:text-[#DDD6FE]">
+              <GitCompare className="w-4 h-4 text-[var(--mp-brand-600)] dark:text-violet-300" />
               <span>انتخاب بازه اول (دوره پایه جهت مقایسه با بازه فعلی):</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto">
@@ -1001,7 +1001,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       <Bar
                         dataKey="plannedStudyMins"
                         name="زمان پیش‌بینی"
-                        fill="#94a3b8"
+                        fill="var(--mp-ink-muted)"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={34}
                       />
@@ -1301,7 +1301,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         type="monotone"
                         dataKey="scoreE"
                         name="امتیاز آموزشی (E)"
-                        stroke="#4f46e5"
+                        stroke="var(--mp-chart-primary)"
                         strokeWidth={2.5}
                         connectNulls
                         dot={{ r: 3 }}
@@ -1550,7 +1550,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                           dataKey="actualStudyMins"
                           stackId="budget"
                           name="آموزشی و مطالعه"
-                          fill="#4f46e5"
+                          fill="var(--mp-chart-primary)"
                           maxBarSize={36}
                         />
                         <Bar

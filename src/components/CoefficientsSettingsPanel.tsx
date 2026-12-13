@@ -373,7 +373,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       {/* Confirmation Modal for Reset All Coefficients */}
       {confirmResetAllOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <div className="mp-modal-surface w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <RotateCcw className="w-5 h-5" />

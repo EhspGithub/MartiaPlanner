@@ -322,10 +322,10 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/55 p-3 sm:p-6">
       <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[88dvh] flex flex-col overflow-hidden">
         {/* 1.2 Compact Header */}
-        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
+        <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-black text-[#1E1B4B] dark:text-white whitespace-nowrap truncate">
+              <h2 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap truncate">
                 {showPriorityWarning
                   ? 'هشدار ترتیب اولویت فعالیت‌ها'
                   : showTransferConfirm
@@ -434,7 +434,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
+            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
               <button
                 type="button"
                 disabled={submitting}
@@ -501,7 +501,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 grid grid-cols-2 gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
+            <div className="shrink-0 grid grid-cols-2 gap-2 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
               <button
                 type="button"
                 disabled={submitting}
@@ -766,7 +766,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
             </div>
 
             {/* Pinned Footer Actions */}
-            <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
+            <div className="shrink-0 flex items-center justify-between gap-2 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
               {plan.performance && !isReadOnlyObserver ? (
                 <button
                   type="button"

@@ -191,7 +191,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                 </div>
 
                 <div className="relative z-10 shrink-0 flex items-center justify-center">
-                  <BannerIllustration3D primary="goal" secondary="books" size="md" />
+                  <BannerIllustration3D primary="stats" secondary="trophy" size="md" />
                 </div>
               </div>
 
@@ -554,24 +554,24 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   type="button"
                   onClick={() => setIsXpVelocityOpen((prev) => !prev)}
                   aria-expanded={isXpVelocityOpen}
-                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[#F5F2FF]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
+                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[var(--mp-surface-soft)]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[#6D28D9] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
+                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[var(--mp-brand-700)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
                       <Activity className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                         تحلیل روند پیشرفت و رشد تحصیلی
                       </div>
-                      <div className="text-[11px] font-bold text-[#7C3AED] dark:text-[#C4B5FD] truncate">
+                      <div className="text-[11px] font-bold text-[var(--mp-brand-600)] dark:text-violet-300 truncate">
                         {isXpVelocityOpen ? 'بستن پنج شاخص تحلیلی' : 'مشاهده پنج شاخص تحلیلی'}
                       </div>
                     </div>
                   </div>
 
                   <div
-                    className={`w-8 h-8 rounded-full border border-[#DDD4FF] dark:border-white/15 bg-[#F7F5FF] dark:bg-white/5 flex items-center justify-center text-[#6D28D9] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
+                    className={`w-8 h-8 rounded-full border border-[var(--mp-border-strong)] dark:border-white/15 bg-[var(--mp-surface-soft)] dark:bg-white/5 flex items-center justify-center text-[var(--mp-brand-700)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
  isXpVelocityOpen ? 'rotate-180' : ''
  }`}
                   >
@@ -709,24 +709,24 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   type="button"
                   onClick={() => setIsXpHistoryOpen((prev) => !prev)}
                   aria-expanded={isXpHistoryOpen}
-                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[#F5F2FF]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
+                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[var(--mp-surface-soft)]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[#7C3AED] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
+                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[var(--mp-brand-600)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
                       <History className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                         تاریخچه ارتقا، تنزل و تغییرات XP
                       </div>
-                      <div className="text-[11px] font-bold text-[#7C3AED] dark:text-[#C4B5FD] truncate">
+                      <div className="text-[11px] font-bold text-[var(--mp-brand-600)] dark:text-violet-300 truncate">
                         {isXpHistoryOpen ? 'بستن کارنامه تغییرات' : 'مشاهده کارنامه تغییرات'}
                       </div>
                     </div>
                   </div>
 
                   <div
-                    className={`w-8 h-8 rounded-full border border-[#DDD4FF] dark:border-white/15 bg-[#F7F5FF] dark:bg-white/5 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
+                    className={`w-8 h-8 rounded-full border border-[var(--mp-border-strong)] dark:border-white/15 bg-[var(--mp-surface-soft)] dark:bg-white/5 flex items-center justify-center text-[var(--mp-brand-600)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
  isXpHistoryOpen ? 'rotate-180' : ''
  }`}
                   >

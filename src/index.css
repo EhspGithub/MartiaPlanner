@@ -649,17 +649,11 @@ html[data-custom-header='true'] .mp-header-orange .mp-header-control:hover:not(:
 }
 
 .mp-pastel-interactive {
-  transition: border-color 150ms ease, filter 150ms ease;
+  transition: border-color 150ms ease;
 }
 
 .mp-pastel-interactive:hover {
-  border-color: var(--mp-border-strong);
-  filter: brightness(0.985);
-}
-
-.dark .mp-pastel-interactive:hover {
-  border-color: var(--mp-border-strong);
-  filter: brightness(1.06);
+  border-color: var(--mp-brand-500);
 }
 
 /* Clean Soft Icon Tile (No heavy shadows) */
@@ -782,13 +776,8 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
 
 /* Single Unified Dock Frame straddling bottom edge of Planning Banner (No nested layers/shadows) */
 .mp-filter-dock {
-  background-color: #fffaf3;
-  border: 1px solid rgba(234, 88, 12, 0.28);
-}
-
-.dark .mp-filter-dock {
-  background-color: #1f1a38;
-  border-color: rgba(251, 146, 60, 0.32);
+  background-color: var(--mp-canvas-elevated);
+  border: 1px solid var(--mp-border-strong);
 }
 
 /* Clean Surface Pill/Button (No transform, no shadow jump) */
@@ -855,7 +844,7 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
   }
 
   .mp-main-mobile-pad-home {
-    padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -971,4 +960,126 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
   .martia-spring-modal {
     animation: none !important;
   }
+}
+
+/* A single responsive grid keeps the same reading order at every width. */
+.mp-home {
+  --shortcut-gap: clamp(8px, 1.2svh, 12px);
+  --art-size: clamp(68px, 20vw, 94px);
+}
+.mp-home .mp-hero-home-unified {
+  padding: clamp(10px, 1.6svh, 16px) 4%;
+}
+.mp-home-art {
+  width: calc(var(--art-size) * 1.4);
+  height: var(--art-size);
+  justify-content: flex-end;
+  --illustration-size: var(--art-size);
+}
+.mp-home-art > span {
+  --illustration-size: calc(var(--art-size) * .64);
+  bottom: 0;
+  display: flex;
+}
+.mp-home h2 {
+  margin: 1em 0 .45em;
+}
+.mp-shortcuts {
+  gap: var(--shortcut-gap);
+}
+.mp-shortcuts button {
+  --illustration-size: clamp(38px, 5.6svh, 50px);
+  min-height: clamp(76px, 11.4svh, 104px);
+  border-radius: 17px;
+  padding: 6px 4px;
+  gap: 4px;
+  font-size: clamp(12px, 3.5vw, 14px);
+}
+@media (min-width: 768px) {
+  .mp-home {
+    --shortcut-gap: clamp(12px, 1.35vw, 22px);
+    --art-size: clamp(106px, min(13vw, 21svh), 176px);
+  }
+  .mp-home .mp-hero-home-unified {
+    padding: clamp(18px, 2.7svh, 32px) 4%;
+  }
+  .mp-shortcuts button {
+    --illustration-size: clamp(48px, 8.4svh, 72px);
+    min-height: clamp(144px, 21.5svh, 210px);
+    border-radius: 22px;
+    padding: 12px 6px;
+    font-size: clamp(14px, 1.25vw, 19px);
+    gap: 6px;
+  }
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  .mp-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mp-shortcuts button {
+    --illustration-size: 50px;
+    min-height: 135px;
+  }
+}
+@media (max-width: 359px) {
+  .mp-shortcuts button {
+    min-height: 72px;
+  }
+}
+@media (max-height: 720px) {
+  .mp-home h2 { margin: .5em 0 .3em; }
+  .mp-home .mp-hero-home-unified p { -webkit-line-clamp: 1; }
+}
+
+/* Keep the mint preset continuous behind the fixed docks. */
+html:not(.dark)[data-theme-preset='calm-mint'] {
+  --mp-canvas-gradient: none;
+  --mp-bottom-dock-bg: var(--mp-canvas);
+  --mp-header-bg: linear-gradient(110deg, #10342f, #0d8079);
+  --mp-hero-home-bg: var(--mp-header-bg);
+  --mp-hero-bg: var(--mp-header-bg);
+  --mp-sidebar-active-bg: linear-gradient(110deg, #10736d, #105b56);
+  --mp-btn-primary-bg: var(--mp-sidebar-active-bg);
+}
+
+/* Shared field treatment. Keep native pickers and validation colors intact. */
+:where(input:not([type]), input:is([type=text], [type=number], [type=tel], [type=email], [type=password], [type=search], [type=url], [type=time], [type=date]), textarea, select).border:not([aria-invalid=true]):where(.border-slate-200,.border-slate-300,.border-gray-200) {
+  background-color: var(--mp-input-bg);
+  border-color: var(--mp-input-border);
+  color: var(--mp-ink-primary);
+}
+:where(input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+:root :is(input, select, textarea, button, a, [role=button]):focus-visible {
+  outline: 2px solid var(--mp-input-focus);
+  outline-offset: 2px;
+}
+:is(.mp-hero-home-unified, .mp-hero-violet, .mp-header-orange) button:focus-visible {
+  outline-color: currentColor;
+}
+:where(input, select, textarea) {
+  accent-color: var(--mp-brand-600);
+  max-width: 100%;
+}
+@media (pointer: coarse) {
+  :where(input:not([type]), input:is([type=text], [type=tel], [type=email], [type=password]), select).w-full:not([class*="h-"]) {
+    min-height: 44px;
+  }
+}
+.dark {
+  color-scheme: dark;
+}
+html.dark[data-theme-preset] {
+  --mp-surface-tint: color-mix(in srgb, var(--mp-brand-400) 18%, var(--mp-surface));
+  --mp-input-border: var(--mp-border-strong);
+  --mp-input-focus: var(--mp-brand-400);
+  --mp-chart-primary: var(--color-indigo-300);
+  --mp-chart-grid: var(--mp-border);
+  --color-slate-800: var(--mp-surface-soft);
+  --color-slate-900: var(--mp-surface);
+  --color-slate-950: var(--mp-canvas);
+}
+.mp-modal-surface {
+  overscroll-behavior: contain;
 }

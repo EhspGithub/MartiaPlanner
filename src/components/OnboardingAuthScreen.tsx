@@ -1,6 +1,6 @@
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import React, { useState } from 'react';
 import {
-  User,
   GraduationCap,
   Users,
   Briefcase,
@@ -188,7 +188,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.37.0',
+          version: currentBackup?.version || '1.37.1',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -222,9 +222,9 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   return (
     <div
       dir="rtl"
-      className="min-h-screen w-full flex items-center justify-center bg-student-canvas text-[#1E1B4B] dark:text-slate-100 p-4 sm:p-6"
+      className="min-h-screen w-full flex items-center justify-center bg-student-canvas text-[var(--mp-ink-primary)] dark:text-slate-100 p-4 sm:p-6"
     >
-      <div className="w-full max-w-xl mp-card rounded-[28px] overflow-hidden border border-[#E5E2F8] dark:border-[#2C2550]">
+      <div className="w-full max-w-xl mp-card rounded-[28px] overflow-hidden border border-[var(--mp-border)] dark:border-[var(--mp-border)]">
         {/* Top Brand Header */}
         <div className="mp-header-orange px-6 py-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -266,10 +266,8 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
           {/* RE-LOGIN VIEW */}
           {modeView === 'relogin' && existingAccount && (
             <div className="space-y-5">
-              <div className="rounded-2xl border border-indigo-100 dark:border-indigo-900/50 bg-indigo-50/60 dark:bg-indigo-950/30 p-4 flex items-center gap-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
-                  <User className="w-6 h-6" />
-                </div>
+              <div className="mp-pastel-sky rounded-[20px] p-4 flex items-center gap-3.5">
+                <MartiaIcon3D name="graduation" size={56} />
                 <div className="min-w-0 flex-1">
                   <div className="text-base font-black text-slate-900 dark:text-white truncate">
                     {existingAccount.fullName}
@@ -345,7 +343,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                         type="checkbox"
                         checked={clearLocalDataForNewAccount}
                         onChange={(e) => setClearLocalDataForNewAccount(e.target.checked)}
-                        className="rounded border-amber-400 text-[#6338F6] focus:ring-[#6338F6]"
+                        className="rounded border-amber-400 text-[var(--mp-brand-600)] focus:ring-[#6338F6]"
                       />
                       <span>پاک‌سازی فضای محلی برای حساب جدید</span>
                     </label>
@@ -368,14 +366,14 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                         onClick={() => setUserType(opt.id)}
                         className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer flex items-start gap-2.5 ${
  active
- ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
  }`}
                       >
                         <div
                           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
  active
- ? 'bg-[#6338F6] text-white'
+ ? 'bg-[var(--mp-brand-600)] text-white'
  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
  }`}
                         >
@@ -412,7 +410,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="مثلاً: مارتیا حسینی"
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[#6338F6] focus:outline-none min-h-[44px]"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                   />
                 </div>
 
@@ -432,7 +430,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="مثلاً: martia_student"
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:border-[#6338F6] focus:outline-none min-h-[44px]"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-mono font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                   />
                 </div>
 
@@ -448,7 +446,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                       id="onb-grade"
                       value={gradeLevel}
                       onChange={(e) => setGradeLevel(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[#6338F6] focus:outline-none min-h-[44px]"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                     >
                       {GRADE_LEVEL_OPTIONS.map((g) => (
                         <option key={g} value={g}>
@@ -473,7 +471,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     value={schoolName}
                     onChange={(e) => setSchoolName(e.target.value)}
                     placeholder="مثلاً: دبیرستان علامه حلی"
-                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[#6338F6] focus:outline-none min-h-[44px]"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                   />
                 </div>
               </div>
@@ -525,7 +523,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   onClick={() => setSelectedMode('offline')}
                   className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2.5 ${
  selectedMode === 'offline'
- ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
  }`}
                 >
@@ -533,14 +531,14 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center ${
  selectedMode === 'offline'
- ? 'bg-[#6338F6] text-white'
+ ? 'bg-[var(--mp-brand-600)] text-white'
  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
  }`}
                     >
                       <HardDrive className="w-5 h-5" />
                     </div>
                     {selectedMode === 'offline' && (
-                      <CheckCircle2 className="w-5 h-5 text-[#6338F6]" />
+                      <CheckCircle2 className="w-5 h-5 text-[var(--mp-brand-600)]" />
                     )}
                   </div>
                   <div className="text-sm font-black text-slate-900 dark:text-white">

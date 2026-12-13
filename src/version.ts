@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.37.0';
+export const APP_VERSION = '1.37.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.37.1',
+    tag: 'v1.37.1',
+    title: 'بهبود چیدمان واکنش‌گرای خانه، هماهنگی رنگ‌ها و خوانایی فرم‌ها',
+    changes: [
+      'یکپارچه‌سازی نمایش هشت میان‌بر خانه در موبایل، تبلت و دسکتاپ و رفع اسکرول اضافی',
+      'هماهنگی رنگ پنجره‌ها، نمودارها، ناوبری و تقویم با پالت انتخابی و حالت تیره',
+      'استفاده از آیکون‌های سه‌بعدی محلی در هدف‌های روزانه، تنظیمات، ورود و فعال‌سازی، با حفظ فیلدها و محاسبات',
+    ],
+  },
   {
     version: '1.37.0',
     tag: 'v1.37.0',

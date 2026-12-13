@@ -594,13 +594,13 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
             <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white whitespace-nowrap">
               جمع‌بندی و توصیه مشاوره‌ای
             </h2>
-            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F2EDFF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-violet-800/60">
+            <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#F2EDFF] dark:bg-violet-950/60 text-[var(--mp-brand-700)] dark:text-violet-300 border border-[var(--mp-border-strong)] dark:border-violet-800/60">
               {activeBundle.headlineBadge}
             </span>
           </div>
         </div>
 
-        <div className="mp-btn-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shrink-0 self-center text-[#6D28D9] dark:text-[#C4B5FD]">
+        <div className="mp-btn-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 shrink-0 self-center text-[var(--mp-brand-700)] dark:text-violet-300">
           <span className="hidden sm:inline-block text-[11px] font-extrabold whitespace-nowrap">
             {isOpen ? 'بستن جزئیات' : 'مشاهده تحلیل کامل'}
           </span>
@@ -1020,7 +1020,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
       {/* Header Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+          <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <div>
@@ -1028,7 +1028,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white whitespace-nowrap">
                 گزارش تحلیلی هفتگی
               </h2>
-              <span className="text-[11px] font-extrabold text-[#6D28D9] dark:text-[#C4B5FD]">
+              <span className="text-[11px] font-extrabold text-[var(--mp-brand-700)] dark:text-violet-300">
                 · {analysis.statusBadge}
               </span>
             </div>
@@ -1054,7 +1054,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
             className={`rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
  weekRefDate === todayIso
  ? 'mp-btn-primary'
- : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
+ : 'mp-btn-surface text-[var(--mp-brand-700)] dark:text-violet-300'
  }`}
           >
             هفته جاری

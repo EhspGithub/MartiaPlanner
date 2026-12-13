@@ -573,7 +573,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             onClick={() => void handleSwitchMode('offline')}
             className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2 ${
  !isOnlineMode
- ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-indigo-300'
  }`}
           >
@@ -582,7 +582,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center ${
  !isOnlineMode
- ? 'bg-[#6338F6] text-white'
+ ? 'bg-[var(--mp-brand-600)] text-white'
  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
  }`}
                 >
@@ -592,7 +592,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                   استفاده شخصی
                 </span>
               </div>
-              {!isOnlineMode && <CheckCircle2 className="w-5 h-5 text-[#6338F6] shrink-0" />}
+              {!isOnlineMode && <CheckCircle2 className="w-5 h-5 text-[var(--mp-brand-600)] shrink-0" />}
             </div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
               اطلاعات فقط روی دستگاه شما نگهداری می‌شود و از فضای کاری مشترک استفاده نمی‌کنید.
@@ -895,7 +895,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => void firebaseCloudSync.switchActiveWorkspace(ws.workspaceId)}
-                        className="text-right rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[#6338F6] p-3.5 transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2"
+                        className="text-right rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[var(--mp-brand-600)] p-3.5 transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <div className="text-sm font-black text-slate-900 dark:text-white truncate">
@@ -905,7 +905,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                             {ws.isOwner ? 'مالک' : WORKSPACE_ROLE_LABELS[ws.role]} • {toPersianDigits(ws.memberCount)} عضو
                           </div>
                         </div>
-                        <span className="rounded-xl bg-[#6338F6] text-white px-3 py-1.5 text-xs font-extrabold shrink-0">
+                        <span className="rounded-xl bg-[var(--mp-brand-600)] text-white px-3 py-1.5 text-xs font-extrabold shrink-0">
                           اتصال
                         </span>
                       </button>
@@ -922,7 +922,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-2xl bg-[var(--mp-brand-600)] text-white flex items-center justify-center shrink-0">
                         <PlusCircle className="w-5 h-5" />
                       </div>
                       <div>
@@ -969,7 +969,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         type="checkbox"
                         checked={migrateLocalData}
                         onChange={(e) => setMigrateLocalData(e.target.checked)}
-                        className="mt-0.5 rounded border-slate-300 text-[#6338F6] focus:ring-[#6338F6]"
+                        className="mt-0.5 rounded border-slate-300 text-[var(--mp-brand-600)] focus:ring-[#6338F6]"
                       />
                       <span className="font-medium text-slate-700 dark:text-slate-300 leading-relaxed">
                         انتقال اطلاعات مطالعاتی فعلی این دستگاه به فضای کاری جدید (اطلاعات قبلی شما حفظ می‌شود)
@@ -1173,7 +1173,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         type="checkbox"
                         checked={status.autoSyncEnabled}
                         onChange={(e) => firebaseCloudSync.setAutoSyncEnabled(e.target.checked)}
-                        className="rounded border-slate-300 text-[#6338F6] focus:ring-[#6338F6]"
+                        className="rounded border-slate-300 text-[var(--mp-brand-600)] focus:ring-[#6338F6]"
                       />
                       <span>همگام‌سازی خودکار</span>
                     </label>
@@ -1219,7 +1219,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                 <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-2xl bg-[var(--mp-brand-600)] text-white flex items-center justify-center shrink-0">
                         <KeyRound className="w-5 h-5" />
                       </div>
                       <div>
@@ -1401,7 +1401,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                                 type="checkbox"
                                 checked={inviteCanEdit}
                                 onChange={(e) => setInviteCanEdit(e.target.checked)}
-                                className="rounded border-slate-300 text-[#6338F6]"
+                                className="rounded border-slate-300 text-[var(--mp-brand-600)]"
                               />
                               <span>اجازه ویرایش اطلاعات</span>
                             </label>
@@ -1411,7 +1411,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                               type="checkbox"
                               checked={revokePrevOnRotate}
                               onChange={(e) => setRevokePrevOnRotate(e.target.checked)}
-                              className="rounded border-slate-300 text-[#6338F6]"
+                              className="rounded border-slate-300 text-[var(--mp-brand-600)]"
                             />
                             <span>لغو خودکار کدهای قبلی</span>
                           </label>
@@ -1684,7 +1684,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     className="w-full px-5 py-4 flex items-center justify-between text-xs sm:text-sm font-black text-slate-900 dark:text-white cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <FileClock className="w-4 h-4 text-[#6338F6]" />
+                      <FileClock className="w-4 h-4 text-[var(--mp-brand-600)]" />
                       <span>تاریخچه رویدادهای فضای کاری ({toPersianDigits(status.auditLogs.length)})</span>
                     </span>
                     {showAuditLogs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -1758,7 +1758,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       onClick={() => setIdentityTab('link')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
  identityTab === 'link'
- ? 'bg-[#6338F6] text-white'
+ ? 'bg-[var(--mp-brand-600)] text-white'
  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
  }`}
                     >
@@ -1769,7 +1769,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       onClick={() => setIdentityTab('recover')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
  identityTab === 'recover'
- ? 'bg-[#6338F6] text-white'
+ ? 'bg-[var(--mp-brand-600)] text-white'
  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
  }`}
                     >

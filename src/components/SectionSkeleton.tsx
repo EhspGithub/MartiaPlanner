@@ -103,10 +103,10 @@ export const SectionPageSkeleton: React.FC<{ menu?: ActiveMenu }> = ({ menu = 'p
               className="mp-card h-36 rounded-[24px] p-5 space-y-3"
             >
               <div className="flex items-center justify-between">
-                <div className="h-4 w-32 rounded-lg bg-[#EDE9FE] dark:bg-violet-950/60 martia-skeleton-shimmer" />
+                <div className="h-4 w-32 rounded-lg bg-[var(--mp-surface-tint)] dark:bg-violet-950/60 martia-skeleton-shimmer" />
                 <div className="w-8 h-8 rounded-xl bg-[#F3F0FF] dark:bg-violet-950/50 martia-skeleton-shimmer" />
               </div>
-              <div className="h-7 w-24 rounded-lg bg-[#EDE9FE] dark:bg-violet-950/60 martia-skeleton-shimmer" />
+              <div className="h-7 w-24 rounded-lg bg-[var(--mp-surface-tint)] dark:bg-violet-950/60 martia-skeleton-shimmer" />
               <div className="h-3 w-full rounded-full bg-[#F3F0FF] dark:bg-violet-950/40 martia-skeleton-shimmer" />
             </div>
           ))}

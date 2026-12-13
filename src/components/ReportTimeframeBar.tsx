@@ -51,15 +51,15 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
       <div className="flex flex-col lg:flex-row lg:flex-nowrap lg:items-center lg:justify-between gap-2 min-w-0">
         {/* Right/Top Cluster: Title (Desktop) + 4 Mode Buttons */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0 shrink-0">
-          <span className="hidden lg:inline-block xl:hidden text-[11px] font-extrabold text-[#1E1846] dark:text-slate-100 whitespace-nowrap shrink-0">
+          <span className="hidden lg:inline-block xl:hidden text-[11px] font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-100 whitespace-nowrap shrink-0">
             بازه زمانی:
           </span>
-          <span className="hidden xl:inline-block text-xs font-extrabold text-[#1E1846] dark:text-slate-100 whitespace-nowrap shrink-0">
+          <span className="hidden xl:inline-block text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-100 whitespace-nowrap shrink-0">
             انتخاب بازه زمانی گزارش:
           </span>
 
           {/* 4 Timeframe Mode Buttons — Always 1 Single Row on Mobile & Desktop */}
-          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-0.5 bg-[#F2EEFF] dark:bg-[#1E1A36] rounded-full border border-[#DDD4FF] dark:border-[#342C5C] w-full sm:w-auto min-w-0 shrink-0">
+          <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-0.5 bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] rounded-full border border-[var(--mp-border-strong)] dark:border-[var(--mp-border)] w-full sm:w-auto min-w-0 shrink-0">
             {MODE_OPTIONS.map((tab) => {
               const isSelected = filterMode === tab.id;
               return (
@@ -107,7 +107,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  weekOffset < 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 هفته قبل
@@ -118,7 +118,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  weekOffset === 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 هفته جاری
@@ -129,7 +129,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  weekOffset > 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 هفته بعد
@@ -148,7 +148,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  monthOffset < 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 ماه قبل
@@ -159,7 +159,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  monthOffset === 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 ماه جاری
@@ -170,7 +170,7 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
  monthOffset > 0
  ? 'mp-btn-primary text-white'
- : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
  }`}
               >
                 ماه بعد

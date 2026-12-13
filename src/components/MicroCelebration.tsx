@@ -176,7 +176,7 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs sm:text-[13.5px] font-black text-[#1E1846] dark:text-white truncate">
+              <span className="text-xs sm:text-[13.5px] font-black text-[var(--mp-ink-primary)] dark:text-white truncate">
                 تبریک! هدف برنامه‌ریزی این روز با موفقیت محقق شد
               </span>
               <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold shrink-0">

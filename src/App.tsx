@@ -529,7 +529,7 @@ export default function App() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen flex flex-col bg-student-canvas text-[#1E1B4B] dark:text-slate-100 overflow-x-clip"
+      className="min-h-screen flex flex-col bg-student-canvas text-[var(--mp-ink-primary)] overflow-x-clip"
     >
       {/* =====================================================================
           UNIFIED TOP HEADER BAR (Warm Orange Gradient — Desktop & Mobile)
@@ -659,7 +659,7 @@ export default function App() {
         <main
           className={`flex-1 min-w-0 w-full px-3 sm:px-4 md:px-0 ${
  activeMenu === 'home'
- ? 'py-2 md:py-3 mp-main-mobile-pad-home md:pb-8'
+ ? 'pt-0.5 md:pt-3 mp-main-mobile-pad-home md:pb-8'
  : 'py-2.5 md:py-3.5 mp-main-mobile-pad md:pb-10'
  }`}
         >

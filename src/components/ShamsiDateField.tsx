@@ -73,7 +73,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
   };
 
   return (
-    <div className="w-72 rounded-3xl border border-[#DDD4FF] dark:border-[#342C5C] bg-white dark:bg-[#171430] p-3.5 space-y-2.5">
+    <div className="w-72 rounded-3xl border border-[var(--mp-border-strong)] dark:border-[var(--mp-border)] bg-white dark:bg-[var(--mp-surface)] p-3.5 space-y-2.5">
       {/* Calendar Header: Month/Year & Navigation */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1">
@@ -81,18 +81,18 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
             type="button"
             onClick={handlePrevMonth}
             title="ماه قبل"
-            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-xl border border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] flex items-center justify-center text-[var(--mp-ink-secondary)] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
-          <span className="text-xs font-black text-[#1E1B4B] dark:text-white px-1.5 tabular-nums">
+          <span className="text-xs font-black text-[var(--mp-ink-primary)] dark:text-white px-1.5 tabular-nums">
             {monthGrid.monthName} {toPersianDigits(monthGrid.jy)}
           </span>
           <button
             type="button"
             onClick={handleNextMonth}
             title="ماه بعد"
-            className="w-8 h-8 rounded-xl border border-[#EAE6FE] dark:border-[#2E2859] bg-[#F8F7FF] dark:bg-[#1F1B3F] flex items-center justify-center text-[#5B5682] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-xl border border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] flex items-center justify-center text-[var(--mp-ink-secondary)] dark:text-slate-300 hover:text-[#EA580C] dark:hover:text-orange-400 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -101,7 +101,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
         <button
           type="button"
           onClick={handleGoToday}
-          className="px-3 py-1.5 rounded-xl bg-[#EDE9FE] dark:bg-violet-950/70 text-[11px] font-extrabold text-[#6D28D9] dark:text-violet-300 hover:bg-[#DDD6FE] transition-colors cursor-pointer"
+          className="px-3 py-1.5 rounded-xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 text-[11px] font-extrabold text-[var(--mp-brand-700)] dark:text-violet-300 hover:bg-[var(--mp-card-hover-bg)] transition-colors cursor-pointer"
         >
           امروز
         </button>
@@ -112,7 +112,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
         {SHORT_WEEKDAYS.map((w) => (
           <div
             key={w}
-            className="text-[10px] font-extrabold text-[#7C779E] dark:text-slate-500 py-0.5"
+            className="text-[10px] font-extrabold text-[var(--mp-ink-secondary)] dark:text-slate-500 py-0.5"
           >
             {w}
           </div>
@@ -135,8 +135,8 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
  isSelected
  ? 'mp-btn-primary text-white'
  : d.isToday
- ? 'border border-[#7C3AED] dark:border-violet-500 bg-[#F5F3FF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300'
- : 'bg-[#F8F7FF] dark:bg-[#1F1B3F] text-[#282454] dark:text-slate-200 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/60'
+ ? 'border border-[#7C3AED] dark:border-violet-500 bg-[#F5F3FF] dark:bg-violet-950/60 text-[var(--mp-brand-700)] dark:text-violet-300'
+ : 'bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] text-[#282454] dark:text-slate-200 hover:bg-[var(--mp-surface-tint)] dark:hover:bg-violet-950/60'
  }`}
             >
               {d.persianDay}
@@ -145,12 +145,12 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
         })}
       </div>
 
-      <div className="flex items-center justify-between pt-2 border-t border-[#EAE6FE] dark:border-[#2E2859] text-[11px] text-[#5B5682] dark:text-slate-300">
+      <div className="flex items-center justify-between pt-2 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] text-[11px] text-[var(--mp-ink-secondary)] dark:text-slate-300">
         <span className="flex items-center gap-1 font-bold">
-          <CalendarIcon className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-400" />
+          <CalendarIcon className="w-3.5 h-3.5 text-[var(--mp-brand-700)] dark:text-violet-400" />
           <span>روز انتخابی:</span>
         </span>
-        <span className="font-extrabold text-[#6D28D9] dark:text-violet-300 tabular-nums">
+        <span className="font-extrabold text-[var(--mp-brand-700)] dark:text-violet-300 tabular-nums">
           {formatJalaliWeekdaySlash(selectedIso)}
         </span>
       </div>
@@ -281,7 +281,7 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
 
   const defaultButtonStyle = `mp-btn-surface rounded-full ${
     compact ? 'px-2.5 sm:px-3 py-1.5 min-h-[36px] text-[11px] sm:text-xs' : 'px-3.5 py-2 min-h-[38px] text-xs sm:text-[13px]'
-  } text-[#1E1B4B] dark:text-white`;
+  } text-[var(--mp-ink-primary)] dark:text-white`;
 
   return (
     <div
@@ -290,7 +290,7 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
     >
       <div className={`flex items-center gap-1.5 min-w-0 ${fullWidth ? 'w-full' : ''}`}>
         {label && (
-          <span className="text-xs font-extrabold text-[#1E1B4B] dark:text-slate-200 whitespace-nowrap shrink-0">
+          <span className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 whitespace-nowrap shrink-0">
             {label}
           </span>
         )}
@@ -305,9 +305,9 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
  }`}
         >
           <span className="inline-flex items-center gap-1.5 min-w-0">
-            <CalendarIcon className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-400 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 transition-colors shrink-0" />
+            <CalendarIcon className="w-3.5 h-3.5 text-[var(--mp-brand-700)] dark:text-violet-400 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 transition-colors shrink-0" />
             {inlinePrefix && (
-              <span className="text-[10.5px] sm:text-[11px] font-bold text-[#746C9B] dark:text-slate-400 shrink-0">
+              <span className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-muted)] dark:text-slate-400 shrink-0">
                 {inlinePrefix}:
               </span>
             )}
@@ -315,8 +315,8 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           </span>
           {!hideChevron && (
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[#7C779E] shrink-0 transition-transform duration-150 ${
- isOpen ? 'rotate-180 text-[#6D28D9]' : ''
+              className={`w-3.5 h-3.5 text-[var(--mp-ink-secondary)] shrink-0 transition-transform duration-150 ${
+ isOpen ? 'rotate-180 text-[var(--mp-brand-700)]' : ''
  }`}
             />
           )}

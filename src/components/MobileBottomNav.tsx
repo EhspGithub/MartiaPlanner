@@ -43,8 +43,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
  : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
  }`}
           >
-            <Home className="w-[17px] h-[17px] shrink-0" />
-            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
+            <Home className="size-[19px] shrink-0" />
+            <span className="text-[10.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
               خانه
             </span>
           </button>
@@ -61,8 +61,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
  : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
  }`}
           >
-            <BarChart3 className="w-[17px] h-[17px] shrink-0" />
-            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
+            <BarChart3 className="size-[19px] shrink-0" />
+            <span className="text-[10.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
               عملکرد
             </span>
           </button>
@@ -75,12 +75,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
               aria-current={activeMenu === 'planner' ? 'page' : undefined}
               className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
  plannerElevated
- ? 'mp-sidebar-active w-[58px] h-[58px] rounded-full ring-4 ring-[var(--mp-bottom-dock-bg)] font-black'
+ ? 'mp-sidebar-active w-[58px] h-[58px] rounded-full outline-4 outline-[var(--mp-bottom-dock-bg)] font-black'
  : 'w-[56px] h-[46px] rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
  }`}
             >
-              <CalendarCheck2 className={plannerElevated ? 'w-[19px] h-[19px] shrink-0' : 'w-[17px] h-[17px] shrink-0'} />
-              <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
+              <CalendarCheck2 className={plannerElevated ? 'w-[19px] h-[19px] shrink-0' : 'size-[19px] shrink-0'} />
+              <span className="text-[10.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
                 برنامه‌ریزی
               </span>
             </button>
@@ -98,8 +98,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
  : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
  }`}
           >
-            <BookOpen className="w-[17px] h-[17px] shrink-0" />
-            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
+            <BookOpen className="size-[19px] shrink-0" />
+            <span className="text-[10.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
               دروس
             </span>
           </button>
@@ -116,8 +116,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
  : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
  }`}
           >
-            <Gamepad2 className="w-[17px] h-[17px] shrink-0" />
-            <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
+            <Gamepad2 className="size-[19px] shrink-0" />
+            <span className="text-[10.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
               غیردرسی
             </span>
           </button>
@@ -125,7 +125,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
 
         {/* Subtle Dynamic Version Footer at bottom of Mobile UI */}
         <div className="text-center pt-1.5 pb-0.5 leading-none">
-          <span className="text-[9.5px] font-bold text-[var(--mp-ink-muted)] tabular-nums select-none">
+          <span className="text-[10.5px] font-bold text-[var(--mp-ink-muted)] tabular-nums select-none">
             مارتیا پلنر · نسخه {toPersianDigits(APP_VERSION)}
           </span>
         </div>

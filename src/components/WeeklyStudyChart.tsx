@@ -359,7 +359,7 @@ export const WeeklyStudyChart: React.FC = () => {
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="#94a3b8"
+                    stroke="var(--mp-ink-muted)"
                     strokeOpacity={0.2}
                   />
                   {/* 2 columns in aggregate mode -> Horizontal XAxis labels */}
@@ -404,14 +404,14 @@ export const WeeklyStudyChart: React.FC = () => {
                       <stop offset="100%" stopColor="#059669" stopOpacity={0.75} />
                     </linearGradient>
                     <linearGradient id="predAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.28} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="var(--mp-chart-primary)" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="var(--mp-chart-primary)" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="#94a3b8"
+                    stroke="var(--mp-ink-muted)"
                     strokeOpacity={0.2}
                   />
                   {/* 7 columns in daily mode -> Rotated vertical XAxis labels */}
@@ -442,7 +442,7 @@ export const WeeklyStudyChart: React.FC = () => {
                     type="monotone"
                     dataKey={predictedKey}
                     name="هدف پیش‌بینی"
-                    stroke="#6366f1"
+                    stroke="var(--mp-chart-primary)"
                     strokeWidth={2.5}
                     strokeDasharray="5 4"
                     fill="url(#predAreaGrad)"
@@ -466,14 +466,14 @@ export const WeeklyStudyChart: React.FC = () => {
                       <stop offset="95%" stopColor="#10b981" stopOpacity={0.03} />
                     </linearGradient>
                     <linearGradient id="predWaveGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="var(--mp-chart-primary)" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="var(--mp-chart-primary)" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="#94a3b8"
+                    stroke="var(--mp-ink-muted)"
                     strokeOpacity={0.2}
                   />
                   <XAxis
@@ -500,7 +500,7 @@ export const WeeklyStudyChart: React.FC = () => {
                     type="monotone"
                     dataKey={predictedKey}
                     name="هدف پیش‌بینی"
-                    stroke="#6366f1"
+                    stroke="var(--mp-chart-primary)"
                     strokeWidth={2.5}
                     strokeDasharray="5 4"
                     fill="url(#predWaveGrad)"

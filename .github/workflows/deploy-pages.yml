@@ -34,21 +34,24 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build web application
+        env:
+          VITE_APP_EDITION: ${{ endsWith(github.repository, '-demo') && 'demo' || 'full' }}
         run: npx vite build --base="./"
 
       - name: Copy SPA 404 fallback
         run: cp dist/index.html dist/404.html
 
       - name: Configure Pages
+        if: github.event.repository.has_pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Upload Pages artifact
+        if: github.event.repository.has_pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
 
       - name: Deploy to GitHub Pages
+        if: github.event.repository.has_pages
         id: deployment
         uses: actions/deploy-pages@v4

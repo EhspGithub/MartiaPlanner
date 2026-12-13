@@ -1,3 +1,4 @@
+import { EmptyState } from './ui/DesignPrimitives.tsx';
 import React, { useState, useMemo } from 'react';
 import {
   Map as MapIcon,
@@ -103,9 +104,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
       </div>
 
       {subjectProgressions.length === 0 ? (
-        <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 p-8 text-center text-xs font-bold text-slate-500 dark:text-slate-400">
-          هنوز درسی برای نمایش در نقشه سطح دروس تعریف نشده است.
-        </div>
+        <EmptyState icon3d="books" tone="sky" title="هنوز درسی برای نمایش در نقشه سطح دروس تعریف نشده است." />
       ) : (
         <>
           {/* Mobile Horizontal Scroll Guidance (Chart container handles scroll internally — 0px outer overflow) */}

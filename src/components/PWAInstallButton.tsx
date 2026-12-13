@@ -100,7 +100,7 @@ export const PWAInstallButton: React.FC = () => {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="mp-modal-surface w-full max-w-sm rounded-3xl p-6">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-extrabold text-[#1E1B4B] dark:text-white">
+                <h3 className="text-base font-extrabold text-[var(--mp-ink-primary)] dark:text-white">
                   نصب MartiaPlanner در iOS
                 </h3>
                 <button

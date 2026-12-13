@@ -845,8 +845,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               onClick={() => setSubjectSubMode('single')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
  subjectSubMode === 'single'
- ? 'bg-white text-[#231942]'
- : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
+ ? 'bg-white text-[var(--mp-ink-primary)]'
+ : 'text-[var(--mp-surface-tint)] hover:text-white hover:bg-white/10'
  }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -857,8 +857,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               onClick={() => setSubjectSubMode('comparison')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
  subjectSubMode === 'comparison'
- ? 'bg-white text-[#231942]'
- : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
+ ? 'bg-white text-[var(--mp-ink-primary)]'
+ : 'text-[var(--mp-surface-tint)] hover:text-white hover:bg-white/10'
  }`}
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
@@ -1253,14 +1253,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           <Bar
                             dataKey="predictedMinutes"
                             name="زمان پیش‌بینی"
-                            fill="#94a3b8"
+                            fill="var(--mp-ink-muted)"
                             radius={[6, 6, 0, 0]}
                             maxBarSize={32}
                           />
                           <Bar
                             dataKey="actualMinutes"
                             name="زمان مطالعه واقعی"
-                            fill="#4f46e5"
+                            fill="var(--mp-chart-primary)"
                             radius={[6, 6, 0, 0]}
                             maxBarSize={32}
                           />
@@ -1805,8 +1805,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               ]}
                             />
                             <Bar dataKey="minutes" radius={[8, 8, 0, 0]} maxBarSize={42}>
-                              <Cell fill="#4f46e5" />
-                              <Cell fill="#94a3b8" />
+                              <Cell fill="var(--mp-chart-primary)" />
+                              <Cell fill="var(--mp-ink-muted)" />
                             </Bar>
                           </BarChart>
                         ) : (
@@ -1835,14 +1835,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             <Bar
                               dataKey="predictedMinutes"
                               name="پیش‌بینی"
-                              fill="#94a3b8"
+                              fill="var(--mp-ink-muted)"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={32}
                             />
                             <Bar
                               dataKey="actualMinutes"
                               name="مطالعه واقعی"
-                              fill="#4f46e5"
+                              fill="var(--mp-chart-primary)"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={32}
                             />
@@ -1931,7 +1931,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             />
                             <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={42}>
                               <Cell fill="#10b981" />
-                              <Cell fill="#4f46e5" />
+                              <Cell fill="var(--mp-chart-primary)" />
                               <Cell fill="#9333ea" />
                             </Bar>
                           </BarChart>
@@ -2249,14 +2249,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             <Bar
                               dataKey="predictedMinutes"
                               name="پیش‌بینی"
-                              fill="#94a3b8"
+                              fill="var(--mp-ink-muted)"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={30}
                             />
                             <Bar
                               dataKey="actualMinutes"
                               name="مطالعه واقعی"
-                              fill="#4f46e5"
+                              fill="var(--mp-chart-primary)"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={30}
                             />
@@ -2287,7 +2287,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             >
                               <CartesianGrid
                                 strokeDasharray="3 3"
-                                stroke="#e2e8f0"
+                                stroke="var(--mp-chart-grid)"
                                 vertical={false}
                               />
                               <XAxis

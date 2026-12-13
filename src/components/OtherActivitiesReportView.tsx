@@ -279,7 +279,7 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
                   barGap={3}
                   barCategoryGap="24%"
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
                   <XAxis dataKey="label" {...xAxisProps} />
                   <YAxis
                     tickFormatter={(val) => toPersianDigits(val)}

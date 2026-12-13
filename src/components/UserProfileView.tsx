@@ -795,7 +795,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
             </div>
 
             {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#EEEBFC] dark:border-[#2C2550]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#EEEBFC] dark:border-[var(--mp-border)]">
               <div className="flex items-center gap-2">
                 <button
                   type="submit"

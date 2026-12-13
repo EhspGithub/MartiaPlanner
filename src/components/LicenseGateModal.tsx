@@ -1,8 +1,7 @@
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   KeyRound,
-  ShoppingBag,
-  Sparkles,
   Copy,
   Check,
   Upload,
@@ -281,12 +280,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
               <button
                 type="button"
                 onClick={handleEnterDemo}
-                className="text-right rounded-2xl p-4 border-2 border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-900/60 hover:border-indigo-400 dark:hover:border-indigo-500 transition flex flex-col justify-between gap-3 cursor-pointer"
+                className="mp-pastel-cream mp-pastel-interactive text-right rounded-[20px] p-4 flex flex-col justify-between gap-3 cursor-pointer"
               >
                 <div className="space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
+                  <MartiaIcon3D name="gift" size={48} />
                   <div className="text-sm font-black text-slate-900 dark:text-white">
                     مشاهده نسخه دمو
                   </div>
@@ -303,12 +300,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('buy')}
-                className="text-right rounded-2xl p-4 border-2 border-indigo-200 dark:border-indigo-700/80 bg-indigo-50/50 dark:bg-indigo-950/30 hover:border-indigo-500 transition flex flex-col justify-between gap-3 cursor-pointer"
+                className="mp-pastel-sky mp-pastel-interactive text-right rounded-[20px] p-4 flex flex-col justify-between gap-3 cursor-pointer"
               >
                 <div className="space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 flex items-center justify-center">
-                    <ShoppingBag className="w-5 h-5" />
-                  </div>
+                  <MartiaIcon3D name="coin" size={48} />
                   <div className="text-sm font-black text-slate-900 dark:text-white">
                     خرید لایسنس
                   </div>
@@ -325,12 +320,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('activate')}
-                className="text-right rounded-2xl p-4 border-2 border-emerald-200 dark:border-emerald-700/80 bg-emerald-50/50 dark:bg-emerald-950/30 hover:border-emerald-500 transition flex flex-col justify-between gap-3 cursor-pointer"
+                className="mp-pastel-mint mp-pastel-interactive text-right rounded-[20px] p-4 flex flex-col justify-between gap-3 cursor-pointer"
               >
                 <div className="space-y-2">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
-                    <KeyRound className="w-5 h-5" />
-                  </div>
+                  <MartiaIcon3D name="winged-shield" size={48} />
                   <div className="text-sm font-black text-slate-900 dark:text-white">
                     فعال‌سازی برنامه
                   </div>

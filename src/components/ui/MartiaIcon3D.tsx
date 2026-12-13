@@ -40,7 +40,7 @@ export const MartiaIcon3D: React.FC<MartiaIcon3DProps> = React.memo(({
       loading={priority ? 'eager' : 'lazy'}
       decoding="async"
       draggable={false}
-      style={{ width: size, height: size }}
+      style={{ width: `var(--illustration-size, ${size}px)`, height: `var(--illustration-size, ${size}px)` }}
       className={`inline-block shrink-0 object-contain select-none pointer-events-none ${className}`}
     />
   );

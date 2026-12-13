@@ -1,9 +1,7 @@
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Target,
-  Clock,
-  FileCheck2,
-  CheckCircle2,
   Plus,
   Minus,
   Edit3,
@@ -579,12 +577,10 @@ export const DailyNumericGoalsPanel: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* CORE GOAL 1: Daily Study Hours / Minutes Progress Bar */}
-          <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/25 p-5 space-y-3.5">
+          <div className="mp-pastel-mint rounded-[20px] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
+                <MartiaIcon3D name="clock" size={48} />
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     هدف ساعت مطالعه روزانه
@@ -633,12 +629,10 @@ export const DailyNumericGoalsPanel: React.FC = () => {
           </div>
 
           {/* CORE GOAL 2: Daily Exercises & Tests Solved Progress Bar */}
-          <div className="rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/25 p-5 space-y-3.5">
+          <div className="mp-pastel-sky rounded-[20px] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <FileCheck2 className="w-5 h-5" />
-                </div>
+                <MartiaIcon3D name="practice" size={48} />
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     هدف تعداد تست و تمرین روزانه
@@ -687,12 +681,10 @@ export const DailyNumericGoalsPanel: React.FC = () => {
           </div>
 
           {/* CORE GOAL 3: Completed Study Tasks Progress Bar */}
-          <div className="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/50 dark:bg-indigo-950/25 p-5 space-y-3.5">
+          <div className="mp-pastel-lavender rounded-[20px] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
-                </div>
+                <MartiaIcon3D name="completed" size={48} />
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">
                     هدف تکمیل برنامه‌های درسی روز

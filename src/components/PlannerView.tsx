@@ -988,7 +988,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               <div className="flex-1 min-w-0 w-full space-y-2 sm:space-y-2.5">
                 {/* Title */}
                 <div className="flex items-center justify-center gap-1.5 text-center">
-                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
+                  <MartiaIcon3D name="calendar" size={30} className="lg:hidden" priority />
+                  <Sparkles className="hidden lg:block size-5 text-amber-300 shrink-0" />
                   <h1 className="text-[15.5px] sm:text-xl font-black tracking-tight text-white whitespace-nowrap truncate">
                     برنامه‌ریزی هوشمند دانش‌آموز
                   </h1>
@@ -1105,7 +1106,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     shortFormat
                     hideTodaySuffix
                     centerContent
-                    buttonClassName="h-[38px] w-full rounded-xl px-2.5 text-xs font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 hover:border-orange-400 text-[#1E1846] dark:text-white"
+                    buttonClassName="h-[38px] w-full rounded-xl px-2.5 text-xs font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 hover:border-orange-400 text-[var(--mp-ink-primary)] dark:text-white"
                   />
                 </div>
 
@@ -1117,7 +1118,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     setWeekRefDate(prevIso);
                     setActiveTab('today');
                   }}
-                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] hover:bg-white dark:hover:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <ChevronRight className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
                   <span>روز قبل</span>
@@ -1133,7 +1134,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   className={`h-[38px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
  isTodaySelected
  ? 'mp-btn-cta-orange'
- : 'bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
+ : 'bg-white/95 dark:bg-[var(--mp-surface-soft)] hover:bg-white dark:hover:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white'
  }`}
                 >
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -1148,7 +1149,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     setWeekRefDate(nextIso);
                     setActiveTab('today');
                   }}
-                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-[38px] w-full inline-flex items-center justify-center gap-1 px-2.5 rounded-xl text-xs font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] hover:bg-white dark:hover:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>روز بعد</span>
                   <ChevronLeft className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
@@ -1160,7 +1161,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   className={`h-[38px] w-full inline-flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
  activeTab === 'weekly'
  ? 'mp-btn-cta-orange'
- : 'bg-white/95 dark:bg-[#28224A] hover:bg-white dark:hover:bg-[#322B5B] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
+ : 'bg-white/95 dark:bg-[var(--mp-surface-soft)] hover:bg-white dark:hover:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white'
  }`}
                 >
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -1179,7 +1180,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setWeekRefDate(prevIso);
                       setActiveTab('today');
                     }}
-                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white cursor-pointer whitespace-nowrap"
+                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white cursor-pointer whitespace-nowrap"
                   >
                     <ChevronRight className="w-3 h-3 text-orange-600 dark:text-orange-400 shrink-0" />
                     <span>روز قبل</span>
@@ -1195,7 +1196,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     className={`h-[34px] w-full flex items-center justify-center gap-1 px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
  isTodaySelected
  ? 'mp-btn-cta-orange'
- : 'bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
+ : 'bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white'
  }`}
                   >
                     <Calendar className="w-3 h-3 shrink-0" />
@@ -1210,7 +1211,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setWeekRefDate(nextIso);
                       setActiveTab('today');
                     }}
-                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white cursor-pointer whitespace-nowrap"
+                    className="h-[34px] w-full flex items-center justify-center gap-0.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white cursor-pointer whitespace-nowrap"
                   >
                     <span>روز بعد</span>
                     <ChevronLeft className="w-3 h-3 text-orange-600 dark:text-orange-400 shrink-0" />
@@ -1222,7 +1223,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     className={`h-[34px] w-full flex items-center justify-center px-1 rounded-xl text-[10.5px] font-extrabold cursor-pointer whitespace-nowrap ${
  activeTab === 'weekly'
  ? 'mp-btn-cta-orange'
- : 'bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white'
+ : 'bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white'
  }`}
                   >
                     <span>هفتگی</span>
@@ -1246,7 +1247,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       centerContent
                       align="center"
                       fullWidth
-                      buttonClassName="h-[34px] w-full rounded-xl px-3 text-[11px] font-extrabold bg-white/95 dark:bg-[#28224A] border border-orange-200/75 dark:border-orange-500/25 text-[#1E1846] dark:text-white"
+                      buttonClassName="h-[34px] w-full rounded-xl px-3 text-[11px] font-extrabold bg-white/95 dark:bg-[var(--mp-surface-soft)] border border-orange-200/75 dark:border-orange-500/25 text-[var(--mp-ink-primary)] dark:text-white"
                     />
                   </div>
                 </div>
@@ -1429,13 +1430,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 type="button"
                 onClick={() => setIsBudgetAccordionOpen((prev) => !prev)}
                 aria-expanded={isBudgetAccordionOpen}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-right hover:bg-[#F8F7FF] dark:hover:bg-violet-950/30 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-right hover:bg-[var(--mp-surface-soft)] dark:hover:bg-violet-950/30 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#EDE9FE] dark:bg-violet-950/70 text-[#6D28D9] dark:text-violet-300 flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center shrink-0">
                     <Timer className="w-4 h-4" />
                   </div>
-                  <h2 className="text-xs sm:text-sm font-extrabold text-[#1E1B4B] dark:text-white truncate tabular-nums">
+                  <h2 className="text-xs sm:text-sm font-extrabold text-[var(--mp-ink-primary)] dark:text-white truncate tabular-nums">
                     {formattedRegisteredBudgetTitle
                       ? `ظرف زمانی روز — ${formattedRegisteredBudgetTitle}`
                       : 'ظرف زمانی روز'}
@@ -1573,21 +1574,21 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {/* Card 1: برنامه‌ریزی در برابر ظرفیت (Blue Horizontal Progress Bar) */}
                   <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-[#1E1B4B] dark:text-slate-200 text-center">
+                    <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
                       برنامه‌ریزی در برابر ظرفیت
                     </div>
 
                     <div className="space-y-1">
                       {/* Values above filled (right) and empty/over (left) segments */}
                       <div className="flex items-center justify-between text-xs font-extrabold tabular-nums px-0.5">
-                        <span className="text-[#6D28D9] dark:text-violet-400">
+                        <span className="text-[var(--mp-brand-700)] dark:text-violet-400">
                           {formatClockPrime(plannedMins)}
                         </span>
                         <span
                           className={
                             isPlannedOver
                               ? 'text-rose-600 dark:text-rose-400'
-                              : 'text-[#7C779E] dark:text-slate-400'
+                              : 'text-[var(--mp-ink-secondary)] dark:text-slate-400'
                           }
                         >
                           {isPlannedOver
@@ -1597,7 +1598,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       </div>
 
                       {/* Horizontal Progress Bar */}
-                      <div className="w-full h-3 rounded-full bg-[#EDE9FE] dark:bg-slate-800 overflow-hidden flex">
+                      <div className="w-full h-3 rounded-full bg-[var(--mp-surface-tint)] dark:bg-slate-800 overflow-hidden flex">
                         <div
                           className="bg-gradient-to-l from-[#7C3AED] to-[#4F46E5] h-full transition-colors duration-150 duration-300"
                           style={{ width: `${plannedFillPct}%` }}
@@ -1611,7 +1612,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       </div>
 
                       {/* Total capacity below bar */}
-                      <div className="text-[11px] font-bold text-[#7C779E] dark:text-slate-400 text-center tabular-nums pt-0.5">
+                      <div className="text-[11px] font-bold text-[var(--mp-ink-secondary)] dark:text-slate-400 text-center tabular-nums pt-0.5">
                         کل ظرفیت: {formatClockPrime(budgetMins)}
                       </div>
                     </div>
@@ -1619,7 +1620,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
                   {/* Card 2: عملکرد واقعی در برابر ظرفیت (Green Horizontal Progress Bar + Over-Capacity Support) */}
                   <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-[#1E1B4B] dark:text-slate-200 text-center">
+                    <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
                       عملکرد واقعی در برابر ظرفیت
                     </div>
 
@@ -1736,10 +1737,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             <PlannerCardsSkeleton count={4} />
           ) : sortedDailyPlans.length === 0 ? (
             <div className="mp-card rounded-[26px] p-10 sm:p-12 text-center space-y-3">
-              <div className="w-16 h-16 rounded-2xl bg-[#EDE9FE] dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300 flex items-center justify-center mx-auto">
+              <div className="w-16 h-16 rounded-2xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/60 text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center mx-auto">
                 <Calendar className="w-8 h-8" />
               </div>
-              <h3 className="text-lg font-black text-[#1E1B4B] dark:text-white">
+              <h3 className="text-lg font-black text-[var(--mp-ink-primary)] dark:text-white">
                 هنوز مأموریتی برای {formatJalaliFull(selectedDate)} ثبت نکردی!
               </h3>
               <p className="text-xs text-[#6B668E] dark:text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -2174,7 +2175,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
                 className="mp-btn-surface flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer min-h-[40px]"
               >
-                <ChevronRight className="w-4 h-4 text-[#6D28D9]" />
+                <ChevronRight className="w-4 h-4 text-[var(--mp-brand-700)]" />
                 <span>هفته قبل</span>
               </button>
               <button
@@ -2190,11 +2191,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 className="mp-btn-surface flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer min-h-[40px]"
               >
                 <span>هفته بعد</span>
-                <ChevronLeft className="w-4 h-4 text-[#6D28D9]" />
+                <ChevronLeft className="w-4 h-4 text-[var(--mp-brand-700)]" />
               </button>
             </div>
 
-            <div className="text-xs font-bold text-[#5B5682] dark:text-slate-300 tabular-nums">
+            <div className="text-xs font-bold text-[var(--mp-ink-secondary)] dark:text-slate-300 tabular-nums">
               مجموع فعالیت‌های این هفته: {toPersianDigits(weeklyPlans.length)} فعالیت
             </div>
           </div>
@@ -2360,12 +2361,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/60 p-3 sm:p-6">
           <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[88dvh] flex flex-col overflow-hidden">
             {/* Fixed Modal Header */}
-            <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#EAE6FE] dark:border-[#2B2554] bg-white/90 dark:bg-[#171430]/95">
+            <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/90 dark:bg-[var(--mp-surface)]/95">
               <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-black text-[#1E1B4B] dark:text-white whitespace-nowrap truncate">
+                <h2 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap truncate">
                   {editingPlan ? 'ویرایش فعالیت برنامه‌ریزی‌شده' : 'ثبت فعالیت جدید'}
                 </h2>
-                <p className="text-xs text-[#7C779E] dark:text-slate-400 mt-0.5 whitespace-nowrap tabular-nums">
+                <p className="text-xs text-[var(--mp-ink-secondary)] dark:text-slate-400 mt-0.5 whitespace-nowrap tabular-nums">
                   تاریخ: {formatJalaliWeekdaySlash(editingPlan ? editingPlan.plan_date : selectedDate)}
                 </p>
               </div>
@@ -2653,7 +2654,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               </div>
 
               {/* Pinned Modal Footer Buttons */}
-              <div className="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
+              <div className="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
                 <button
                   type="button"
                   onClick={() => setShowPlanForm(false)}
@@ -2697,21 +2698,21 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/60 p-4">
           <div className="mp-modal-surface w-full max-w-sm rounded-[28px] p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#EDE9FE] dark:bg-violet-950/70 flex items-center justify-center text-[#6D28D9] dark:text-violet-300 shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 flex items-center justify-center text-[var(--mp-brand-700)] dark:text-violet-300 shrink-0">
                 <CalendarArrowUp className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm sm:text-base font-black text-[#1E1B4B] dark:text-white">
+                <h3 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white">
                   انتقال فعالیت به روز بعد
                 </h3>
-                <p className="text-xs text-[#5B5682] dark:text-slate-300 mt-1.5 leading-relaxed">
+                <p className="text-xs text-[var(--mp-ink-secondary)] dark:text-slate-300 mt-1.5 leading-relaxed">
                   این فعالیت به برنامه روز بعد منتقل خواهد شد و اطلاعات ثبت‌شده آن حفظ می‌شوند. آیا ادامه می‌دهید؟
                 </p>
               </div>
             </div>
 
             <div className="mp-card rounded-2xl px-3.5 py-2.5 text-xs space-y-1">
-              <div className="font-extrabold text-[#1E1B4B] dark:text-white truncate">
+              <div className="font-extrabold text-[var(--mp-ink-primary)] dark:text-white truncate">
                 {Number(transferringPlan.is_study) === 1
                   ? `${transferringPlan.subject_name_snapshot || 'درس'}${
                       transferringPlan.unit_title_snapshot
@@ -2720,7 +2721,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     }`
                   : transferringPlan.category_title_snapshot}
               </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-[#7C779E] dark:text-slate-400 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] font-bold text-[var(--mp-ink-secondary)] dark:text-slate-400 tabular-nums">
                 <span>اولویت: {transferringPlan.priority_code}</span>
                 <span>
                   مقصد: {formatJalaliWeekdaySlash(addDaysISO(transferringPlan.plan_date, 1))}
@@ -2753,10 +2754,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       {deletingPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/60 p-4">
           <div className="mp-modal-surface w-full max-w-sm rounded-[28px] p-6">
-            <h3 className="text-base font-black text-[#1E1B4B] dark:text-white">
+            <h3 className="text-base font-black text-[var(--mp-ink-primary)] dark:text-white">
               تأیید حذف فعالیت از برنامه
             </h3>
-            <p className="text-xs text-[#5B5682] dark:text-slate-300 mt-2 leading-relaxed">
+            <p className="text-xs text-[var(--mp-ink-secondary)] dark:text-slate-300 mt-2 leading-relaxed">
               آیا از حذف فعالیت «
               <strong>
                 {Number(deletingPlan.is_study) === 1

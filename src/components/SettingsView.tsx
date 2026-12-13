@@ -1,3 +1,5 @@
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
+import type { MartiaIcon3DId, PastelCardTone } from '../config/icons3d.ts';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Plus,
@@ -65,7 +67,7 @@ import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
 import { DatabaseConnectionView } from './DatabaseConnectionView.tsx';
 import { SmsSettingsPanel } from './SmsSettingsPanel.tsx';
-import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
+import { BannerIllustration3D, PASTEL_TONE_CLASS } from './ui/DesignPrimitives.tsx';
 import { LicenseSettingsPanel } from './LicenseSettingsPanel.tsx';
 import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
 import {
@@ -138,7 +140,8 @@ interface SettingsTabMeta {
   label: string;
   mobileLabel: string;
   icon: React.ComponentType<{ className?: string }>;
-  iconColorClass: string;
+  tone: PastelCardTone;
+  illustration?: MartiaIcon3DId;
 }
 
 const SETTINGS_TABS: SettingsTabMeta[] = [
@@ -147,77 +150,77 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     label: 'کلیات',
     mobileLabel: 'کلیات',
     icon: LayoutGrid,
-    iconColorClass: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+    tone: 'lilac', illustration: 'puzzle',
   },
   {
     id: 'appearance',
     label: 'ظاهر برنامه',
     mobileLabel: 'ظاهر برنامه',
     icon: Palette,
-    iconColorClass: 'text-orange-600 dark:text-orange-400',
+    tone: 'peach',
   },
   {
     id: 'license',
     label: 'لایسنس و فعال‌سازی',
     mobileLabel: 'لایسنس',
     icon: KeyRound,
-    iconColorClass: 'text-amber-600 dark:text-amber-400',
+    tone: 'cream', illustration: 'winged-shield',
   },
   {
     id: 'database',
     label: 'اتصال و فضای ابری',
     mobileLabel: 'فضای ابری',
     icon: Cloud,
-    iconColorClass: 'text-emerald-600 dark:text-emerald-400',
+    tone: 'aqua', illustration: 'cloud-sync',
   },
   {
     id: 'sms',
     label: 'ارسال پیامک',
     mobileLabel: 'ارسال پیامک',
     icon: MessageSquareText,
-    iconColorClass: 'text-teal-600 dark:text-teal-400',
+    tone: 'mint', illustration: 'reminder',
   },
   {
     id: 'backup',
     label: 'پشتیبان‌گیری و بازیابی',
     mobileLabel: 'پشتیبان و بازیابی',
     icon: Database,
-    iconColorClass: 'text-indigo-600 dark:text-indigo-400',
+    tone: 'sky', illustration: 'chest',
   },
   {
     id: 'sampleData',
     label: 'داده‌ها',
     mobileLabel: 'داده‌ها',
     icon: FlaskConical,
-    iconColorClass: 'text-emerald-600 dark:text-emerald-400',
+    tone: 'lavender', illustration: 'stats',
   },
   {
     id: 'categories',
     label: 'عنوان فعالیت‌ها',
     mobileLabel: 'عنوان فعالیت‌ها',
     icon: ListChecks,
-    iconColorClass: 'text-sky-600 dark:text-sky-400',
+    tone: 'rose', illustration: 'bookmark',
   },
   {
     id: 'studyTypes',
     label: 'انواع فعالیت درسی',
     mobileLabel: 'انواع مطالعه',
     icon: BookOpenCheck,
-    iconColorClass: 'text-violet-600 dark:text-violet-400',
+    tone: 'sky', illustration: 'study',
   },
   {
     id: 'priorities',
     label: 'سطوح',
     mobileLabel: 'سطوح',
     icon: Award,
-    iconColorClass: 'text-amber-600 dark:text-amber-400',
+    tone: 'cream', illustration: 'priority',
   },
   {
     id: 'coefficients',
     label: 'تنظیم ضرایب',
     mobileLabel: 'تنظیم ضرایب',
     icon: Sliders,
-    iconColorClass: 'text-rose-600 dark:text-rose-400',
+    tone: 'mint',
   },
 ];
 
@@ -227,7 +230,7 @@ const GITHUB_ADMIN_TAB_META: SettingsTabMeta = {
   label: 'اتصال به گیت‌هاب و خروجی',
   mobileLabel: 'گیت‌هاب و خروجی',
   icon: Github,
-  iconColorClass: 'text-slate-700 dark:text-slate-300',
+  tone: 'surface',
 };
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -1084,14 +1087,14 @@ git push -u origin main`;
                 key={tab.id}
                 type="button"
                 onClick={() => handleSelectMobileCard(tab.id)}
-                className="mp-card-interactive group rounded-[18px] p-3 flex flex-col items-center justify-center text-center gap-2 min-h-[96px] min-w-0 cursor-pointer"
+                className={`${PASTEL_TONE_CLASS[tab.tone]} mp-pastel-interactive rounded-[18px] p-3 flex flex-col items-center justify-center text-center gap-2 min-h-[96px] min-w-0 cursor-pointer`}
               >
-                <div
-                  className={`mp-icon-tile w-10 h-10 rounded-[13px] ${tab.iconColorClass} group-hover:text-orange-500 dark:group-hover:text-orange-400 flex items-center justify-center shrink-0`}
-                >
-                  <IconComp className="w-5 h-5 stroke-[2.1]" />
-                </div>
-                <span className="text-[11.5px] font-extrabold text-[#1E1846] dark:text-white leading-snug line-clamp-2">
+                {tab.illustration ? (
+                  <MartiaIcon3D name={tab.illustration} size={42} />
+                ) : (
+                  <IconComp className="size-9 text-[var(--mp-ink-secondary)]" />
+                )}
+                <span className="text-[11.5px] font-extrabold text-[var(--mp-ink-primary)] dark:text-white leading-snug line-clamp-2">
                   {tab.mobileLabel}
                 </span>
               </button>
@@ -1108,10 +1111,10 @@ git push -u origin main`;
             onClick={() => setMobileSubPage(null)}
             className="mp-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer min-h-[38px] shrink-0"
           >
-            <ArrowRight className="w-4 h-4 text-[#6D28D9] dark:text-violet-300 shrink-0" />
+            <ArrowRight className="w-4 h-4 text-[var(--mp-brand-700)] dark:text-violet-300 shrink-0" />
             <span>بازگشت به تنظیمات</span>
           </button>
-          <span className="text-xs font-black text-[#1E1846] dark:text-white truncate">
+          <span className="text-xs font-black text-[var(--mp-ink-primary)] dark:text-white truncate">
             {activeTabMeta.label}
           </span>
         </div>
@@ -1127,7 +1130,7 @@ git push -u origin main`;
             {/* Card 1: Smart Study Reminder */}
             <div className="mp-card rounded-[22px] p-4 sm:p-5 flex flex-col justify-between gap-4">
               <div className="flex items-start gap-3.5">
-                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
+                <div className="mp-icon-tile w-10 h-10 rounded-[13px] text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center shrink-0">
                   <Bell className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -2488,7 +2491,7 @@ git push -u origin main`;
       ===================================================================== */}
       {pendingRestoreCandidate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div className="mp-modal-surface w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -2628,7 +2631,7 @@ git push -u origin main`;
       ===================================================================== */}
       {isChangelogModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col max-h-[88vh]">
+          <div className="mp-modal-surface w-full max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col max-h-[88vh]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 shrink-0">
               <div className="flex items-center gap-2.5">
                 <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -2669,7 +2672,7 @@ git push -u origin main`;
       {/* Delete Category Confirmation */}
       {deletingCategory && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
+          <div className="mp-modal-surface w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف عنوان فعالیت «{deletingCategory.title}»
             </h3>
@@ -2699,7 +2702,7 @@ git push -u origin main`;
       {/* Delete StudyType Confirmation */}
       {deletingStudyType && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
+          <div className="mp-modal-surface w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف نوع فعالیت درسی «{deletingStudyType.title}»
             </h3>
@@ -2729,7 +2732,7 @@ git push -u origin main`;
       {/* Confirm Delete Sample Data Modal */}
       {confirmDeleteSampleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <div className="mp-modal-surface w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />
@@ -2777,7 +2780,7 @@ git push -u origin main`;
       {/* Confirm Replace 1-Week Sample Data Modal */}
       {confirmReplaceWeeklySampleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <div className="mp-modal-surface w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <RefreshCw className="w-6 h-6" />
@@ -2822,7 +2825,7 @@ git push -u origin main`;
       {/* Confirm Delete 1-Week Sample Data Modal */}
       {confirmDeleteWeeklySampleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+          <div className="mp-modal-surface w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />

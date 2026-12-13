@@ -651,22 +651,22 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               <MartiaIcon3D name="books" size={26} />
               <span>کتاب‌های درسی من</span>
             </h2>
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#271F52] text-[#5B21B6] dark:text-[#C4B5FD] tabular-nums">
+            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--mp-surface-tint)] dark:bg-[var(--mp-surface-soft)] text-[var(--mp-brand-600)] dark:text-violet-300 tabular-nums">
               {toPersianDigits(filteredSubjects.length)} از {toPersianDigits(subjects.length)} کتاب
             </span>
           </div>
 
           {/* Quick Search Input Section */}
-          <div className="p-3 bg-[#F8F7FF] dark:bg-[#1C1833] border-b border-[#EEEBFC] dark:border-[#2C2550] space-y-2.5">
+          <div className="p-3 bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] border-b border-[var(--mp-border)] dark:border-[var(--mp-border)] space-y-2.5">
             <div className="relative flex items-center">
-              <Search className="w-4 h-4 text-[#8E86AD] absolute right-3 pointer-events-none" />
+              <Search className="w-4 h-4 text-[var(--mp-ink-secondary)] absolute right-3 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="جستجوی سریع درس یا فصل... (Ctrl+K یا /)"
-                className="mp-input w-full rounded-xl pr-9.5 pl-20 py-2 text-xs placeholder:text-[#8E86AD]"
+                className="mp-input w-full rounded-xl pr-9.5 pl-20 py-2 text-xs placeholder:text-[var(--mp-ink-secondary)]"
               />
 
               <div className="absolute left-2.5 flex items-center gap-1">
@@ -677,13 +677,13 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                       setSearchQuery('');
                       searchInputRef.current?.focus();
                     }}
-                    className="p-1 rounded-md text-[#8E86AD] hover:text-[#231942] dark:hover:text-white hover:bg-[#EDE9FE] dark:hover:bg-[#271F52] transition-colors cursor-pointer"
+                    className="p-1 rounded-md text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)] dark:hover:text-white hover:bg-[var(--mp-surface-tint)] dark:hover:bg-[var(--mp-surface-soft)] transition-colors cursor-pointer"
                     title="پاک کردن جستجو (Esc)"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 ) : (
-                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[#8E86AD] bg-[#F4F3FF] dark:bg-[#241E42] rounded border border-[#E6E2FA] dark:border-[#342C5C]">
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium text-[var(--mp-ink-secondary)] bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] rounded border border-[var(--mp-border)] dark:border-[var(--mp-border)]">
                     /
                   </kbd>
                 )}
@@ -692,7 +692,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
             {/* Grade Quick Filter Chips */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="text-[11px] font-semibold text-[#8E86AD] flex items-center gap-1 pl-1 shrink-0">
+              <span className="text-[11px] font-semibold text-[var(--mp-ink-secondary)] flex items-center gap-1 pl-1 shrink-0">
                 <Filter className="w-3 h-3" />
                 <span>پایه:</span>
               </span>
@@ -1260,7 +1260,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       {/* Modal: Define New Subject */}
       {showAddSubjectModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+          <div className="mp-modal-surface w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 تعریف کتاب درسی جدید
@@ -1422,7 +1422,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       {/* Delete Subject Confirmation Modal */}
       {deletingSubject && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
+          <div className="mp-modal-surface w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف درس «{deletingSubject.name}»
             </h3>
@@ -1452,7 +1452,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       {/* Delete Unit Confirmation Modal */}
       {deletingUnit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
+          <div className="mp-modal-surface w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف «{deletingUnit.title}»
             </h3>

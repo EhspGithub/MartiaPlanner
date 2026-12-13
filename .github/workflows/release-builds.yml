@@ -260,31 +260,32 @@ jobs:
               --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
               --key-pass "pass:$KEY_PASS" \
               --out "$OUT_APK" aligned.apk
-            $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs "$OUT_APK"
-            keytool -printcert -jarfile "$OUT_APK" | grep -E "Owner:|SHA256:" || true
+            KEY_SHA256=$(keytool -exportcert -keystore martia-permanent.keystore -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d " " -f 1)
             rm -f martia-permanent.keystore
-            echo "APK_PERMANENT_SIGNATURE_VERIFIED=OK"
           else
-            echo "WARNING: Permanent keystore secrets not configured; using ephemeral signing key (In-Place Update requires permanent keystore secrets)."
-            keytool -genkey -v -keystore martia-ephemeral.keystore -alias martia -keyalg RSA -keysize 2048 -validity 10000 -storepass martia123 -keypass martia123 -dname "CN=MartiaPlanner, OU=Education, O=MartiaPlanner, L=Tehran, S=Tehran, C=IR"
-            $ANDROID_HOME/build-tools/34.0.0/apksigner sign \
-              --ks martia-ephemeral.keystore \
-              --ks-key-alias martia \
-              --ks-pass pass:martia123 \
-              --key-pass pass:martia123 \
-              --out "$OUT_APK" aligned.apk
-            $ANDROID_HOME/build-tools/34.0.0/apksigner verify --verbose --print-certs "$OUT_APK"
-            keytool -printcert -jarfile "$OUT_APK" | grep -E "Owner:|SHA256:" || true
-            rm -f martia-ephemeral.keystore
-            echo "APK_EPHEMERAL_SIGNATURE_VERIFIED=OK"
-            echo "ANDROID_PERMANENT_KEYSTORE_STATUS=NOT_CONFIGURED"
+            echo "::error::Permanent Android signing credentials are missing"
+            exit 1
           fi
+
+          # Both editions of v1.37.0 were signed with this certificate.
+          EXPECTED_SHA256="0b3fcecdf64df8ecf202fa9d8f4158bbe8562d3ce7f0e41ece44afcc0be381e6"
+          CERTS=$("$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$OUT_APK")
+          echo "$CERTS"
+          ACTUAL_SHA256=$(awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}' <<< "$CERTS")
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ] || [ "$KEY_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Android signing certificate mismatch"
+            exit 1
+          fi
+          echo "KEYTOOL_CERTIFICATE_MATCH=OK"
+          echo "APK_PERMANENT_SIGNATURE_VERIFIED=OK"
 
           if [ ! -s "$OUT_APK" ]; then
             echo "ERROR: Missing or empty Android APK output: $OUT_APK"
             exit 1
           fi
-          $ANDROID_HOME/build-tools/34.0.0/aapt2 dump badging "$OUT_APK" | head -n 5
+          BADGING=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$OUT_APK")
+          head -n 5 <<< "$BADGING"
+          grep -Fq "package: name='com.martiaplanner.student' versionCode='${{ steps.pkg.outputs.version_code }}' versionName='${{ steps.pkg.outputs.version }}'" <<< "$BADGING"
           ls -lh "$OUT_APK"
 
       - name: Upload Android APK Artifact
