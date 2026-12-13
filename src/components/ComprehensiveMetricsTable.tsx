@@ -1137,7 +1137,7 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
   return (
     <div
       dir="rtl"
-      className="w-full max-w-full rounded-3xl border-2 border-indigo-200/90 dark:border-indigo-900/70 bg-white dark:bg-slate-900 shadow-lg overflow-hidden"
+      className="w-full max-w-full rounded-3xl border-2 border-indigo-200/90 dark:border-indigo-900/70 bg-white dark:bg-slate-900 overflow-hidden"
     >
       {/* Top Banner Header (Title Only) */}
       <div className="bg-gradient-to-l from-indigo-900 via-indigo-800 to-violet-900 text-white p-5 sm:p-6">
@@ -1250,25 +1250,25 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
                     <tr
                       id={`master-table-${row.id}`}
                       className={`align-top transition-colors hover:bg-slate-50/90 dark:hover:bg-slate-800/40 ${
-                        isHighlighted
-                          ? 'ring-2 ring-inset ring-amber-400 bg-amber-50/70 dark:bg-amber-950/35'
-                          : row.hierarchyLevel === 1
-                          ? 'bg-white dark:bg-slate-900'
-                          : row.hierarchyLevel === 2
-                          ? 'bg-slate-50/40 dark:bg-slate-900/60'
-                          : 'bg-slate-50/75 dark:bg-slate-950/40'
-                      }`}
+ isHighlighted
+ ? 'ring-2 ring-inset ring-amber-400 bg-amber-50/70 dark:bg-amber-950/35'
+ : row.hierarchyLevel === 1
+ ? 'bg-white dark:bg-slate-900'
+ : row.hierarchyLevel === 2
+ ? 'bg-slate-50/40 dark:bg-slate-900/60'
+ : 'bg-slate-50/75 dark:bg-slate-950/40'
+ }`}
                     >
                       {/* Col 1: Title + Hierarchy & Kind Badge + Smart Cross-Links */}
                       <td className="py-3.5 px-4 border-l border-slate-200/60 dark:border-slate-800/80">
                         <div
                           className={`space-y-1.5 ${
-                            row.hierarchyLevel === 2
-                              ? 'pr-2 border-r-2 border-violet-300 dark:border-violet-700'
-                              : row.hierarchyLevel === 3
-                              ? 'pr-3.5 border-r-2 border-amber-300 dark:border-amber-700'
-                              : ''
-                          }`}
+ row.hierarchyLevel === 2
+ ? 'pr-2 border-r-2 border-violet-300 dark:border-violet-700'
+ : row.hierarchyLevel === 3
+ ? 'pr-3.5 border-r-2 border-amber-300 dark:border-amber-700'
+ : ''
+ }`}
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span

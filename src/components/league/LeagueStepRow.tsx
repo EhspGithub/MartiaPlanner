@@ -76,8 +76,8 @@ export const LeagueStepRow: React.FC<LeagueStepRowProps> = ({
       <span
         title={stepTitle}
         className={`w-6 text-center text-xs sm:text-[13px] font-black tabular-nums shrink-0 select-none ${labelTextClass} ${
-          occupants.length === 0 ? 'opacity-55' : 'opacity-95'
-        }`}
+ occupants.length === 0 ? 'opacity-55' : 'opacity-95'
+ }`}
       >
         {toPersianDigits(stepNumber)}
       </span>

@@ -47,6 +47,7 @@ import {
   type WorkspaceMemberRole,
 } from '../utils/permissions.ts';
 import { CloudInfrastructureDrawer } from './CloudInfrastructureDrawer.tsx';
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 
 interface DatabaseConnectionViewProps {
   onDataSynced?: () => Promise<void> | void;
@@ -520,9 +521,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       <section className="mp-card rounded-[24px] p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#6338F6] text-white flex items-center justify-center shrink-0">
-              <Cloud className="w-5 h-5" />
-            </div>
+            <MartiaIcon3D name="cloud-sync" size={44} />
             <div>
               <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                 اتصال و فضای ابری
@@ -537,19 +536,19 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             {isOnlineMode && (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-black whitespace-nowrap ${
-                  status.provider === 'supabase'
-                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                    : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
-                }`}
+ status.provider === 'supabase'
+ ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+ : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+ }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${
-                    status.isConnected
-                      ? 'bg-emerald-500 animate-pulse'
-                      : status.isInfrastructureConfigured
-                      ? 'bg-amber-500'
-                      : 'bg-slate-400'
-                  }`}
+ status.isConnected
+ ? 'bg-emerald-500 '
+ : status.isInfrastructureConfigured
+ ? 'bg-amber-500'
+ : 'bg-slate-400'
+ }`}
                 />
                 <span>موتور ابری: {status.provider === 'supabase' ? 'Supabase' : 'Firebase'}</span>
               </span>
@@ -572,20 +571,20 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleSwitchMode('offline')}
-            className={`text-right rounded-2xl border p-4 transition-all cursor-pointer space-y-2 ${
-              !isOnlineMode
-                ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-indigo-300'
-            }`}
+            className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2 ${
+ !isOnlineMode
+ ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-indigo-300'
+ }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    !isOnlineMode
-                      ? 'bg-[#6338F6] text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
+ !isOnlineMode
+ ? 'bg-[#6338F6] text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                 >
                   <HardDrive className="w-4 h-4" />
                 </div>
@@ -604,20 +603,20 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             type="button"
             disabled={busyAction !== null}
             onClick={() => void handleSwitchMode('cloud')}
-            className={`text-right rounded-2xl border p-4 transition-all cursor-pointer space-y-2 ${
-              isOnlineMode
-                ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-emerald-300'
-            }`}
+            className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2 ${
+ isOnlineMode
+ ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 hover:border-emerald-300'
+ }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center ${
-                    isOnlineMode
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                  }`}
+ isOnlineMode
+ ? 'bg-emerald-600 text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                 >
                   <Cloud className="w-4 h-4" />
                 </div>
@@ -638,10 +637,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
           <div
             role="status"
             className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 ${
-              feedback.type === 'success'
-                ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
-                : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
-            }`}
+ feedback.type === 'success'
+ ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
+ : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+ }`}
           >
             <span>{feedback.text}</span>
             <button type="button" onClick={() => setFeedback(null)} className="p-1 cursor-pointer">
@@ -775,10 +774,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                               type="button"
                               onClick={() => setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'local' }))}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer border ${
-                                chosen === 'local'
-                                  ? 'bg-indigo-600 text-white border-indigo-600'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                              }`}
+ chosen === 'local'
+ ? 'bg-indigo-600 text-white border-indigo-600'
+ : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+ }`}
                             >
                               نسخه دستگاه
                             </button>
@@ -786,10 +785,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                               type="button"
                               onClick={() => setPerRecordChoices((prev) => ({ ...prev, [rec.key]: 'remote' }))}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer border ${
-                                chosen === 'remote'
-                                  ? 'bg-emerald-600 text-white border-emerald-600'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                              }`}
+ chosen === 'remote'
+ ? 'bg-emerald-600 text-white border-emerald-600'
+ : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+ }`}
                             >
                               نسخه فضای ابری
                             </button>
@@ -896,7 +895,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         type="button"
                         disabled={busyAction !== null}
                         onClick={() => void firebaseCloudSync.switchActiveWorkspace(ws.workspaceId)}
-                        className="text-right rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[#6338F6] p-3.5 transition-all cursor-pointer flex items-center justify-between gap-2"
+                        className="text-right rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-[#6338F6] p-3.5 transition-colors duration-150 cursor-pointer flex items-center justify-between gap-2"
                       >
                         <div className="min-w-0">
                           <div className="text-sm font-black text-slate-900 dark:text-white truncate">
@@ -1519,10 +1518,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                             )}
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                                m.status === 'active'
-                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                              }`}
+ m.status === 'active'
+ ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+ : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+ }`}
                             >
                               {m.status === 'active' ? 'فعال' : 'محدودشده'}
                             </span>
@@ -1758,10 +1757,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       type="button"
                       onClick={() => setIdentityTab('link')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                        identityTab === 'link'
-                          ? 'bg-[#6338F6] text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
+ identityTab === 'link'
+ ? 'bg-[#6338F6] text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                     >
                       پیوند همین دستگاه به ایمیل / گوگل
                     </button>
@@ -1769,10 +1768,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       type="button"
                       onClick={() => setIdentityTab('recover')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                        identityTab === 'recover'
-                          ? 'bg-[#6338F6] text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
+ identityTab === 'recover'
+ ? 'bg-[#6338F6] text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                     >
                       بازیابی حساب قبلی روی دستگاه جدید
                     </button>

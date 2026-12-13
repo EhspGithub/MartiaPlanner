@@ -154,7 +154,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
   const cardBody = (
     <div
       dir="rtl"
-      className="mp-card w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden flex flex-col max-h-[90dvh]"
+      className="mp-card w-full max-w-2xl rounded-3xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden flex flex-col max-h-[90dvh]"
     >
       {/* Top Banner */}
       <div className="mp-header-orange px-4 sm:px-6 py-4 flex items-center justify-between gap-3 shrink-0">
@@ -246,10 +246,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                   type="button"
                   onClick={() => setActiveTab('activate')}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
-                    activeTab === 'activate'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
+ activeTab === 'activate'
+ ? 'bg-indigo-600 text-white '
+ : 'text-slate-600 dark:text-slate-300'
+ }`}
                 >
                   فعال‌سازی با کد
                 </button>
@@ -257,10 +257,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                   type="button"
                   onClick={() => setActiveTab('buy')}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition ${
-                    activeTab === 'buy'
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300'
-                  }`}
+ activeTab === 'buy'
+ ? 'bg-indigo-600 text-white '
+ : 'text-slate-600 dark:text-slate-300'
+ }`}
                 >
                   خرید لایسنس
                 </button>
@@ -365,10 +365,10 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
                     type="button"
                     onClick={() => setSelectedTier(tier.id as Exclude<LicenseTierId, 'demo'>)}
                     className={`text-right rounded-2xl p-3.5 border-2 transition cursor-pointer ${
-                      isSelected
-                        ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40'
-                        : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
-                    }`}
+ isSelected
+ ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40'
+ : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
+ }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
                       <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
@@ -539,7 +539,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-[80] bg-slate-950/60 flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

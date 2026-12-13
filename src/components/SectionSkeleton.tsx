@@ -11,7 +11,7 @@ export const PlannerCardsSkeleton: React.FC<{ count?: number }> = ({ count = 4 }
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs flex flex-col justify-between"
+          className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between"
         >
           {/* Header Skeleton */}
           <div>

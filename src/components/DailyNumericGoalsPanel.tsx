@@ -263,11 +263,11 @@ export const DailyNumericGoalsPanel: React.FC = () => {
   );
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-xs space-y-6">
+    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-6">
       {/* Top Header & Day Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
         <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
@@ -320,11 +320,11 @@ export const DailyNumericGoalsPanel: React.FC = () => {
               key={wd.isoDate}
               type="button"
               onClick={() => setSelectedDate(wd.isoDate)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-                isSelected
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
+ isSelected
+ ? 'bg-indigo-600 text-white '
+ : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+ }`}
             >
               {wd.weekdayName} {wd.dayNumberPersian} {wd.monthName}
               {wd.isToday ? ' (امروز)' : ''}
@@ -538,12 +538,12 @@ export const DailyNumericGoalsPanel: React.FC = () => {
                     type="button"
                     onClick={() => setNewCustomColor(clr)}
                     className={`w-6 h-6 rounded-full bg-gradient-to-br ${
-                      GOAL_COLOR_STYLES[clr].bar
-                    } cursor-pointer transition-transform ${
-                      newCustomColor === clr
-                        ? 'scale-115 ring-2 ring-offset-2 ring-indigo-500'
-                        : 'opacity-70'
-                    }`}
+ GOAL_COLOR_STYLES[clr].bar
+ } cursor-pointer transition-transform ${
+ newCustomColor === clr
+ ? 'scale-115 ring-2 ring-offset-2 ring-indigo-500'
+ : 'opacity-70'
+ }`}
                   />
                 )
               )}
@@ -573,8 +573,8 @@ export const DailyNumericGoalsPanel: React.FC = () => {
       {/* Progress Bars Grid */}
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="h-32 rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
-          <div className="h-32 rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+          <div className="h-32 rounded-2xl bg-slate-100 dark:bg-slate-800/50" />
+          <div className="h-32 rounded-2xl bg-slate-100 dark:bg-slate-800/50" />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -606,7 +606,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
             {/* Visual Progress Bar */}
             <div className="h-3.5 w-full rounded-full bg-white dark:bg-slate-800 border border-emerald-200/60 dark:border-slate-700 overflow-hidden p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-colors duration-150 duration-500"
                 style={{ width: `${studyPct}%` }}
               />
             </div>
@@ -660,7 +660,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
             {/* Visual Progress Bar */}
             <div className="h-3.5 w-full rounded-full bg-white dark:bg-slate-800 border border-blue-200/60 dark:border-slate-700 overflow-hidden p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-blue-600 to-cyan-500 transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-l from-blue-600 to-cyan-500 transition-colors duration-150 duration-500"
                 style={{ width: `${exercisesPct}%` }}
               />
             </div>
@@ -714,7 +714,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
             {/* Visual Progress Bar */}
             <div className="h-3.5 w-full rounded-full bg-white dark:bg-slate-800 border border-indigo-200/60 dark:border-slate-700 overflow-hidden p-0.5">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-indigo-600 to-violet-500 transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-l from-indigo-600 to-violet-500 transition-colors duration-150 duration-500"
                 style={{ width: `${tasksPct}%` }}
               />
             </div>
@@ -755,7 +755,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl bg-white/80 dark:bg-slate-900/70 ${style.text} flex items-center justify-center shrink-0 shadow-2xs`}
+                      className={`w-10 h-10 rounded-xl bg-white/80 dark:bg-slate-900/70 ${style.text} flex items-center justify-center shrink-0 `}
                     >
                       <Target className="w-5 h-5" />
                     </div>
@@ -788,7 +788,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
                 {/* Visual Progress Bar */}
                 <div className="h-3.5 w-full rounded-full bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 overflow-hidden p-0.5">
                   <div
-                    className={`h-full rounded-full bg-gradient-to-l ${style.bar} transition-all duration-500`}
+                    className={`h-full rounded-full bg-gradient-to-l ${style.bar} transition-colors duration-150 duration-500`}
                     style={{ width: `${pct}%` }}
                   />
                 </div>

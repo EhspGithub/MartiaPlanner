@@ -1,0 +1,202 @@
+[
+  {
+    "id": "study",
+    "fa": "مطالعه",
+    "file": "icons/study.webp"
+  },
+  {
+    "id": "books",
+    "fa": "دروس",
+    "file": "icons/books.webp"
+  },
+  {
+    "id": "learning",
+    "fa": "کیفیت یادگیری",
+    "file": "icons/learning.webp"
+  },
+  {
+    "id": "practice",
+    "fa": "تمرین و تست",
+    "file": "icons/practice.webp"
+  },
+  {
+    "id": "notes",
+    "fa": "یادداشت",
+    "file": "icons/notes.webp"
+  },
+  {
+    "id": "review",
+    "fa": "مرور",
+    "file": "icons/review.webp"
+  },
+  {
+    "id": "puzzle",
+    "fa": "حل مسئله",
+    "file": "icons/puzzle.webp"
+  },
+  {
+    "id": "bookmark",
+    "fa": "نشانک",
+    "file": "icons/bookmark.webp"
+  },
+  {
+    "id": "graduation",
+    "fa": "موفقیت تحصیلی",
+    "file": "icons/graduation.webp"
+  },
+  {
+    "id": "research",
+    "fa": "بررسی جزئیات",
+    "file": "icons/research.webp"
+  },
+  {
+    "id": "goal",
+    "fa": "هدف",
+    "file": "icons/goal.webp"
+  },
+  {
+    "id": "calendar",
+    "fa": "تقویم",
+    "file": "icons/calendar.webp"
+  },
+  {
+    "id": "stopwatch",
+    "fa": "زمان‌سنج",
+    "file": "icons/stopwatch.webp"
+  },
+  {
+    "id": "reminder",
+    "fa": "یادآور",
+    "file": "icons/reminder.webp"
+  },
+  {
+    "id": "clock",
+    "fa": "زمان",
+    "file": "icons/clock.webp"
+  },
+  {
+    "id": "hourglass",
+    "fa": "زمان باقی‌مانده",
+    "file": "icons/hourglass.webp"
+  },
+  {
+    "id": "schedule",
+    "fa": "برنامه روزانه",
+    "file": "icons/schedule.webp"
+  },
+  {
+    "id": "completed",
+    "fa": "تکمیل فعالیت",
+    "file": "icons/completed.webp"
+  },
+  {
+    "id": "priority",
+    "fa": "اولویت",
+    "file": "icons/priority.webp"
+  },
+  {
+    "id": "focus",
+    "fa": "تمرکز",
+    "file": "icons/focus.webp"
+  },
+  {
+    "id": "trophy",
+    "fa": "عملکرد",
+    "file": "icons/trophy.webp"
+  },
+  {
+    "id": "xp",
+    "fa": "امتیاز تجربه",
+    "file": "icons/xp.webp"
+  },
+  {
+    "id": "coin",
+    "fa": "سکه",
+    "file": "icons/coin.webp"
+  },
+  {
+    "id": "copper-shield",
+    "fa": "نشان مسی",
+    "file": "icons/copper-shield.webp"
+  },
+  {
+    "id": "winged-shield",
+    "fa": "نشان بالدار",
+    "file": "icons/winged-shield.webp"
+  },
+  {
+    "id": "medal",
+    "fa": "مدال",
+    "file": "icons/medal.webp"
+  },
+  {
+    "id": "chest",
+    "fa": "صندوق پاداش",
+    "file": "icons/chest.webp"
+  },
+  {
+    "id": "streak",
+    "fa": "استمرار",
+    "file": "icons/streak.webp"
+  },
+  {
+    "id": "crown",
+    "fa": "صدرنشین",
+    "file": "icons/crown.webp"
+  },
+  {
+    "id": "gift",
+    "fa": "هدیه",
+    "file": "icons/gift.webp"
+  },
+  {
+    "id": "time-share",
+    "fa": "سهم مطالعه",
+    "file": "icons/time-share.webp"
+  },
+  {
+    "id": "stats",
+    "fa": "آمار",
+    "file": "icons/stats.webp"
+  },
+  {
+    "id": "growth",
+    "fa": "پیشرفت",
+    "file": "icons/growth.webp"
+  },
+  {
+    "id": "insight",
+    "fa": "بینش هوشمند",
+    "file": "icons/insight.webp"
+  },
+  {
+    "id": "gaming",
+    "fa": "بازی",
+    "file": "icons/gaming.webp"
+  },
+  {
+    "id": "music",
+    "fa": "موسیقی",
+    "file": "icons/music.webp"
+  },
+  {
+    "id": "sleep",
+    "fa": "خواب",
+    "file": "icons/sleep.webp"
+  },
+  {
+    "id": "hydration",
+    "fa": "نوشیدن آب",
+    "file": "icons/hydration.webp"
+  },
+  {
+    "id": "sport",
+    "fa": "ورزش",
+    "file": "icons/sport.webp"
+  },
+  {
+    "id": "cloud-sync",
+    "fa": "همگام‌سازی ابری",
+    "file": "icons/cloud-sync.webp"
+  }
+]

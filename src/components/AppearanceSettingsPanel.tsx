@@ -94,12 +94,12 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
 
           <span
             className={`text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 whitespace-nowrap ${
-              hasPendingChange
-                ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70'
-                : savedStyle.enabled
-                ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-            }`}
+ hasPendingChange
+ ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70'
+ : savedStyle.enabled
+ ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
           >
             {hasPendingChange
               ? 'اعمال‌نشده'
@@ -213,10 +213,10 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
                 })
               }
               className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer ${
-                !draftStyle.useGradient
-                  ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] border border-slate-200/80 dark:border-slate-700'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
+ !draftStyle.useGradient
+ ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] border border-slate-200/80 dark:border-slate-700'
+ : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
             >
               تک‌رنگ
             </button>
@@ -230,10 +230,10 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
                 })
               }
               className={`px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer ${
-                draftStyle.useGradient
-                  ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] border border-slate-200/80 dark:border-slate-700'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
+ draftStyle.useGradient
+ ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-500)] dark:text-[var(--mp-brand-400)] border border-slate-200/80 dark:border-slate-700'
+ : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
             >
               گرادیان دو رنگ
             </button>
@@ -243,8 +243,8 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
         {/* Simple Color Pickers */}
         <div
           className={`grid gap-3 ${
-            draftStyle.useGradient ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
-          }`}
+ draftStyle.useGradient ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+ }`}
         >
           <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 px-3 py-2 cursor-pointer">
             <div className="min-w-0">
@@ -328,10 +328,10 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
                     )
                   }
                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-right text-[11px] font-bold transition-colors cursor-pointer min-w-0 ${
-                    isSelected
-                      ? 'border-[var(--mp-brand-500)] bg-[var(--mp-surface-soft)] text-[var(--mp-ink-primary)]'
-                      : 'border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:border-[var(--mp-border-strong)]'
-                  }`}
+ isSelected
+ ? 'border-[var(--mp-brand-500)] bg-[var(--mp-surface-soft)] text-[var(--mp-ink-primary)]'
+ : 'border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:border-[var(--mp-border-strong)]'
+ }`}
                 >
                   <span
                     className="w-4 h-4 rounded-md border border-black/10 dark:border-white/20 shrink-0"
@@ -523,11 +523,11 @@ export const AppearanceSettingsPanel: React.FC = () => {
                 type="button"
                 onClick={() => handleSelectThemePreset(preset.id)}
                 aria-pressed={isActive}
-                className={`group relative text-right rounded-[20px] p-3 border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-3 min-w-0 ${
-                  isActive
-                    ? 'border-[var(--mp-brand-500)] ring-2 ring-[var(--mp-brand-500)]/25 bg-[var(--mp-surface-soft)]/55'
-                    : 'border-[var(--mp-border)] bg-[var(--mp-surface)] hover:border-[var(--mp-border-strong)]'
-                }`}
+                className={`group relative text-right rounded-[20px] p-3 border transition-colors duration-150 duration-150 cursor-pointer flex flex-col justify-between gap-3 min-w-0 ${
+ isActive
+ ? 'border-[var(--mp-brand-500)] ring-2 ring-[var(--mp-brand-500)]/25 bg-[var(--mp-surface-soft)]/55'
+ : 'border-[var(--mp-border)] bg-[var(--mp-surface)] hover:border-[var(--mp-border-strong)]'
+ }`}
               >
                 {/* Mini Live UI Window Preview */}
                 <div

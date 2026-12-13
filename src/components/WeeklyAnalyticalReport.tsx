@@ -578,7 +578,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
   }, [allTimePlans, todayIso, currentWeekDays, timeframe]);
 
   return (
-    <div className="mp-card rounded-[22px] overflow-hidden transition-all">
+    <div className="mp-card rounded-[22px] overflow-hidden transition-colors duration-150">
       {/* Compact Single-Row Advisory Accordion Header */}
       <button
         type="button"
@@ -606,8 +606,8 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
           </span>
           <ChevronDown
             className={`w-4 h-4 transition-transform duration-200 ${
-              isOpen ? 'rotate-180' : ''
-            }`}
+ isOpen ? 'rotate-180' : ''
+ }`}
           />
         </div>
       </button>
@@ -638,11 +638,11 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                   key={tab.id}
                   type="button"
                   onClick={() => setTimeframe(tab.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
-                    timeframe === tab.id
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
+ timeframe === tab.id
+ ? 'bg-indigo-600 text-white '
+ : 'text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800'
+ }`}
                 >
                   {tab.label}
                 </button>
@@ -1043,7 +1043,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           <button
             type="button"
             onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
-            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
+            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors duration-150 cursor-pointer whitespace-nowrap"
           >
             <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             <span>هفته قبل</span>
@@ -1051,18 +1051,18 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           <button
             type="button"
             onClick={() => setWeekRefDate(todayIso)}
-            className={`rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
-              weekRefDate === todayIso
-                ? 'mp-btn-primary'
-                : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
-            }`}
+            className={`rounded-full px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
+ weekRefDate === todayIso
+ ? 'mp-btn-primary'
+ : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
+ }`}
           >
             هفته جاری
           </button>
           <button
             type="button"
             onClick={() => setWeekRefDate(addDaysISO(weekRefDate, 7))}
-            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap"
+            className="mp-btn-surface flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300 transition-colors duration-150 cursor-pointer whitespace-nowrap"
           >
             <span>هفته بعد</span>
             <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
@@ -1075,7 +1075,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-32 mp-card rounded-[20px] animate-pulse"
+              className="h-32 mp-card rounded-[20px]"
             />
           ))}
         </div>
@@ -1117,7 +1117,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               <div className="space-y-1.5">
                 <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-l from-emerald-500 to-teal-500 transition-colors duration-150 duration-500"
                     style={{ width: `${analysis.studyHoursAchievementPct}%` }}
                   />
                 </div>
@@ -1189,7 +1189,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               <div className="space-y-1.5">
                 <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-l from-indigo-600 to-violet-500 transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-l from-indigo-600 to-violet-500 transition-colors duration-150 duration-500"
                     style={{ width: `${analysis.overallScorePct}%` }}
                   />
                 </div>
@@ -1320,9 +1320,9 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
                 return (
                   <div
                     key={day.isoDate}
-                    className={`rounded-2xl border p-3.5 space-y-2 transition-all tabular-nums shadow-2xs ${cardGradientClass} ${
-                      day.isToday ? 'ring-2 ring-indigo-500/40' : ''
-                    }`}
+                    className={`rounded-2xl border p-3.5 space-y-2 transition-colors duration-150 tabular-nums ${cardGradientClass} ${
+ day.isToday ? 'ring-2 ring-indigo-500/40' : ''
+ }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
@@ -1337,7 +1337,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${progressFillClass}`}
+                        className={`h-full rounded-full transition-colors duration-150 duration-300 ${progressFillClass}`}
                         style={{ width: `${day.hasAnyData ? Math.max(4, day.ratio) : 0}%` }}
                       />
                     </div>

@@ -59,6 +59,23 @@
   --mp-chart-secondary: #2563eb;
   --mp-chart-accent: #f59e0b;
   --mp-chart-grid: #e2e8f0;
+  /* Soft Pastel Card Gradients (Light Mode — flat, 1px hairline border, zero shadow) */
+  --mp-pastel-mint-bg: linear-gradient(155deg, #e2faf3 0%, #f5fdfb 56%, #ffffff 100%);
+  --mp-pastel-mint-border: rgba(15, 118, 110, 0.16);
+  --mp-pastel-cream-bg: linear-gradient(155deg, #fff4db 0%, #fffbf0 56%, #ffffff 100%);
+  --mp-pastel-cream-border: rgba(217, 119, 6, 0.18);
+  --mp-pastel-sky-bg: linear-gradient(155deg, #e6f2ff 0%, #f5faff 56%, #ffffff 100%);
+  --mp-pastel-sky-border: rgba(37, 99, 235, 0.16);
+  --mp-pastel-lavender-bg: linear-gradient(155deg, #f2ebff 0%, #faf7ff 56%, #ffffff 100%);
+  --mp-pastel-lavender-border: rgba(124, 58, 237, 0.16);
+  --mp-pastel-lilac-bg: linear-gradient(155deg, #f4edff 0%, #fbf9ff 56%, #ffffff 100%);
+  --mp-pastel-lilac-border: rgba(139, 92, 246, 0.16);
+  --mp-pastel-rose-bg: linear-gradient(155deg, #ffeaf0 0%, #fff6f9 56%, #ffffff 100%);
+  --mp-pastel-rose-border: rgba(225, 29, 72, 0.15);
+  --mp-pastel-peach-bg: linear-gradient(155deg, #fff0e5 0%, #fff9f5 56%, #ffffff 100%);
+  --mp-pastel-peach-border: rgba(234, 88, 12, 0.16);
+  --mp-pastel-aqua-bg: linear-gradient(155deg, #e2f9fb 0%, #f4fdfe 56%, #ffffff 100%);
+  --mp-pastel-aqua-border: rgba(8, 145, 178, 0.16);
 }
 
 .dark {
@@ -99,6 +116,23 @@
   --mp-chart-secondary: #60a5fa;
   --mp-chart-accent: #fbbf24;
   --mp-chart-grid: rgba(148, 163, 184, 0.22);
+  /* Soft Pastel Card Gradients (Dark Mode — subtle luminous tint over surface, crisp 1px border) */
+  --mp-pastel-mint-bg: linear-gradient(155deg, rgba(16, 185, 129, 0.16) 0%, var(--mp-surface) 72%);
+  --mp-pastel-mint-border: rgba(52, 211, 153, 0.26);
+  --mp-pastel-cream-bg: linear-gradient(155deg, rgba(245, 158, 11, 0.16) 0%, var(--mp-surface) 72%);
+  --mp-pastel-cream-border: rgba(251, 191, 36, 0.26);
+  --mp-pastel-sky-bg: linear-gradient(155deg, rgba(59, 130, 246, 0.17) 0%, var(--mp-surface) 72%);
+  --mp-pastel-sky-border: rgba(96, 165, 250, 0.26);
+  --mp-pastel-lavender-bg: linear-gradient(155deg, rgba(139, 92, 246, 0.18) 0%, var(--mp-surface) 72%);
+  --mp-pastel-lavender-border: rgba(167, 139, 250, 0.28);
+  --mp-pastel-lilac-bg: linear-gradient(155deg, rgba(168, 85, 247, 0.17) 0%, var(--mp-surface) 72%);
+  --mp-pastel-lilac-border: rgba(192, 132, 252, 0.26);
+  --mp-pastel-rose-bg: linear-gradient(155deg, rgba(244, 63, 94, 0.16) 0%, var(--mp-surface) 72%);
+  --mp-pastel-rose-border: rgba(251, 113, 133, 0.26);
+  --mp-pastel-peach-bg: linear-gradient(155deg, rgba(249, 115, 22, 0.16) 0%, var(--mp-surface) 72%);
+  --mp-pastel-peach-border: rgba(251, 146, 60, 0.26);
+  --mp-pastel-aqua-bg: linear-gradient(155deg, rgba(6, 182, 212, 0.16) 0%, var(--mp-surface) 72%);
+  --mp-pastel-aqua-border: rgba(34, 211, 238, 0.26);
 }
 
 /* ============================================================================
@@ -306,10 +340,10 @@ html[data-theme-preset='calm-mint'] {
   --mp-accent-orange: #f97316;
   --mp-accent-orange-hover: #ea580c;
   --mp-accent-orange-soft: rgba(249, 115, 22, 0.18);
-  --mp-header-bg: linear-gradient(118deg, #10302d 0%, #0f766e 56%, #0d9488 100%);
-  --mp-hero-bg: linear-gradient(125deg, #115e59 0%, #0f766e 52%, #14b8a6 100%);
-  --mp-hero-home-bg: linear-gradient(125deg, #10302d 0%, #0f766e 54%, #14b8a6 100%);
-  --mp-activity-header-bg: linear-gradient(95deg, #115e59 0%, #0f766e 55%, #14b8a6 100%);
+  --mp-header-bg: linear-gradient(118deg, #0b4c46 0%, #0f766e 56%, #138a80 100%);
+  --mp-hero-bg: linear-gradient(125deg, #08403b 0%, #0f766e 54%, #159488 100%);
+  --mp-hero-home-bg: linear-gradient(125deg, #083d38 0%, #0e7068 54%, #149387 100%);
+  --mp-activity-header-bg: linear-gradient(95deg, #0c5953 0%, #0f766e 55%, #14b8a6 100%);
   --mp-btn-primary-bg: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
   --mp-sidebar-active-bg: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
   --mp-icon-tile-bg: #d6f1ec;
@@ -417,6 +451,22 @@ html.dark[data-theme-preset='midnight-navy'] {
   --mp-chart-secondary: #60a5fa;
   --mp-chart-accent: #fbbf24;
   --mp-chart-grid: rgba(163, 172, 214, 0.20);
+  --mp-pastel-mint-bg: linear-gradient(155deg, rgba(16, 185, 129, 0.16) 0%, #141e47 72%);
+  --mp-pastel-mint-border: rgba(52, 211, 153, 0.26);
+  --mp-pastel-cream-bg: linear-gradient(155deg, rgba(245, 158, 11, 0.16) 0%, #141e47 72%);
+  --mp-pastel-cream-border: rgba(251, 191, 36, 0.26);
+  --mp-pastel-sky-bg: linear-gradient(155deg, rgba(96, 165, 250, 0.18) 0%, #141e47 72%);
+  --mp-pastel-sky-border: rgba(124, 156, 255, 0.30);
+  --mp-pastel-lavender-bg: linear-gradient(155deg, rgba(139, 92, 246, 0.18) 0%, #141e47 72%);
+  --mp-pastel-lavender-border: rgba(167, 139, 250, 0.28);
+  --mp-pastel-lilac-bg: linear-gradient(155deg, rgba(168, 85, 247, 0.17) 0%, #141e47 72%);
+  --mp-pastel-lilac-border: rgba(192, 132, 252, 0.26);
+  --mp-pastel-rose-bg: linear-gradient(155deg, rgba(244, 63, 94, 0.16) 0%, #141e47 72%);
+  --mp-pastel-rose-border: rgba(251, 113, 133, 0.26);
+  --mp-pastel-peach-bg: linear-gradient(155deg, rgba(249, 115, 22, 0.16) 0%, #141e47 72%);
+  --mp-pastel-peach-border: rgba(251, 146, 60, 0.26);
+  --mp-pastel-aqua-bg: linear-gradient(155deg, rgba(6, 182, 212, 0.16) 0%, #141e47 72%);
+  --mp-pastel-aqua-border: rgba(34, 211, 238, 0.26);
   /* Tailwind v4 ramp override — turns dark slates & accents into Midnight Navy */
   --color-slate-800: #1f2b5e;
   --color-slate-900: #141e47;
@@ -555,6 +605,61 @@ html[data-custom-header='true'] .mp-header-orange .mp-header-control:hover:not(:
 .mp-card-interactive:hover {
   background-color: var(--mp-card-hover-bg);
   border-color: var(--mp-card-hover-border);
+}
+
+/* Soft Pastel Cards (Zero box-shadow, 1px hairline border, subtle pastel-to-surface gradient) */
+.mp-pastel-mint {
+  background: var(--mp-pastel-mint-bg);
+  border: 1px solid var(--mp-pastel-mint-border);
+}
+
+.mp-pastel-cream {
+  background: var(--mp-pastel-cream-bg);
+  border: 1px solid var(--mp-pastel-cream-border);
+}
+
+.mp-pastel-sky {
+  background: var(--mp-pastel-sky-bg);
+  border: 1px solid var(--mp-pastel-sky-border);
+}
+
+.mp-pastel-lavender {
+  background: var(--mp-pastel-lavender-bg);
+  border: 1px solid var(--mp-pastel-lavender-border);
+}
+
+.mp-pastel-lilac {
+  background: var(--mp-pastel-lilac-bg);
+  border: 1px solid var(--mp-pastel-lilac-border);
+}
+
+.mp-pastel-rose {
+  background: var(--mp-pastel-rose-bg);
+  border: 1px solid var(--mp-pastel-rose-border);
+}
+
+.mp-pastel-peach {
+  background: var(--mp-pastel-peach-bg);
+  border: 1px solid var(--mp-pastel-peach-border);
+}
+
+.mp-pastel-aqua {
+  background: var(--mp-pastel-aqua-bg);
+  border: 1px solid var(--mp-pastel-aqua-border);
+}
+
+.mp-pastel-interactive {
+  transition: border-color 150ms ease, filter 150ms ease;
+}
+
+.mp-pastel-interactive:hover {
+  border-color: var(--mp-border-strong);
+  filter: brightness(0.985);
+}
+
+.dark .mp-pastel-interactive:hover {
+  border-color: var(--mp-border-strong);
+  filter: brightness(1.06);
 }
 
 /* Clean Soft Icon Tile (No heavy shadows) */

@@ -188,7 +188,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.36.0',
+          version: currentBackup?.version || '1.37.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -224,14 +224,14 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
       dir="rtl"
       className="min-h-screen w-full flex items-center justify-center bg-student-canvas text-[#1E1B4B] dark:text-slate-100 p-4 sm:p-6"
     >
-      <div className="w-full max-w-xl mp-card rounded-[28px] overflow-hidden border border-[#E5E2F8] dark:border-[#2C2550] shadow-xl">
+      <div className="w-full max-w-xl mp-card rounded-[28px] overflow-hidden border border-[#E5E2F8] dark:border-[#2C2550]">
         {/* Top Brand Header */}
         <div className="mp-header-orange px-6 py-5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
               src={martiaIconUrl}
               alt="لوگوی رسمی مارتیا پلنر"
-              className="w-11 h-11 rounded-2xl shadow-xs object-contain shrink-0"
+              className="w-11 h-11 rounded-2xl object-contain shrink-0"
             />
             <div>
               <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
@@ -366,18 +366,18 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                         key={opt.id}
                         type="button"
                         onClick={() => setUserType(opt.id)}
-                        className={`text-right rounded-2xl border p-3.5 transition-all cursor-pointer flex items-start gap-2.5 ${
-                          active
-                            ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
-                        }`}
+                        className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer flex items-start gap-2.5 ${
+ active
+ ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
+ }`}
                       >
                         <div
                           className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                            active
-                              ? 'bg-[#6338F6] text-white'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                          }`}
+ active
+ ? 'bg-[#6338F6] text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                         >
                           <Icon className="w-4 h-4" />
                         </div>
@@ -523,19 +523,19 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedMode('offline')}
-                  className={`text-right rounded-2xl border p-4 transition-all cursor-pointer space-y-2.5 ${
-                    selectedMode === 'offline'
-                      ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
-                  }`}
+                  className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2.5 ${
+ selectedMode === 'offline'
+ ? 'border-[#6338F6] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
+ }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        selectedMode === 'offline'
-                          ? 'bg-[#6338F6] text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
+ selectedMode === 'offline'
+ ? 'bg-[#6338F6] text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                     >
                       <HardDrive className="w-5 h-5" />
                     </div>
@@ -554,19 +554,19 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedMode('cloud')}
-                  className={`text-right rounded-2xl border p-4 transition-all cursor-pointer space-y-2.5 ${
-                    selectedMode === 'cloud'
-                      ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-emerald-300'
-                  }`}
+                  className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2.5 ${
+ selectedMode === 'cloud'
+ ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-emerald-300'
+ }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                        selectedMode === 'cloud'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                      }`}
+ selectedMode === 'cloud'
+ ? 'bg-emerald-600 text-white'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
                     >
                       <Cloud className="w-5 h-5" />
                     </div>

@@ -61,7 +61,7 @@ export const CardMicroConfettiOverlay: React.FC<{ active: boolean }> = ({ active
       className="pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-3xl"
     >
       {/* Subtle golden-emerald completion shimmer ring */}
-      <div className="absolute inset-0 rounded-3xl ring-2 ring-emerald-400/60 dark:ring-emerald-400/50 animate-pulse" />
+      <div className="absolute inset-0 rounded-3xl ring-2 ring-emerald-400/60 dark:ring-emerald-400/50" />
 
       {PARTICLE_SPECS.map((p) => {
         const borderRadius =
@@ -158,15 +158,15 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
             setIsModalOpen(true);
           }
         }}
-        className={`group relative overflow-hidden rounded-[22px] border border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-l from-[#FFFBEB] via-[#FEF9E7] to-[#F7F4FF] dark:from-amber-950/45 dark:via-emerald-950/35 dark:to-indigo-950/45 px-4 py-2.5 shadow-[0_8px_22px_-8px_rgba(217,119,6,0.20)] hover:shadow-[0_12px_26px_-8px_rgba(217,119,6,0.28)] transition-all cursor-pointer flex items-center justify-between gap-3 ${
-          celebrationEnabled ? 'martia-spring-pop' : ''
-        }`}
+        className={`group relative overflow-hidden rounded-[22px] border border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-l from-[#FFFBEB] via-[#FEF9E7] to-[#F7F4FF] dark:from-amber-950/45 dark:via-emerald-950/35 dark:to-indigo-950/45 px-4 py-2.5 -[0_8px_22px_-8px_rgba(217,119,6,0.20)] -[0_12px_26px_-8px_rgba(217,119,6,0.28)] transition-colors duration-150 cursor-pointer flex items-center justify-between gap-3 ${
+ celebrationEnabled ? 'martia-spring-pop' : ''
+ }`}
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
-            className={`relative w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 shadow-[0_6px_14px_-3px_rgba(245,158,11,0.45)] ${
-              celebrationEnabled ? 'martia-gift-spring-icon' : ''
-            }`}
+            className={`relative w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 flex items-center justify-center shrink-0 -[0_6px_14px_-3px_rgba(245,158,11,0.45)] ${
+ celebrationEnabled ? 'martia-gift-spring-icon' : ''
+ }`}
           >
             <Gift className="w-5 h-5 stroke-[2.4]" />
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center">
@@ -191,7 +191,7 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
           </div>
         </div>
 
-        <span className="shrink-0 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#FCD34D] dark:bg-amber-400/20 border border-amber-400/50 px-3.5 py-1.5 text-[11px] font-black text-amber-950 dark:text-amber-200 shadow-xs group-hover:brightness-105 transition-all whitespace-nowrap">
+        <span className="shrink-0 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#FCD34D] dark:bg-amber-400/20 border border-amber-400/50 px-3.5 py-1.5 text-[11px] font-black text-amber-950 dark:text-amber-200 group-hover:brightness-105 transition-colors duration-150 whitespace-nowrap">
           مشاهده دستاورد
         </span>
       </div>
@@ -199,14 +199,14 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
       {/* Compact Daily Achievement Modal / Card */}
       {isModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           onClick={handleCloseModal}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`relative w-full max-w-sm rounded-3xl border border-amber-300/80 dark:border-amber-700/70 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden ${
-              celebrationEnabled ? 'martia-spring-modal' : ''
-            }`}
+            className={`relative w-full max-w-sm rounded-3xl border border-amber-300/80 dark:border-amber-700/70 bg-white dark:bg-slate-900 overflow-hidden ${
+ celebrationEnabled ? 'martia-spring-modal' : ''
+ }`}
           >
             {/* Subtle localized petal burst inside the achievement modal header */}
             <CardMicroConfettiOverlay active={celebrationEnabled} />
@@ -223,9 +223,9 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
               </button>
 
               <div
-                className={`mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shadow-xl shadow-amber-500/30 ring-4 ring-white/20 ${
-                  celebrationEnabled ? 'martia-gift-spring-icon' : ''
-                }`}
+                className={`mx-auto w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-slate-950 flex items-center justify-center ring-4 ring-white/20 ${
+ celebrationEnabled ? 'martia-gift-spring-icon' : ''
+ }`}
               >
                 <Gift className="w-8 h-8 stroke-[2.2]" />
               </div>
@@ -310,7 +310,7 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
               <button
                 type="button"
                 onClick={handleCloseModal}
-                className="w-full rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-2.5 px-4 text-xs sm:text-sm font-black shadow-md shadow-indigo-600/20 transition-all cursor-pointer"
+                className="w-full rounded-2xl bg-gradient-to-l from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white py-2.5 px-4 text-xs sm:text-sm font-black transition-colors duration-150 cursor-pointer"
               >
                 ادامه با انگیزه!
               </button>

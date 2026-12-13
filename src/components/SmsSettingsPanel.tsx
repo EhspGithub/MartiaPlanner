@@ -220,10 +220,10 @@ export const SmsSettingsPanel: React.FC = () => {
         <div
           role="status"
           className={`rounded-2xl border px-4 py-3 text-xs font-extrabold flex items-start gap-2.5 ${
-            feedback.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-              : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-          }`}
+ feedback.type === 'success'
+ ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+ : 'bg-rose-50 dark:bg-rose-950/45 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+ }`}
         >
           {feedback.type === 'success' ? (
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -253,10 +253,10 @@ export const SmsSettingsPanel: React.FC = () => {
 
           <label
             className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer select-none ${
-              settings.enabled
-                ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-            }`}
+ settings.enabled
+ ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+ : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+ }`}
           >
             <input
               type="checkbox"
@@ -454,8 +454,8 @@ export const SmsSettingsPanel: React.FC = () => {
                 }
                 placeholder="09123456789"
                 className={`mp-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono ${
-                  !primaryPhoneValid ? 'border-rose-500!' : ''
-                }`}
+ !primaryPhoneValid ? 'border-rose-500!' : ''
+ }`}
               />
               {!primaryPhoneValid && (
                 <p className="text-[11px] font-bold text-rose-600 mt-1">
@@ -483,8 +483,8 @@ export const SmsSettingsPanel: React.FC = () => {
                 }
                 placeholder="اختیاری — مثلاً شماره مشاور یا والد دوم"
                 className={`mp-input w-full rounded-xl px-3.5 py-2.5 text-xs font-mono ${
-                  !secondaryPhoneValid ? 'border-rose-500!' : ''
-                }`}
+ !secondaryPhoneValid ? 'border-rose-500!' : ''
+ }`}
               />
               {!secondaryPhoneValid && (
                 <p className="text-[11px] font-bold text-rose-600 mt-1">
@@ -524,10 +524,10 @@ export const SmsSettingsPanel: React.FC = () => {
                   }))
                 }
                 className={`flex-1 py-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                  settings.scheduleMode === 'daily'
-                    ? 'mp-btn-primary text-white'
-                    : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)]'
-                }`}
+ settings.scheduleMode === 'daily'
+ ? 'mp-btn-primary text-white'
+ : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)]'
+ }`}
               >
                 هر روز
               </button>
@@ -537,10 +537,10 @@ export const SmsSettingsPanel: React.FC = () => {
                   setSettings((prev) => ({ ...prev, scheduleMode: 'custom_days' }))
                 }
                 className={`flex-1 py-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
-                  settings.scheduleMode === 'custom_days'
-                    ? 'mp-btn-primary text-white'
-                    : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)]'
-                }`}
+ settings.scheduleMode === 'custom_days'
+ ? 'mp-btn-primary text-white'
+ : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)]'
+ }`}
               >
                 روزهای انتخابی هفته
               </button>
@@ -558,10 +558,10 @@ export const SmsSettingsPanel: React.FC = () => {
                       onClick={() => handleToggleDay(day.idx)}
                       title={day.label}
                       className={`py-2 rounded-xl text-[11px] font-extrabold border transition-colors cursor-pointer ${
-                        selected
-                          ? 'mp-btn-primary text-white border-transparent'
-                          : 'border-[var(--mp-border)] bg-[var(--mp-surface)] text-[var(--mp-ink-secondary)] hover:bg-[var(--mp-surface-soft)]'
-                      }`}
+ selected
+ ? 'mp-btn-primary text-white border-transparent'
+ : 'border-[var(--mp-border)] bg-[var(--mp-surface)] text-[var(--mp-ink-secondary)] hover:bg-[var(--mp-surface-soft)]'
+ }`}
                     >
                       {day.short}
                     </button>
@@ -633,10 +633,10 @@ export const SmsSettingsPanel: React.FC = () => {
                   <label
                     key={item.key}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer select-none ${
-                      checked
-                        ? 'border-[var(--mp-brand-500)] bg-[var(--mp-surface-soft)]/70 text-[var(--mp-ink-primary)]'
-                        : 'border-[var(--mp-border)] bg-[var(--mp-surface)] text-[var(--mp-ink-secondary)]'
-                    }`}
+ checked
+ ? 'border-[var(--mp-brand-500)] bg-[var(--mp-surface-soft)]/70 text-[var(--mp-ink-primary)]'
+ : 'border-[var(--mp-border)] bg-[var(--mp-surface)] text-[var(--mp-ink-secondary)]'
+ }`}
                   >
                     <input
                       type="checkbox"
@@ -681,7 +681,7 @@ export const SmsSettingsPanel: React.FC = () => {
               </span>
             </div>
 
-            <div className="rounded-2xl rounded-tr-sm bg-[var(--mp-surface)] border border-[var(--mp-border)] p-3.5 text-xs font-bold text-[var(--mp-ink-primary)] whitespace-pre-line leading-relaxed shadow-xs">
+            <div className="rounded-2xl rounded-tr-sm bg-[var(--mp-surface)] border border-[var(--mp-border)] p-3.5 text-xs font-bold text-[var(--mp-ink-primary)] whitespace-pre-line leading-relaxed">
               {previewText}
             </div>
           </div>

@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.36.0';
+export const APP_VERSION = '1.37.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.37.0',
+    tag: 'v1.37.0',
+    title: 'بازطراحی جامع UI/UX و Design System پاستلی بدون سایه، یکپارچه‌سازی ۴۰ آیکون سه‌بعدی WebP و بهینه‌سازی عملکرد سراسر برنامه',
+    changes: [
+      'استخراج و یکپارچه‌سازی کامل مجموعه ۴۰ آیکون سه‌بعدی WebP اختصاصی مارتیا پلنر در src/assets/icons/3d/ همراه با رجیستری مرکزی Type-safe (src/config/icons3d.ts)، کامپوننت مشترک MartiaIcon3D، کش آفلاین Workbox PWA و درونی‌سازی خودکار base64 در خروجی تک‌فایل HTML',
+      'بازطراحی صفحه خانه (HomeHubView) با بنر خوش‌آمدگویی سه‌بعدی (سیبل و کتاب‌ها + دکمه «برنامه امروز») و ۸ کارت پاستلی بدون سایه (۴×۲ دسکتاپ و ۲×۴ موبایل) و بازطراحی صفحه عملکرد دانش‌آموز (DashboardView و PerformanceAnalyticsView) با ردیف بالایی دوکارته، ۶ کارت آماری پاستلی سه‌بعدی و کادر بینش هدف مطالعه',
+      'تعمیم زبان بصری پاستلی بدون سایه به تمام صفحات (لیگ دروس، برنامه‌ریزی، فعالیت غیردرسی، ایجاد درس، تنظیمات، پروفایل، راهنما و اتصال ابری)، پاک‌سازی سراسری ۲۴۷ مورد سایه/blur/transition-all/انیمیشن دائمی، کاهش حجم باندل JS و تدوین سند دائمی docs/DESIGN_SYSTEM.md با حفظ ۱۰۰٪ امکانات و فرمول‌های قبلی',
+    ],
+  },
   {
     version: '1.36.0',
     tag: 'v1.36.0',

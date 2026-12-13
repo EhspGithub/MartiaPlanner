@@ -1,4 +1,5 @@
 import React from 'react';
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 
 export interface XpCoinBadgeProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
@@ -6,30 +7,32 @@ export interface XpCoinBadgeProps {
 }
 
 /**
- * Unified Coin-Shaped XP Visual Identity Badge
- * Renders a metallic gold coin circle with "XP" centered inside.
+ * Unified 3D Coin-Shaped XP Visual Identity Badge
+ * Uses the official local 3D WebP XP icon (zero , zero GPU overhead).
  */
-export const XpCoinBadge: React.FC<XpCoinBadgeProps> = ({
+export const XpCoinBadge: React.FC<XpCoinBadgeProps> = React.memo(({
   size = 'sm',
   className = '',
 }) => {
-  const sizeClasses =
+  const px =
     size === 'xs'
-      ? 'w-4 h-4 text-[8px] ring-1'
+      ? 18
       : size === 'sm'
-      ? 'w-5 h-5 text-[9px] ring-1'
+      ? 22
       : size === 'md'
-      ? 'w-6 h-6 text-[10px] ring-[1.5px]'
-      : 'w-7 h-7 text-[11px] ring-2';
+      ? 26
+      : 32;
 
   return (
     <span
       dir="ltr"
       aria-label="XP"
       title="امتیاز تجربه (XP)"
-      className={`inline-flex items-center justify-center rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-amber-600 text-slate-950 font-black tracking-tighter leading-none ring-amber-200/90 dark:ring-amber-300/70 shadow-2xs shrink-0 select-none ${sizeClasses} ${className}`}
+      className={`inline-flex items-center justify-center shrink-0 select-none ${className}`}
     >
-      XP
+      <MartiaIcon3D name="xp" size={px} />
     </span>
   );
-};
+});
+
+XpCoinBadge.displayName = 'XpCoinBadge';

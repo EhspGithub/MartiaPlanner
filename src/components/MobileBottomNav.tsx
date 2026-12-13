@@ -38,10 +38,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
             onClick={() => onSelectMenu('home')}
             aria-current={activeMenu === 'home' ? 'page' : undefined}
             className={`w-full flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer h-[46px] px-0.5 ${
-              activeMenu === 'home'
-                ? 'mp-sidebar-active rounded-[16px] font-extrabold'
-                : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
-            }`}
+ activeMenu === 'home'
+ ? 'mp-sidebar-active rounded-[16px] font-extrabold'
+ : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
+ }`}
           >
             <Home className="w-[17px] h-[17px] shrink-0" />
             <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
@@ -56,10 +56,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
             aria-current={activeMenu === 'dashboard' ? 'page' : undefined}
             aria-label="عملکرد"
             className={`w-full flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer h-[46px] px-0.5 ${
-              activeMenu === 'dashboard'
-                ? 'mp-sidebar-active rounded-[16px] font-extrabold'
-                : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
-            }`}
+ activeMenu === 'dashboard'
+ ? 'mp-sidebar-active rounded-[16px] font-extrabold'
+ : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
+ }`}
           >
             <BarChart3 className="w-[17px] h-[17px] shrink-0" />
             <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
@@ -74,10 +74,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
               onClick={() => onSelectMenu('planner')}
               aria-current={activeMenu === 'planner' ? 'page' : undefined}
               className={`flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer ${
-                plannerElevated
-                  ? 'mp-sidebar-active w-[58px] h-[58px] rounded-full ring-4 ring-[var(--mp-bottom-dock-bg)] font-black'
-                  : 'w-[56px] h-[46px] rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
-              }`}
+ plannerElevated
+ ? 'mp-sidebar-active w-[58px] h-[58px] rounded-full ring-4 ring-[var(--mp-bottom-dock-bg)] font-black'
+ : 'w-[56px] h-[46px] rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
+ }`}
             >
               <CalendarCheck2 className={plannerElevated ? 'w-[19px] h-[19px] shrink-0' : 'w-[17px] h-[17px] shrink-0'} />
               <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
@@ -93,10 +93,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
             aria-current={activeMenu === 'reports' ? 'page' : undefined}
             aria-label="دروس"
             className={`w-full flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer h-[46px] px-0.5 ${
-              activeMenu === 'reports'
-                ? 'mp-sidebar-active rounded-[16px] font-extrabold'
-                : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
-            }`}
+ activeMenu === 'reports'
+ ? 'mp-sidebar-active rounded-[16px] font-extrabold'
+ : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
+ }`}
           >
             <BookOpen className="w-[17px] h-[17px] shrink-0" />
             <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">
@@ -111,10 +111,10 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
             aria-current={activeMenu === 'other-activities' ? 'page' : undefined}
             aria-label="غیردرسی"
             className={`w-full flex flex-col items-center justify-center transition-colors duration-150 cursor-pointer h-[46px] px-0.5 ${
-              activeMenu === 'other-activities'
-                ? 'mp-sidebar-active rounded-[16px] font-extrabold'
-                : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
-            }`}
+ activeMenu === 'other-activities'
+ ? 'mp-sidebar-active rounded-[16px] font-extrabold'
+ : 'rounded-2xl text-[var(--mp-ink-primary)] hover:text-[var(--mp-accent-orange)] font-bold'
+ }`}
           >
             <Gamepad2 className="w-[17px] h-[17px] shrink-0" />
             <span className="text-[9.5px] mt-0.5 whitespace-nowrap leading-tight truncate max-w-full">

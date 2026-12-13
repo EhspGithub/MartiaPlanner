@@ -135,19 +135,19 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
       {/* 1. Current License Status Card */}
       <div
         className={`mp-card rounded-3xl p-4 sm:p-6 border-2 ${
-          !licenseState.isDemoEnforced
-            ? 'border-emerald-300/80 dark:border-emerald-700/70'
-            : 'border-amber-300/80 dark:border-amber-700/70'
-        }`}
+ !licenseState.isDemoEnforced
+ ? 'border-emerald-300/80 dark:border-emerald-700/70'
+ : 'border-amber-300/80 dark:border-amber-700/70'
+ }`}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
-                !licenseState.isDemoEnforced
-                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
-              }`}
+ !licenseState.isDemoEnforced
+ ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300'
+ : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+ }`}
             >
               {!licenseState.isDemoEnforced ? (
                 <ShieldCheck className="w-6 h-6" />
@@ -168,10 +168,10 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
                 </h3>
                 <span
                   className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
-                    !licenseState.isDemoEnforced
-                      ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-200'
-                      : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200'
-                  }`}
+ !licenseState.isDemoEnforced
+ ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-200'
+ : 'bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200'
+ }`}
                 >
                   {licenseState.tierLabel}
                 </span>
@@ -454,10 +454,10 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
               <span className="font-bold text-slate-800 dark:text-slate-100">{row.title}</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold shrink-0 ${
-                  !licenseState.isDemoEnforced
-                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
-                }`}
+ !licenseState.isDemoEnforced
+ ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
+ : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+ }`}
               >
                 {!licenseState.isDemoEnforced ? row.full : row.demo}
               </span>
@@ -491,10 +491,10 @@ export const LicenseSettingsPanel: React.FC<LicenseSettingsPanelProps> = ({ lice
                 type="button"
                 onClick={() => setSelectedTier(tier.id as Exclude<LicenseTierId, 'demo'>)}
                 className={`text-right rounded-2xl p-4 border-2 transition cursor-pointer space-y-2 ${
-                  isSelected
-                    ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/35'
-                    : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
-                }`}
+ isSelected
+ ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/35'
+ : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-indigo-300'
+ }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">

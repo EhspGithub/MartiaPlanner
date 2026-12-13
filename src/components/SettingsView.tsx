@@ -65,6 +65,7 @@ import { CoefficientsSettingsPanel } from './CoefficientsSettingsPanel.tsx';
 import { AppearanceSettingsPanel } from './AppearanceSettingsPanel.tsx';
 import { DatabaseConnectionView } from './DatabaseConnectionView.tsx';
 import { SmsSettingsPanel } from './SmsSettingsPanel.tsx';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import { LicenseSettingsPanel } from './LicenseSettingsPanel.tsx';
 import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
 import {
@@ -1013,19 +1014,22 @@ git push -u origin main`;
 
   return (
     <div className="space-y-5">
-      {/* Unified Page Title Banner */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[24px] text-white p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="relative z-10">
-          <h1 className="text-lg sm:text-2xl font-black tracking-tight">
-            تنظیمات سامانه و شخصی‌سازی
-          </h1>
-          <p className="text-xs sm:text-sm text-[#EDE9FE] mt-1">
-            شخصی‌سازی ظاهر برنامه، پشتیبان‌گیری، داده‌ها، سطوح و تنظیم ضرایب
-          </p>
+      {/* Unified Page Title Banner with 3D Puzzle & Cloud-Sync Illustration */}
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+          <BannerIllustration3D primary="puzzle" secondary="cloud-sync" size="sm" />
+          <div className="min-w-0">
+            <h1 className="text-[17px] sm:text-xl lg:text-2xl font-black tracking-tight">
+              تنظیمات سامانه و شخصی‌سازی
+            </h1>
+            <p className="text-[11.5px] sm:text-xs text-white/88 mt-1">
+              شخصی‌سازی ظاهر برنامه، پشتیبان‌گیری، داده‌ها، سطوح و تنظیم ضرایب
+            </p>
+          </div>
         </div>
-        <div className="relative z-10 inline-flex items-center gap-2 text-xs font-extrabold bg-white/15 border border-white/25 px-3.5 py-2 rounded-full tabular-nums self-start sm:self-auto">
+        <div className="relative z-10 inline-flex items-center gap-2 text-xs font-extrabold bg-white/15 border border-white/25 px-3.5 py-2 rounded-full tabular-nums self-start sm:self-auto shrink-0">
           <Tag className="w-4 h-4 text-amber-300 shrink-0" />
-          <span>نسخه فعلی سامانه: {toPersianDigits(APP_VERSION)} ({APP_RELEASE_TAG})</span>
+          <span>نسخه {toPersianDigits(APP_VERSION)} ({APP_RELEASE_TAG})</span>
         </div>
       </div>
 
@@ -1040,10 +1044,10 @@ git push -u origin main`;
               type="button"
               onClick={() => handleSelectDesktopTab(tab.id)}
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-extrabold rounded-xl transition-colors cursor-pointer whitespace-nowrap min-h-[38px] ${
-                isActive
-                  ? 'mp-btn-primary text-white'
-                  : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)]'
-              }`}
+ isActive
+ ? 'mp-btn-primary text-white'
+ : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)]'
+ }`}
             >
               <IconComp className="w-3.5 h-3.5 shrink-0" />
               <span>{tab.label}</span>
@@ -1142,10 +1146,10 @@ git push -u origin main`;
                 </span>
                 <label
                   className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer select-none ${
-                    smartReminderEnabledState
-                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                      : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                  }`}
+ smartReminderEnabledState
+ ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+ : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+ }`}
                 >
                   <input
                     type="checkbox"
@@ -1182,10 +1186,10 @@ git push -u origin main`;
                 </span>
                 <label
                   className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold border transition-colors cursor-pointer select-none ${
-                    microCelebrationsEnabledState
-                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
-                      : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                  }`}
+ microCelebrationsEnabledState
+ ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+ : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+ }`}
                 >
                   <input
                     type="checkbox"
@@ -1362,10 +1366,10 @@ git push -u origin main`;
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* الف) دریافت نسخه پشتیبان (Backup) */}
-            <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <Download className="w-5 h-5" />
                   </div>
                   <div>
@@ -1394,7 +1398,7 @@ git push -u origin main`;
                 type="button"
                 disabled={backupLoading}
                 onClick={handleExportBackup}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-indigo-600/20"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
                 <Download className="w-4 h-4 shrink-0" />
                 <span>
@@ -1404,10 +1408,10 @@ git push -u origin main`;
             </div>
 
             {/* ب) بازیابی نسخه پشتیبان (Import / Restore) */}
-            <div className="rounded-3xl border border-emerald-200/90 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-emerald-200/90 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                     <ArchiveRestore className="w-5 h-5" />
                   </div>
                   <div>
@@ -1434,9 +1438,9 @@ git push -u origin main`;
 
               <div>
                 <label
-                  className={`w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors min-h-[46px] shadow-sm shadow-emerald-600/20 ${
-                    !cloudPermissions.canBackupRestore ? 'opacity-50 pointer-events-none cursor-not-allowed' : 'cursor-pointer'
-                  }`}
+                  className={`w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors min-h-[46px] ${
+ !cloudPermissions.canBackupRestore ? 'opacity-50 pointer-events-none cursor-not-allowed' : 'cursor-pointer'
+ }`}
                 >
                   <Upload className="w-4 h-4 shrink-0" />
                   <span>
@@ -1490,18 +1494,18 @@ git push -u origin main`;
           {/* Status Banner */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
-              sampleDataStatus.hasSampleData
-                ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30'
-                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
-            }`}
+ sampleDataStatus.hasSampleData
+ ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30'
+ : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+ }`}
           >
             <div className="flex items-start sm:items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                  sampleDataStatus.hasSampleData
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                }`}
+ sampleDataStatus.hasSampleData
+ ? 'bg-emerald-600 text-white'
+ : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
               >
                 <FlaskConical className="w-5 h-5" />
               </div>
@@ -1512,10 +1516,10 @@ git push -u origin main`;
                   </h2>
                   <span
                     className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg ${
-                      sampleDataStatus.hasSampleData
-                        ? 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                    }`}
+ sampleDataStatus.hasSampleData
+ ? 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+ }`}
                   >
                     {sampleDataStatus.hasSampleData ? 'فعال و بارگذاری‌شده' : 'بارگذاری‌نشده'}
                   </span>
@@ -1537,10 +1541,10 @@ git push -u origin main`;
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* الف) افزودن داده‌های نمونه ۳ ماهه */}
-            <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-indigo-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <Plus className="w-5 h-5" />
                   </div>
                   <div>
@@ -1569,7 +1573,7 @@ git push -u origin main`;
                 type="button"
                 disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || sampleDataStatus.hasSampleData}
                 onClick={handleSeedSampleData}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-indigo-600/20"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
                 <FlaskConical className="w-4 h-4 shrink-0" />
                 <span>
@@ -1583,10 +1587,10 @@ git push -u origin main`;
             </div>
 
             {/* ب) حذف ایمن داده‌های نمونه */}
-            <div className="rounded-3xl border border-rose-200/90 dark:border-rose-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-rose-200/90 dark:border-rose-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-rose-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-rose-600 text-white flex items-center justify-center shrink-0">
                     <Trash2 className="w-5 h-5" />
                   </div>
                   <div>
@@ -1614,7 +1618,7 @@ git push -u origin main`;
                 type="button"
                 disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || !sampleDataStatus.hasSampleData}
                 onClick={() => setConfirmDeleteSampleModal(true)}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-rose-600/20"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
                 <span>حذف داده‌های نمونه</span>
@@ -1625,18 +1629,18 @@ git push -u origin main`;
           {/* Section B: 1-Week Controlled Sample Dataset (۱۶ تا ۲۲ آبان ۱۴۰۵) */}
           <div
             className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
-              sampleDataStatus.hasWeeklySampleData
-                ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30'
-                : 'border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20'
-            }`}
+ sampleDataStatus.hasWeeklySampleData
+ ? 'border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30'
+ : 'border-indigo-200/80 dark:border-indigo-900/50 bg-indigo-50/40 dark:bg-indigo-950/20'
+ }`}
           >
             <div className="flex items-start sm:items-center gap-3">
               <div
                 className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                  sampleDataStatus.hasWeeklySampleData
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-indigo-600 text-white'
-                }`}
+ sampleDataStatus.hasWeeklySampleData
+ ? 'bg-emerald-600 text-white'
+ : 'bg-indigo-600 text-white'
+ }`}
               >
                 <FlaskConical className="w-5 h-5" />
               </div>
@@ -1647,10 +1651,10 @@ git push -u origin main`;
                   </h2>
                   <span
                     className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg ${
-                      sampleDataStatus.hasWeeklySampleData
-                        ? 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200'
-                        : 'bg-indigo-100 dark:bg-indigo-900/70 text-indigo-800 dark:text-indigo-200'
-                    }`}
+ sampleDataStatus.hasWeeklySampleData
+ ? 'bg-emerald-100 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200'
+ : 'bg-indigo-100 dark:bg-indigo-900/70 text-indigo-800 dark:text-indigo-200'
+ }`}
                   >
                     {sampleDataStatus.hasWeeklySampleData
                       ? 'فعال و بارگذاری‌شده (۱۶ تا ۲۲ آبان ۱۴۰۵)'
@@ -1674,10 +1678,10 @@ git push -u origin main`;
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* پ) ورود داده‌های نمونه یک‌هفته‌ای (۱۶ تا ۲۲ آبان ۱۴۰۵) */}
-            <div className="rounded-3xl border border-emerald-200/90 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-emerald-200/90 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-emerald-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
                     <Plus className="w-5 h-5" />
                   </div>
                   <div>
@@ -1705,7 +1709,7 @@ git push -u origin main`;
                 type="button"
                 disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading}
                 onClick={() => handleSeedWeeklySampleData(false)}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-emerald-600/20"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
                 <FlaskConical className="w-4 h-4 shrink-0" />
                 <span>
@@ -1719,10 +1723,10 @@ git push -u origin main`;
             </div>
 
             {/* ت) حذف داده‌های نمونه یک‌هفته‌ای */}
-            <div className="rounded-3xl border border-amber-200/90 dark:border-amber-900/60 bg-white dark:bg-slate-900 p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="rounded-3xl border border-amber-200/90 dark:border-amber-900/60 bg-white dark:bg-slate-900 p-6 flex flex-col justify-between space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0 shadow-sm shadow-amber-600/20">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
                     <Trash2 className="w-5 h-5" />
                   </div>
                   <div>
@@ -1750,7 +1754,7 @@ git push -u origin main`;
                 type="button"
                 disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading || !sampleDataStatus.hasWeeklySampleData}
                 onClick={() => setConfirmDeleteWeeklySampleModal(true)}
-                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px] shadow-sm shadow-amber-600/20"
+                className="w-full flex items-center justify-center gap-2 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
                 <span>حذف داده‌های نمونه یک‌هفته‌ای</span>
@@ -2333,7 +2337,7 @@ git push -u origin main`;
                       setStandaloneHtmlDownloading(null);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>
@@ -2364,7 +2368,7 @@ git push -u origin main`;
                       setStandaloneHtmlDownloading(null);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span>
@@ -2377,10 +2381,10 @@ git push -u origin main`;
               {standaloneHtmlStatus && (
                 <div
                   className={`rounded-lg px-3 py-2 text-[11px] font-bold flex items-start gap-2 ${
-                    standaloneHtmlStatus.type === 'success'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-                      : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-                  }`}
+ standaloneHtmlStatus.type === 'success'
+ ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+ : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+ }`}
                 >
                   {standaloneHtmlStatus.type === 'success' ? (
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -2483,8 +2487,8 @@ git push -u origin main`;
           MODAL 1: EXPLICIT RESTORE CONFIRMATION & PRE-RESTORE VALIDATION PREVIEW
       ===================================================================== */}
       {pendingRestoreCandidate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -2607,7 +2611,7 @@ git push -u origin main`;
                 type="button"
                 disabled={restoreLoading}
                 onClick={handleConfirmRestoreBackup}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
               >
                 <ArchiveRestore className="w-4 h-4" />
                 <span>
@@ -2623,8 +2627,8 @@ git push -u origin main`;
           MODAL 2: RELEASE HISTORY VIEWER (User-friendly — no internal file names)
       ===================================================================== */}
       {isChangelogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl flex flex-col max-h-[88vh]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col max-h-[88vh]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-4 shrink-0">
               <div className="flex items-center gap-2.5">
                 <FileText className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -2664,8 +2668,8 @@ git push -u origin main`;
 
       {/* Delete Category Confirmation */}
       {deletingCategory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف عنوان فعالیت «{deletingCategory.title}»
             </h3>
@@ -2694,8 +2698,8 @@ git push -u origin main`;
 
       {/* Delete StudyType Confirmation */}
       {deletingStudyType && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف نوع فعالیت درسی «{deletingStudyType.title}»
             </h3>
@@ -2724,8 +2728,8 @@ git push -u origin main`;
 
       {/* Confirm Delete Sample Data Modal */}
       {confirmDeleteSampleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />
@@ -2758,7 +2762,7 @@ git push -u origin main`;
                 type="button"
                 disabled={sampleDataLoading}
                 onClick={handleConfirmDeleteSampleData}
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>
@@ -2772,8 +2776,8 @@ git push -u origin main`;
 
       {/* Confirm Replace 1-Week Sample Data Modal */}
       {confirmReplaceWeeklySampleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <RefreshCw className="w-6 h-6" />
@@ -2805,7 +2809,7 @@ git push -u origin main`;
                 type="button"
                 disabled={weeklySampleLoading}
                 onClick={() => handleSeedWeeklySampleData(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>تأیید و بازنویسی بدون تکرار</span>
@@ -2817,8 +2821,8 @@ git push -u origin main`;
 
       {/* Confirm Delete 1-Week Sample Data Modal */}
       {confirmDeleteWeeklySampleModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-6 h-6" />
@@ -2850,7 +2854,7 @@ git push -u origin main`;
                 type="button"
                 disabled={weeklySampleLoading}
                 onClick={handleConfirmDeleteWeeklySampleData}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 px-5 py-2.5 text-xs font-extrabold text-white cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
                 <span>

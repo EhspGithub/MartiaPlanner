@@ -658,10 +658,10 @@ export default function App() {
         {/* Main Content Viewport */}
         <main
           className={`flex-1 min-w-0 w-full px-3 sm:px-4 md:px-0 ${
-            activeMenu === 'home'
-              ? 'py-2 md:py-3 mp-main-mobile-pad-home md:pb-8'
-              : 'py-2.5 md:py-3.5 mp-main-mobile-pad md:pb-10'
-          }`}
+ activeMenu === 'home'
+ ? 'py-2 md:py-3 mp-main-mobile-pad-home md:pb-8'
+ : 'py-2.5 md:py-3.5 mp-main-mobile-pad md:pb-10'
+ }`}
         >
           <div className="w-full mx-auto">
             {loading && <SectionPageSkeleton menu={activeMenu} />}
@@ -879,7 +879,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-22 md:bottom-6 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-slate-900/92 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-extrabold border border-white/15 dark:border-slate-300 shadow-lg whitespace-nowrap pointer-events-none"
+          className="fixed bottom-22 md:bottom-6 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-full bg-slate-900/92 dark:bg-slate-100/95 text-white dark:text-slate-950 text-xs font-extrabold border border-white/15 dark:border-slate-300 whitespace-nowrap pointer-events-none"
         >
           برای خروج از برنامه، دکمه بازگشت را دوباره فشار دهید
         </div>
@@ -889,7 +889,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-16 left-1/2 -translate-x-1/2 z-[125] px-4 py-2.5 rounded-full bg-emerald-700 text-white text-xs font-extrabold border border-emerald-400/40 shadow-lg whitespace-nowrap pointer-events-none"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-[125] px-4 py-2.5 rounded-full bg-emerald-700 text-white text-xs font-extrabold border border-emerald-400/40 whitespace-nowrap pointer-events-none"
         >
           {reconnectToast}
         </div>

@@ -21,6 +21,7 @@ import type { Subject, DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
 import { getTodayISO, toPersianDigits, formatHoursAndMinutesPersian } from '../utils/jalali.ts';
 import { evaluateGlobalXpLedger } from '../utils/analyticsEngine.ts';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -228,16 +229,18 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      {/* Page Header Row */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="pointer-events-none absolute -top-20 -left-20 h-52 w-52 rounded-full bg-[#A78BFA]/20 blur-3xl" />
-        <div className="relative z-10">
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-            پروفایل کاربری دانش‌آموز
-          </h1>
-          <p className="text-xs sm:text-sm text-[#EDE9FE] mt-1">
-            مشاهده و مدیریت هویت تحصیلی، پایه آموزشی و تصویر آواتار در سامانه
-          </p>
+      {/* Page Header Row (Zero blur, zero , 3D Graduation + Medal) */}
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-4 sm:px-6 sm:py-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative z-10 flex items-center gap-3.5 min-w-0">
+          <BannerIllustration3D primary="graduation" secondary="medal" size="sm" />
+          <div className="min-w-0">
+            <h1 className="text-[17px] sm:text-xl lg:text-2xl font-black tracking-tight">
+              پروفایل کاربری دانش‌آموز
+            </h1>
+            <p className="text-[11.5px] sm:text-xs text-white/88 mt-1">
+              مشاهده و مدیریت هویت تحصیلی، پایه آموزشی و تصویر آواتار در سامانه
+            </p>
+          </div>
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center gap-2">
@@ -245,9 +248,9 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
             <button
               type="button"
               onClick={handleStartEdit}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#F5F3FF] text-[#231942] text-xs sm:text-sm font-black transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] shadow-md"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-white/92 border border-white/80 text-slate-900 text-xs sm:text-sm font-black transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
             >
-              <Edit3 className="w-4 h-4 text-[#6338F6] shrink-0" />
+              <Edit3 className="w-4 h-4 text-[var(--mp-brand-500)] shrink-0" />
               <span>ویرایش پروفایل</span>
             </button>
           )}
@@ -255,7 +258,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span>خروج از حساب</span>
@@ -269,10 +272,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
         <div
           role="status"
           className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-3 ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
-              : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200'
-          }`}
+ feedback.type === 'success'
+ ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200'
+ : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200'
+ }`}
         >
           <span className="flex items-center gap-2">
             {feedback.type === 'success' ? (
@@ -361,7 +364,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   رتبه و جایگاه افتخاری
                 </div>
                 {loadingStats ? (
-                  <div className="h-4 w-24 bg-amber-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                  <div className="h-4 w-24 bg-amber-200/60 dark:bg-slate-800 rounded mt-1" />
                 ) : (
                   <>
                     <div className="text-sm font-black text-slate-900 dark:text-white truncate mt-0.5">
@@ -378,7 +381,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
             {/* 2. سطح فعلی (Level Emblem Badge) */}
             <div className="rounded-2xl border border-violet-200/85 dark:border-violet-900/55 bg-gradient-to-br from-violet-50/85 via-white to-indigo-50/45 dark:from-violet-950/30 dark:via-slate-900 dark:to-slate-900 p-3.5 flex items-center gap-3 min-w-0">
               {loadingStats ? (
-                <div className="w-11 h-11 rounded-xl bg-violet-200/60 dark:bg-slate-800 animate-pulse shrink-0" />
+                <div className="w-11 h-11 rounded-xl bg-violet-200/60 dark:bg-slate-800 shrink-0" />
               ) : (
                 <LevelEmblemBadge
                   level={academicSummary.level}
@@ -392,7 +395,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   سطح مهارتی دانش‌آموز
                 </div>
                 {loadingStats ? (
-                  <div className="h-4 w-24 bg-violet-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                  <div className="h-4 w-24 bg-violet-200/60 dark:bg-slate-800 rounded mt-1" />
                 ) : (
                   <>
                     <div className="text-sm font-black text-slate-900 dark:text-white truncate mt-0.5">
@@ -425,7 +428,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   موجودی خالص امتیاز (XP)
                 </div>
                 {loadingStats ? (
-                  <div className="h-5 w-20 bg-amber-200/60 dark:bg-slate-800 rounded animate-pulse mt-1" />
+                  <div className="h-5 w-20 bg-amber-200/60 dark:bg-slate-800 rounded mt-1" />
                 ) : (
                   <>
                     <div className="text-base sm:text-lg font-black text-slate-900 dark:text-white tabular-nums leading-tight mt-0.5 truncate" dir="ltr">
@@ -449,7 +452,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
               مجموع مطالعه ثبت‌شده
             </div>
             {loadingStats ? (
-              <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
+              <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded mt-1" />
             ) : (
               <div className="text-sm sm:text-base font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">
                 {formatHoursAndMinutesPersian(academicSummary.totalStudyMinutes)}
@@ -462,7 +465,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
               دروس فعال در برنامه
             </div>
             {loadingStats ? (
-              <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
+              <div className="h-5 w-16 bg-slate-200 dark:bg-slate-800 rounded mt-1" />
             ) : (
               <div className="text-sm sm:text-base font-black text-indigo-700 dark:text-indigo-300 mt-0.5 tabular-nums">
                 {toPersianDigits(activeSubjectsCount)} درس فعال
@@ -475,7 +478,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
               تمرین و تست حل‌شده
             </div>
             {loadingStats ? (
-              <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mt-1" />
+              <div className="h-5 w-20 bg-slate-200 dark:bg-slate-800 rounded mt-1" />
             ) : (
               <div className="text-sm sm:text-base font-black text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
                 {toPersianDigits(academicSummary.totalExercises)} تست و تمرین
@@ -615,10 +618,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                         }))
                       }
                       className={`relative aspect-square rounded-xl overflow-hidden transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
-                        isSelected
-                          ? 'ring-2 ring-indigo-600 ring-offset-2 dark:ring-offset-slate-900 scale-105'
-                          : 'border border-slate-200 dark:border-slate-700 opacity-85 hover:opacity-100'
-                      }`}
+ isSelected
+ ? 'ring-2 ring-indigo-600 ring-offset-2 dark:ring-offset-slate-900 scale-105'
+ : 'border border-slate-200 dark:border-slate-700 opacity-85 hover:opacity-100'
+ }`}
                     >
                       <PresetAvatarSvg preset={preset} />
                     </button>

@@ -56,11 +56,11 @@ export const LeagueLevelCard: React.FC<LeagueLevelCardProps> = ({
         background: isDarkTheme ? mat.cardBgDark : mat.cardBgLight,
         borderColor: isDarkTheme ? mat.cardBorderDark : mat.cardBorderLight,
       }}
-      className={`rounded-[20px] border px-3.5 py-2.5 sm:px-4 sm:py-3 transition-all duration-200 shadow-[0_4px_14px_rgba(15,23,42,0.05)] ${
-        containsSelected
-          ? 'ring-2 ring-[var(--mp-brand-500)] ring-offset-1 dark:ring-offset-slate-950'
-          : ''
-      }`}
+      className={`rounded-[20px] border px-3.5 py-2.5 sm:px-4 sm:py-3 transition-colors duration-150 duration-200 -[0_4px_14px_rgba(15,23,42,0.05)] ${
+ containsSelected
+ ? 'ring-2 ring-[var(--mp-brand-500)] ring-offset-1 dark:ring-offset-slate-950'
+ : ''
+ }`}
     >
       <div className="flex items-stretch gap-3 sm:gap-4 min-w-0">
         {/* RIGHT ZONE (in RTL, first flex child sits on the right): 3D Crest + Level Name */}
@@ -79,15 +79,15 @@ export const LeagueLevelCard: React.FC<LeagueLevelCardProps> = ({
           </div>
           <div
             className={`text-[10px] font-bold leading-tight mt-0.5 ${
-              mat.isDarkSurface ? 'text-violet-200/80' : 'text-slate-600 dark:text-slate-400'
-            }`}
+ mat.isDarkSurface ? 'text-violet-200/80' : 'text-slate-600 dark:text-slate-400'
+ }`}
           >
             {levelEntry.nameFa}
           </div>
           <div
             className={`text-[9.5px] font-bold tabular-nums mt-0.5 ${
-              mat.isDarkSurface ? 'text-violet-300/75' : 'text-slate-500 dark:text-slate-400'
-            }`}
+ mat.isDarkSurface ? 'text-violet-300/75' : 'text-slate-500 dark:text-slate-400'
+ }`}
           >
             {maxLevelXp !== null
               ? `${toPersianDigits(minLevelXp)}–${toPersianDigits(maxLevelXp)} XP`
@@ -96,10 +96,10 @@ export const LeagueLevelCard: React.FC<LeagueLevelCardProps> = ({
           {totalInLevel > 0 && (
             <span
               className={`mt-1 px-1.5 py-0.5 rounded-full text-[9px] font-black tabular-nums ${
-                mat.isDarkSurface
-                  ? 'bg-white/15 text-violet-100'
-                  : 'bg-white/75 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200'
-              }`}
+ mat.isDarkSurface
+ ? 'bg-white/15 text-violet-100'
+ : 'bg-white/75 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200'
+ }`}
             >
               {toPersianDigits(totalInLevel)} درس
             </span>

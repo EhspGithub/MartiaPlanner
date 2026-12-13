@@ -69,6 +69,7 @@ import {
 import { SubjectLeagueMap } from './league/SubjectLeagueMap.tsx';
 import { SubjectAnalyticsPanel } from './league/SubjectAnalyticsPanel.tsx';
 import { SubjectAnalyticsBottomSheet } from './league/SubjectAnalyticsBottomSheet.tsx';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 
 interface ReportsHubViewProps {
   subjects: Subject[];
@@ -822,25 +823,31 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           1. UNIFIED COMPACT PAGE TITLE BANNER («گزارش و تحلیل عملکرد دروس»)
           + Subject View Mode Switcher («گزارش هر درس» | «مقایسه درس‌ها»)
       ===================================================================== */}
-      <div className="mp-hero-violet rounded-[22px] sm:rounded-[24px] text-white px-4 py-3 sm:px-6 sm:py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
-            <h1 className="text-[15px] sm:text-xl font-black tracking-tight whitespace-nowrap truncate">
-              گزارش و تحلیل عملکرد دروس
-            </h1>
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <BannerIllustration3D primary="trophy" secondary="medal" size="sm" />
+            <div className="min-w-0 space-y-0.5">
+              <h1 className="text-[16px] sm:text-xl font-black tracking-tight whitespace-nowrap truncate flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
+                <span>لیگ دروس و تحلیل فصل‌ها</span>
+              </h1>
+              <p className="text-[11px] sm:text-xs font-semibold text-white/85 truncate">
+                رتبه، سطح و مقایسه دقیق فصل‌های هر کتاب در ۱۳ سطح و ۳۹ پله
+              </p>
+            </div>
           </div>
 
           {/* Clean 2-Option Subject View Switcher (No heavy shadows or blur) */}
-          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1 p-1 rounded-full bg-white/14 border border-white/20 min-w-0">
+          <div className="grid grid-cols-2 sm:inline-flex items-center w-full sm:w-auto gap-1 p-1 rounded-full bg-white/14 border border-white/20 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setSubjectSubMode('single')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
-                subjectSubMode === 'single'
-                  ? 'bg-white text-[#231942]'
-                  : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-              }`}
+ subjectSubMode === 'single'
+ ? 'bg-white text-[#231942]'
+ : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
+ }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">گزارش هر درس</span>
@@ -849,10 +856,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               type="button"
               onClick={() => setSubjectSubMode('comparison')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
-                subjectSubMode === 'comparison'
-                  ? 'bg-white text-[#231942]'
-                  : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-              }`}
+ subjectSubMode === 'comparison'
+ ? 'bg-white text-[#231942]'
+ : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
+ }`}
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">مقایسه درس‌ها</span>
@@ -886,10 +893,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   type="button"
                   onClick={() => setTimeframePreset(opt.id)}
                   className={`px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap min-h-[34px] ${
-                    isSelected
-                      ? 'mp-btn-primary text-white shadow-xs'
-                      : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+ isSelected
+ ? 'mp-btn-primary text-white '
+ : 'bg-slate-100/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
                 >
                   {opt.label}
                 </button>
@@ -979,13 +986,13 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 transition-transform duration-200 ${
-                        isCompareDropdownOpen ? 'rotate-180' : ''
-                      }`}
+ isCompareDropdownOpen ? 'rotate-180' : ''
+ }`}
                     />
                   </button>
 
                   {isCompareDropdownOpen && (
-                    <div className="absolute left-0 right-0 mt-2 z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-md p-2.5 space-y-2 max-h-72 overflow-y-auto">
+                    <div className="absolute left-0 right-0 mt-2 z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 space-y-2 max-h-72 overflow-y-auto">
                       <div className="flex items-center justify-between px-2 py-1 border-b border-slate-100 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400">
                         <span>
                           انتخاب‌شده: {toPersianDigits(comparedSubjectIds.length)} از حداکثر ۵ درس
@@ -1023,20 +1030,20 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               type="button"
                               onClick={() => toggleComparedSubject(subj.subjectId)}
                               className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                                isChecked
-                                  ? 'bg-indigo-50/90 dark:bg-indigo-950/50 text-indigo-950 dark:text-white'
-                                  : isDisabled
-                                  ? 'opacity-55 text-slate-500 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800'
-                              }`}
+ isChecked
+ ? 'bg-indigo-50/90 dark:bg-indigo-950/50 text-indigo-950 dark:text-white'
+ : isDisabled
+ ? 'opacity-55 text-slate-500 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+ : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100/80 dark:hover:bg-slate-800'
+ }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <div
                                   className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                                    isChecked
-                                      ? 'bg-indigo-600 border-indigo-600 text-white'
-                                      : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
-                                  }`}
+ isChecked
+ ? 'bg-indigo-600 border-indigo-600 text-white'
+ : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
+ }`}
                                 >
                                   {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
                                 </div>
@@ -1335,14 +1342,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               {prog && (
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
-                                    prog.continuityStatus === 'critical'
-                                      ? 'bg-rose-600 text-white'
-                                      : prog.continuityStatus === 'warning'
-                                      ? 'bg-amber-500 text-slate-950'
-                                      : prog.continuityStatus === 'attention'
-                                      ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                  }`}
+ prog.continuityStatus === 'critical'
+ ? 'bg-rose-600 text-white'
+ : prog.continuityStatus === 'warning'
+ ? 'bg-amber-500 text-slate-950'
+ : prog.continuityStatus === 'attention'
+ ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+ : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+ }`}
                                 >
                                   {prog.continuityStatusLabelFa}
                                 </span>
@@ -1414,14 +1421,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                                 {prog ? (
                                   <span
                                     className={`px-2 py-0.5 rounded-lg text-[11px] font-black ${
-                                      prog.continuityStatus === 'critical'
-                                        ? 'bg-rose-600 text-white'
-                                        : prog.continuityStatus === 'warning'
-                                        ? 'bg-amber-500 text-slate-950'
-                                        : prog.continuityStatus === 'attention'
-                                        ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                    }`}
+ prog.continuityStatus === 'critical'
+ ? 'bg-rose-600 text-white'
+ : prog.continuityStatus === 'warning'
+ ? 'bg-amber-500 text-slate-950'
+ : prog.continuityStatus === 'attention'
+ ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+ : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+ }`}
                                   >
                                     {prog.continuityStatusLabelFa}
                                   </span>
@@ -1438,12 +1445,12 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <span
                                 className={`px-2 py-0.5 rounded-lg text-xs font-extrabold ${
-                                  subj.adherenceRatioPct >= 100
-                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                                    : subj.adherenceRatioPct >= 60
-                                    ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                                    : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                }`}
+ subj.adherenceRatioPct >= 100
+ ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+ : subj.adherenceRatioPct >= 60
+ ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+ : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+ }`}
                               >
                                 {toPersianDigits(subj.adherenceRatioPct)}٪
                               </span>
@@ -1738,10 +1745,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           type="button"
                           onClick={() => setSingleTimeChartMode('aggregate')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                            singleTimeChartMode === 'aggregate'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
-                              : 'text-slate-600 dark:text-slate-400'
-                          }`}
+ singleTimeChartMode === 'aggregate'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600'
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
                         >
                           نمایش تجمیعی
                         </button>
@@ -1749,10 +1756,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           type="button"
                           onClick={() => setSingleTimeChartMode('daily')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                            singleTimeChartMode === 'daily'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
-                              : 'text-slate-600 dark:text-slate-400'
-                          }`}
+ singleTimeChartMode === 'daily'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600'
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
                         >
                           نمایش روزانه
                         </button>
@@ -1857,10 +1864,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           type="button"
                           onClick={() => setSingleScoreChartMode('aggregate')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                            singleScoreChartMode === 'aggregate'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
-                              : 'text-slate-600 dark:text-slate-400'
-                          }`}
+ singleScoreChartMode === 'aggregate'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600'
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
                         >
                           نمایش تجمیعی
                         </button>
@@ -1868,10 +1875,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           type="button"
                           onClick={() => setSingleScoreChartMode('daily')}
                           className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
-                            singleScoreChartMode === 'daily'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600'
-                              : 'text-slate-600 dark:text-slate-400'
-                          }`}
+ singleScoreChartMode === 'daily'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600'
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
                         >
                           نمایش روزانه
                         </button>

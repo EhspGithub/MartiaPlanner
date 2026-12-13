@@ -21,14 +21,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
     <aside
       aria-label="منوی اصلی دسکتاپ"
       className={`mp-sidebar-float hidden md:flex flex-col shrink-0 sticky top-[76px] my-3 h-[calc(100vh-5.5rem)] rounded-[24px] transition-[width] duration-150 ease-out z-20 ${
-        collapsed ? 'w-[72px]' : 'w-[214px] lg:w-[228px]'
-      }`}
+ collapsed ? 'w-[72px]' : 'w-[214px] lg:w-[228px]'
+ }`}
     >
       {/* Top Collapse Toggle Row */}
       <div
         className={`flex items-center px-3 pt-3 pb-1.5 ${
-          collapsed ? 'justify-center' : 'justify-between'
-        }`}
+ collapsed ? 'justify-center' : 'justify-between'
+ }`}
       >
         {!collapsed && (
           <span className="text-[11px] font-extrabold text-[#746C9B] dark:text-slate-400 px-2 whitespace-nowrap">
@@ -64,19 +64,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
               aria-current={isActive ? 'page' : undefined}
               title={collapsed ? item.label : undefined}
               className={`group w-full flex items-center rounded-full transition-colors duration-150 cursor-pointer min-h-[42px] focus-visible:outline-2 focus-visible:outline-violet-600 ${
-                collapsed ? 'justify-center px-0' : 'gap-3 px-3.5 py-2 text-right'
-              } ${
-                isActive
-                  ? 'mp-sidebar-active font-extrabold'
-                  : 'text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)] font-bold'
-              }`}
+ collapsed ? 'justify-center px-0' : 'gap-3 px-3.5 py-2 text-right'
+ } ${
+ isActive
+ ? 'mp-sidebar-active font-extrabold'
+ : 'text-[var(--mp-ink-primary)] hover:bg-[var(--mp-surface-soft)] font-bold'
+ }`}
             >
               <span
                 className={`inline-flex items-center justify-center shrink-0 w-7 h-7 rounded-full transition-colors duration-150 ${
-                  isActive
-                    ? 'bg-white/20 text-white'
-                    : 'text-[#4E4677] dark:text-slate-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400'
-                }`}
+ isActive
+ ? 'bg-white/20 text-white'
+ : 'text-[#4E4677] dark:text-slate-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400'
+ }`}
               >
                 <Icon className="w-[18px] h-[18px] shrink-0 stroke-[2]" />
               </span>

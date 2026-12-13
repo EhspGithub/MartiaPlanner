@@ -70,15 +70,15 @@ export const ChapterAnalyticsTable: React.FC<ChapterAnalyticsTableProps> = ({
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${getStatusPillClass(
-                      ch.status
-                    )}`}
+ ch.status
+ )}`}
                   >
                     {ch.statusLabelFa}
                   </span>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 transition-transform ${
-                      isExpanded ? 'rotate-180' : ''
-                    }`}
+ isExpanded ? 'rotate-180' : ''
+ }`}
                   />
                 </div>
               </button>
@@ -174,8 +174,8 @@ export const ChapterAnalyticsTable: React.FC<ChapterAnalyticsTableProps> = ({
                 <td className="py-2.5 px-3">
                   <span
                     className={`inline-block px-2 py-0.5 rounded-full text-[10.5px] font-extrabold whitespace-nowrap ${getStatusPillClass(
-                      ch.status
-                    )}`}
+ ch.status
+ )}`}
                   >
                     {ch.statusLabelFa}
                   </span>

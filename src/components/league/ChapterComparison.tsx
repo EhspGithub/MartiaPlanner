@@ -111,10 +111,10 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
               onClick={() => setViewMode('chart')}
               aria-label="نمای نمودار"
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
-                viewMode === 'chart'
-                  ? 'mp-btn-primary text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
+ viewMode === 'chart'
+ ? 'mp-btn-primary text-white'
+ : 'text-slate-600 dark:text-slate-300'
+ }`}
             >
               <BarChart3 className="w-3.5 h-3.5" />
               <span>نمودار</span>
@@ -124,10 +124,10 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
               onClick={() => setViewMode('table')}
               aria-label="نمای جدول"
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer transition-colors ${
-                viewMode === 'table'
-                  ? 'mp-btn-primary text-white'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
+ viewMode === 'table'
+ ? 'mp-btn-primary text-white'
+ : 'text-slate-600 dark:text-slate-300'
+ }`}
             >
               <Table2 className="w-3.5 h-3.5" />
               <span>جدول</span>
@@ -152,10 +152,10 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
                     setIsExtraOpen(false);
                   }}
                   className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-extrabold transition-colors cursor-pointer min-h-[34px] whitespace-nowrap truncate ${
-                    isSelected
-                      ? 'mp-btn-primary text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+ isSelected
+ ? 'mp-btn-primary text-white '
+ : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
                   <span className="truncate">{m.label}</span>
@@ -170,10 +170,10 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
               type="button"
               onClick={() => setIsExtraOpen((v) => !v)}
               className={`inline-flex items-center gap-1 px-3 py-2 rounded-2xl border text-[11px] font-extrabold cursor-pointer min-h-[42px] transition-colors ${
-                activeExtra
-                  ? 'mp-btn-primary text-white border-transparent'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[var(--mp-brand-500)]'
-              }`}
+ activeExtra
+ ? 'mp-btn-primary text-white border-transparent'
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-[var(--mp-brand-500)]'
+ }`}
             >
               <span>{activeExtra ? activeExtra.label : 'شاخص‌های بیشتر'}</span>
               <ChevronDown
@@ -182,7 +182,7 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
             </button>
 
             {isExtraOpen && (
-              <div className="absolute left-0 mt-1.5 z-30 w-48 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg p-1.5 space-y-0.5">
+              <div className="absolute left-0 mt-1.5 z-30 w-48 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 space-y-0.5">
                 {EXTRA_METRICS.map((m) => (
                   <button
                     key={m.key}
@@ -192,10 +192,10 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
                       setIsExtraOpen(false);
                     }}
                     className={`w-full text-right px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
-                      activeMetric === m.key
-                        ? 'bg-[var(--mp-brand-500)]/12 text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)]'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
+ activeMetric === m.key
+ ? 'bg-[var(--mp-brand-500)]/12 text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)]'
+ : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+ }`}
                   >
                     {m.label}
                   </button>

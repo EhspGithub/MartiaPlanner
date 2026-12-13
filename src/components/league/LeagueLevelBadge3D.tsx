@@ -278,7 +278,7 @@ export const LeagueLevelBadge3D: React.FC<LeagueLevelBadge3DProps> = ({
         viewBox="0 0 80 80"
         width={dim}
         height={dim}
-        className="drop-shadow-[0_4px_7px_rgba(15,23,42,0.18)]"
+        className="drop--[0_4px_7px_rgba(15,23,42,0.18)]"
       >
         <defs>
           <linearGradient id={`${uid}-face`} x1="15%" y1="5%" x2="85%" y2="95%">

@@ -37,8 +37,9 @@ import {
 } from './WeeklyAnalyticalReport.tsx';
 import { PerformanceAnalyticsView } from './PerformanceAnalyticsView.tsx';
 import { XpCoinBadge } from './XpCoinBadge.tsx';
-import { LevelEmblemBadge, StepSegmentDots } from './LevelIdentityCard.tsx';
-import { PerformanceChartIllustration } from './HeroIllustrations.tsx';
+import { StepSegmentDots } from './LevelIdentityCard.tsx';
+import { LeagueLevelBadge3D } from './league/LeagueLevelBadge3D.tsx';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 
 export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   refreshTrigger = 0,
@@ -147,102 +148,242 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   return (
     <div className="space-y-3.5 sm:space-y-4 w-full min-w-0 overflow-x-hidden">
       {/* =====================================================================
-          HERO BANNER WITH 3D PERFORMANCE ILLUSTRATION (Desktop & Mobile)
-          - Date removed here (displayed authoritatively only in Main Header)
-          - Mobile: Today XP pill (right) + Chart illustration (left) in 1 row
-      ===================================================================== */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-3.5 py-3 sm:px-6 sm:py-4">
-        <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-2.5 md:gap-4">
-          {/* Center/Right Text & Desktop Today XP Pill */}
-          <div className="w-full md:flex-1 min-w-0 flex flex-col items-center text-center space-y-1.5 sm:space-y-2">
-            <div className="space-y-1 max-w-full overflow-hidden">
-              <h1 className="text-[14px] sm:text-xl lg:text-2xl font-black tracking-tight whitespace-nowrap truncate flex items-center justify-center gap-1.5">
-                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-amber-300 shrink-0" />
-                <span>کارنامه هوشمند و تحلیل پیشرفت تحصیلی</span>
-              </h1>
-
-              {/* Daily Persian Motivational Sentence (justified when multi-line) */}
-              <p className="text-[11px] sm:text-xs md:text-sm font-bold text-white/92 leading-relaxed max-w-2xl mx-auto px-1 mp-prose-justify [text-align-last:center]">
-                «{dailyQuoteObj.text}»
-              </p>
-            </div>
-
-            {/* Desktop Compact Single-Line Today XP Pill */}
-            {!loading && (
-              <div className="hidden md:inline-flex mx-auto items-center justify-center gap-2 rounded-full bg-white/15 border border-white/25 px-4 py-1.5">
-                <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="text-xs font-extrabold text-white whitespace-nowrap">
-                  امتیاز عملکرد {rangeLabelPersian}:
-                </span>
-                <span className="text-base font-black text-amber-300 tabular-nums whitespace-nowrap">
-                  {toPersianDigits(totalXp)}
-                </span>
-                <XpCoinBadge size="sm" />
-              </div>
-            )}
-          </div>
-
-          {/* Mobile Side-by-Side Row: Today XP Card (Right in RTL) + Illustration (Left in RTL) */}
-          <div className="flex md:hidden items-center justify-between gap-2.5 w-full pt-1">
-            {!loading ? (
-              <div className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-white/15 border border-white/25 px-3 py-2">
-                <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
-                <span className="text-[11px] font-extrabold text-white whitespace-nowrap truncate">
-                  امتیاز {rangeLabelPersian}:
-                </span>
-                <span className="text-sm font-black text-amber-300 tabular-nums whitespace-nowrap">
-                  {toPersianDigits(totalXp)}
-                </span>
-                <XpCoinBadge size="sm" />
-              </div>
-            ) : (
-              <div className="flex-1" />
-            )}
-
-            <div className="shrink-0 flex items-center justify-center">
-              <PerformanceChartIllustration compact />
-            </div>
-          </div>
-
-          {/* Desktop Left 3D Rising Chart & Target Illustration */}
-          <div className="shrink-0 hidden md:flex items-center justify-center">
-            <PerformanceChartIllustration />
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================================
-          DEDICATED USER LEVEL (1..13 × 3 STEPS = 39 STAGES),
-          XP PROGRESSION & COMPACT ACCORDIONS (3-Card Row on Desktop)
+          TOP ROW: HERO BANNER + DEDICATED LEVEL PROGRESS CARD
+          - Faithfully aligned with approved Performance Desktop & Mobile references
+          - Preserves 100% of XP calculations, Demotion/Inactivity warnings,
+            XP Formula Guide, Velocity Analysis, and XP History Ledger
       ===================================================================== */}
       {(() => {
         const { palette } = levelProgress;
         const isDarkLux = Boolean(palette.isDarkLuxury);
         const cardSurfaceClass = isDarkLux
-          ? `rounded-[20px] border bg-gradient-to-l ${palette.cardBgClass} ${palette.cardBorderClass}`
-          : 'mp-card rounded-[20px]';
+          ? `rounded-[22px] border bg-gradient-to-l ${palette.cardBgClass} ${palette.cardBorderClass}`
+          : 'mp-card rounded-[22px]';
 
         return (
-          <div className="space-y-2.5 sm:space-y-3 w-full min-w-0">
+          <div className="space-y-3 sm:space-y-3.5 w-full min-w-0">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-3.5 items-stretch">
+              {/* Right / Main: Smart Performance Hero Banner */}
+              <div className="lg:col-span-7 mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-3.5 sm:px-6 sm:py-5 flex items-center justify-between gap-3 sm:gap-5">
+                <div className="relative z-10 flex-1 min-w-0 space-y-2 text-right">
+                  <h1 className="text-[18px] sm:text-xl lg:text-[24px] font-black tracking-tight text-white flex items-center gap-1.5 leading-snug">
+                    <Sparkles className="w-5 h-5 text-amber-300 shrink-0" />
+                    <span className="truncate">کارنامه هوشمند</span>
+                  </h1>
+
+                  <p className="text-[11.5px] sm:text-[13px] font-semibold text-white/90 leading-relaxed line-clamp-2">
+                    «{dailyQuoteObj.text}»
+                  </p>
+
+                  {!loading && (
+                    <div className="pt-0.5 flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5">
+                        <span className="text-[11.5px] sm:text-xs font-extrabold text-white whitespace-nowrap">
+                          امتیاز {rangeLabelPersian}:
+                        </span>
+                        <span className="text-[15px] sm:text-base font-black text-amber-300 tabular-nums whitespace-nowrap">
+                          {toPersianDigits(totalXp)}
+                        </span>
+                        <XpCoinBadge size="sm" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative z-10 shrink-0 flex items-center justify-center">
+                  <BannerIllustration3D primary="goal" secondary="books" size="md" />
+                </div>
+              </div>
+
+              {/* Left: Dedicated Level Progress & Quick Actions Card */}
+              <div
+                className={`lg:col-span-5 ${cardSurfaceClass} px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-between gap-3 min-w-0`}
+              >
+                {/* Top Row: 3D Level Shield + Stage Name + History/Formula Pills */}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <LeagueLevelBadge3D
+                      levelNumber={levelProgress.level}
+                      stepNumber={levelProgress.stepNumber}
+                      showStepRoman
+                      size="md"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <div
+                        className={`text-[15px] sm:text-[16px] font-black leading-tight truncate ${
+ isDarkLux ? 'text-white' : 'text-[var(--mp-ink-primary)]'
+ }`}
+                      >
+                        {levelProgress.stageNameFa}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        <span
+                          dir="ltr"
+                          className={`font-extrabold ${palette.accentTextClass}`}
+                        >
+                          {levelProgress.stageNameEn}
+                        </span>
+                        <span className="opacity-40">•</span>
+                        <span
+                          className={`truncate ${
+ isDarkLux ? 'text-slate-200' : 'text-[var(--mp-ink-muted)]'
+ }`}
+                        >
+                          پله {toPersianDigits(levelProgress.stageNumber)} از ۳۹
+                        </span>
+                        {globalXpLedger.hasActiveDemotion && (
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                            پسرفت
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Pills: XP History & Formula */}
+                  <div className="flex flex-col sm:flex-row lg:flex-col items-end gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setIsXpHistoryOpen((prev) => !prev)}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ isXpHistoryOpen
+ ? 'mp-btn-primary'
+ : 'mp-btn-surface text-[var(--mp-ink-secondary)]'
+ }`}
+                    >
+                      <History className="w-3.5 h-3.5 shrink-0" />
+                      <span>تاریخچه امتیاز</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowXpFormulaGuide((prev) => !prev);
+                      }}
+                      aria-expanded={showXpFormulaGuide}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ showXpFormulaGuide
+ ? 'mp-btn-primary'
+ : 'mp-btn-surface text-[var(--mp-ink-secondary)]'
+ }`}
+                    >
+                      <Info className="w-3.5 h-3.5 shrink-0" />
+                      <span>ریز محاسبات XP</span>
+                      <ChevronDown
+                        className={`w-3 h-3 shrink-0 transition-transform duration-150 ${
+ showXpFormulaGuide ? 'rotate-180' : ''
+ }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Progress Bar & Next Level Summary */}
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+                    <div
+                      className={`font-extrabold flex items-center gap-1.5 min-w-0 ${
+ isDarkLux ? 'text-white' : 'text-[var(--mp-ink-primary)]'
+ }`}
+                    >
+                      {levelProgress.isMaxStage ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <span className="truncate">تکمیل بالاترین سطح (Black Diamond Star)</span>
+                        </>
+                      ) : (
+                        <span className="truncate">
+                          پیشرفت تا{' '}
+                          <strong dir="ltr" className="inline-block">
+                            {levelProgress.nextStageNameEn}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
+                    <StepSegmentDots
+                      stepNumber={levelProgress.stepNumber}
+                      palette={palette}
+                      isDarkSurface={isDarkLux}
+                    />
+                  </div>
+
+                  {/* Flat Clean Progress Bar (Zero inner , zero heavy transitions) */}
+                  <div
+                    className={`h-3 w-full rounded-full overflow-hidden border ${
+ isDarkLux
+ ? 'bg-white/15 border-white/15'
+ : 'bg-[var(--mp-surface-soft)] border-[var(--mp-border)]'
+ }`}
+                  >
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-l ${palette.barGradientClass} transition-[width] duration-150`}
+                      style={{
+                        width: `${
+                          levelProgress.isMaxStage
+                            ? 100
+                            : Math.max(4, levelProgress.progressPercentage)
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold tabular-nums ${
+ isDarkLux ? 'text-slate-200' : 'text-[var(--mp-ink-muted)]'
+ }`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      <span>امتیاز فعلی:</span>
+                      <strong className={isDarkLux ? 'text-white' : 'text-[var(--mp-ink-primary)]'}>
+                        {toPersianDigits(levelProgress.allTimeXp)}
+                      </strong>
+                      {!levelProgress.isMaxStage && (
+                        <span>
+                          از {toPersianDigits(levelProgress.nextLevelTargetXp)} XP
+                        </span>
+                      )}
+                      {globalXpLedger.totalPenaltyXp > 0 && (
+                        <span className="text-rose-500 dark:text-rose-400 font-extrabold">
+                          (کسر: {toPersianDigits(globalXpLedger.totalPenaltyXp)}-)
+                        </span>
+                      )}
+                    </span>
+
+                    {levelProgress.isMaxStage ? (
+                      <span className="inline-flex items-center gap-1 font-black text-emerald-500">
+                        <Crown className="w-3.5 h-3.5" />
+                        <span>۱۰۰٪ تکمیل</span>
+                      </span>
+                    ) : (
+                      <span className={`font-extrabold ${palette.accentTextClass}`}>
+                        {toPersianDigits(levelProgress.xpRemainingToNextLevel)} XP باقی‌مانده (
+                        {toPersianDigits(levelProgress.progressPercentage)}٪)
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* ===============================================================
                 SECTION 2: PROMINENT DEMOTION / INACTIVITY PENALTY ALERT BANNER
             =============================================================== */}
             {(globalXpLedger.hasActiveDemotion || globalXpLedger.consecutiveInactiveDays >= 1) && (
               <div
-                className={`rounded-2xl border p-4 space-y-2.5 ${
-                  globalXpLedger.hasActiveDemotion
-                    ? 'bg-rose-50/95 dark:bg-rose-950/45 border-rose-300 dark:border-rose-800/80 text-rose-950 dark:text-rose-100'
-                    : 'bg-amber-50/95 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/80 text-amber-950 dark:text-amber-100'
-                }`}
+                className={`rounded-[20px] border p-4 space-y-2.5 ${
+ globalXpLedger.hasActiveDemotion
+ ? 'bg-rose-50/95 dark:bg-rose-950/45 border-rose-300 dark:border-rose-800/80 text-rose-950 dark:text-rose-100'
+ : 'bg-amber-50/95 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800/80 text-amber-950 dark:text-amber-100'
+ }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <div
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
-                        globalXpLedger.hasActiveDemotion
-                          ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300'
-                          : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
-                      }`}
+ globalXpLedger.hasActiveDemotion
+ ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300'
+ : 'bg-amber-500/20 text-amber-600 dark:text-amber-300'
+ }`}
                     >
                       <TrendingDown className="w-4 h-4" />
                     </div>
@@ -256,10 +397,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   </div>
                   <span
                     className={`text-[11px] font-black px-2.5 py-1 rounded-xl tabular-nums ${
-                      globalXpLedger.hasActiveDemotion
-                        ? 'bg-rose-600 text-white'
-                        : 'bg-amber-600 text-white'
-                    }`}
+ globalXpLedger.hasActiveDemotion
+ ? 'bg-rose-600 text-white'
+ : 'bg-amber-600 text-white'
+ }`}
                   >
                     کسر کل: {toPersianDigits(globalXpLedger.totalPenaltyXp)}- XP
                   </span>
@@ -312,211 +453,6 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                 )}
               </div>
             )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-3 items-stretch">
-              {/* Right Card: Level Crest (1..13 + Step Badge) & Compact Identity Summary */}
-              <div
-                className={`lg:col-span-4 ${cardSurfaceClass} px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3`}
-              >
-                <LevelEmblemBadge
-                  level={levelProgress.level}
-                  stepNumber={levelProgress.stepNumber}
-                  palette={palette}
-                  size="md"
-                />
-
-                <div className="min-w-0 flex flex-col justify-center space-y-0.5 flex-1">
-                  <div
-                    className={`flex flex-wrap items-center gap-1.5 text-sm font-black leading-tight ${
-                      isDarkLux ? 'text-white' : 'text-slate-900 dark:text-white'
-                    }`}
-                  >
-                    <span className="whitespace-nowrap">
-                      Level {toPersianDigits(levelProgress.level)} – {levelProgress.stageNameFa}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${palette.pillBgClass}`}
-                    >
-                      {levelProgress.stageNameEn}
-                    </span>
-                    {globalXpLedger.hasActiveDemotion && (
-                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-600 text-white">
-                        پسرفت در عملکرد
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] leading-tight">
-                    <span className={`font-extrabold ${palette.accentTextClass}`}>
-                      سطح کل ({toPersianDigits(levelProgress.stageNumber)} از ۳۹)
-                    </span>
-                    <span className="opacity-40">•</span>
-                    <span
-                      className={`font-extrabold truncate ${
-                        isDarkLux ? 'text-slate-200' : 'text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {levelProgress.honoraryTitle}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Center Card: Step Segment Indicator, Progress Bar & Compact XP Summary */}
-              <div
-                className={`lg:col-span-5 ${cardSurfaceClass} px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center space-y-1.5`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div
-                    className={`font-extrabold flex items-center gap-1.5 min-w-0 ${
-                      isDarkLux ? 'text-white' : 'text-slate-800 dark:text-slate-200'
-                    }`}
-                  >
-                    {levelProgress.isMaxStage ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span className="truncate">بالاترین مرحله سیستم (Black Diamond Star) تکمیل شد</span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="w-4 h-4 text-amber-500 shrink-0" />
-                        <span className="truncate">
-                          پیشرفت تا پله بعد:{' '}
-                          <strong dir="ltr" className="inline-block">
-                            {levelProgress.nextStageNameEn}
-                          </strong>
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <StepSegmentDots
-                    stepNumber={levelProgress.stepNumber}
-                    palette={palette}
-                    isDarkSurface={isDarkLux}
-                  />
-                </div>
-
-                {/* Glossy Progress Bar */}
-                <div
-                  className={`relative h-3.5 w-full rounded-full p-0.5 overflow-hidden shadow-inner ${
-                    isDarkLux ? 'bg-white/15' : 'bg-[#EAE4FF] dark:bg-slate-800'
-                  }`}
-                >
-                  <div
-                    className={`h-full rounded-full bg-gradient-to-l ${palette.barGradientClass} transition-all duration-500 relative overflow-hidden`}
-                    style={{
-                      width: `${
-                        levelProgress.isMaxStage
-                          ? 100
-                          : Math.max(4, levelProgress.progressPercentage)
-                      }%`,
-                    }}
-                  >
-                    <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.32)_50%,rgba(255,255,255,0)_100%)]" />
-                  </div>
-                </div>
-
-                {/* Compact 2-Line Cumulative XP Summary */}
-                <div
-                  className={`flex flex-col items-center justify-center text-center gap-0.5 text-[11px] font-bold tabular-nums ${
-                    isDarkLux ? 'text-slate-200' : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
-                  <div className="inline-flex flex-wrap items-center justify-center gap-1">
-                    <span>XP خالص فعلی:</span>
-                    <strong
-                      className={`font-black ${
-                        isDarkLux ? 'text-white' : 'text-slate-900 dark:text-white'
-                      }`}
-                    >
-                      {toPersianDigits(levelProgress.allTimeXp)}
-                    </strong>
-                    <XpCoinBadge size="xs" />
-                    {globalXpLedger.totalPenaltyXp > 0 && (
-                      <span className="text-rose-500 dark:text-rose-400 font-extrabold">
-                        (کسرشده: {toPersianDigits(globalXpLedger.totalPenaltyXp)}-)
-                      </span>
-                    )}
-                    {!levelProgress.isMaxStage && (
-                      <span className="opacity-85">
-                        ({toPersianDigits(levelProgress.xpInCurrentLevel)} از{' '}
-                        {toPersianDigits(levelProgress.xpRequiredForCurrentStep)} •{' '}
-                        {toPersianDigits(levelProgress.progressPercentage)}٪)
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    {levelProgress.isMaxStage ? (
-                      <span className="inline-flex items-center justify-center gap-1 font-black text-emerald-500">
-                        <Crown className="w-3.5 h-3.5" />
-                        <span>تکمیل ۱۰۰٪ تمام ۳۹ مرحله</span>
-                      </span>
-                    ) : (
-                      <span className={`font-extrabold inline-flex items-center justify-center gap-1 ${palette.accentTextClass}`}>
-                        <span>{toPersianDigits(levelProgress.xpRemainingToNextLevel)}</span>
-                        <XpCoinBadge size="xs" />
-                        <span>
-                          تا پله بعد ({levelProgress.nextStageNameEn} • آستانه{' '}
-                          {toPersianDigits(levelProgress.nextLevelTargetXp)})
-                        </span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Left Card: Today's Earned XP & Pill Formula Toggle */}
-              <div
-                className={`lg:col-span-3 ${cardSurfaceClass} px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-center gap-1.5 min-w-0`}
-              >
-                <div
-                  className={`text-xs font-extrabold text-center whitespace-nowrap truncate ${
-                    isDarkLux ? 'text-slate-100' : 'text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  XPهای کسب‌شده در {rangeLabelPersian}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div
-                    className={`text-base sm:text-lg font-black tabular-nums flex items-center justify-center gap-1 shrink-0 ${
-                      isDarkLux ? 'text-amber-300' : 'text-[#6D28D9] dark:text-[#C4B5FD]'
-                    }`}
-                  >
-                    <span>{toPersianDigits(rangeXpBreakdown.totalXp)}</span>
-                    <XpCoinBadge size="sm" />
-                    <span className="text-[11px] font-extrabold">امتیاز</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowXpFormulaGuide((prev) => !prev);
-                    }}
-                    aria-expanded={showXpFormulaGuide}
-                    className={`inline-flex items-center justify-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer max-w-full ${
-                      showXpFormulaGuide
-                        ? 'bg-[#6D28D9] text-white border border-transparent hover:bg-[#5B21B6]'
-                        : isDarkLux
-                        ? 'bg-slate-900 border border-white/20 text-white hover:text-orange-300'
-                        : 'bg-[#F5F2FF] dark:bg-white/10 border border-[#DDD4FF] dark:border-white/15 text-[#5B21B6] dark:text-[#C4B5FD] hover:text-[#EA580C] dark:hover:text-orange-400'
-                    }`}
-                  >
-                    <Info className="w-3.5 h-3.5 shrink-0" />
-                    <span className="whitespace-nowrap truncate">ریز محاسبات XP</span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
-                        showXpFormulaGuide ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-            </div>
 
             {/* Expandable 1/10th Scale XP Formula Guide + Cumulative Net & Penalty Summary */}
             {showXpFormulaGuide && (
@@ -636,8 +572,8 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
 
                   <div
                     className={`w-8 h-8 rounded-full border border-[#DDD4FF] dark:border-white/15 bg-[#F7F5FF] dark:bg-white/5 flex items-center justify-center text-[#6D28D9] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
-                      isXpVelocityOpen ? 'rotate-180' : ''
-                    }`}
+ isXpVelocityOpen ? 'rotate-180' : ''
+ }`}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </div>
@@ -675,12 +611,12 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                           </div>
                           <div
                             className={`font-black tabular-nums leading-snug break-words ${
-                              xpVelocityAnalysis.trendBadgeTone === 'emerald'
-                                ? 'text-emerald-700 dark:text-emerald-300'
-                                : xpVelocityAnalysis.trendBadgeTone === 'amber'
-                                ? 'text-amber-700 dark:text-amber-300'
-                                : 'text-indigo-700 dark:text-indigo-300'
-                            }`}
+ xpVelocityAnalysis.trendBadgeTone === 'emerald'
+ ? 'text-emerald-700 dark:text-emerald-300'
+ : xpVelocityAnalysis.trendBadgeTone === 'amber'
+ ? 'text-amber-700 dark:text-amber-300'
+ : 'text-indigo-700 dark:text-indigo-300'
+ }`}
                           >
                             {xpVelocityAnalysis.trendLabelPersian}
                           </div>
@@ -724,18 +660,18 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     {/* Card 5: هم‌راستایی XP و رشد واقعی (Stacked clean full-width layout — fixes abnormal height) */}
                     <div
                       className={`rounded-2xl px-3.5 py-2.5 border text-[11.5px] sm:text-xs flex flex-col gap-2 w-full min-w-0 box-border ${
-                        xpVelocityAnalysis.hasPerformanceDropWarning
-                          ? 'bg-amber-50/85 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
-                          : 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-900/50 text-emerald-950 dark:text-emerald-200'
-                      }`}
+ xpVelocityAnalysis.hasPerformanceDropWarning
+ ? 'bg-amber-50/85 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
+ : 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-900/50 text-emerald-950 dark:text-emerald-200'
+ }`}
                     >
                       <div className="flex items-start gap-2 min-w-0 w-full">
                         <ShieldAlert
                           className={`w-4 h-4 shrink-0 mt-0.5 ${
-                            xpVelocityAnalysis.hasPerformanceDropWarning
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-emerald-600 dark:text-emerald-400'
-                          }`}
+ xpVelocityAnalysis.hasPerformanceDropWarning
+ ? 'text-amber-600 dark:text-amber-400'
+ : 'text-emerald-600 dark:text-emerald-400'
+ }`}
                         />
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="font-black leading-snug">
@@ -751,10 +687,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                       {xpVelocityAnalysis.recoveryChallengeTextPersian && (
                         <div
                           className={`pt-2 border-t text-[11px] sm:text-xs font-extrabold text-indigo-700 dark:text-indigo-300 leading-relaxed mp-prose-justify ${
-                            xpVelocityAnalysis.hasPerformanceDropWarning
-                              ? 'border-amber-200/70 dark:border-amber-800/50'
-                              : 'border-emerald-200/70 dark:border-emerald-800/50'
-                          }`}
+ xpVelocityAnalysis.hasPerformanceDropWarning
+ ? 'border-amber-200/70 dark:border-amber-800/50'
+ : 'border-emerald-200/70 dark:border-emerald-800/50'
+ }`}
                         >
                           {xpVelocityAnalysis.recoveryChallengeTextPersian}
                         </div>
@@ -791,8 +727,8 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
 
                   <div
                     className={`w-8 h-8 rounded-full border border-[#DDD4FF] dark:border-white/15 bg-[#F7F5FF] dark:bg-white/5 flex items-center justify-center text-[#7C3AED] dark:text-[#C4B5FD] group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
-                      isXpHistoryOpen ? 'rotate-180' : ''
-                    }`}
+ isXpHistoryOpen ? 'rotate-180' : ''
+ }`}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </div>
@@ -807,10 +743,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                           type="button"
                           onClick={() => setXpHistoryFilter('all')}
                           className={`px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors duration-150 cursor-pointer ${
-                            xpHistoryFilter === 'all'
-                              ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+ xpHistoryFilter === 'all'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400'
+ : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+ }`}
                         >
                           همه ({toPersianDigits(globalXpLedger.historyEvents.length)})
                         </button>
@@ -818,10 +754,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                           type="button"
                           onClick={() => setXpHistoryFilter('positive')}
                           className={`px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors duration-150 cursor-pointer ${
-                            xpHistoryFilter === 'positive'
-                              ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+ xpHistoryFilter === 'positive'
+ ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400'
+ : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+ }`}
                         >
                           ارتقا و پاداش (
                           {toPersianDigits(
@@ -833,10 +769,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                           type="button"
                           onClick={() => setXpHistoryFilter('negative')}
                           className={`px-2.5 sm:px-3 py-1 rounded-lg text-[11px] font-extrabold transition-colors duration-150 cursor-pointer ${
-                            xpHistoryFilter === 'negative'
-                              ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                          }`}
+ xpHistoryFilter === 'negative'
+ ? 'bg-white dark:bg-slate-900 text-rose-600 dark:text-rose-400'
+ : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+ }`}
                         >
                           جریمه و پسرفت (
                           {toPersianDigits(
@@ -872,27 +808,27 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                             <div
                               key={ev.id}
                               className={`w-full max-w-full min-w-0 box-border overflow-hidden rounded-xl border px-3 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 tabular-nums ${
-                                ev.categoryType === 'پسرفت'
-                                  ? 'bg-rose-50/80 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/70'
-                                  : ev.categoryType === 'جریمه'
-                                  ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60'
-                                  : ev.categoryType === 'ارتقا'
-                                  ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
-                                  : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
-                              }`}
+ ev.categoryType === 'پسرفت'
+ ? 'bg-rose-50/80 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/70'
+ : ev.categoryType === 'جریمه'
+ ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60'
+ : ev.categoryType === 'ارتقا'
+ ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
+ : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
+ }`}
                             >
                               <div className="space-y-1 min-w-0 flex-1 overflow-hidden">
                                 <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                                   <span
                                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
-                                      ev.categoryType === 'پسرفت'
-                                        ? 'bg-rose-600 text-white'
-                                        : ev.categoryType === 'جریمه'
-                                        ? 'bg-amber-500 text-slate-950'
-                                        : ev.categoryType === 'ارتقا'
-                                        ? 'bg-emerald-600 text-white'
-                                        : 'bg-indigo-600/15 text-indigo-700 dark:text-indigo-300'
-                                    }`}
+ ev.categoryType === 'پسرفت'
+ ? 'bg-rose-600 text-white'
+ : ev.categoryType === 'جریمه'
+ ? 'bg-amber-500 text-slate-950'
+ : ev.categoryType === 'ارتقا'
+ ? 'bg-emerald-600 text-white'
+ : 'bg-indigo-600/15 text-indigo-700 dark:text-indigo-300'
+ }`}
                                   >
                                     {isPositive ? (
                                       <ArrowUpRight className="w-3 h-3 shrink-0" />
@@ -922,10 +858,10 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                               <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 border-t sm:border-t-0 pt-1.5 sm:pt-0 border-slate-200/60 dark:border-slate-700/60">
                                 <div
                                   className={`text-xs font-black inline-flex items-center gap-1 whitespace-nowrap ${
-                                    isPositive
-                                      ? 'text-emerald-600 dark:text-emerald-400'
-                                      : 'text-rose-600 dark:text-rose-400'
-                                  }`}
+ isPositive
+ ? 'text-emerald-600 dark:text-emerald-400'
+ : 'text-rose-600 dark:text-rose-400'
+ }`}
                                 >
                                   <span dir="ltr">
                                     {isPositive
@@ -959,7 +895,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-14 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 animate-pulse"
+              className="h-14 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5"
             />
           ))}
         </div>

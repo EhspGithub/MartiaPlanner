@@ -1,9 +1,10 @@
 import React from 'react';
-import { Lightbulb, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import type {
   SmartLearningInsightsResult,
   SmartInsightTone,
 } from '../../utils/chapterAnalytics.ts';
+import { MartiaIcon3D } from '../ui/MartiaIcon3D.tsx';
 
 export interface SmartLearningInsightsProps {
   result: SmartLearningInsightsResult;
@@ -34,17 +35,15 @@ export const SmartLearningInsights: React.FC<SmartLearningInsightsProps> = ({
   onSelectChapterById,
 }) => {
   return (
-    <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 sm:p-4 space-y-2.5">
+    <div className="mp-pastel-mint rounded-[20px] p-3.5 sm:p-4 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <Lightbulb className="w-4 h-4" />
-          </div>
-          <h4 className="text-xs sm:text-sm font-black text-emerald-950 dark:text-emerald-100">
+          <MartiaIcon3D name="insight" size={30} />
+          <h4 className="text-xs sm:text-sm font-black text-[var(--mp-ink-primary)]">
             بینش هوشمند
           </h4>
         </div>
-        <span className="text-[10px] font-bold text-emerald-700/80 dark:text-emerald-300/80">
+        <span className="text-[10px] font-bold text-[var(--mp-ink-muted)]">
           تحلیل خودکار داده‌های واقعی
         </span>
       </div>

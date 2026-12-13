@@ -89,14 +89,14 @@ export const ChapterDetailsPanel: React.FC<ChapterDetailsPanelProps> = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-[95] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-5"
+      className="fixed inset-0 z-[95] bg-slate-950/60 flex items-end sm:items-center justify-center p-0 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         dir="rtl"
-        className="mp-card w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]"
+        className="mp-card w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[90dvh]"
       >
         {/* Header */}
         <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">

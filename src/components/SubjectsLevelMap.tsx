@@ -167,10 +167,10 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                                         onClick={() => setSelectedSubjectId(subj.subjectId)}
                                         title={`${subj.subjectName} — ${subj.stageProgress.stageNameEn} (${subj.stageProgress.stepLabelFa}) • ${toPersianDigits(subj.subjectXp)} XP`}
                                         className={`group flex items-center gap-1 px-1.5 py-1 rounded-lg text-[10px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
-                                          isSelected
-                                            ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900 bg-indigo-600 text-white border-indigo-500'
-                                            : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600 hover:border-orange-500'
-                                        }`}
+ isSelected
+ ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900 bg-indigo-600 text-white border-indigo-500'
+ : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600 hover:border-orange-500'
+ }`}
                                       >
                                         <span
                                           className="w-2 h-2 rounded-full shrink-0"
@@ -208,10 +208,10 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                                     stepNum === 1 ? 0.78 : stepNum === 2 ? 0.9 : 1,
                                 }}
                                 className={`w-full rounded-t-md border-t border-x border-white/25 flex flex-col items-center justify-start pt-1 transition-colors relative ${
-                                  occupantSubjects.length > 0
-                                    ? 'ring-1 ring-white/70'
-                                    : ''
-                                }`}
+ occupantSubjects.length > 0
+ ? 'ring-1 ring-white/70'
+ : ''
+ }`}
                               >
                                 {/* Step Tier Symbol at top edge of riser */}
                                 <span className="text-[8px] font-black text-white/95 leading-none">
@@ -259,7 +259,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
           {/* Interactive Detail Panel for Clicked / Selected Subject */}
           {activeSelectedSubject && (
             <div
-              className={`rounded-2xl border bg-gradient-to-l ${activeSelectedSubject.stageProgress.palette.cardBgClass} ${activeSelectedSubject.stageProgress.palette.cardBorderClass} p-4 transition-all`}
+              className={`rounded-2xl border bg-gradient-to-l ${activeSelectedSubject.stageProgress.palette.cardBgClass} ${activeSelectedSubject.stageProgress.palette.cardBorderClass} p-4 transition-colors duration-150`}
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5 min-w-0">
@@ -273,18 +273,18 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                   {/* 7-Line Structured Subject Detail Block (Section 10-4) */}
                   <div
                     className={`min-w-0 space-y-1 text-xs font-bold tabular-nums ${
-                      activeSelectedSubject.stageProgress.palette.isDarkLuxury
-                        ? 'text-slate-200'
-                        : 'text-slate-700 dark:text-slate-300'
-                    }`}
+ activeSelectedSubject.stageProgress.palette.isDarkLuxury
+ ? 'text-slate-200'
+ : 'text-slate-700 dark:text-slate-300'
+ }`}
                   >
                     {/* خط اول: نام درس */}
                     <div
                       className={`text-sm sm:text-base font-black ${
-                        activeSelectedSubject.stageProgress.palette.isDarkLuxury
-                          ? 'text-white'
-                          : 'text-slate-900 dark:text-white'
-                      }`}
+ activeSelectedSubject.stageProgress.palette.isDarkLuxury
+ ? 'text-white'
+ : 'text-slate-900 dark:text-white'
+ }`}
                     >
                       درس {activeSelectedSubject.subjectName}
                     </div>
@@ -305,14 +305,14 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                       </span>
                       <span
                         className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${
-                          activeSelectedSubject.continuityStatus === 'critical'
-                            ? 'bg-rose-600 text-white'
-                            : activeSelectedSubject.continuityStatus === 'warning'
-                            ? 'bg-amber-500 text-slate-950'
-                            : activeSelectedSubject.continuityStatus === 'attention'
-                            ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
-                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        }`}
+ activeSelectedSubject.continuityStatus === 'critical'
+ ? 'bg-rose-600 text-white'
+ : activeSelectedSubject.continuityStatus === 'warning'
+ ? 'bg-amber-500 text-slate-950'
+ : activeSelectedSubject.continuityStatus === 'attention'
+ ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+ : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+ }`}
                       >
                         {activeSelectedSubject.continuityStatusLabelFa}
                       </span>

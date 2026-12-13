@@ -73,7 +73,7 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
   };
 
   return (
-    <div className="w-72 rounded-3xl border border-[#DDD4FF] dark:border-[#342C5C] bg-white dark:bg-[#171430] p-3.5 shadow-md space-y-2.5">
+    <div className="w-72 rounded-3xl border border-[#DDD4FF] dark:border-[#342C5C] bg-white dark:bg-[#171430] p-3.5 space-y-2.5">
       {/* Calendar Header: Month/Year & Navigation */}
       <div className="flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-1">
@@ -132,12 +132,12 @@ export const CompactJalaliCalendar: React.FC<CompactJalaliCalendarProps> = ({
               type="button"
               onClick={() => onSelectIso(d.isoDate)}
               className={`h-8 rounded-xl text-[11px] font-extrabold tabular-nums flex items-center justify-center transition-colors cursor-pointer ${
-                isSelected
-                  ? 'mp-btn-primary text-white'
-                  : d.isToday
-                  ? 'border border-[#7C3AED] dark:border-violet-500 bg-[#F5F3FF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300'
-                  : 'bg-[#F8F7FF] dark:bg-[#1F1B3F] text-[#282454] dark:text-slate-200 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/60'
-              }`}
+ isSelected
+ ? 'mp-btn-primary text-white'
+ : d.isToday
+ ? 'border border-[#7C3AED] dark:border-violet-500 bg-[#F5F3FF] dark:bg-violet-950/60 text-[#6D28D9] dark:text-violet-300'
+ : 'bg-[#F8F7FF] dark:bg-[#1F1B3F] text-[#282454] dark:text-slate-200 hover:bg-[#EDE9FE] dark:hover:bg-violet-950/60'
+ }`}
             >
               {d.persianDay}
             </button>
@@ -299,10 +299,10 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           className={`group inline-flex items-center gap-1.5 min-w-0 font-extrabold cursor-pointer ${
-            fullWidth ? 'w-full' : 'w-full sm:w-auto'
-          } ${centerContent ? 'justify-center' : 'justify-between'} ${
-            buttonClassName ? buttonClassName : defaultButtonStyle
-          }`}
+ fullWidth ? 'w-full' : 'w-full sm:w-auto'
+ } ${centerContent ? 'justify-center' : 'justify-between'} ${
+ buttonClassName ? buttonClassName : defaultButtonStyle
+ }`}
         >
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <CalendarIcon className="w-3.5 h-3.5 text-[#6D28D9] dark:text-violet-400 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 transition-colors shrink-0" />
@@ -316,8 +316,8 @@ export const ShamsiDateField: React.FC<ShamsiDateFieldProps> = ({
           {!hideChevron && (
             <ChevronDown
               className={`w-3.5 h-3.5 text-[#7C779E] shrink-0 transition-transform duration-150 ${
-                isOpen ? 'rotate-180 text-[#6D28D9]' : ''
-              }`}
+ isOpen ? 'rotate-180 text-[#6D28D9]' : ''
+ }`}
             />
           )}
         </button>

@@ -122,19 +122,19 @@ export const ChapterAnalyticsChart: React.FC<ChapterAnalyticsChartProps> = ({
             key={chapter.id}
             type="button"
             onClick={() => onSelectChapter(chapter)}
-            className="group w-full text-right rounded-2xl border border-slate-200/75 dark:border-slate-800 bg-white/85 dark:bg-slate-900/65 hover:border-[var(--mp-brand-500)]/60 hover:bg-slate-50/90 dark:hover:bg-slate-800/75 px-3 py-2.5 transition-all cursor-pointer"
+            className="group w-full text-right rounded-2xl border border-slate-200/75 dark:border-slate-800 bg-white/85 dark:bg-slate-900/65 hover:border-[var(--mp-brand-500)]/60 hover:bg-slate-50/90 dark:hover:bg-slate-800/75 px-3 py-2.5 transition-colors duration-150 cursor-pointer"
           >
             <div className="grid grid-cols-1 sm:grid-cols-[minmax(125px,1.15fr)_minmax(110px,1.5fr)_auto] items-center gap-2 sm:gap-3">
               {/* Chapter Name + Status */}
               <div className="flex items-center gap-2 min-w-0">
                 <div
                   className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                    isVirtual
-                      ? 'bg-amber-100/80 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
-                      : isUnstudied
-                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-400'
-                      : 'bg-[var(--mp-brand-500)]/12 text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)]'
-                  }`}
+ isVirtual
+ ? 'bg-amber-100/80 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+ : isUnstudied
+ ? 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+ : 'bg-[var(--mp-brand-500)]/12 text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)]'
+ }`}
                 >
                   {isVirtual ? (
                     <AlertCircle className="w-3.5 h-3.5" />
@@ -178,7 +178,7 @@ export const ChapterAnalyticsChart: React.FC<ChapterAnalyticsChartProps> = ({
                 <span className="text-xs font-black text-slate-800 dark:text-slate-100 tabular-nums whitespace-nowrap">
                   {formattedVal}
                 </span>
-                <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-[var(--mp-brand-600)] group-hover:-translate-x-0.5 transition-all shrink-0" />
+                <ChevronLeft className="w-3.5 h-3.5 text-slate-400 group-hover:text-[var(--mp-brand-600)] group-hover:-translate-x-0.5 transition-colors duration-150 shrink-0" />
               </div>
             </div>
           </button>

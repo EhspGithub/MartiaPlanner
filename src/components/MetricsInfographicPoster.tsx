@@ -149,10 +149,10 @@ export const MetricsInfographicPoster: React.FC = () => {
             type="button"
             onClick={() => setShowSampleNumbers((prev) => !prev)}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer ${
-              showSampleNumbers
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
-            }`}
+ showSampleNumbers
+ ? 'bg-indigo-600 text-white '
+ : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'
+ }`}
           >
             <Eye className="w-4 h-4" />
             <span>
@@ -167,7 +167,7 @@ export const MetricsInfographicPoster: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadStandalonePoster}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>دانلود فایل پوستر (HTML)</span>
@@ -188,7 +188,7 @@ export const MetricsInfographicPoster: React.FC = () => {
          ===================================================================== */}
       <div
         id="martia-metrics-infographic-poster"
-        className="rounded-3xl bg-slate-950 text-slate-100 p-5 sm:p-8 border border-slate-800 shadow-xl space-y-8"
+        className="rounded-3xl bg-slate-950 text-slate-100 p-5 sm:p-8 border border-slate-800 space-y-8"
       >
         {/* POSTER HEADER */}
         <div className="border-b border-slate-800 pb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import {
   BookOpen,
   Calculator,
@@ -1992,30 +1993,30 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             4. محاسبات نمونه ('sample_calculations')
             5. جدول و پوستر ('table_and_poster')
       ===================================================================== */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6 space-y-3.5">
-        <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-[#A78BFA]/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-1/3 w-64 h-64 rounded-full bg-cyan-400/15 blur-3xl" />
-
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="inline-flex items-center gap-2 text-sm sm:text-base lg:text-lg font-black text-white tracking-tight">
-              <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>مرجع رسمی مستندات آموزشی و راهنمای سامانه Martia Planner</span>
-            </h1>
-            <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-[#EDE9FE] border border-white/20 tabular-nums">
-              <span>نسخه {toPersianDigits(APP_VERSION)}</span>
-            </span>
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-4 sm:px-6 sm:py-5 space-y-3.5">
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="inline-flex items-center gap-2 text-[15px] sm:text-lg lg:text-xl font-black text-white tracking-tight">
+                <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>مرجع رسمی مستندات آموزشی و راهنمای MartiaPlanner</span>
+              </h1>
+              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/20 tabular-nums">
+                <span>نسخه {toPersianDigits(APP_VERSION)}</span>
+              </span>
+            </div>
+            <p className="text-[11px] sm:text-xs font-semibold text-white/85">
+              منوی راهنما • ۵ بخش تخصصی، آموزش کاربردی و فرمول‌های علمی
+            </p>
           </div>
-          <span className="text-[11px] font-bold text-[#DDD6FE]">
-            منوی راهنما • ۵ بخش تخصصی و علمی
-          </span>
+          <BannerIllustration3D primary="insight" secondary="study" size="sm" />
         </div>
 
-        {/* 5 Responsive Pill Tabs */}
+        {/* 5 Responsive Pill Tabs (Zero , zero ) */}
         <div
           role="tablist"
           aria-label="تب‌های منوی راهنما"
-          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl lg:rounded-full bg-[#1A0D4A]/35 backdrop-blur-md border border-white/20"
+          className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1.5 rounded-2xl lg:rounded-full bg-black/20 border border-white/20"
         >
           {/* Tab 1: راهنما (Default) */}
           <button
@@ -2023,11 +2024,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'user_guide'}
             onClick={() => setActiveGuideTab('user_guide')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              activeGuideTab === 'user_guide'
-                ? 'bg-white text-[#231942] shadow-sm'
-                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-            }`}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ activeGuideTab === 'user_guide'
+ ? 'bg-white text-slate-900'
+ : 'text-white/90 hover:text-white hover:bg-white/10'
+ }`}
           >
             <HelpCircle className="w-4 h-4 shrink-0" />
             <span>۱. راهنما</span>
@@ -2039,11 +2040,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'design_philosophy'}
             onClick={() => setActiveGuideTab('design_philosophy')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              activeGuideTab === 'design_philosophy'
-                ? 'bg-white text-[#231942] shadow-sm'
-                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-            }`}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ activeGuideTab === 'design_philosophy'
+ ? 'bg-white text-slate-900'
+ : 'text-white/90 hover:text-white hover:bg-white/10'
+ }`}
           >
             <GraduationCap className="w-4 h-4 shrink-0" />
             <span>۲. فلسفه طراحی</span>
@@ -2055,11 +2056,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'definitions'}
             onClick={() => setActiveGuideTab('definitions')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              activeGuideTab === 'definitions'
-                ? 'bg-white text-[#231942] shadow-sm'
-                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-            }`}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ activeGuideTab === 'definitions'
+ ? 'bg-white text-slate-900'
+ : 'text-white/90 hover:text-white hover:bg-white/10'
+ }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>۳. تعریف شاخص‌ها (۱۹)</span>
@@ -2071,11 +2072,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'sample_calculations'}
             onClick={() => setActiveGuideTab('sample_calculations')}
-            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              activeGuideTab === 'sample_calculations'
-                ? 'bg-white text-[#231942] shadow-sm'
-                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-            }`}
+            className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ activeGuideTab === 'sample_calculations'
+ ? 'bg-white text-slate-900'
+ : 'text-white/90 hover:text-white hover:bg-white/10'
+ }`}
           >
             <Calculator className="w-4 h-4 shrink-0" />
             <span>۴. محاسبات نمونه</span>
@@ -2087,11 +2088,11 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             role="tab"
             aria-selected={activeGuideTab === 'table_and_poster'}
             onClick={() => setActiveGuideTab('table_and_poster')}
-            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              activeGuideTab === 'table_and_poster'
-                ? 'bg-white text-[#231942] shadow-sm'
-                : 'text-[#EDE9FE] hover:text-white hover:bg-white/10'
-            }`}
+            className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ activeGuideTab === 'table_and_poster'
+ ? 'bg-white text-slate-900'
+ : 'text-white/90 hover:text-white hover:bg-white/10'
+ }`}
           >
             <Table2 className="w-4 h-4 shrink-0" />
             <span>۵. جدول و پوستر</span>
@@ -2105,7 +2106,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
       {activeGuideTab === 'user_guide' && (
         <div className="space-y-6">
           {/* Quick Roadmap Strip: Operational vs Observational Sections */}
-          <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-l from-indigo-50/80 via-white to-violet-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/50 bg-gradient-to-l from-indigo-50/80 via-white to-violet-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 p-5 sm:p-6 space-y-4">
             <div className="flex items-center gap-2.5 text-sm sm:text-base font-black text-slate-900 dark:text-white">
               <Compass className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span>نقشه راه سریع استفاده از برنامه (از کجا شروع کنم؟)</span>
@@ -2145,7 +2146,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           {/* Detailed Operational Sections Guide */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* ۱. راهنمای بخش برنامه‌ریزی (مهم‌ترین بخش عملیاتی) */}
-            <div className="lg:col-span-2 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="lg:col-span-2 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
                 <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                   <CalendarCheck2 className="w-5 h-5" />
@@ -2217,7 +2218,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             </div>
 
             {/* ۲. راهنمای بخش ایجاد درس (در منوی سایر) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3.5">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <BookOpen className="w-5 h-5" />
@@ -2250,7 +2251,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             </div>
 
             {/* ۳. راهنمای بخش تنظیمات (در منوی سایر) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3.5">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                   <Settings className="w-5 h-5" />
@@ -2280,7 +2281,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             </div>
 
             {/* ۴. معرفی منوی «عملکرد» (بخش مشاهده‌ای) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3.5">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <TrendingUp className="w-5 h-5" />
@@ -2305,7 +2306,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             </div>
 
             {/* ۵. معرفی منوی «دروس» (بخش مشاهده‌ای) */}
-            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3.5">
+            <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-3.5">
               <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                 <div className="w-10 h-10 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
                   <BarChart3 className="w-5 h-5" />
@@ -2331,7 +2332,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           </div>
 
           {/* Quick Jump Strip to the other 4 specialized tabs */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                 دسترسی سریع به مستندات علمی و محاسباتی سامانه
@@ -2396,7 +2397,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
       {activeGuideTab === 'definitions' && (
         <>
           {/* 4 Top Overview Cards */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs">
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-center">
               <div className="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-3 space-y-1">
                 <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
@@ -2516,7 +2517,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                   <div
                     key={metric.id}
                     id={`accordion-card-${metric.id}`}
-                    className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden transition-all scroll-mt-20"
+                    className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden transition-colors duration-150 scroll-mt-20"
                   >
                     {/* Accordion Header — الف) عنوان شاخص */}
                     <button
@@ -2527,7 +2528,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <div
-                          className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 shadow-2xs ${iconBoxClass}`}
+                          className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ${iconBoxClass}`}
                         >
                           <MetricIcon className="w-5 h-5 stroke-[2.2]" />
                         </div>
@@ -2568,8 +2569,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                         </span>
                         <div
                           className={`w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-indigo-600 dark:text-indigo-400 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180' : ''
-                          }`}
+ isOpen ? 'rotate-180' : ''
+ }`}
                         >
                           <ChevronDown className="w-4 h-4" />
                         </div>
@@ -2591,7 +2592,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => jumpToTableRow(mappedTableRowId)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-violet-100/90 hover:bg-violet-200/80 dark:bg-violet-950/80 dark:hover:bg-violet-900/90 text-violet-900 dark:text-violet-200 border border-violet-300 dark:border-violet-700 text-[11px] font-extrabold transition-all cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-violet-100/90 hover:bg-violet-200/80 dark:bg-violet-950/80 dark:hover:bg-violet-900/90 text-violet-900 dark:text-violet-200 border border-violet-300 dark:border-violet-700 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer"
                                 >
                                   <Table2 className="w-3.5 h-3.5 shrink-0" />
                                   <span>مشاهده در جدول جامع</span>
@@ -2604,7 +2605,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                                     key={coeff.key}
                                     type="button"
                                     onClick={() => onNavigateToCoefficient(coeff.key)}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-100/90 hover:bg-amber-200/80 dark:bg-amber-950/80 dark:hover:bg-amber-900/90 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[11px] font-extrabold transition-all cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-100/90 hover:bg-amber-200/80 dark:bg-amber-950/80 dark:hover:bg-amber-900/90 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer"
                                     title={`انتقال به تنظیمات ضریب «${coeff.titleFa}»`}
                                   >
                                     <Sliders className="w-3 h-3 shrink-0" />
@@ -2658,7 +2659,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                               {etymologyList.map((item, eIdx) => (
                                 <div
                                   key={eIdx}
-                                  className="rounded-xl bg-white dark:bg-slate-900/90 border border-indigo-200/70 dark:border-indigo-900/60 p-3 space-y-1.5 shadow-2xs"
+                                  className="rounded-xl bg-white dark:bg-slate-900/90 border border-indigo-200/70 dark:border-indigo-900/60 p-3 space-y-1.5"
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span
@@ -2706,7 +2707,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
 
                         {/* کادر اختصاصی زیرشاخص ویژه (مانند کادر جداگانه شاخص F_d با تفکیک ۶۰٪ و ۴۰٪ و مثال عددی) */}
                         {metric.specialHighlightBox && (
-                          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-700/80 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40 dark:from-amber-950/30 dark:via-slate-900 dark:to-amber-950/20 p-4 sm:p-5 space-y-4 shadow-xs">
+                          <div className="rounded-2xl border-2 border-amber-300 dark:border-amber-700/80 bg-gradient-to-br from-amber-50/80 via-white to-orange-50/40 dark:from-amber-950/30 dark:via-slate-900 dark:to-amber-950/20 p-4 sm:p-5 space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 dark:border-amber-800/60 pb-3">
                               <div className="flex items-center gap-2 text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200">
                                 <Scale className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -2912,10 +2913,10 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           TAB 4: «محاسبات نمونه» — 1-Week Sample Data Calculations (16..22 Aban 1405)
       ===================================================================== */}
       {activeGuideTab === 'sample_calculations' && (
-        <div className="rounded-3xl border-2 border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+        <div className="rounded-3xl border-2 border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-4 bg-emerald-50/60 dark:bg-emerald-950/30 border-b border-emerald-200/80 dark:border-emerald-800/80">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-gradient-to-br from-emerald-500/25 to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="w-11 h-11 rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-gradient-to-br from-emerald-500/25 to-teal-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
                 <Calculator className="w-5 h-5 stroke-[2.2]" />
               </div>
               <div className="min-w-0">
@@ -2954,7 +2955,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
       {activeGuideTab === 'table_and_poster' && (
         <div className="space-y-5">
           {/* Quick Toggle Header for the 2 Sections in Tab 5 */}
-          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-0.5">
               <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                 مرجع یکپارچه جدول جامع و پوستر اینفوگرافیک معماری شاخص‌ها
@@ -2968,10 +2969,10 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                 type="button"
                 onClick={() => setIsMasterTableOpen((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
-                  isMasterTableOpen
-                    ? 'bg-violet-600 text-white border-violet-600'
-                    : 'bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 border-violet-200 dark:border-violet-800'
-                }`}
+ isMasterTableOpen
+ ? 'bg-violet-600 text-white border-violet-600'
+ : 'bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 border-violet-200 dark:border-violet-800'
+ }`}
               >
                 <Table2 className="w-4 h-4 shrink-0" />
                 <span>{isMasterTableOpen ? 'بستن جدول جامع' : 'باز کردن جدول جامع'}</span>
@@ -2980,10 +2981,10 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                 type="button"
                 onClick={() => setIsInfographicPosterOpen((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-colors cursor-pointer ${
-                  isInfographicPosterOpen
-                    ? 'bg-indigo-600 text-white border-indigo-600'
-                    : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
-                }`}
+ isInfographicPosterOpen
+ ? 'bg-indigo-600 text-white border-indigo-600'
+ : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200 border-indigo-200 dark:border-indigo-800'
+ }`}
               >
                 <Layers className="w-4 h-4 shrink-0" />
                 <span>{isInfographicPosterOpen ? 'بستن پوستر اینفوگرافیک' : 'باز کردن پوستر اینفوگرافیک'}</span>
@@ -2994,7 +2995,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           {/* SECTION 1 OF TAB 5: جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی */}
           <div
             id={`accordion-card-${COMPREHENSIVE_TABLE_ACCORDION_ID}`}
-            className="rounded-3xl border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all scroll-mt-20"
+            className="rounded-3xl border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-slate-900 overflow-hidden transition-colors duration-150 scroll-mt-20"
           >
             <button
               type="button"
@@ -3003,7 +3004,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-violet-50/50 dark:hover:bg-violet-950/25 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-2xl border border-violet-300 dark:border-violet-700 bg-gradient-to-br from-violet-500/25 to-indigo-500/15 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="w-11 h-11 rounded-2xl border border-violet-300 dark:border-violet-700 bg-gradient-to-br from-violet-500/25 to-indigo-500/15 text-violet-700 dark:text-violet-300 flex items-center justify-center shrink-0">
                   <Table2 className="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div className="min-w-0">
@@ -3027,8 +3028,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                 </span>
                 <div
                   className={`w-8 h-8 rounded-xl bg-violet-50 dark:bg-violet-950 border border-violet-200 dark:border-violet-800 flex items-center justify-center text-violet-700 dark:text-violet-300 transition-transform duration-200 ${
-                    isMasterTableOpen ? 'rotate-180' : ''
-                  }`}
+ isMasterTableOpen ? 'rotate-180' : ''
+ }`}
                 >
                   <ChevronDown className="w-4 h-4" />
                 </div>
@@ -3049,7 +3050,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           {/* SECTION 2 OF TAB 5: پوستر اینفوگرافیک معماری شاخص‌ها */}
           <div
             id={`accordion-card-${INFOGRAPHIC_POSTER_ACCORDION_ID}`}
-            className="rounded-3xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 shadow-sm overflow-hidden transition-all scroll-mt-20"
+            className="rounded-3xl border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 overflow-hidden transition-colors duration-150 scroll-mt-20"
           >
             <button
               type="button"
@@ -3058,7 +3059,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 text-right hover:bg-indigo-50/50 dark:hover:bg-indigo-950/25 transition-colors cursor-pointer"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-11 h-11 rounded-2xl border border-indigo-300 dark:border-indigo-700 bg-gradient-to-br from-indigo-500/25 to-violet-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0 shadow-2xs">
+                <div className="w-11 h-11 rounded-2xl border border-indigo-300 dark:border-indigo-700 bg-gradient-to-br from-indigo-500/25 to-violet-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
                   <Layers className="w-5 h-5 stroke-[2.2]" />
                 </div>
                 <div className="min-w-0">
@@ -3082,8 +3083,8 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                 </span>
                 <div
                   className={`w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-700 dark:text-indigo-300 transition-transform duration-200 ${
-                    isInfographicPosterOpen ? 'rotate-180' : ''
-                  }`}
+ isInfographicPosterOpen ? 'rotate-180' : ''
+ }`}
                 >
                   <ChevronDown className="w-4 h-4" />
                 </div>

@@ -35,6 +35,8 @@ import {
 } from '../services/licenseService.ts';
 import { DEMO_LIMITS } from '../config/licenseConfig.ts';
 import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
+import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 
 interface SubjectsViewProps {
   subjects: Subject[];
@@ -562,21 +564,23 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Vibrant Header Banner */}
-      <div className="mp-hero-violet relative overflow-hidden rounded-[26px] text-white p-5 sm:p-6">
-        <div className="pointer-events-none absolute -top-20 -left-20 h-56 w-56 rounded-full bg-[#A78BFA]/20 blur-3xl" />
+      {/* Vibrant Header Banner (Zero blur, zero , 3D Notes + Books) */}
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-4 sm:px-6 sm:py-5">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
-              <Sparkles className="w-4 h-4" />
-              <span>قفسه کتاب‌های درسی متوسطه اول (هفتم، هشتم و نهم)</span>
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <BannerIllustration3D primary="notes" secondary="books" size="sm" />
+            <div className="space-y-1 min-w-0">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">قفسه کتاب‌های درسی متوسطه اول (هفتم، هشتم و نهم)</span>
+              </div>
+              <h1 className="text-[17px] sm:text-xl lg:text-2xl font-black tracking-tight">
+                تعریف درس‌ها و ساختار آموزشی کتاب‌ها
+              </h1>
+              <p className="text-[11.5px] sm:text-xs text-white/88 leading-relaxed">
+                هر کتاب درسی و فصل‌ها، درس‌ها یا پودمان‌های آن را مدیریت کن تا در فرم برنامه‌ریزی روزانه با یک کلیک انتخاب شوند.
+              </p>
             </div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight">
-              تعریف درس‌ها و ساختار آموزشی کتاب‌ها
-            </h1>
-            <p className="text-xs sm:text-sm text-[#EDE9FE]">
-              هر کتاب درسی و فصل‌ها، درس‌ها یا پودمان‌های آن را مدیریت کن تا در فرم برنامه‌ریزی روزانه با یک کلیک انتخاب شوند.
-            </p>
           </div>
 
           {canEditSubjects && (
@@ -600,9 +604,9 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 setSubjectError(null);
                 setShowAddSubjectModal(true);
               }}
-              className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-[#231942] hover:bg-[#F5F3FF] transition-colors cursor-pointer self-start sm:self-auto min-h-[40px] shadow-md shrink-0"
+              className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-black text-slate-900 hover:bg-white/92 border border-white/80 transition-colors duration-150 cursor-pointer self-start sm:self-auto min-h-[40px] shrink-0"
             >
-              <Plus className="w-4 h-4 text-[#6338F6]" />
+              <Plus className="w-4 h-4 text-[var(--mp-brand-500)]" />
               <span>افزودن کتاب درسی جدید</span>
             </button>
           )}
@@ -642,9 +646,9 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         {/* Right Column: Subjects List with Quick Search */}
         <div className="lg:col-span-5 mp-card rounded-[24px] overflow-hidden">
           {/* Card Header & Counter */}
-          <div className="px-5 py-4 border-b border-[#EEEBFC] dark:border-[#2C2550] flex items-center justify-between">
-            <h2 className="text-sm font-black text-[#231942] dark:text-[#F5F3FF] flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#6338F6] dark:text-[#A78BFA]" />
+          <div className="px-5 py-3.5 border-b border-[var(--mp-border)] flex items-center justify-between">
+            <h2 className="text-sm font-black text-[var(--mp-ink-primary)] flex items-center gap-2">
+              <MartiaIcon3D name="books" size={26} />
               <span>کتاب‌های درسی من</span>
             </h2>
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EDE9FE] dark:bg-[#271F52] text-[#5B21B6] dark:text-[#C4B5FD] tabular-nums">
@@ -695,11 +699,11 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setGradeFilter('all')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  gradeFilter === 'all'
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface'
-                }`}
+                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+ gradeFilter === 'all'
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface'
+ }`}
               >
                 همه ({toPersianDigits(subjects.length)})
               </button>
@@ -710,11 +714,11 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                     key={grade}
                     type="button"
                     onClick={() => setGradeFilter(grade)}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                      gradeFilter === grade
-                        ? 'mp-btn-primary text-white'
-                        : 'mp-btn-surface'
-                    }`}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+ gradeFilter === grade
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface'
+ }`}
                   >
                     پایه {grade} ({toPersianDigits(count)})
                   </button>
@@ -793,11 +797,11 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   <div
                     key={subj.id}
                     onClick={() => !isEditing && setSelectedSubjectId(subj.id)}
-                    className={`p-4 transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-r-4 border-indigo-600 dark:border-indigo-400'
-                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                    }`}
+                    className={`p-4 transition-colors duration-150 cursor-pointer ${
+ isSelected
+ ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-r-4 border-indigo-600 dark:border-indigo-400'
+ : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+ }`}
                   >
                     {isEditing ? (
                       <div className="space-y-3" onClick={(e) => e.stopPropagation()}>
@@ -1021,18 +1025,18 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                       <div
                         key={unit.id}
                         className={`px-6 py-3.5 flex items-center justify-between gap-3 transition-colors ${
-                          isMatchingUnit
-                            ? 'bg-amber-50/80 dark:bg-amber-950/30 border-r-3 border-amber-500'
-                            : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
-                        }`}
+ isMatchingUnit
+ ? 'bg-amber-50/80 dark:bg-amber-950/30 border-r-3 border-amber-500'
+ : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
+ }`}
                       >
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <span
                             className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center tabular-nums shrink-0 ${
-                              isMatchingUnit
-                                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300'
-                                : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
-                            }`}
+ isMatchingUnit
+ ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300'
+ : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400'
+ }`}
                           >
                             {toPersianDigits(idx + 1)}
                           </span>
@@ -1255,8 +1259,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
       {/* Modal: Define New Subject */}
       {showAddSubjectModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xl">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4">
+          <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 تعریف کتاب درسی جدید
@@ -1417,8 +1421,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
       {/* Delete Subject Confirmation Modal */}
       {deletingSubject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف درس «{deletingSubject.name}»
             </h3>
@@ -1447,8 +1451,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
       {/* Delete Unit Confirmation Modal */}
       {deletingUnit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               تأیید حذف «{deletingUnit.title}»
             </h3>

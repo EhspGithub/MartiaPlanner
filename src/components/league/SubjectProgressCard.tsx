@@ -121,7 +121,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0"
+            className="w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0"
             style={{ backgroundColor: subjectColorHex }}
           >
             <BookOpen className="w-5 h-5" />
@@ -160,7 +160,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   dir="ltr"
-                  className="px-2.5 py-0.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-900 dark:text-white shadow-2xs"
+                  className="px-2.5 py-0.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-900 dark:text-white"
                 >
                   {rankEnglishRoman}
                 </span>
@@ -262,8 +262,8 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
       {/* Performance Mini-Stat Grid (4 cols desktop / 2 cols mobile) */}
       <div
         className={`grid gap-2 ${
-          compact ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'
-        }`}
+ compact ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'
+ }`}
       >
         {statCards.map((card) => {
           const Icon = card.icon;

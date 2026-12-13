@@ -61,6 +61,8 @@ import {
   type AnalyticsFilterMode,
   type ChartDisplayMode,
 } from './ShamsiDateField.tsx';
+import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
+import { StatCard, InsightCallout } from './ui/DesignPrimitives.tsx';
 
 export {
   CompactJalaliCalendar,
@@ -92,10 +94,10 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
       type="button"
       onClick={() => onChange('aggregate')}
       className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-        mode === 'aggregate'
-          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
-          : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
-      }`}
+ mode === 'aggregate'
+ ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+ : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
+ }`}
     >
       نمایش تجمیعی
     </button>
@@ -103,10 +105,10 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
       type="button"
       onClick={() => onChange('daily')}
       className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-        mode === 'daily'
-          ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
-          : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
-      }`}
+ mode === 'daily'
+ ? 'bg-white dark:bg-slate-900 text-[#6D28D9] dark:text-[#C4B5FD] border border-[#DDD4FF] dark:border-slate-700'
+ : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
+ }`}
     >
       نمایش روزانه
     </button>
@@ -572,16 +574,16 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       ===================================================================== */}
       <div className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2 whitespace-nowrap">
-              <Sparkles className="w-4 h-4 text-[#7C3AED] dark:text-[#C4B5FD] shrink-0" />
-              <span>سیستم جامع گزارش و تحلیل عملکرد</span>
+          <div className="min-w-0 flex items-center gap-2">
+            <MartiaIcon3D name="stats" size={28} />
+            <h2 className="text-[15px] sm:text-[17px] font-black text-[var(--mp-ink-primary)] whitespace-nowrap">
+              گزارش عملکرد
             </h2>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            {/* 4 Pill Timeframe Mode Buttons */}
-            <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-white/85 dark:bg-slate-900/90 rounded-full border border-[#DDD4FF] dark:border-slate-700/70 shadow-2xs">
+            {/* 4 Pill Timeframe Mode Buttons (Zero , crisp 1px hairline border) */}
+            <div className="grid grid-cols-4 sm:inline-flex items-center gap-1 p-1 bg-[var(--mp-surface-soft)] rounded-full border border-[var(--mp-border)]">
               {(
                 [
                   { id: 'daily', label: 'روزانه' },
@@ -599,11 +601,11 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       setIsDailyCalendarOpen(false);
                     }
                   }}
-                  className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold rounded-full transition-all cursor-pointer whitespace-nowrap text-center ${
-                    filterMode === tab.id
-                      ? 'mp-btn-primary'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                  className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
+ filterMode === tab.id
+ ? 'mp-btn-primary'
+ : 'text-[var(--mp-ink-secondary)] hover:text-[var(--mp-ink-primary)]'
+ }`}
                 >
                   {tab.label}
                 </button>
@@ -614,11 +616,11 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
             <button
               type="button"
               onClick={() => setShowComparison((prev) => !prev)}
-              className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                showComparison
-                  ? 'mp-btn-primary'
-                  : 'mp-btn-surface text-slate-700 dark:text-slate-200'
-              }`}
+              className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ showComparison
+ ? 'mp-btn-primary'
+ : 'mp-btn-surface text-[var(--mp-ink-primary)]'
+ }`}
             >
               <GitCompare className="w-3.5 h-3.5" />
               <span>مقایسه دو بازه زمانی</span>
@@ -642,25 +644,25 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(addDaysISO(weekRefDate, -7))}
-                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap text-center"
+                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center"
                 >
                   هفته قبل
                 </button>
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(todayIso)}
-                  className={`px-3.5 py-1.5 rounded-full font-extrabold transition-all cursor-pointer whitespace-nowrap text-center ${
-                    weekRefDate === todayIso
-                      ? 'mp-btn-primary'
-                      : 'mp-btn-surface text-[#6D28D9] dark:text-[#C4B5FD]'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
+ weekRefDate === todayIso
+ ? 'mp-btn-primary'
+ : 'mp-btn-surface text-[var(--mp-brand-500)]'
+ }`}
                 >
                   هفته جاری
                 </button>
                 <button
                   type="button"
                   onClick={() => setWeekRefDate(addDaysISO(weekRefDate, 7))}
-                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold text-slate-700 dark:text-slate-300 transition-all cursor-pointer whitespace-nowrap text-center"
+                  className="mp-btn-surface px-3 py-1.5 rounded-full font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center"
                 >
                   هفته بعد
                 </button>
@@ -713,182 +715,121 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       </div>
 
       {loading || !periodSummary ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="h-20 mp-card rounded-[20px] p-3.5 animate-pulse"
+              className="h-24 lg:h-32 mp-card rounded-[20px] p-3.5 opacity-60"
             />
           ))}
         </div>
       ) : (
         <>
           {/* =================================================================
-              6 COMPACT CLAYMORPHIC STATISTICAL SUMMARY CARDS
+              6 PASTEL 3D STATISTICAL SUMMARY CARDS
+              - Desktop (lg+): 6 vertical centered cards in 1 crisp row
+              - Mobile (<lg): 2×3 compact horizontal cards (label+value right, 3D icon left)
+              - Zero shadows, 1px hairline borders, 100% real computed data preserved
           ================================================================= */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3 items-stretch">
-            {/* Card 1: مجموع ساعت مطالعه در بازه */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>مجموع ساعت مطالعه در بازه: </span>
-                  <span className="text-[#6D28D9] dark:text-[#C4B5FD] font-black">
-                    {formatDurationPrimePersian(periodSummary.totalStudyMinutes)}
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-[#6D28D9] dark:text-[#C4B5FD] flex items-center justify-center shrink-0">
-                  <Clock className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>
-                  پیش‌بینی: {formatDurationPrimePersian(periodSummary.totalPredictedStudyMinutes)}
-                </span>
-                <span className="text-[#6D28D9] dark:text-[#C4B5FD]">
-                  میانگین روزانه: {formatDurationPrimePersian(periodSummary.avgDailyStudyMinutes)}
-                </span>
-              </div>
-            </div>
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3 items-stretch">
+            <StatCard
+              icon3d="study"
+              tone="sky"
+              label="زمان مطالعه"
+              value={formatDurationPrimePersian(periodSummary.totalStudyMinutes)}
+              sublabel={`میانگین روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyStudyMinutes)}`}
+            />
 
-            {/* Card 2: مجموع تمرین و تست */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>مجموع تمرین و تست: </span>
-                  <span className="text-blue-600 dark:text-blue-400 font-black">
-                    {toPersianDigits(periodSummary.totalExercisesCount)}
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <FileCheck2 className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>
-                  هدف:{' '}
-                  {periodSummary.totalTargetExercisesCount > 0
-                    ? toPersianDigits(periodSummary.totalTargetExercisesCount)
-                    : '—'}
-                </span>
-                <span className="text-blue-600 dark:text-blue-400">
-                  میانگین روزانه:{' '}
-                  {toPersianDigits(
-                    Math.round(
-                      periodSummary.totalExercisesCount / Math.max(1, periodSummary.daysCount)
-                    )
-                  )}
-                </span>
-              </div>
-            </div>
+            <StatCard
+              icon3d="practice"
+              tone="cream"
+              label="تمرین و تست"
+              value={toPersianDigits(periodSummary.totalExercisesCount)}
+              sublabel={
+                periodSummary.totalTargetExercisesCount > 0
+                  ? `هدف: ${toPersianDigits(periodSummary.totalTargetExercisesCount)}`
+                  : `میانگین: ${toPersianDigits(
+                      Math.round(
+                        periodSummary.totalExercisesCount / Math.max(1, periodSummary.daysCount)
+                      )
+                    )} در روز`
+              }
+            />
 
-            {/* Card 3: میانگین کیفیت یادگیری */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>میانگین کیفیت یادگیری: </span>
-                  <span className="text-purple-600 dark:text-purple-400 font-black">
-                    {periodSummary.weightedLearningQuality0To10 !== null
-                      ? `${toPersianDigits(
-                          String(periodSummary.weightedLearningQuality0To10).replace('.', '/')
-                        )} از ۱۰`
-                      : 'ثبت‌نشده'}
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                  <Award className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>
-                  وضعیت کیفی:{' '}
-                  <strong className="text-purple-600 dark:text-purple-400">
-                    {getLearningQualityDescriptor(periodSummary.weightedLearningQuality0To10)}
-                  </strong>
-                </span>
-                <span>مقیاس وزنی ۰ تا ۱۰</span>
-              </div>
-            </div>
+            <StatCard
+              icon3d="learning"
+              tone="lavender"
+              label="کیفیت یادگیری"
+              value={
+                periodSummary.weightedLearningQuality0To10 !== null
+                  ? `${toPersianDigits(
+                      String(periodSummary.weightedLearningQuality0To10).replace('.', '٫')
+                    )} از ۱۰`
+                  : 'ثبت‌نشده'
+              }
+              sublabel={getLearningQualityDescriptor(periodSummary.weightedLearningQuality0To10)}
+            />
 
-            {/* Card 4: میانگین امتیاز نهایی عملکرد */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>میانگین امتیاز نهایی عملکرد: </span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-black">
-                    {periodSummary.averageFinalScoreS !== null
-                      ? `${toPersianDigits(periodSummary.averageFinalScoreS)} از ۱۰۰`
-                      : '—'}
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Trophy className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>ترکیب شاخص آموزشی (E) و کنترل (C)</span>
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  روزهای فعال: {toPersianDigits(periodSummary.validScoreDaysCount)}
-                </span>
-              </div>
-            </div>
+            <StatCard
+              icon3d="trophy"
+              tone="mint"
+              label="امتیاز عملکرد"
+              value={
+                periodSummary.averageFinalScoreS !== null
+                  ? toPersianDigits(periodSummary.averageFinalScoreS)
+                  : '—'
+              }
+              sublabel={`از ۱۰۰ · ${toPersianDigits(periodSummary.validScoreDaysCount)} روز فعال`}
+            />
 
-            {/* Card 5: میانگین سهم مطالعه از ظرف زمانی */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>میانگین سهم مطالعه از ظرف زمانی: </span>
-                  <span className="text-sky-600 dark:text-sky-400 font-black">
-                    {periodSummary.studyShareOfBudgetPct !== null
-                      ? `${toPersianDigits(periodSummary.studyShareOfBudgetPct)}٪`
-                      : 'ثبت‌نشده'}
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                  <Timer className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>
-                  ظرفیت کل:{' '}
-                  {periodSummary.totalBudgetMinutesOnValidDays > 0
-                    ? formatDurationPrimePersian(periodSummary.totalBudgetMinutesOnValidDays)
-                    : '—'}
-                </span>
-                <span className="text-sky-600 dark:text-sky-400">
-                  آزاد:{' '}
-                  {periodSummary.totalBudgetMinutesOnValidDays > 0
-                    ? formatDurationPrimePersian(periodSummary.totalUnallocatedMinutesOnBudgetedDays)
-                    : '—'}
-                </span>
-              </div>
-            </div>
+            <StatCard
+              icon3d="time-share"
+              tone="aqua"
+              label="سهم مطالعه"
+              value={
+                periodSummary.studyShareOfBudgetPct !== null
+                  ? `${toPersianDigits(periodSummary.studyShareOfBudgetPct)}٪`
+                  : 'ثبت‌نشده'
+              }
+              sublabel={
+                periodSummary.totalBudgetMinutesOnValidDays > 0
+                  ? `ظرفیت: ${formatDurationPrimePersian(periodSummary.totalBudgetMinutesOnValidDays)}`
+                  : 'بدون ظرف زمانی'
+              }
+            />
 
-            {/* Card 6: میانگین زمان فعالیت‌های تفریحی */}
-            <div className="mp-card rounded-[20px] px-3.5 py-2.5 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-xs sm:text-[13px] font-black text-slate-900 dark:text-white truncate tabular-nums">
-                  <span>میانگین زمان فعالیت‌های تفریحی: </span>
-                  <span className="text-amber-600 dark:text-amber-400 font-black">
-                    {formatDurationPrimePersian(periodSummary.avgDailyRestrictedActualMinutes)} در روز
-                  </span>
-                </div>
-                <div className="mp-icon-tile w-8 h-8 rounded-[11px] text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                  <Gamepad2 className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums truncate">
-                <span>
-                  مجموع: {formatDurationPrimePersian(periodSummary.totalRestrictedActualMinutes)}
-                </span>
-                <span className="text-amber-600 dark:text-amber-400">
-                  کنترل (C):{' '}
-                  {periodSummary.averageRestrictedControlIndexC !== null
-                    ? `${toPersianDigits(periodSummary.averageRestrictedControlIndexC)}٪`
-                    : '—'}
-                </span>
-              </div>
-            </div>
+            <StatCard
+              icon3d="gaming"
+              tone="peach"
+              label="زمان تفریح"
+              value={formatDurationPrimePersian(periodSummary.totalRestrictedActualMinutes)}
+              sublabel={
+                periodSummary.averageRestrictedControlIndexC !== null
+                  ? `کنترل (C): ${toPersianDigits(periodSummary.averageRestrictedControlIndexC)}٪`
+                  : `روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyRestrictedActualMinutes)}`
+              }
+            />
           </div>
+
+          {/* Real Actual vs Target Study Progress Callout (Rendered strictly from real data) */}
+          {periodSummary.totalPredictedStudyMinutes > 0 && (() => {
+            const actualMins = periodSummary.totalStudyMinutes;
+            const targetMins = periodSummary.totalPredictedStudyMinutes;
+            const pct = Math.min(100, Math.round((actualMins / Math.max(1, targetMins)) * 100));
+            const remainingMins = Math.max(0, targetMins - actualMins);
+            return (
+              <InsightCallout
+                icon3d={remainingMins === 0 ? 'completed' : 'insight'}
+                tone={remainingMins === 0 ? 'mint' : 'aqua'}
+                title={
+                  remainingMins === 0
+                    ? `آفرین! هدف مطالعه این بازه (${formatDurationPrimePersian(targetMins)}) به‌طور کامل محقق شد (${toPersianDigits(pct)}٪)`
+                    : `فقط ${formatDurationPrimePersian(remainingMins)} تا تحقق کامل برنامه مطالعه این بازه (${toPersianDigits(pct)}٪)`
+                }
+                description={`مطالعه واقعی ثبت‌شده: ${formatDurationPrimePersian(actualMins)} از ${formatDurationPrimePersian(targetMins)} پیش‌بینی‌شده در ${activeDateRange.label}`}
+              />
+            );
+          })()}
 
           {/* =================================================================
               SECTION 10.9: PERIOD-TO-PERIOD COMPARISON PANEL
@@ -924,10 +865,10 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                         </span>
                         <span
                           className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-lg ${
-                            isGood
-                              ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
-                          }`}
+ isGood
+ ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+ : 'bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300'
+ }`}
                         >
                           {abs >= 0 ? (
                             <ArrowUpRight className="w-3.5 h-3.5" />

@@ -257,10 +257,10 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
             type="button"
             onClick={() => setOnlyOccupiedLevels(false)}
             className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer ${
-              !onlyOccupiedLevels
-                ? 'mp-btn-primary text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
+ !onlyOccupiedLevels
+ ? 'mp-btn-primary text-white '
+ : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
           >
             نمایش تمام سطوح ({toPersianDigits(PROGRESSION_LEVELS_13.length)})
           </button>
@@ -268,10 +268,10 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
             type="button"
             onClick={() => setOnlyOccupiedLevels(true)}
             className={`inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer ${
-              onlyOccupiedLevels
-                ? 'mp-btn-primary text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
+ onlyOccupiedLevels
+ ? 'mp-btn-primary text-white '
+ : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+ }`}
           >
             <Filter className="w-3 h-3" />
             <span>فقط سطوح دارای درس</span>
@@ -341,12 +341,12 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[95] bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+            className="fixed inset-0 z-[95] bg-slate-950/55 flex items-center justify-center p-3 sm:p-5"
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowGuideModal(false);
             }}
           >
-          <div className="mp-card w-full max-w-xl rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[86dvh]">
+          <div className="mp-card w-full max-w-xl rounded-3xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[86dvh]">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-500 shrink-0" />

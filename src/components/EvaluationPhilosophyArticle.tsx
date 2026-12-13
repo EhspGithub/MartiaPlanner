@@ -243,7 +243,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
 </head>
 <body>
   <div class="max-w-6xl mx-auto space-y-6">
-    <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border border-indigo-500/30 rounded-2xl px-4 py-3 shadow-lg sticky top-3 z-50 backdrop-blur-md">
+    <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border border-indigo-500/30 rounded-2xl px-4 py-3  sticky top-3 z-50 ">
       <div class="text-xs sm:text-sm font-black text-indigo-300">
         نسخه مستقل رساله علمی ۱۰ فصلی — Martia Planner
       </div>
@@ -355,7 +355,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
           <button
             type="button"
             onClick={handleOpenHtmlPreview}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition-colors cursor-pointer"
           >
             <Eye className="w-4 h-4 shrink-0" />
             <span>مشاهده و پیش‌نمایش HTML</span>
@@ -366,7 +366,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
           <button
             type="button"
             onClick={handleDownloadStandaloneArticle}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>دانلود فایل مقاله (HTML)</span>
@@ -384,8 +384,8 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
 
       {/* Standalone HTML Viewer & Download Modal */}
       {isHtmlModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 print:hidden">
-          <div className="bg-slate-900 border border-indigo-500/40 rounded-3xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-3 sm:p-6 print:hidden">
+          <div className="bg-slate-900 border border-indigo-500/40 rounded-3xl w-full max-w-6xl h-[90vh] flex flex-col overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-slate-950 border-b border-slate-800">
               <div className="flex items-center gap-2.5">
                 <BookOpen className="w-5 h-5 text-indigo-400" />
@@ -402,7 +402,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 <button
                   type="button"
                   onClick={handleDownloadStandaloneArticle}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition-colors duration-150 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>دانلود فایل HTML مستقل</span>
@@ -410,7 +410,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 <button
                   type="button"
                   onClick={handlePrintArticle}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition-colors duration-150 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>چاپ / PDF</span>
@@ -418,7 +418,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 <button
                   type="button"
                   onClick={() => setIsHtmlModalOpen(false)}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors duration-150 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                   <span>بستن</span>
@@ -439,9 +439,9 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* Main Exportable Article Container */}
       <div id="martia-evaluation-philosophy-article" className="space-y-6">
         {/* Hero Banner & Treatise Header */}
-        <div className="bg-gradient-to-br from-slate-900 via-indigo-950/80 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-gradient-to-br from-slate-900 via-indigo-950/80 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+          <div className="absolute -top-24 -left-24 w-72 h-72 bg-indigo-500/10 rounded-full pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-purple-500/10 rounded-full pointer-events-none" />
 
           <div className="relative z-10 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -453,7 +453,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               {onSwitchToDefinitionsTab && (
                 <button
                   onClick={onSwitchToDefinitionsTab}
-                  className="no-export-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all cursor-pointer"
+                  className="no-export-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-colors duration-150 cursor-pointer"
                 >
                   <span>انتقال به تب تعاریف، فرمول‌ها و جدول جامع</span>
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -514,7 +514,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       </div>
 
       {/* Interactive Table of Contents (TOC) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
             <Compass className="w-5 h-5 text-indigo-400" />
@@ -535,11 +535,11 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 key={chap.id}
                 data-chapter-target={chap.id}
                 onClick={() => scrollToChapter(chap.id)}
-                className={`text-right p-3 rounded-xl border transition-all flex items-start gap-3 cursor-pointer ${
-                  isActive
-                    ? 'bg-indigo-950/60 border-indigo-500/50 shadow-md'
-                    : 'bg-slate-950/60 border-slate-800/90 hover:bg-slate-800/60 hover:border-slate-700'
-                }`}
+                className={`text-right p-3 rounded-xl border transition-colors duration-150 flex items-start gap-3 cursor-pointer ${
+ isActive
+ ? 'bg-indigo-950/60 border-indigo-500/50 '
+ : 'bg-slate-950/60 border-slate-800/90 hover:bg-slate-800/60 hover:border-slate-700'
+ }`}
               >
                 <div className="p-2 rounded-xl bg-slate-900 border border-slate-800 shrink-0 mt-0.5">
                   {chap.icon}
@@ -564,7 +564,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-1-multidimensional"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -709,7 +709,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-2-indicators-philosophy"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -1762,7 +1762,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-3-continuity-penalty"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -1843,7 +1843,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-4-subject-specific"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -1910,7 +1910,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-5-velocity-trends"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -1976,7 +1976,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-6-xp-educational-alignment"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -2054,7 +2054,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-7-statistical-logic"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -2166,7 +2166,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-8-psychological-analysis"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -2243,7 +2243,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-9-critical-review"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
@@ -2408,7 +2408,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
       {/* ===================================================================== */}
       <section
         id="chapter-10-conclusion-references"
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20 shadow-lg"
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6 scroll-mt-20"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-3">

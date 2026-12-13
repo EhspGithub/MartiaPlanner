@@ -68,10 +68,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                   type="button"
                   onClick={() => onChangeFilterMode(tab.id)}
                   className={`px-1.5 sm:px-2.5 xl:px-3 py-1.5 text-[10.5px] sm:text-[11px] xl:text-xs font-extrabold rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap truncate text-center min-h-[34px] ${
-                    isSelected
-                      ? 'mp-btn-primary text-white'
-                      : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#EA580C] dark:hover:text-orange-400'
-                  }`}
+ isSelected
+ ? 'mp-btn-primary text-white'
+ : 'text-[#5A537A] dark:text-[#B8B1DC] hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
                 >
                   {tab.label}
                 </button>
@@ -105,10 +105,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeWeekOffset(weekOffset - 1)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  weekOffset < 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ weekOffset < 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 هفته قبل
               </button>
@@ -116,10 +116,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeWeekOffset(0)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  weekOffset === 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ weekOffset === 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 هفته جاری
               </button>
@@ -127,10 +127,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeWeekOffset(weekOffset + 1)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  weekOffset > 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ weekOffset > 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 هفته بعد
               </button>
@@ -146,10 +146,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeMonthOffset(monthOffset - 1)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  monthOffset < 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ monthOffset < 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 ماه قبل
               </button>
@@ -157,10 +157,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeMonthOffset(0)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  monthOffset === 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ monthOffset === 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 ماه جاری
               </button>
@@ -168,10 +168,10 @@ export const ReportTimeframeBar: React.FC<ReportTimeframeBarProps> = ({
                 type="button"
                 onClick={() => onChangeMonthOffset(monthOffset + 1)}
                 className={`px-2 sm:px-3 py-1.5 rounded-full text-[11px] xl:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap text-center min-h-[34px] ${
-                  monthOffset > 0
-                    ? 'mp-btn-primary text-white'
-                    : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
-                }`}
+ monthOffset > 0
+ ? 'mp-btn-primary text-white'
+ : 'mp-btn-surface text-[#241E52] dark:text-slate-200 hover:text-[#EA580C] dark:hover:text-orange-400'
+ }`}
               >
                 ماه بعد
               </button>

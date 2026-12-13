@@ -319,7 +319,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/55 backdrop-blur-xs p-3 sm:p-6">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/55 p-3 sm:p-6">
       <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[88dvh] flex flex-col overflow-hidden">
         {/* 1.2 Compact Header */}
         <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[#EAE6FE] dark:border-[#2B2554] bg-white/92 dark:bg-[#171430]/95">
@@ -358,7 +358,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
               <div className="rounded-2xl bg-amber-50/95 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700/80 p-3.5 space-y-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
                     <ShieldAlert className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -459,7 +459,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
               <div className="rounded-2xl bg-indigo-50/95 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800/70 p-3.5 space-y-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <CalendarArrowUp className="w-5 h-5" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -565,12 +565,12 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                   </span>
                   <span
                     className={`text-xs font-extrabold tabular-nums mt-0.5 block ${
-                      diffMins === 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : diffMins > 0
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-indigo-600 dark:text-indigo-400'
-                    }`}
+ diffMins === 0
+ ? 'text-emerald-600 dark:text-emerald-400'
+ : diffMins > 0
+ ? 'text-amber-600 dark:text-amber-400'
+ : 'text-indigo-600 dark:text-indigo-400'
+ }`}
                   >
                     {diffMins === 0
                       ? 'مطابق پیش‌بینی'
@@ -615,11 +615,11 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setCompletionStatus('completed')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-3 text-xs font-bold transition-all cursor-pointer min-h-[40px] ${
-                      completionStatus === 'completed'
-                        ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-3 text-xs font-bold transition-colors duration-150 cursor-pointer min-h-[40px] ${
+ completionStatus === 'completed'
+ ? 'border-emerald-600 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 '
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+ }`}
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>تکمیل شده</span>
@@ -627,11 +627,11 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setCompletionStatus('partial')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-3 text-xs font-bold transition-all cursor-pointer min-h-[40px] ${
-                      completionStatus === 'partial'
-                        ? 'border-amber-600 bg-amber-50/90 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 px-3 text-xs font-bold transition-colors duration-150 cursor-pointer min-h-[40px] ${
+ completionStatus === 'partial'
+ ? 'border-amber-600 bg-amber-50/90 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 '
+ : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
+ }`}
                   >
                     <Clock className="w-4 h-4 shrink-0" />
                     <span>ناقص</span>
@@ -686,14 +686,14 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                     </label>
                     <span
                       className={`text-[10px] sm:text-[11px] font-extrabold px-2 py-0.5 rounded-lg tabular-nums truncate ${
-                        learningQualityScore === null
-                          ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
-                          : learningQualityScore >= 8
-                          ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                          : learningQualityScore >= 5
-                          ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
-                          : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                      }`}
+ learningQualityScore === null
+ ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+ : learningQualityScore >= 8
+ ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+ : learningQualityScore >= 5
+ ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+ : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+ }`}
                     >
                       {learningQualityScore !== null
                         ? `نمره ${toPersianDigits(
@@ -709,10 +709,10 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                       const isSelected = learningQualityScore === num;
                       const colorClass = isSelected
                         ? num >= 8
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs scale-105 ring-2 ring-emerald-500/30'
+                          ? 'bg-emerald-600 text-white border-emerald-600  scale-105 ring-2 ring-emerald-500/30'
                           : num >= 5
-                          ? 'bg-violet-600 text-white border-violet-600 shadow-xs scale-105 ring-2 ring-violet-500/30'
-                          : 'bg-rose-600 text-white border-rose-600 shadow-xs scale-105 ring-2 ring-rose-500/30'
+                          ? 'bg-violet-600 text-white border-violet-600  scale-105 ring-2 ring-violet-500/30'
+                          : 'bg-rose-600 text-white border-rose-600  scale-105 ring-2 ring-rose-500/30'
                         : num >= 8
                         ? 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100'
                         : num >= 5
@@ -724,7 +724,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                           key={num}
                           type="button"
                           onClick={() => setLearningQualityScore(num)}
-                          className={`h-8 rounded-lg border text-xs font-extrabold tabular-nums transition-all cursor-pointer flex items-center justify-center ${colorClass}`}
+                          className={`h-8 rounded-lg border text-xs font-extrabold tabular-nums transition-colors duration-150 cursor-pointer flex items-center justify-center ${colorClass}`}
                         >
                           {toPersianDigits(num)}
                         </button>

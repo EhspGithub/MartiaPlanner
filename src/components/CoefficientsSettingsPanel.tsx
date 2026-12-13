@@ -275,7 +275,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         </div>
       )}
       {/* Top Overview & Global Actions Card */}
-      <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/70 bg-gradient-to-l from-indigo-950 via-indigo-900 to-violet-950 text-white p-5 sm:p-6 shadow-md">
+      <div className="rounded-3xl border border-indigo-200/90 dark:border-indigo-900/70 bg-gradient-to-l from-indigo-950 via-indigo-900 to-violet-950 text-white p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-white/15 border border-white/20 text-xs font-extrabold text-amber-300">
@@ -295,7 +295,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
               type="button"
               disabled={!canManageCoefficients}
               onClick={handleSaveAllChanges}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-45 text-slate-950 font-black text-xs sm:text-sm shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-45 text-slate-950 font-black text-xs sm:text-sm transition-colors duration-150 cursor-pointer"
             >
               <Save className="w-4 h-4 shrink-0" />
               <span>
@@ -308,7 +308,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
               type="button"
               onClick={() => setConfirmResetAllOpen(true)}
               disabled={!canManageCoefficients || (modifiedCount === 0 && unsavedChangesCount === 0)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-45 text-white border border-white/25 font-extrabold text-xs sm:text-sm transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-45 text-white border border-white/25 font-extrabold text-xs sm:text-sm transition-colors duration-150 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 shrink-0" />
               <span>بازگردانی همه ضرایب به مقادیر اولیه</span>
@@ -327,10 +327,10 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
             </span>
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl font-bold ${
-                modifiedCount > 0
-                  ? 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
-                  : 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
-              }`}
+ modifiedCount > 0
+ ? 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
+ : 'bg-emerald-400/20 text-emerald-200 border border-emerald-300/30'
+ }`}
             >
               <span>ضرایب سفارشی‌شده فعلی:</span>
               <strong className="font-black">
@@ -346,11 +346,11 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       {/* Status Notification Banner */}
       {statusBanner && (
         <div
-          className={`flex items-center justify-between gap-3 p-4 rounded-2xl border text-xs sm:text-sm font-extrabold transition-all ${
-            statusBanner.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-              : 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-          }`}
+          className={`flex items-center justify-between gap-3 p-4 rounded-2xl border text-xs sm:text-sm font-extrabold transition-colors duration-150 ${
+ statusBanner.type === 'success'
+ ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
+ : 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+ }`}
         >
           <div className="flex items-center gap-2.5">
             {statusBanner.type === 'success' ? (
@@ -372,8 +372,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
 
       {/* Confirmation Modal for Reset All Coefficients */}
       {confirmResetAllOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-2xl bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
                 <RotateCcw className="w-5 h-5" />
@@ -403,7 +403,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
               <button
                 type="button"
                 onClick={handleConfirmResetAll}
-                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white shadow-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
               >
                 بله، بازگردانی همه به پیش‌فرض
               </button>
@@ -413,7 +413,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       )}
 
       {/* Search Bar Only (Group filter pills removed per UX simplification) */}
-      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+      <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -443,7 +443,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         return (
           <div
             key={group.id}
-            className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden"
+            className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
           >
             {/* Group Header */}
             <div className="px-5 py-4 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -477,13 +477,13 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                   <div
                     key={item.key}
                     id={`coeff-card-${item.key}`}
-                    className={`p-4 sm:p-5 transition-all ${
-                      isHighlighted
-                        ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/35'
-                        : isModifiedFromDefault
-                        ? 'bg-amber-50/35 dark:bg-amber-950/15'
-                        : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
-                    }`}
+                    className={`p-4 sm:p-5 transition-colors duration-150 ${
+ isHighlighted
+ ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/35'
+ : isModifiedFromDefault
+ ? 'bg-amber-50/35 dark:bg-amber-950/15'
+ : 'hover:bg-slate-50/60 dark:hover:bg-slate-800/30'
+ }`}
                   >
                     <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-4">
                       {/* Right Column: Title, Symbol, Description & Metadata */}
@@ -537,7 +537,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                                   key={defLink.id}
                                   type="button"
                                   onClick={() => onNavigateToDefinition(defLink.id)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-100/90 hover:bg-indigo-200/80 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 text-indigo-800 dark:text-indigo-200 border border-indigo-300/80 dark:border-indigo-800 text-[11px] font-extrabold transition-all cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-100/90 hover:bg-indigo-200/80 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 text-indigo-800 dark:text-indigo-200 border border-indigo-300/80 dark:border-indigo-800 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer"
                                   title="مشاهده توضیح کامل و مثال‌های این شاخص در منوی راهنما ← تب تعاریف"
                                 >
                                   <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
@@ -550,7 +550,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                               <button
                                 type="button"
                                 onClick={() => onNavigateToTableRow(`coeff-row-${item.key}`)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300/80 dark:border-slate-700 text-[11px] font-extrabold transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300/80 dark:border-slate-700 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer"
                                 title="مشاهده ردیف این ضریب در جدول جامع شاخص‌ها"
                               >
                                 <Table2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -575,8 +575,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                           </span>
                           <ChevronDown
                             className={`w-3.5 h-3.5 transition-transform ${
-                              isExpanded ? 'rotate-180' : ''
-                            }`}
+ isExpanded ? 'rotate-180' : ''
+ }`}
                           />
                         </button>
 
@@ -652,12 +652,12 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                               onChange={(e) => handleInputChange(item.key, e.target.value)}
                               aria-label={item.titleFa}
                               className={`w-full px-3 py-2 rounded-xl text-xs sm:text-sm font-black text-center tabular-nums bg-white dark:bg-slate-900 border transition-colors focus:outline-none disabled:opacity-60 ${
-                                errText
-                                  ? 'border-rose-500 text-rose-700 dark:text-rose-300 focus:ring-2 focus:ring-rose-500/30'
-                                  : hasUnsavedEdit
-                                  ? 'border-amber-500 text-amber-800 dark:text-amber-200 focus:ring-2 focus:ring-amber-500/30'
-                                  : 'border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:border-indigo-500'
-                              }`}
+ errText
+ ? 'border-rose-500 text-rose-700 dark:text-rose-300 focus:ring-2 focus:ring-rose-500/30'
+ : hasUnsavedEdit
+ ? 'border-amber-500 text-amber-800 dark:text-amber-200 focus:ring-2 focus:ring-amber-500/30'
+ : 'border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:border-indigo-500'
+ }`}
                             />
                           </div>
 
@@ -666,7 +666,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                             onClick={() => handleSaveSingle(item.key)}
                             disabled={!canManageCoefficients || Boolean(errText) || !hasUnsavedEdit}
                             title="ذخیره و اعمال این ضریب"
-                            className="px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-all shrink-0 cursor-pointer"
+                            className="px-3 py-2 rounded-xl text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white transition-colors duration-150 shrink-0 cursor-pointer"
                           >
                             اعمال
                           </button>
@@ -680,7 +680,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                                 draftStr === String(item.defaultValue))
                             }
                             title="بازگردانی این ضریب به مقدار پیش‌فرض"
-                            className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 disabled:opacity-40 text-slate-700 dark:text-slate-200 transition-all shrink-0 cursor-pointer inline-flex items-center gap-1"
+                            className="px-2.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 disabled:opacity-40 text-slate-700 dark:text-slate-200 transition-colors duration-150 shrink-0 cursor-pointer inline-flex items-center gap-1"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>پیش‌فرض</span>

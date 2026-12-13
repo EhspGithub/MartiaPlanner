@@ -4,6 +4,14 @@
 
 ---
 
+## [1.37.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
+### بازطراحی جامع UI/UX، سیستم طراحی پاستلی بدون سایه، یکپارچه‌سازی ۴۰ آیکون سه‌بعدی WebP و بهینه‌سازی Performance (Feature Release)
+- **سیستم مرکزی Design System و ۴۰ آیکون سه‌بعدی (`src/assets/icons/3d/*`، `src/config/icons3d.ts`، `src/components/ui/MartiaIcon3D.tsx`، `src/components/ui/DesignPrimitives.tsx`، `src/index.css`، `vite.config.ts`، `docs/DESIGN_SYSTEM.md`):** استخراج و ثبت تایپ‌سیف ۴۰ آیکون WebP با پس‌زمینه شفاف (۶ تا ۱۳ کیلوبایت)، افزودن ۸ توکن پاستلی برای حالت روشن و تاریک، تطبیق دقیق تم «نعنایی آرام»، افزودن کش آفلاین `webp` در Workbox PWA و تدوین سند رسمی Design System.
+- **بازطراحی خانه و عملکرد دانش‌آموز (`src/components/HomeHubView.tsx`، `DashboardView.tsx`، `PerformanceAnalyticsView.tsx`، `XpCoinBadge.tsx`، `HeroIllustrations.tsx`):** پیاده‌سازی صفحه خانه با بنر سه‌بعدی سیبل و کتاب‌ها، دکمه «برنامه امروز» و ۸ کارت پاستلی (`4×2` دسکتاپ / `2×4` موبایل) و بازطراحی عملکرد دانش‌آموز با ردیف بالای دوکارته (کارنامه هوشمند + کارت پیشرفت سطح)، ۶ کارت آماری پاستلی سه‌بعدی و کادر بینش هدف مطالعه بر اساس داده‌های واقعی.
+- **تعمیم سراسری و پاک‌سازی Performance (`ReportsHubView.tsx`، `PlannerView.tsx`، `OtherActivitiesReportView.tsx`، `SubjectsView.tsx`، `SettingsView.tsx`، `UserProfileView.tsx`، `MetricsDefinitionsView.tsx`، `DatabaseConnectionView.tsx` و سایر کامپوننت‌ها):** یکپارچه‌سازی بنرهای سه‌بعدی، ادغام گرید KPI برنامه‌ریزی برای کاهش DOM Nodeها، حذف کامل ۲۴۷ مورد `shadow-*`، `backdrop-blur`، `blur-3xl`، `transition-all` و انیمیشن‌های دائمی و رفع کنتراست دکمه‌های سفید در حالت تاریک با حفظ ۱۰۰٪ امکانات و منطق محاسباتی پروژه.
+
+---
+
 ## [1.36.0] — ۱۴۰۵/۰۹/۲۲ (2026-12-13)
 ### بازطراحی عمودی نقشه ۱۳ سطح و ۳۹ پله لیگ دروس، تحلیل و مقایسه فصل‌های هر کتاب و بینش هوشمند یادگیری (Feature Release)
 - **نقشه عمودی لیگ دروس (`src/components/league/SubjectLeagueMap.tsx`، `LeagueLevelCard.tsx`، `LeagueStepRow.tsx`، `LeagueLevelBadge3D.tsx`، `SubjectChip.tsx`):** تبدیل نقشه افقی قبلی به ستون عمودی ۱۳ سطح (`Stone` در پایین تا `Black Diamond` در بالا) با سپر سه‌بعدی اختصاصی هر سطح، ۳ ردیف افقی مجزا برای پله‌های `۳`، `۲` و `۱`، جستجوی درس، دکمه «جایگاه درس»، فیلتر «همه سطوح / فقط سطوح دارای درس»، پیمایش خودکار به درس فعال و مودال راهنمای ۱۳ سطح.

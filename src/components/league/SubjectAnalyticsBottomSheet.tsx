@@ -67,18 +67,18 @@ export const SubjectAnalyticsBottomSheet: React.FC<SubjectAnalyticsBottomSheetPr
 
   const sheetContent = (
     <div
-      className="lg:hidden fixed inset-0 z-[90] bg-slate-950/55 backdrop-blur-xs flex items-end justify-center"
+      className="lg:hidden fixed inset-0 z-[90] bg-slate-950/55 flex items-end justify-center"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
         dir="rtl"
-        className={`mp-card w-full flex flex-col border-t border-slate-200 dark:border-slate-700 shadow-2xl transition-all duration-200 ${
-          isFullscreen
-            ? 'h-[96dvh] rounded-t-2xl'
-            : 'max-h-[82dvh] rounded-t-3xl'
-        }`}
+        className={`mp-card w-full flex flex-col border-t border-slate-200 dark:border-slate-700 transition-colors duration-150 duration-200 ${
+ isFullscreen
+ ? 'h-[96dvh] rounded-t-2xl'
+ : 'max-h-[82dvh] rounded-t-3xl'
+ }`}
         style={{
           paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)',
         }}

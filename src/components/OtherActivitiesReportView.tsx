@@ -33,6 +33,7 @@ import {
   toPersianDigits,
   formatDurationPrimePersian,
 } from '../utils/jalali.ts';
+import { BannerIllustration3D, StatCard } from './ui/DesignPrimitives.tsx';
 import { evaluatePeriodPerformance } from '../utils/analyticsEngine.ts';
 import type { AnalyticsFilterMode } from './ShamsiDateField.tsx';
 import { ReportTimeframeBar } from './ReportTimeframeBar.tsx';
@@ -178,18 +179,19 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
 
   return (
     <div className="space-y-4 w-full max-w-full min-w-0 overflow-x-hidden">
-      {/* Unified Compact Page Title Banner */}
-      <div className="mp-hero-violet rounded-[22px] sm:rounded-[24px] text-white px-4 py-3 sm:px-6 sm:py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <Gamepad2 className="w-5 h-5 text-amber-300 shrink-0" />
-            <h1 className="text-base sm:text-xl font-black tracking-tight whitespace-nowrap truncate">
-              فعالیت غیردرسی
+      {/* Unified Compact Page Title Banner with 3D Gaming & Music Illustration */}
+      <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex items-center justify-between gap-3 min-w-0">
+          <div className="min-w-0 space-y-1">
+            <h1 className="text-[17px] sm:text-xl font-black tracking-tight whitespace-nowrap truncate flex items-center gap-2">
+              <Gamepad2 className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>فعالیت غیردرسی</span>
             </h1>
+            <p className="text-[11px] sm:text-xs font-semibold text-white/88 tabular-nums truncate">
+              تحلیل فعالیت‌های تفریحی، استراحت و غیردرسی · {activeDateRange.label}
+            </p>
           </div>
-          <span className="text-[11px] sm:text-xs font-bold text-indigo-100/90 tabular-nums truncate">
-            تحلیل فعالیت‌های تفریحی و غیردرسی · {activeDateRange.label}
-          </span>
+          <BannerIllustration3D primary="gaming" secondary="music" size="sm" />
         </div>
       </div>
 
@@ -221,76 +223,47 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
         </div>
       ) : (
         <div className="space-y-4 min-w-0">
-          {/* 4 Preserved Statistical Cards (Zero Unnecessary Shadows) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 items-stretch">
-            {/* Card 1: مجموع زمان سرگرمی در بازه */}
-            <div className="h-full rounded-2xl border border-amber-200/80 dark:border-amber-900/50 bg-gradient-to-br from-amber-50/85 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع زمان سرگرمی در بازه: </span>
-                  <span className="text-amber-700 dark:text-amber-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedActualMinutes)}
-                  </span>
-                </div>
-                <Gamepad2 className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 tabular-nums truncate">
-                میانگین روزانه:{' '}
-                <strong className="text-amber-700 dark:text-amber-300">
-                  {formatDurationPrimePersian(periodOverview.avgDailyRestrictedActualMinutes)}
-                </strong>
-              </div>
-            </div>
+          {/* 4 Soft Pastel 3D Statistical Cards (Zero Shadows) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 items-stretch">
+            <StatCard
+              icon3d="gaming"
+              tone="peach"
+              layout="horizontal"
+              label="مجموع زمان سرگرمی"
+              value={formatDurationPrimePersian(periodOverview.totalRestrictedActualMinutes)}
+              sublabel={`میانگین روزانه: ${formatDurationPrimePersian(periodOverview.avgDailyRestrictedActualMinutes)}`}
+            />
 
-            {/* Card 2: مجموع سقف مجاز پیش‌بینی‌شده */}
-            <div className="h-full rounded-2xl border border-sky-200/80 dark:border-sky-900/50 bg-gradient-to-br from-sky-50/85 via-white to-sky-50/40 dark:from-sky-950/35 dark:via-slate-900 dark:to-sky-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع سقف مجاز پیش‌بینی‌شده: </span>
-                  <span className="text-sky-700 dark:text-sky-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedAllowedMinutes)}
-                  </span>
-                </div>
-                <Clock className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                بر اساس برنامه‌ریزی فعالیت‌های تفریحی
-              </div>
-            </div>
+            <StatCard
+              icon3d="clock"
+              tone="sky"
+              layout="horizontal"
+              label="سقف مجاز پیش‌بینی‌شده"
+              value={formatDurationPrimePersian(periodOverview.totalRestrictedAllowedMinutes)}
+              sublabel="بر اساس برنامه فعالیت‌های تفریحی"
+            />
 
-            {/* Card 3: مجموع تخطی از سقف مجاز */}
-            <div className="h-full rounded-2xl border border-rose-200/80 dark:border-rose-900/50 bg-gradient-to-br from-rose-50/85 via-white to-rose-50/40 dark:from-rose-950/35 dark:via-slate-900 dark:to-rose-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>مجموع تخطی از سقف مجاز: </span>
-                  <span className="text-rose-700 dark:text-rose-300">
-                    {formatDurationPrimePersian(periodOverview.totalRestrictedOveruseMinutes)}
-                  </span>
-                </div>
-                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                زمان مصرفی فراتر از سقف تعیین‌شده
-              </div>
-            </div>
+            <StatCard
+              icon3d="priority"
+              tone="rose"
+              layout="horizontal"
+              label="تخطی از سقف مجاز"
+              value={formatDurationPrimePersian(periodOverview.totalRestrictedOveruseMinutes)}
+              sublabel="مصرف فراتر از سقف تعیین‌شده"
+            />
 
-            {/* Card 4: شاخص کنترل سرگرمی‌ها (C) */}
-            <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                  <span>شاخص کنترل سرگرمی‌ها (C): </span>
-                  <span className="text-emerald-700 dark:text-emerald-300">
-                    {periodOverview.averageRestrictedControlIndexC !== null
-                      ? `${toPersianDigits(periodOverview.averageRestrictedControlIndexC)}٪`
-                      : 'ثبت‌نشده'}
-                  </span>
-                </div>
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              </div>
-              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 truncate">
-                میانگین پایبندی به سقف مجاز تفریحات
-              </div>
-            </div>
+            <StatCard
+              icon3d="completed"
+              tone="mint"
+              layout="horizontal"
+              label="شاخص کنترل سرگرمی (C)"
+              value={
+                periodOverview.averageRestrictedControlIndexC !== null
+                  ? `${toPersianDigits(periodOverview.averageRestrictedControlIndexC)}٪`
+                  : 'ثبت‌نشده'
+              }
+              sublabel="میانگین پایبندی به سقف مجاز تفریحات"
+            />
           </div>
 
           {/* Preserved Comparison Bar Chart (Zero Shadows, Clean Container Fit) */}

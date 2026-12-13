@@ -151,7 +151,7 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
       aria-modal="true"
       aria-label="تنظیمات فنی زیرساخت ابری"
     >
-      <div className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-[24px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden my-auto">
+      <div className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-[24px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden my-auto">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-950/60">
           <div className="flex items-center gap-2.5">
@@ -191,10 +191,10 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
           {notice && (
             <div
               className={`rounded-2xl border px-4 py-3 text-xs font-bold ${
-                notice.type === 'success'
-                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
-                  : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
-              }`}
+ notice.type === 'success'
+ ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
+ : 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+ }`}
             >
               {notice.text}
             </div>
@@ -210,11 +210,11 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSelectProvider('supabase')}
-                className={`text-right rounded-2xl border p-3.5 transition-all cursor-pointer ${
-                  status.provider === 'supabase'
-                    ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300'
-                }`}
+                className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer ${
+ status.provider === 'supabase'
+ ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30 ring-2 ring-emerald-500/20'
+ : 'border-slate-200 dark:border-slate-700 hover:border-emerald-300'
+ }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-black text-slate-900 dark:text-white">Supabase</span>
@@ -229,11 +229,11 @@ export const CloudInfrastructureDrawer: React.FC<CloudInfrastructureDrawerProps>
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSelectProvider('firebase')}
-                className={`text-right rounded-2xl border p-3.5 transition-all cursor-pointer ${
-                  status.provider === 'firebase'
-                    ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 ring-2 ring-amber-500/20'
-                    : 'border-slate-200 dark:border-slate-700 hover:border-amber-300'
-                }`}
+                className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer ${
+ status.provider === 'firebase'
+ ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 ring-2 ring-amber-500/20'
+ : 'border-slate-200 dark:border-slate-700 hover:border-amber-300'
+ }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-black text-slate-900 dark:text-white">Firebase</span>

@@ -58,7 +58,7 @@ const CustomStudyTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) =
   return (
     <div
       dir="rtl"
-      className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-3.5 shadow-xl text-right min-w-[200px] space-y-2"
+      className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 p-3.5 text-right min-w-[200px] space-y-2"
     >
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-1.5">
         <span className="text-xs font-black text-slate-900 dark:text-white">
@@ -221,11 +221,11 @@ export const WeeklyStudyChart: React.FC = () => {
       : 'هنوز مطالعه‌ای در ۷ روز اخیر ثبت نشده است';
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-4">
+    <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 space-y-4">
       {/* Header: Single-line title + Daily/Aggregate selector */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-xs shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div className="min-w-0">
@@ -243,22 +243,22 @@ export const WeeklyStudyChart: React.FC = () => {
           <button
             type="button"
             onClick={() => setDisplayMode('aggregate')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              displayMode === 'aggregate'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ displayMode === 'aggregate'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 '
+ : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+ }`}
           >
             نمایش تجمیعی
           </button>
           <button
             type="button"
             onClick={() => setDisplayMode('daily')}
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-              displayMode === 'daily'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+ displayMode === 'daily'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 '
+ : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+ }`}
           >
             نمایش روزانه
           </button>
@@ -273,10 +273,10 @@ export const WeeklyStudyChart: React.FC = () => {
             type="button"
             onClick={() => setUnitMode('hours')}
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-              unitMode === 'hours'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
+ unitMode === 'hours'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 '
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
           >
             بر حسب ساعت
           </button>
@@ -284,10 +284,10 @@ export const WeeklyStudyChart: React.FC = () => {
             type="button"
             onClick={() => setUnitMode('minutes')}
             className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-              unitMode === 'minutes'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs'
-                : 'text-slate-600 dark:text-slate-400'
-            }`}
+ unitMode === 'minutes'
+ ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 '
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
           >
             بر حسب دقیقه
           </button>
@@ -300,10 +300,10 @@ export const WeeklyStudyChart: React.FC = () => {
               type="button"
               onClick={() => setChartType('composed')}
               className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                chartType === 'composed'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+ chartType === 'composed'
+ ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 '
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
             >
               ستونی و مقایسه‌ای
             </button>
@@ -311,10 +311,10 @@ export const WeeklyStudyChart: React.FC = () => {
               type="button"
               onClick={() => setChartType('area')}
               className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
-                chartType === 'area'
-                  ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-2xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+ chartType === 'area'
+ ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 '
+ : 'text-slate-600 dark:text-slate-400'
+ }`}
             >
               موجی (روند پیشرفت)
             </button>
@@ -323,7 +323,7 @@ export const WeeklyStudyChart: React.FC = () => {
       </div>
 
       {/* Section 8.4 & 8.5: Single Compact One-Line Card for "پرتلاش‌ترین روز هفته" */}
-      <div className="rounded-2xl bg-gradient-to-l from-amber-50/90 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 border border-amber-200/80 dark:border-amber-900/50 px-4 py-2.5 flex items-center justify-center gap-2 text-center shadow-2xs">
+      <div className="rounded-2xl bg-gradient-to-l from-amber-50/90 via-white to-amber-50/40 dark:from-amber-950/35 dark:via-slate-900 dark:to-amber-950/20 border border-amber-200/80 dark:border-amber-900/50 px-4 py-2.5 flex items-center justify-center gap-2 text-center">
         <Flame className="w-4 h-4 text-amber-500 shrink-0" />
         <div className="text-xs font-extrabold text-amber-950 dark:text-amber-200 tabular-nums truncate">
           <span>پرتلاش‌ترین روز هفته: </span>
@@ -333,7 +333,7 @@ export const WeeklyStudyChart: React.FC = () => {
 
       {/* Main Recharts Container */}
       {loading ? (
-        <div className="h-68 w-full rounded-2xl bg-slate-100 dark:bg-slate-800/50 animate-pulse" />
+        <div className="h-68 w-full rounded-2xl bg-slate-100 dark:bg-slate-800/50" />
       ) : (
         <div className="space-y-2.5">
           {/* Custom Legend */}
