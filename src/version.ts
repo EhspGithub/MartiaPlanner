@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.42.1';
+export const APP_VERSION = '1.43.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.43.0',
+    tag: 'v1.43.0',
+    title: 'به‌روزرسانی از داخل برنامه و حفاظت از داده‌های محلی',
+    changes: [
+      'افزودن تب به‌روزرسانی برای بررسی نسخه و مشاهدهٔ تغییرات بدون نیاز به حساب گیت‌هاب',
+      'دریافت و بررسی صحت فایل نصب اندروید و ویندوز و به‌روزرسانی نسخهٔ وب',
+      'تهیهٔ نسخهٔ پشتیبان محلی پیش از نصب و جلوگیری از جایگزینی داده‌های ناخوانا با داده‌های نمونه',
+      'حذف ابزارهای مدیریت مخزن و ساخت خروجی از تنظیمات برنامه',
+    ],
+  },
   {
     version: '1.42.1',
     tag: 'v1.42.1',

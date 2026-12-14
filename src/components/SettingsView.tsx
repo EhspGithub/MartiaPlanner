@@ -1,4 +1,4 @@
-import { localManagerEnabled, loadUserAccount } from '../utils/userAccount';
+import { UpdatePanel } from './UpdatePanel';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import type { MartiaIcon3DId, PastelCardTone } from '../config/icons3d.ts';
 import React, { useState, useEffect, useRef } from 'react';
@@ -10,14 +10,8 @@ import {
   X,
   Download,
   Upload,
-  Github,
-  Terminal,
-  Copy,
   CheckCircle2,
-  ExternalLink,
   Database,
-  Smartphone,
-  Monitor,
   Tag,
   Bell,
   Sparkles,
@@ -35,7 +29,6 @@ import {
   BookOpenCheck,
   Award,
   Cloud,
-  Wrench,
   MessageSquareText,
   KeyRound,
 } from 'lucide-react';
@@ -79,7 +72,6 @@ import {
   type ActiveLicenseState,
 } from '../services/licenseService.ts';
 import type { AnalyticsCoefficientsConfig } from '../utils/analyticsCoefficients.ts';
-import { downloadStandaloneAppHtml } from '../utils/standaloneHtmlExport.ts';
 import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
 import { backNavigationManager, useBackHandler } from '../utils/backNavigationManager.ts';
 
@@ -93,7 +85,7 @@ export type SettingsTabId =
   | 'sampleData'
   | 'categories'
   | 'coefficients'
-  | 'github';
+  | 'updates';
 
 interface SettingsViewProps {
   categories: ActivityCategory[];
@@ -206,16 +198,14 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     icon: Sliders,
     tone: 'mint',
   },
+  {
+    id: 'updates',
+    label: 'به‌روزرسانی',
+    mobileLabel: 'به‌روزرسانی',
+    icon: RefreshCw,
+    tone: 'sky',
+  },
 ];
-
-// Technical admin section (kept out of public Settings tabs; accessible via discreet admin footer)
-const GITHUB_ADMIN_TAB_META: SettingsTabMeta = {
-  id: 'github',
-  label: 'اتصال به گیت‌هاب و خروجی',
-  mobileLabel: 'گیت‌هاب و خروجی',
-  icon: Github,
-  tone: 'surface',
-};
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   categories,
@@ -377,14 +367,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [standaloneHtmlDownloading, setStandaloneHtmlDownloading] = useState<
-    'pure' | 'embedded' | null
-  >(null);
-  const [standaloneHtmlStatus, setStandaloneHtmlStatus] = useState<{
-    type: 'success' | 'error';
-    text: string;
-  } | null>(null);
-
   // Section 3: External Release Notes (CHANGELOG.md) Modal Viewer state
   const [isChangelogModalOpen, setIsChangelogModalOpen] = useState<boolean>(false);
   const [changelogContent, setChangelogContent] = useState<string>('');
@@ -592,44 +574,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  // GitHub Sync State
-  const [githubToken, setGithubToken] = useState('');
-  const [githubRepoName, setGithubRepoName] = useState('MartiaPlanner');
-  const [githubVersion, setGithubVersion] = useState(APP_VERSION);
-  const [githubCommitMsg, setGithubCommitMsg] = useState(
-    `release(v${APP_VERSION}): update MartiaPlanner`
-  );
-  const [githubIsPrivate, setGithubIsPrivate] = useState(false);
-  const [, setGithubStatus] = useState<{
-    oauthConfigured: boolean;
-    hasStoredToken: boolean;
-    defaultRepo: string;
-    appUrl: string;
-  } | null>(null);
-  const [pushLoading, setPushLoading] = useState(false);
-  const [pushResult, setPushResult] = useState<{
-    repoUrl: string;
-    version: string;
-    releaseTag: string;
-    filesCount: number;
-    commitSha: string;
-    branch: string;
-    createdNewRepo: boolean;
-  } | null>(null);
-  const [pushError, setPushError] = useState<string | null>(null);
-  const [copiedCmd, setCopiedCmd] = useState(false);
   const [settingsCrudSubmitting, setSettingsCrudSubmitting] = useState(false);
   const [settingsCrudError, setSettingsCrudError] = useState<string | null>(null);
-  const copyCmdTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyCmdTimerRef.current !== null) {
-        window.clearTimeout(copyCmdTimerRef.current);
-      }
-    };
-  }, []);
-
   const extractPermissions = (st: CloudSyncStatus) => ({
     role: st.permissions.role,
     isCloud: st.connectionMode === 'cloud',
@@ -647,33 +593,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     return firebaseCloudSync.subscribeStatus((st) => {
       setCloudPermissions(extractPermissions(st));
     });
-  }, []);
-
-  useEffect(() => {
-    api
-      .getGitHubStatus()
-      .then((st) => {
-        setGithubStatus(st);
-        if (st.defaultRepo) setGithubRepoName(st.defaultRepo);
-      })
-      .catch(() => {});
-
-    const handleOAuthMessage = (event: MessageEvent) => {
-      let hostname = '';
-      try {
-        hostname = new URL(event.origin).hostname.toLowerCase();
-      } catch {
-        return;
-      }
-      if (hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.endsWith('.run.app')) {
-        return;
-      }
-      if (event.data?.type === 'OAUTH_AUTH_SUCCESS' && event.data?.provider === 'github') {
-        api.getGitHubStatus().then(setGithubStatus).catch(() => {});
-      }
-    };
-    window.addEventListener('message', handleOAuthMessage);
-    return () => window.removeEventListener('message', handleOAuthMessage);
   }, []);
 
   // Category Handlers
@@ -928,61 +847,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   };
 
-  // GitHub Push Handler
-  const handlePushToGitHub = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      setPushLoading(true);
-      setPushError(null);
-      setPushResult(null);
-      const res = await api.pushToGitHub({
-        token: githubToken.trim() || undefined,
-        repoName: githubRepoName.trim() || 'MartiaPlanner',
-        version: githubVersion.trim() || APP_VERSION,
-        commitMessage: githubCommitMsg.trim(),
-        isPrivate: githubIsPrivate,
-      });
-      setPushResult(res);
-    } catch (err: any) {
-      setPushError(err.message || 'خطا در اتصال و پوش به گیت‌هاب');
-    } finally {
-      setPushLoading(false);
-    }
-  };
-
-  const gitCliCommands = `# ۱. مقداردهی اولیه مخزن گیت در پوشه پروژه
-git init
-
-# ۲. تغییر نام شاخه اصلی به main
-git branch -M main
-
-# ۳. افزودن تمام فایل‌های پروژه (از جمله کدهای Tauri 2، دیتابیس SQLite، React و README.md)
-git add .
-
-# ۴. ثبت اولین کامیت
-git commit -m "feat: initial commit of MartiaPlanner (Tauri 2 + React + SQLite)"
-
-# ۵. اتصال به مخزن MartiaPlanner در گیت‌هاب (نام کاربری خود را جایگزین YOUR_USERNAME کنید)
-git remote add origin https://github.com/YOUR_USERNAME/MartiaPlanner.git
-
-# ۶. پوش کردن کدها به شاخه main
-git push -u origin main`;
-
-  const handleCopyCommands = () => {
-    navigator.clipboard.writeText(gitCliCommands);
-    setCopiedCmd(true);
-    if (copyCmdTimerRef.current !== null) window.clearTimeout(copyCmdTimerRef.current);
-    copyCmdTimerRef.current = window.setTimeout(() => {
-      copyCmdTimerRef.current = null;
-      setCopiedCmd(false);
-    }, 2500);
-  };
-
-  const isLocalAdmin = localManagerEnabled() && loadUserAccount()?.userType === 'manager';
-  const activeTabMeta =
-    activeSubTab === 'github'
-      ? GITHUB_ADMIN_TAB_META
-      : SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
+  const activeTabMeta = SETTINGS_TABS.find((t) => t.id === activeSubTab) || SETTINGS_TABS[0];
 
   const handleSelectDesktopTab = (tabId: SettingsTabId) => {
     setActiveSubTab(tabId);
@@ -1021,7 +886,7 @@ git push -u origin main`;
         </div>
       </div>
 
-      {/* DESKTOP: Compact Unified Tab Bar (All 9 Public Sections) */}
+      {/* DESKTOP: Compact Unified Tab Bar (Public Sections) */}
       <div className="hidden md:flex flex-wrap items-center gap-1.5 p-1.5 mp-card rounded-[20px]">
         {SETTINGS_TABS.map((tab) => {
           const IconComp = tab.icon;
@@ -2116,338 +1981,8 @@ git push -u origin main`;
         </div>
       )}
 
-      {/* =====================================================================
-          TECHNICAL ADMIN SECTION: GITHUB PUSH & STANDALONE EXPORT
-          (Hidden from public Settings menu; all logic and features preserved)
-      ===================================================================== */}
-      {isLocalAdmin && activeSubTab === 'github' && (
-        <div className="space-y-4">
-          <div className="hidden md:flex items-center justify-between gap-3 mp-card rounded-2xl px-4 py-2.5">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
-              <Wrench className="w-4 h-4 text-slate-500" />
-              <span>بخش فنی مدیر برنامه — اتصال به GitHub و خروجی نسخه</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleSelectDesktopTab('general')}
-              className="mp-btn-surface inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer"
-            >
-              <ArrowRight className="w-3.5 h-3.5" />
-              <span>بازگشت به تنظیمات</span>
-            </button>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Github className="w-5 h-5 text-slate-900 dark:text-white" />
-                  <span>پوش مستقیم پروژه به مخزن MartiaPlanner در گیت‌هاب</span>
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                  بدون نیاز به نصب ابزار جانبی، تمام فایل‌های پروژه را مستقیماً به مخزن گیت‌هاب خود پوش کنید.
-                </p>
-              </div>
-            </div>
-
-            {pushResult && (
-              <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 space-y-2">
-                <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-xs font-bold">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>پروژه با موفقیت به مخزن {pushResult.repoUrl} پوش شد!</span>
-                </div>
-                <p className="text-xs text-emerald-700 dark:text-emerald-400 tabular-nums">
-                  نسخه منتشرشده: {pushResult.releaseTag} · تعداد فایل‌ها: {toPersianDigits(pushResult.filesCount)} فایل · شاخه:{' '}
-                  {pushResult.branch} · کد کامیت: {pushResult.commitSha.slice(0, 7)}
-                </p>
-                <a
-                  href={pushResult.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline pt-1"
-                >
-                  <span>مشاهده مخزن MartiaPlanner در GitHub</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            )}
-
-            {pushError && (
-              <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-4 text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
-                {pushError}
-              </div>
-            )}
-
-            <form onSubmit={handlePushToGitHub} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  ۱. توکن دسترسی شخصی گیت‌هاب (GitHub Personal Access Token - Classic)
-                </label>
-                <input
-                  type="password"
-                  value={githubToken}
-                  onChange={(e) => setGithubToken(e.target.value)}
-                  placeholder="توکن گیت‌هاب را اینجا وارد کنید..."
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none font-mono"
-                  dir="ltr"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    ۲. نام مخزن (Repository)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={githubRepoName}
-                    onChange={(e) => setGithubRepoName(e.target.value)}
-                    placeholder="MartiaPlanner"
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono"
-                    dir="ltr"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    ۳. شماره نسخه (Version)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={githubVersion}
-                    onChange={(e) => setGithubVersion(e.target.value)}
-                    placeholder={APP_VERSION}
-                    className="w-full rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/30 px-3.5 py-2.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 font-mono"
-                    dir="ltr"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    ۴. نوع مخزن
-                  </label>
-                  <select
-                    value={githubIsPrivate ? 'private' : 'public'}
-                    onChange={(e) => setGithubIsPrivate(e.target.value === 'private')}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white"
-                  >
-                    <option value="public">عمومی (Public)</option>
-                    <option value="private">خصوصی (Private)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  ۵. پیام کامیت (Commit Message)
-                </label>
-                <input
-                  type="text"
-                  value={githubCommitMsg}
-                  onChange={(e) => setGithubCommitMsg(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white font-mono"
-                  dir="ltr"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={pushLoading}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-indigo-600 py-3 px-4 text-xs font-bold text-white hover:opacity-90 transition-opacity cursor-pointer min-h-[44px]"
-              >
-                <Github className="w-4 h-4" />
-                <span>
-                  {pushLoading
-                    ? `در حال ارسال و ثبت نسخه v${githubVersion} در GitHub...`
-                    : `ثبت نسخه v${githubVersion} و Push به مخزن MartiaPlanner`}
-                </span>
-              </button>
-            </form>
-
-            {/* Standalone HTML File Card — Authenticated Blob Download (Cookie/Interstitial-Proof) */}
-            <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-indigo-900 dark:text-indigo-200">
-                  <Download className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                  <span>دانلود فایل مستقل HTML (بدون نیاز به سرور و اینترنت)</span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 shrink-0">
-                  v{APP_VERSION}
-                </span>
-              </div>
-              <p className="text-xs text-indigo-700/80 dark:text-indigo-300/80 leading-relaxed text-justify">
-                این دانلود با روش احراز هویت‌شده درون‌برنامه‌ای (Authenticated Blob Fetch) و اعتبارسنجی باندل انجام می‌شود تا روی مرورگر کروم موبایل و ویندوز، به‌جای فایل خطای کوکی امنیتی، خود برنامه کامل ذخیره شود.
-              </p>
-              <div className="pt-1 flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  disabled={standaloneHtmlDownloading !== null}
-                  onClick={async () => {
-                    setStandaloneHtmlDownloading('pure');
-                    setStandaloneHtmlStatus(null);
-                    try {
-                      const res = await downloadStandaloneAppHtml({ includeUserData: false });
-                      const sizeMb = (res.sizeBytes / (1024 * 1024)).toFixed(2);
-                      setStandaloneHtmlStatus({
-                        type: 'success',
-                        text: `فایل مستقل خام «${res.fileName}» (${sizeMb} مگابایت) با راستی‌آزمایی کامل دانلود شد.`,
-                      });
-                    } catch (err: any) {
-                      setStandaloneHtmlStatus({
-                        type: 'error',
-                        text: err?.message || 'خطا در دانلود فایل مستقل HTML',
-                      });
-                    } finally {
-                      setStandaloneHtmlDownloading(null);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>
-                    {standaloneHtmlDownloading === 'pure'
-                      ? 'در حال دریافت و راستی‌آزمایی...'
-                      : `دانلود نسخه مستقل خام (MartiaPlanner-v${APP_VERSION}.html)`}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={standaloneHtmlDownloading !== null}
-                  onClick={async () => {
-                    setStandaloneHtmlDownloading('embedded');
-                    setStandaloneHtmlStatus(null);
-                    try {
-                      const res = await downloadStandaloneAppHtml({ includeUserData: true });
-                      const sizeMb = (res.sizeBytes / (1024 * 1024)).toFixed(2);
-                      setStandaloneHtmlStatus({
-                        type: 'success',
-                        text: `نسخه قابل حمل «${res.fileName}» همراه با تمام داده‌های فعلی (${sizeMb} مگابایت) با موفقیت ذخیره شد.`,
-                      });
-                    } catch (err: any) {
-                      setStandaloneHtmlStatus({
-                        type: 'error',
-                        text: err?.message || 'خطا در بسته‌بندی فایل قابل حمل HTML',
-                      });
-                    } finally {
-                      setStandaloneHtmlDownloading(null);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  <span>
-                    {standaloneHtmlDownloading === 'embedded'
-                      ? 'در حال بسته‌بندی برنامه + داده‌ها...'
-                      : 'دانلود برنامه + داده‌های فعلی (HTML قابل حمل)'}
-                  </span>
-                </button>
-              </div>
-              {standaloneHtmlStatus && (
-                <div
-                  className={`rounded-lg px-3 py-2 text-[11px] font-bold flex items-start gap-2 ${
- standaloneHtmlStatus.type === 'success'
- ? 'bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
- : 'bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
- }`}
-                >
-                  {standaloneHtmlStatus.type === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                  )}
-                  <span>{standaloneHtmlStatus.text}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Terminal Git Commands & Tauri 2 Windows/Android Guide */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                  <span>دستورات کامل ترمینال (git init / remote / push)</span>
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleCopyCommands}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 cursor-pointer"
-                >
-                  {copiedCmd ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>کپی شد</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>کپی دستورات</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <pre
-                dir="ltr"
-                className="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs font-mono overflow-x-auto leading-relaxed"
-              >
-                {gitCliCommands}
-              </pre>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Monitor className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <Smartphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>فایل‌های پیکربندی‌شده Tauri 2 برای ویندوز و اندروید</span>
-              </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                پوشه <span className="font-mono font-semibold">src-tauri/</span> در ریشه پروژه قرار دارد. پس از کلون کردن مخزن روی سیستم خود، با دستورات زیر خروجی نصبی بگیرید:
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <div className="font-bold text-slate-900 dark:text-white mb-1">
-                    خروجی نصبی ویندوز (.exe / .msi)
-                  </div>
-                  <code dir="ltr" className="block font-mono text-[11px] text-indigo-600 dark:text-indigo-400">
-                    npm run tauri:build
-                  </code>
-                </div>
-                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
-                  <div className="font-bold text-slate-900 dark:text-white mb-1">
-                    خروجی نصبی اندروید (.apk)
-                  </div>
-                  <code dir="ltr" className="block font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                    npm run tauri:android:init && npm run tauri:android:build
-                  </code>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        </div>
-      )}
+      {activeSubTab === 'updates' && <UpdatePanel />}
       </div>
-
-      {/* Discreet Technical Admin Access for GitHub & Release Export (Hidden from regular menu) */}
-      {isLocalAdmin && activeSubTab !== 'github' && (mobileSubPage === null || activeSubTab === 'general') && (
-        <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSubTab('github');
-              setMobileSubPage('github');
-            }}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-xl text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
-          >
-            <Wrench className="w-3.5 h-3.5 shrink-0" />
-            <span>ابزارهای فنی مدیر برنامه (اتصال به GitHub و خروجی نسخه)</span>
-          </button>
-        </div>
-      )}
 
       {/* =====================================================================
           MODAL 1: EXPLICIT RESTORE CONFIRMATION & PRE-RESTORE VALIDATION PREVIEW

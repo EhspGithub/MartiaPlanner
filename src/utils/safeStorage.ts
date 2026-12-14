@@ -6,6 +6,9 @@
  * Falls back gracefully to an in-memory store if browser storage is restricted.
  */
 
+const unsaved = new Set<string>();
+export const hasUnpersistedChanges = () => unsaved.size > 0;
+
 const memoryStorageFallback = new Map<string, string>();
 
 let localStorageAvailableCache: boolean | null = null;
@@ -31,6 +34,7 @@ export function isLocalStorageAvailable(): boolean {
 }
 
 export function safeGetItem(key: string): string | null {
+  if (unsaved.has(key)) return memoryStorageFallback.get(key) ?? null;
   if (typeof window !== 'undefined') {
     try {
       const val = window.localStorage.getItem(key);
@@ -46,10 +50,12 @@ export function safeGetItem(key: string): string | null {
 }
 
 export function safeSetItem(key: string, value: string): boolean {
+  unsaved.add(key);
   memoryStorageFallback.set(key, value);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(key, value);
+      unsaved.delete(key);
       return true;
     } catch {
       return false;
@@ -59,10 +65,12 @@ export function safeSetItem(key: string, value: string): boolean {
 }
 
 export function safeRemoveItem(key: string): void {
+  unsaved.add(key);
   memoryStorageFallback.delete(key);
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(key);
+      unsaved.delete(key);
     } catch {
       // ignore
     }
@@ -105,7 +113,7 @@ export function safeRemoveKeysWithPrefix(prefix: string): void {
         }
       }
       for (const k of toRemove) {
-        window.localStorage.removeItem(k);
+        safeRemoveItem(k);
       }
     } catch {
       // ignore
@@ -113,7 +121,7 @@ export function safeRemoveKeysWithPrefix(prefix: string): void {
   }
   for (const k of Array.from(memoryStorageFallback.keys())) {
     if (k.startsWith(prefix)) {
-      memoryStorageFallback.delete(k);
+      safeRemoveItem(k);
     }
   }
 }

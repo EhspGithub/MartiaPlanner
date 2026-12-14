@@ -57,6 +57,7 @@ let serverRetryAfterMs = 0;
 const SERVER_RETRY_BACKOFF_MS = 30_000;
 
 let pendingWritesCount = 0;
+export const hasPendingWrites = () => pendingWritesCount > 0;
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', (event) => {

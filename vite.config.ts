@@ -4,12 +4,33 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+import {APP_VERSION, RELEASE_HISTORY} from './src/version.ts';
+
+const updateInfo = JSON.stringify({
+  version: APP_VERSION,
+  changes: RELEASE_HISTORY.find(item => item.version === APP_VERSION)?.changes ?? [],
+});
+
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'martia-web-version',
+        configureServer(server) {
+          server.middlewares.use('/martia-version.json', (_, res) => {
+            res.setHeader('Content-Type', 'application/json');
+            res.end(updateInfo);
+          });
+        },
+        generateBundle() {
+          this.emitFile({type: 'asset', fileName: 'martia-version.json', source: updateInfo});
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
+        // A native installation must use the assets bundled with its own binary.
+        disable: Boolean(process.env.TAURI_ENV_PLATFORM),
         registerType: 'autoUpdate',
         includeAssets: [
           'favicon.ico',

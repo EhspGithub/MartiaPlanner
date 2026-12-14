@@ -1,3 +1,4 @@
+import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
 /**
  * MartiaPlanner — Local SQLite Engine for Standalone Native Apps (Tauri 2 Windows .exe & Android .apk)
  *
@@ -69,8 +70,6 @@ interface LocalSQLiteDatabaseDump {
     deleted_by_uid?: string;
   }>;
 }
-
-const STORAGE_KEY = 'martia_planner_sqlite_v1';
 
 function uuid(prefix: string): string {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -545,10 +544,10 @@ function loadDB(): LocalSQLiteDatabaseDump {
   if (cachedDb) {
     return cachedDb;
   }
+  const raw = safeGetItem(STORAGE_KEY);
   try {
-    const raw = safeGetItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as LocalSQLiteDatabaseDump;
+    if (raw !== null) {
+      const parsed = parseLocalData(raw) as LocalSQLiteDatabaseDump;
       // Ensure categories have activity_group, cat-food exists, and default titles are migrated (Section 5)
       if (Array.isArray(parsed.categories)) {
         parsed.categories = parsed.categories.map((c) => {
@@ -728,8 +727,9 @@ function loadDB(): LocalSQLiteDatabaseDump {
       saveDB(hydratedDb);
       return hydratedDb;
     }
-  } catch {
-    // ignore
+  } catch (error) {
+    // Never replace an existing unreadable database with sample data.
+    if (raw !== null) throw error;
   }
   const initial = createInitialDatabaseSeed();
   saveDB(initial);

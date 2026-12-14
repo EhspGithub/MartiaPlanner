@@ -1,3 +1,4 @@
+mod update;
 use base64::Engine;
 use ed25519_dalek::{Signature, VerifyingKey};
 use sha2::{Digest, Sha256};
@@ -225,13 +226,20 @@ pub fn run() {
         kind: MigrationKind::Up,
     }];
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_martia_install::init());
+    builder
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:martia_planner.db", migrations)
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![
+            update::prepare_update,
+            update::launch_update,
+            update::update_progress,
+            update::update_platform,
             get_martia_device_id,
             verify_martia_license_signature
         ])
