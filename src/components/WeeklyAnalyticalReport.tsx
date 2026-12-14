@@ -1,3 +1,4 @@
+import { uniquePlans } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   FileSpreadsheet,
@@ -29,6 +30,7 @@ import {
 } from '../utils/jalali.ts';
 import {
   parseLearningQuality0To10,
+  calculateWeightedLearningQualityL,
   classifyPlanActivityGroup,
   calculateRestrictedControlIndexC,
   calculateXpFromPlans,
@@ -60,6 +62,8 @@ function buildTimeframeAdvisory(
   timeframeLabel: string,
   prevRangePlans: DailyPlanItem[] = []
 ): TimeframeAdvisoryBundle {
+  rangePlans = uniquePlans(rangePlans);
+  prevRangePlans = uniquePlans(prevRangePlans);
   const studyPlans = rangePlans.filter((p) => Number(p.is_study) === 1);
   const prevStudyPlans = prevRangePlans.filter((p) => Number(p.is_study) === 1);
   const restrictedPlans = rangePlans.filter(
@@ -73,7 +77,7 @@ function buildTimeframeAdvisory(
     0
   );
   const totalPredMins = studyPlans.reduce(
-    (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0)),
+    (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0)),
     0
   );
   const totalActualMins = studyPlans.reduce(
@@ -114,19 +118,7 @@ function buildTimeframeAdvisory(
   const testAchievementPct =
     totalTargetTests > 0 ? Math.round((totalActualTests / totalTargetTests) * 100) : null;
 
-  // Weighted learning quality
-  let weightedQSum = 0;
-  let weightedQMins = 0;
-  for (const p of studyPlans) {
-    const mins = Math.max(0, Number(p.performance?.actual_minutes || 0));
-    const q = parseLearningQuality0To10(p.performance?.learning_quality);
-    if (mins > 0 && q !== null) {
-      weightedQSum += mins * q;
-      weightedQMins += mins;
-    }
-  }
-  const avgQuality =
-    weightedQMins > 0 ? Math.round((weightedQSum / weightedQMins) * 10) / 10 : null;
+  const avgQuality = calculateWeightedLearningQualityL(studyPlans).weightedAverage0To10;
 
   // Per-subject breakdown
   const subjectStatsMap = new Map<
@@ -146,7 +138,8 @@ function buildTimeframeAdvisory(
 
   for (const p of studyPlans) {
     const name = p.subject_name_snapshot || 'درس عمومی';
-    const cur = subjectStatsMap.get(name) || {
+    const key = p.subject_id || 'legacy:' + name;
+    const cur = subjectStatsMap.get(key) || {
       name,
       pred: 0,
       actual: 0,
@@ -157,7 +150,7 @@ function buildTimeframeAdvisory(
       completed: 0,
       total: 0,
     };
-    const pred = Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0));
+    const pred = Math.max(0, Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0));
     const act = Math.max(0, Number(p.performance?.actual_minutes || 0));
     const q = parseLearningQuality0To10(p.performance?.learning_quality);
     cur.pred += pred;
@@ -170,7 +163,7 @@ function buildTimeframeAdvisory(
     }
     cur.total += 1;
     if (p.status === 'completed') cur.completed += 1;
-    subjectStatsMap.set(name, cur);
+    subjectStatsMap.set(key, cur);
   }
 
   const subjectsList = Array.from(subjectStatsMap.values()).map((s) => ({
@@ -184,7 +177,7 @@ function buildTimeframeAdvisory(
   const dayMap = new Map<string, { pred: number; actual: number; tests: number }>();
   for (const p of studyPlans) {
     const d = dayMap.get(p.plan_date) || { pred: 0, actual: 0, tests: 0 };
-    d.pred += Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0));
+    d.pred += Math.max(0, Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0));
     d.actual += Math.max(0, Number(p.performance?.actual_minutes || 0));
     d.tests += Math.max(0, Number(p.performance?.exercises_count || 0));
     dayMap.set(p.plan_date, d);
@@ -806,7 +799,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
   const analysis = useMemo(() => {
     const studyPlans = plans.filter((p) => Number(p.is_study) === 1);
     const totalPredictedMinutes = studyPlans.reduce(
-      (sum, p) => sum + Number(p.initial_predicted_minutes || p.predicted_minutes || 0),
+      (sum, p) => sum + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
       0
     );
     const totalActualMinutes = studyPlans.reduce(
@@ -915,7 +908,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
     const dayStats = weekDays.map((d) => {
       const dPlans = studyPlans.filter((p) => p.plan_date === d.isoDate);
       const pred = dPlans.reduce(
-        (acc, p) => acc + Number(p.initial_predicted_minutes || p.predicted_minutes || 0),
+        (acc, p) => acc + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
         0
       );
       const actual = dPlans.reduce(
@@ -962,7 +955,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
         completed: 0,
         total: 0,
       };
-      entry.pred += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+      entry.pred += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
       entry.actual += Number(p.performance?.actual_minutes || 0);
       entry.tests += Number(p.performance?.exercises_count || 0);
       entry.total += 1;

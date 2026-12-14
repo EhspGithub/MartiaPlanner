@@ -712,7 +712,7 @@ export const MetricsInfographicPoster: React.FC = () => {
                 M_depth = EffectivenessMultiplier = round2(0.28 + 0.97 × Mastery_s)
               </div>
               <p className="text-[11px] text-slate-300 leading-5">
-                <strong>ضریب اثربخشی دقیقاً همان ضریب عمق یادگیری (<code dir="ltr">M_depth</code>) است!</strong> سهم عوامل (۱۰۰٪): ۴۵٪ کیفیت وزنی + ۳۵٪ امتیاز آموزشی درس (<code dir="ltr">E_s</code>) + ۱۰٪ تکمیل جلسات + ۱۰٪ استمرار روزها (با <strong>کلاهک سقف ۲۵ روز</strong> <code dir="ltr">min(1, D/25)</code>). در تسلط کامل (۱.۰) به سقف <strong>۱.۲۵×</strong> و در تسلط ۴۸٪ به <strong>۰.۷۵×</strong> می‌رسد.
+                <strong>ضریب اثربخشی دقیقاً همان ضریب عمق یادگیری (<code dir="ltr">M_depth</code>) است!</strong> سهم عوامل (۱۰۰٪): ۴۵٪ کیفیت وزنی + ۳۵٪ امتیاز آموزشی درس (<code dir="ltr">E_s</code>) + ۱۰٪ تکمیل جلسات + ۱۰٪ استمرار روزها (با <strong>کلاهک سقف ۲۵ روز</strong> <code dir="ltr">min(1, D/25)</code>). در مقدار ترکیبی یک به سقف <strong>۱.۲۵×</strong> و در مقدار ترکیبی ۰٫۴۸ به <strong>۰.۷۵×</strong> می‌رسد.
               </p>
             </div>
 
@@ -789,7 +789,7 @@ export const MetricsInfographicPoster: React.FC = () => {
                   <strong className="text-indigo-300">۱. درس ریاضی در هفته نمونه (۴ جلسه کامل + ۱ جلسه رهاشده در سه‌شنبه):</strong> در ۴ جلسه انجام‌شده، ۳۵۰ دقیقه از ۳۳۰ دقیقه خوانده شده (۱۰۰٪) و ۱۱۴ تست از ۱۱۰ تست حل شده (۱۰۰٪) با کیفیت ۸.۸۹ (L_s = 89%). چون جلسه پنجم (۷۵ دقیقه و ۲۰ تست) رها شده، مخرج زمان به <code dir="ltr">405</code> دقیقه (<code dir="ltr">T_s = 86%</code>) و مخرج تست به <code dir="ltr">130</code> تست (<code dir="ltr">Q_s = 88%</code>) رسیده و <code dir="ltr">E_s = 88%</code> شده است. تلاش خام: <code dir="ltr">20 (۴ کامل) + 7.0 (زمان) + 22.8 (تست) + 7.1 (کیفیت) + 4.0 (۴ روز فعال) = 60.90 XP</code> ← ضرب در <code dir="ltr">M_depth = 1.01</code> برابر <code dir="ltr">XP_gross = 61.51 XP</code> ← کسر جریمه ۱ نوبت غیبت (<code dir="ltr">1.85 XP</code>) ← <code dir="ltr">XP_net = 59.66 XP</code> (مرحله ۷: آهن).
                 </div>
                 <div className="bg-slate-950/90 rounded-xl p-3 border border-slate-800">
-                  <strong className="text-cyan-300">۲. کالبدشکافی مثال درس علوم (۳ جلسه انجام‌شده + ۱ جلسه رهاشده):</strong> تلاش خام پایه از ۴ جزء کمّی: <code dir="ltr">15.0 (۳ جلسه×۵) + 5.90 (۲۹۵ دقیقه÷۵۰) + 4.60 (۲۳ تست×۰.۲) + 3.0 (۳ روز فعال×۱) = 28.50 XP</code> (و با پاداش کیفیت ۳ جلسه <code dir="ltr">+4.60 = 33.10 XP</code>). با <code dir="ltr">Mastery_s = 0.7038</code>، ضریب عمق یادگیری (همان ضریب اثربخشی) <code dir="ltr">M_depth = 0.28 + 0.97×0.7038 = 0.96x..0.98x</code> است. پس از ضرب در <code dir="ltr">M_depth</code> و کسر جریمه نوبت اول غیبت (<code dir="ltr">r_s(1) = 1.00</code>؛ در حالت کسری <code dir="ltr">0.36 XP</code> برابر <code dir="ltr">27.96 - 0.36 = 27.60 XP</code> در مرحله ۴: مس ساده، و در حالت با پاداش کیفیت <code dir="ltr">31.78 - 1.27 = 30.51 XP</code> در مرحله ۵: مس پلاس با آستانه ۳۰ XP) ثبت می‌شود.
+                  <strong className="text-cyan-300">۲. مثال علوم با سه جلسهٔ کامل و یک جلسهٔ ازدست‌رفته</strong> با کیفیت وزنی ۷٫۶، امتیاز آموزشی ۷۷، تکمیل سه‌چهارم باکس‌ها و سه روز فعالیت، مقدار ترکیبی ۰٫۶۹۸۵ و ضریب درس ۰٫۹۶ است. مجموع امتیازهای روزانه پس از گرد کردن ۳۱٫۷۸ است. با کسر ۱٫۲۷ امتیاز روز چهارم، امتیاز خالص به ۳۰٫۵۱ می‌رسد.
                 </div>
               </div>
             </div>

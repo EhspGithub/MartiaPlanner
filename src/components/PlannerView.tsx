@@ -1762,7 +1762,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               {sortedDailyPlans.map((plan, index) => {
                 const isStudy = Number(plan.is_study) === 1;
                 const activityGroup = classifyPlanActivityGroup(plan, categoriesMap);
-                const predMins = plan.initial_predicted_minutes || plan.predicted_minutes;
+                const predMins = plan.initial_predicted_minutes ?? plan.predicted_minutes;
                 const actualMins = plan.performance?.actual_minutes;
                 const hasPerf = Boolean(plan.performance);
                 const diff = hasPerf && actualMins !== undefined ? actualMins - predMins : null;
@@ -2207,7 +2207,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 .sort((a, b) => (a.priority_rank ?? 99) - (b.priority_rank ?? 99));
 
               const totalPred = dayPlans.reduce(
-                (acc, p) => acc + Number(p.initial_predicted_minutes || p.predicted_minutes || 0),
+                (acc, p) => acc + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
                 0
               );
               const totalActual = dayPlans.reduce(
@@ -2263,7 +2263,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         {dayPlans.map((plan) => {
                           const isStudy = Number(plan.is_study) === 1;
                           const actGroup = classifyPlanActivityGroup(plan, categoriesMap);
-                          const pred = plan.initial_predicted_minutes || plan.predicted_minutes;
+                          const pred = plan.initial_predicted_minutes ?? plan.predicted_minutes;
                           const act = plan.performance?.actual_minutes;
                           const gradTheme = getCardGradientTheme(
                             plan.subject_name_snapshot,

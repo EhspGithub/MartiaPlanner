@@ -780,7 +780,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               <p>
                 • <strong className="text-white">شاخص زمان مطالعه (<MathFormula tex="T" inline />):</strong> نسبت زمان مطالعه واقعی (<MathFormula tex="M_{\text{actual}}" inline />) به زمان پیش‌بینی‌شده اولیه (<MathFormula tex="M_{\text{predicted}}" inline />) یا هدف پایه روزانه بر مقیاس ۰ تا ۱۰۰.
                 <br />
-                • <strong className="text-white">شاخص حل تمرین (<MathFormula tex="Q" inline />):</strong> نسبت تعداد تست و تمرین حل‌شده واقعی (<MathFormula tex="N_{\text{ex,actual}}" inline />) به هدف تمرین روزانه (<MathFormula tex="N_{\text{ex,target}}" inline />).
+                • <strong className="text-white">شاخص حل تمرین (<MathFormula tex="Q" inline />):</strong> نسبت تعداد تست و تمرین حل‌شده واقعی (<MathFormula tex="N_{\text{ex,actual}}" inline />) به مجموع هدف‌های تمرین باکس‌های درسی همان روز (<MathFormula tex="N_{\text{ex,target}}" inline />).
                 <br />
                 • <strong className="text-white">درصد تحقق زمانی کارت (<MathFormula tex="R_{\text{time}}\%" inline />):</strong> نسبت خام زمان واقعی به پیش‌بینی‌شده بدون سقف ۱۰۰٪ روی هر کارت فعالیت.
                 <br />
@@ -992,7 +992,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
             <div className="bg-slate-900/85 p-3.5 rounded-xl border border-slate-800 space-y-1.5">
               <div className="font-black text-emerald-300">بخش ۵ (پرسش پنجم): دامنه، سقف و کف در M_depth چقدر است؟</div>
               <p>
-                در تسلط کامل (<MathFormula tex="\text{Mastery}_s = 1.0" inline />)، ضریب <MathFormula tex="M_{\text{depth}}" inline /> به سقف <strong className="text-emerald-300">۱.۲۵× (+۲۵٪ پاداش عمق یادگیری)</strong> می‌رسد؛ در تسلط استاندارد (<MathFormula tex="\text{Mastery}_s \approx 0.74" inline />) برابر <strong className="text-white">۱.۰۰× (خنثی)</strong> است؛ در تسلط متوسط رو به پایین (<MathFormula tex="0.48" inline />) برابر <strong className="text-amber-300">۰.۷۵×</strong> می‌شود و اگر میانگین کیفیت درس بحرانی باشد (<MathFormula tex="Q_{w,s} < 4.0" inline /> از ۱۰)، ضریب جریمه مطالعه سطحی (<code dir="ltr">× 0.65</code>) نیز اعمال می‌گردد تا XP صوری مهار شود اما هرگز تلاش دانش‌آموز صفر مطلق نشود.
+                در تسلط کامل (<MathFormula tex="\text{Mastery}_s = 1.0" inline />)، ضریب <MathFormula tex="M_{\text{depth}}" inline /> به سقف <strong className="text-emerald-300">۱.۲۵× (+۲۵٪ پاداش عمق یادگیری)</strong> می‌رسد؛ در تسلط استاندارد (<MathFormula tex="\text{Mastery}_s \approx 0.74" inline />) برابر <strong className="text-white">۱.۰۰× (خنثی)</strong> است؛ در تسلط متوسط رو به پایین (<MathFormula tex="0.48" inline />) برابر <strong className="text-amber-300">۰.۷۵×</strong> می‌شود و اگر کیفیت وزنی ثبت‌شدهٔ درس در یک روز پایین باشد (<MathFormula tex="Q_{w,s} < 4.0" inline /> از ۱۰)، ضریب جریمه مطالعه سطحی (<code dir="ltr">× 0.65</code>) فقط در XP همان روز ضرب می‌شود. این شاخص درصد تسلط بر فصل نیست. برای بررسی یادگیری، ابتدا بدون کتاب به یک پرسش پاسخ بده و بعد پاسخت را با پاسخ درست مقایسه کن.
               </p>
             </div>
 
@@ -1023,7 +1023,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               <MathFormula tex="Q_w = \text{round}_1\!\left(\frac{\sum_{i=1}^{n} (t_i \times q_i)}{\sum_{i=1}^{n} t_i}\right) \in [0, 10]" />
               <MathFormula tex="L = \min\!\left(100,\; \max\!\left(0,\; \text{round}(Q_w \times 10)\right)\right) \in [0, 100]" />
               <MathFormula tex="\text{Mastery}_s = 0.45\left(\frac{Q_{w,s}}{10}\right) + 0.35\left(\frac{E_s}{100}\right) + 0.10\,\text{TaskRatio}_s + 0.10\,\min\!\left(1, \frac{D_{\text{active},s}}{25}\right)" />
-              <MathFormula tex="M_{\text{depth}} = \text{round}_2\!\left(\left(0.28 + 0.97 \times \text{Mastery}_s\right) \times \begin{cases} 0.65 & Q_{w,s} < 4.0 \\ 1.00 & Q_{w,s} \ge 4.0 \end{cases}\right)" />
+              <MathFormula tex="M_{\text{depth}} = \text{round}_2(0.28 + 0.97 \times \text{Mastery}_s)" />
             </div>
 
             <div className="space-y-2 text-xs text-slate-300 leading-6 bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">

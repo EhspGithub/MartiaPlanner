@@ -191,10 +191,10 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
 
       const body = isStudy
         ? `${plan.unit_title_snapshot || ''} · ${plan.study_type_title_snapshot || ''} (${formatMinutesPersian(
-            plan.initial_predicted_minutes || plan.predicted_minutes
+            plan.initial_predicted_minutes ?? plan.predicted_minutes
           )})`
         : `${plan.description || 'طبق برنامه‌ریزی روزانه'} (${formatMinutesPersian(
-            plan.initial_predicted_minutes || plan.predicted_minutes
+            plan.initial_predicted_minutes ?? plan.predicted_minutes
           )})`;
 
       if (
@@ -378,7 +378,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
                           : ''}
                         هدف زمانی:{' '}
                         {formatMinutesPersian(
-                          alertPlan.initial_predicted_minutes || alertPlan.predicted_minutes
+                          alertPlan.initial_predicted_minutes ?? alertPlan.predicted_minutes
                         )}
                       </p>
                     </div>

@@ -1,3 +1,4 @@
+import { UpdateNotice } from './components/UpdateNotice.tsx';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -40,7 +41,7 @@ import {
   setSmartReminderEnabled,
   SMART_REMINDER_EVENT_NAME,
 } from './components/StudyReminderManager.tsx';
-import { PlannerView } from './components/PlannerView.tsx';
+
 import { HomeHubView } from './components/HomeHubView.tsx';
 import { DesktopSidebar } from './components/DesktopSidebar.tsx';
 import { MobileBottomNav } from './components/MobileBottomNav.tsx';
@@ -66,6 +67,9 @@ import {
 import type { SettingsTabId } from './components/SettingsView.tsx';
 import martiaIconUrl from './assets/martia-icon.png?inline';
 
+const PlannerView = lazy(() =>
+  import('./components/PlannerView.tsx').then(m => ({ default: m.PlannerView }))
+);
 const DashboardView = lazy(() =>
   import('./components/DashboardView.tsx').then((m) => ({ default: m.DashboardView }))
 );
@@ -531,6 +535,7 @@ export default function App() {
       dir="rtl"
       className="min-h-screen flex flex-col bg-student-canvas text-[var(--mp-ink-primary)] overflow-x-clip"
     >
+      <UpdateNotice />
       {/* =====================================================================
           UNIFIED TOP HEADER BAR (Warm Orange Gradient — Desktop & Mobile)
           Opaque sticky dock masks safe-area-inset-top & rounded corners so

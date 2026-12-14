@@ -1,3 +1,4 @@
+import { hasStudyEffort, groupStudyPlans, plannedMinutes, uniquePlans } from './studyRecords.ts';
 /**
  * MartiaPlanner — Modular Performance Evaluation, Time Budget & Analytics Engine
  *
@@ -203,15 +204,16 @@ export function parseLearningQuality0To10(
 ): number | null {
   if (raw === null || raw === undefined || raw === '') return null;
   if (typeof raw === 'number') {
-    if (isNaN(raw)) return null;
-    return Math.max(0, Math.min(10, raw));
+    return Number.isFinite(raw) && raw >= 0 && raw <= 10 ? Math.round(raw * 10) / 10 : null;
   }
   const trimmed = String(raw).trim().toLowerCase();
   if (!trimmed) return null;
-  if (trimmed in LEGACY_QUALITY_MAP_0_TO_10) {
+  if (Object.prototype.hasOwnProperty.call(LEGACY_QUALITY_MAP_0_TO_10, trimmed)) {
     return LEGACY_QUALITY_MAP_0_TO_10[trimmed];
   }
-  const num = Number(trimmed);
+  const normalized = trimmed.replace(/[۰-۹٠-٩]/g, d => String(d.charCodeAt(0) & 15)).replace('٫', '.');
+  if (!/^\d+(?:\.\d+)?$/.test(normalized)) return null;
+  const num = Number(normalized);
   if (!isNaN(num) && num >= 0 && num <= 10) {
     return Math.round(num * 10) / 10;
   }
@@ -488,7 +490,6 @@ export function calculateWeightedLearningQualityL(
 } {
   let weightedNumerator = 0;
   let evaluatedMinutes = 0;
-  let fallbackSimpleSum = 0;
   let evaluatedCount = 0;
 
   for (const plan of educationalPlans) {
@@ -497,12 +498,10 @@ export function calculateWeightedLearningQualityL(
     if (q === null) continue;
 
     const actMins = Math.max(0, Number(plan.performance.actual_minutes || 0));
+    if (actMins <= 0 || !Number.isFinite(actMins)) continue;
     evaluatedCount += 1;
-    fallbackSimpleSum += q;
-    if (actMins > 0) {
-      weightedNumerator += q * actMins;
-      evaluatedMinutes += actMins;
-    }
+    weightedNumerator += q * actMins;
+    evaluatedMinutes += actMins;
   }
 
   if (evaluatedCount === 0) {
@@ -515,10 +514,7 @@ export function calculateWeightedLearningQualityL(
     };
   }
 
-  const rawAvg =
-    evaluatedMinutes > 0
-      ? weightedNumerator / evaluatedMinutes
-      : fallbackSimpleSum / evaluatedCount;
+  const rawAvg = weightedNumerator / evaluatedMinutes;
 
   const rounded0To10 = Math.round(rawAvg * 10) / 10;
   const scoreL0To100 = Math.min(100, Math.max(0, Math.round(rawAvg * 10)));
@@ -611,10 +607,7 @@ export function calculateRestrictedControlIndexC(
   let totalOveruseMinutes = 0;
 
   for (const plan of restrictedPlans) {
-    const allowed = Math.max(
-      0,
-      Number(plan.initial_predicted_minutes || plan.predicted_minutes || 0)
-    );
+    const allowed = plannedMinutes(plan);
     // Only evaluate restricted activities that have logged performance
     if (!plan.performance) {
       continue;
@@ -624,7 +617,7 @@ export function calculateRestrictedControlIndexC(
     if (Ci === null) continue;
 
     const cat = categoriesMap?.get(plan.category_id);
-    const impactWeight = Number(cat?.impact_weight || 1.0);
+    const impactWeight = Math.max(0, Number(cat?.impact_weight ?? 1));
     // Weight proportional to allowed minutes (or actual if allowed is 0) * impactWeight
     const w = Math.max(1, allowed > 0 ? allowed : actual) * impactWeight;
 
@@ -647,7 +640,7 @@ export function calculateRestrictedControlIndexC(
     });
   }
 
-  if (items.length === 0 || weightTotal <= 0) {
+  if (items.length === 0) {
     return {
       scoreC: null,
       items: [],
@@ -658,7 +651,7 @@ export function calculateRestrictedControlIndexC(
   }
 
   return {
-    scoreC: Math.min(100, Math.max(0, Math.round(weightedSum / weightTotal))),
+    scoreC: weightTotal > 0 ? Math.min(100, Math.max(0, Math.round(weightedSum / weightTotal))) : null,
     items,
     totalAllowedMinutes,
     totalActualMinutes,
@@ -671,24 +664,24 @@ export function calculateRestrictedControlIndexC(
  * D (یا S) = (E × 0.8) + (C × 0.2)
  * - If both E and C are null -> returns null («داده کافی وجود ندارد»).
  * - If C is null -> S = E (normalized automatically).
- * - If E is null -> S = C (normalized automatically).
+ * - If E is null, S is unavailable even when C is present.
  */
 export function calculateFinalDailyScoreS(
   E: number | null,
   C: number | null,
   weights?: AnalyticsWeightsConfig
 ): number | null {
-  if (E === null && C === null) return null;
-  if (E !== null && C === null) return Math.round(E);
-  if (E === null && C !== null) return Math.round(C);
+  // Entertainment control is reported separately until there is educational evidence.
+  if (E === null) return null;
+  if (C === null) return Math.round(E);
 
   const activeWeights = getActiveAnalyticsWeights(weights);
   const wE = activeWeights.educationalCompositeWeight;
   const wC = activeWeights.restrictedControlWeight;
   const totalW = wE + wC;
-  if (totalW <= 0) return Math.round(E!);
+  if (totalW <= 0) return Math.round(E);
 
-  return Math.min(100, Math.max(0, Math.round((E! * wE + C! * wC) / totalW)));
+  return Math.min(100, Math.max(0, Math.round((E * wE + C * wC) / totalW)));
 }
 
 // ============================================================================
@@ -771,7 +764,7 @@ export function evaluateDayPerformance(params: {
     weights,
   } = params;
 
-  const dayPlans = plans.filter((p) => p.plan_date === dateIso);
+  const dayPlans = uniquePlans(plans.filter((p) => p.plan_date === dateIso));
 
   const educationalPlans: DailyPlanItem[] = [];
   const restrictedPlans: DailyPlanItem[] = [];
@@ -794,7 +787,7 @@ export function evaluateDayPerformance(params: {
 
   // Educational calculations
   const predictedStudyMinutes = educationalPlans.reduce(
-    (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0)),
+    (sum, p) => sum + plannedMinutes(p),
     0
   );
 
@@ -818,21 +811,11 @@ export function evaluateDayPerformance(params: {
   );
 
   // Target exercises count:
-  // Check if any educational plan has explicit target_exercises > 0, or if goalConfig has target_exercises_count when exercises were solved
-  const planLevelTargetExercises = educationalPlans.reduce(
-    (sum, p) => sum + Math.max(0, Number(p.target_exercises || 0)),
-    0
-  );
-  let targetExercisesCount: number | null = null;
-  if (planLevelTargetExercises > 0) {
-    targetExercisesCount = planLevelTargetExercises;
-  } else if (
-    loggedEducationalPlans.some((p) => (p.performance?.exercises_count ?? 0) > 0) &&
-    goalConfig &&
-    goalConfig.target_exercises_count > 0
-  ) {
-    targetExercisesCount = goalConfig.target_exercises_count;
-  }
+  // Daily numeric goals are tracked separately. A default goal must never be
+  // activated by the first exercise, nor change the denominator after logging.
+  const targetExercisesCount = educationalPlans.reduce(
+    (sum, p) => sum + Math.max(0, Number(p.target_exercises || 0)), 0
+  ) || null;
 
   const hasSufficientEducationalData = loggedEducationalPlans.length > 0;
 
@@ -856,14 +839,14 @@ export function evaluateDayPerformance(params: {
 
   // Restricted activities calculations
   const restrictedPlannedMinutes = restrictedPlans.reduce(
-    (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0)),
+    (sum, p) => sum + plannedMinutes(p),
     0
   );
   const restrictedEval = calculateRestrictedControlIndexC(restrictedPlans, categoriesMap);
 
   // Essential activities calculations
   const essentialPlannedMinutes = essentialPlans.reduce(
-    (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0)),
+    (sum, p) => sum + plannedMinutes(p),
     0
   );
   const essentialActualMinutes = essentialPlans.reduce(
@@ -1033,10 +1016,7 @@ function buildPeriodCacheKey(params: {
   weights?: AnalyticsWeightsConfig;
 }): string {
   const { dateIsoList, plans, budgetsMap, goalsMap, categoriesMap, weights } = params;
-  const dateKey =
-    dateIsoList.length > 0
-      ? `${dateIsoList[0]}..${dateIsoList[dateIsoList.length - 1]}:${dateIsoList.length}`
-      : 'empty';
+  const dateKey = dateIsoList.join(',');
   let hash = 2166136261;
   const mix = (s: string) => {
     for (let j = 0; j < s.length; j++) {
@@ -1048,8 +1028,8 @@ function buildPeriodCacheKey(params: {
     const p = plans[i];
     const perf = p.performance;
     mix(
-      `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.category_id}:${p.activity_group_snapshot || ''}:${p.predicted_minutes}:${
-        p.initial_predicted_minutes || 0
+      `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.category_id}:${p.category_title_snapshot || ''}:${p.activity_group_snapshot || ''}:${p.predicted_minutes}:${
+        p.initial_predicted_minutes ?? p.predicted_minutes
       }:${p.target_exercises || 0}:${perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'}|`
     );
   }
@@ -1065,7 +1045,7 @@ function buildPeriodCacheKey(params: {
   }
   if (categoriesMap) {
     for (const [k, c] of categoriesMap.entries()) {
-      mix(`c:${k}:${c.activity_group || ''}:${c.is_study}:${c.impact_weight ?? 1}|`);
+      mix(`c:${k}:${c.title || ''}:${c.activity_group || ''}:${c.is_study}:${c.impact_weight ?? 1}|`);
     }
   }
   if (weights) {
@@ -1093,7 +1073,8 @@ export function evaluatePeriodPerformance(params: {
     weights,
   } = params;
 
-  const cacheKey = buildPeriodCacheKey(params);
+  const dates = [...new Set(dateIsoList)].sort();
+  const cacheKey = buildPeriodCacheKey({ ...params, dateIsoList: dates });
   const cached = PERIOD_PERFORMANCE_CACHE.get(cacheKey);
   if (cached) {
     return cached;
@@ -1109,7 +1090,7 @@ export function evaluatePeriodPerformance(params: {
     }
   }
 
-  const dailyEvaluations = dateIsoList.map((dateIso) =>
+  const dailyEvaluations = dates.map((dateIso) =>
     evaluateDayPerformance({
       dateIso,
       plans: plansByDateMap.get(dateIso) || [],
@@ -1127,8 +1108,6 @@ export function evaluatePeriodPerformance(params: {
 
   let qualityWeightedNum = 0;
   let qualityEvalMins = 0;
-  let qualitySimpleSum = 0;
-  let qualitySimpleDays = 0;
 
   let scoreSSum = 0;
   let validScoreDaysCount = 0;
@@ -1158,8 +1137,6 @@ export function evaluatePeriodPerformance(params: {
     if (d.learningQuality0To10 !== null) {
       qualityWeightedNum += d.learningQualityWeightedNumerator;
       qualityEvalMins += d.learningQualityEvaluatedMinutes;
-      qualitySimpleSum += d.learningQuality0To10;
-      qualitySimpleDays += 1;
     }
 
     if (d.finalDailyScoreS !== null) {
@@ -1175,7 +1152,7 @@ export function evaluatePeriodPerformance(params: {
       totalEssentialMinutesOnBudgetedDays += d.essentialActualMinutes;
     }
 
-    totalRestrictedAllowedMinutes += d.restrictedAllowedLoggedMinutes || d.restrictedPlannedMinutes;
+    totalRestrictedAllowedMinutes += d.restrictedPlannedMinutes;
     totalRestrictedActualMinutes += d.restrictedActualMinutes;
     totalRestrictedOveruseMinutes += d.restrictedOveruseMinutes;
     if (d.restrictedControlIndexC !== null) {
@@ -1188,7 +1165,7 @@ export function evaluatePeriodPerformance(params: {
 
   const daysCount = Math.max(1, dailyEvaluations.length);
   const activeStudyDays = dailyEvaluations.filter(
-    (d) => d.actualStudyMinutes > 0 || d.educationalPlansCount > 0
+    (d) => d.loggedEducationalCount > 0
   );
 
   const maxStudyDay =
@@ -1213,8 +1190,6 @@ export function evaluatePeriodPerformance(params: {
   const weightedLearningQuality0To10 =
     qualityEvalMins > 0
       ? Math.round((qualityWeightedNum / qualityEvalMins) * 10) / 10
-      : qualitySimpleDays > 0
-      ? Math.round((qualitySimpleSum / qualitySimpleDays) * 10) / 10
       : null;
 
   const averageFinalScoreS =
@@ -1239,8 +1214,8 @@ export function evaluatePeriodPerformance(params: {
     restrictedCDays > 0 ? Math.round(restrictedCSum / restrictedCDays) : null;
 
   const summary: PeriodPerformanceSummary = {
-    startDateIso: dateIsoList[0] || '',
-    endDateIso: dateIsoList[dateIsoList.length - 1] || '',
+    startDateIso: dates[0] || '',
+    endDateIso: dates[dates.length - 1] || '',
     daysCount: dailyEvaluations.length,
     dailyEvaluations,
 
@@ -1866,10 +1841,10 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
   let rawQualityBonusXp = 0;
   let qualityEvaluatedCount = 0;
 
-  for (const plan of plans) {
+  for (const plan of uniquePlans(plans)) {
     const isRestricted =
       Number(plan.is_study) !== 1 && classifyPlanActivityGroup(plan) === 'restricted';
-    if (!isRestricted) {
+    if (!isRestricted && (Number(plan.is_study) !== 1 || hasStudyEffort(plan))) {
       if (plan.status === 'completed') {
         completedCount += 1;
       } else if (plan.status === 'partial') {
@@ -2131,10 +2106,10 @@ function buildPlansSignature(plans: DailyPlanItem[], todayIso: string): string {
     const p = plans[i];
     const perf = p.performance;
     const str = `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.predicted_minutes}:${
-      p.initial_predicted_minutes || 0
+      p.initial_predicted_minutes ?? p.predicted_minutes
     }:${p.target_exercises || 0}:${p.subject_id || ''}:${p.subject_name_snapshot || ''}:${
       p.category_id || ''
-    }:${p.activity_group_snapshot || ''}:${p.transferred_from_date || ''}:${
+    }:${p.category_title_snapshot || ''}:${p.activity_group_snapshot || ''}:${p.transferred_from_date || ''}:${
       perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'
     }`;
     for (let j = 0; j < str.length; j++) {
@@ -2173,7 +2148,9 @@ export function evaluateGlobalXpLedger(
   }
 
   const plansByDate = new Map<string, DailyPlanItem[]>();
-  for (const plan of allTimePlans) {
+  const start30d = addDaysISO(todayIso, -29);
+  for (const plan of uniquePlans(allTimePlans)) {
+    if (plan.plan_date < start30d || plan.plan_date > todayIso) continue;
     const list = plansByDate.get(plan.plan_date);
     if (list) list.push(plan);
     else plansByDate.set(plan.plan_date, [plan]);
@@ -2283,12 +2260,9 @@ export function evaluateGlobalXpLedger(
     let partialStudyCount = 0;
 
     for (const sp of studyPlans) {
-      plannedStudyMins += Math.max(
-        0,
-        Number(sp.initial_predicted_minutes || sp.predicted_minutes || 0)
-      );
-      if (sp.status === 'completed') completedStudyCount += 1;
-      else if (sp.status === 'partial') partialStudyCount += 1;
+      plannedStudyMins += plannedMinutes(sp);
+      if (hasStudyEffort(sp) && sp.status === 'completed') completedStudyCount += 1;
+      else if (hasStudyEffort(sp) && sp.status === 'partial') partialStudyCount += 1;
 
       if (sp.performance) {
         actualStudyMins += Math.max(0, Number(sp.performance.actual_minutes || 0));
@@ -2615,15 +2589,10 @@ export function calculateSubjectProgression(params: {
       ).padStart(2, '0')}`;
     })();
 
-  const subjectPlans =
-    prebucketedSubjectPlans ||
-    allTimePlans.filter(
-      (p) =>
-        Number(p.is_study) === 1 &&
-        (p.subject_id === subjectId ||
-          (!p.subject_id && p.subject_name_snapshot === subjectName) ||
-          (subjectId.startsWith('hist-') && p.subject_name_snapshot === subjectName))
-    );
+  const subjectPlans = uniquePlans(prebucketedSubjectPlans ?? allTimePlans.filter(
+    (p) => Number(p.is_study) === 1 &&
+      (p.subject_id ? p.subject_id === subjectId : p.subject_name_snapshot === subjectName)
+  )).filter(p => p.plan_date <= todayIso);
 
   let completedCount = 0;
   let partialCount = 0;
@@ -2636,18 +2605,16 @@ export function calculateSubjectProgression(params: {
   const activeDaysSet = new Set<string>();
   const plansByDate = new Map<string, DailyPlanItem[]>();
 
+  const coeffs = getAnalyticsCoefficients();
   for (const p of subjectPlans) {
     const dList = plansByDate.get(p.plan_date);
     if (dList) dList.push(p);
     else plansByDate.set(p.plan_date, [p]);
 
-    if (p.status === 'completed') completedCount += 1;
-    else if (p.status === 'partial') partialCount += 1;
+    if (hasStudyEffort(p) && p.status === 'completed') completedCount += 1;
+    else if (hasStudyEffort(p) && p.status === 'partial') partialCount += 1;
 
-    predictedMinutes += Math.max(
-      0,
-      Number(p.initial_predicted_minutes || p.predicted_minutes || 0)
-    );
+    predictedMinutes += plannedMinutes(p);
     targetExercises += Math.max(0, Number(p.target_exercises || 0));
 
     if (p.performance) {
@@ -2657,20 +2624,17 @@ export function calculateSubjectProgression(params: {
       totalStudyMinutes += mins;
       totalExercises += ex;
 
-      if (mins > 0 || ex > 0 || p.status !== 'pending') {
+      if (mins > 0 || ex > 0) {
         activeDaysSet.add(p.plan_date);
       }
 
       const q = parseLearningQuality0To10(p.performance.learning_quality);
       if (q !== null && mins > 0) {
-        rawQualityXp += q * getAnalyticsCoefficients().xpQualityPointMultiplier;
+        rawQualityXp += q * coeffs.xpQualityPointMultiplier;
       }
-    } else if (p.status !== 'pending') {
-      activeDaysSet.add(p.plan_date);
     }
   }
 
-  const coeffs = getAnalyticsCoefficients();
   const distinctActiveDays = activeDaysSet.size;
   const rawBase =
     completedCount * coeffs.xpCompletedActivity +
@@ -2683,11 +2647,7 @@ export function calculateSubjectProgression(params: {
   const rawEffortXp = roundXp2(rawBase);
 
   const hasLogged = loggedCount > 0;
-  const T = hasLogged
-    ? predictedMinutes > 0
-      ? calculateStudyTimeIndexT(totalStudyMinutes, predictedMinutes)
-      : 65
-    : 0;
+  const T = hasLogged ? calculateStudyTimeIndexT(totalStudyMinutes, predictedMinutes) : null;
   const Q = hasLogged
     ? calculateExercisesIndexQ(totalExercises, targetExercises > 0 ? targetExercises : null)
     : null;
@@ -2763,9 +2723,9 @@ export function calculateSubjectProgression(params: {
     let dayQualWeightTotal = 0;
 
     for (const sp of daySubjPlans) {
-      if (sp.status === 'completed') dayComp += 1;
-      else if (sp.status === 'partial') dayPart += 1;
-      dayPredMins += Math.max(0, Number(sp.initial_predicted_minutes || sp.predicted_minutes || 0));
+      if (hasStudyEffort(sp) && sp.status === 'completed') dayComp += 1;
+      else if (hasStudyEffort(sp) && sp.status === 'partial') dayPart += 1;
+      dayPredMins += plannedMinutes(sp);
       if (sp.performance) {
         const m = Math.max(0, Number(sp.performance.actual_minutes || 0));
         const ex = Math.max(0, Number(sp.performance.exercises_count || 0));
@@ -3090,6 +3050,7 @@ let cachedAllSubjectsKey = '';
 let cachedAllSubjectsValue: SubjectLevelProgress[] | null = null;
 
 export function calculateAllSubjectsProgressions(params: {
+  groups?: ReturnType<typeof groupStudyPlans>;
   subjects: Array<{ id: string; name: string; grade_level?: string; is_archived?: number }>;
   allTimePlans: DailyPlanItem[];
   todayIso?: string;
@@ -3112,76 +3073,10 @@ export function calculateAllSubjectsProgressions(params: {
     return cachedAllSubjectsValue;
   }
 
-  const entries = new Map<string, { id: string; name: string; gradeLevel: string }>();
-  const activeSubjectNames = new Set<string>();
-
-  for (const s of subjects) {
-    if (Number(s.is_archived ?? 0) === 0) {
-      entries.set(s.id, {
-        id: s.id,
-        name: s.name,
-        gradeLevel: s.grade_level || 'هشتم',
-      });
-      activeSubjectNames.add(s.name);
-    }
-  }
-
-  // Single-pass O(N) bucketing of study plans by subjectId / fallback name
-  const plansBySubjectId = new Map<string, DailyPlanItem[]>();
-  const unlinkedPlansByName = new Map<string, DailyPlanItem[]>();
-  const allPlansByName = new Map<string, DailyPlanItem[]>();
-
-  for (let i = 0; i < allTimePlans.length; i++) {
-    const p = allTimePlans[i];
-    if (Number(p.is_study) !== 1) continue;
-    const snapName = p.subject_name_snapshot || 'نامشخص';
-    if (p.subject_id) {
-      if (!entries.has(p.subject_id)) {
-        entries.set(p.subject_id, {
-          id: p.subject_id,
-          name: p.subject_name_snapshot || 'درس ثبت‌شده',
-          gradeLevel: 'هشتم',
-        });
-      }
-      const idBucket = plansBySubjectId.get(p.subject_id);
-      if (idBucket) idBucket.push(p);
-      else plansBySubjectId.set(p.subject_id, [p]);
-    } else {
-      if (p.subject_name_snapshot) {
-        const unlinkedBucket = unlinkedPlansByName.get(p.subject_name_snapshot);
-        if (unlinkedBucket) unlinkedBucket.push(p);
-        else unlinkedPlansByName.set(p.subject_name_snapshot, [p]);
-      }
-      // Only create a historical card when no active subject with the same name exists
-      if (!activeSubjectNames.has(snapName)) {
-        const sid = `hist-${snapName}`;
-        if (!entries.has(sid)) {
-          entries.set(sid, {
-            id: sid,
-            name: p.subject_name_snapshot || 'درس ثبت‌شده',
-            gradeLevel: 'هشتم',
-          });
-        }
-      }
-    }
-    if (p.subject_name_snapshot) {
-      const nameBucket = allPlansByName.get(p.subject_name_snapshot);
-      if (nameBucket) nameBucket.push(p);
-      else allPlansByName.set(p.subject_name_snapshot, [p]);
-    }
-  }
-
+  const entries = params.groups ?? groupStudyPlans(subjects, allTimePlans.filter(p => p.plan_date <= resolvedTodayIso));
   const results: SubjectLevelProgress[] = [];
   for (const e of entries.values()) {
-    let prebucketed: DailyPlanItem[];
-    if (e.id.startsWith('hist-')) {
-      prebucketed = allPlansByName.get(e.name) || [];
-    } else {
-      const byId = plansBySubjectId.get(e.id) || [];
-      const byUnlinkedName = unlinkedPlansByName.get(e.name) || [];
-      prebucketed = byUnlinkedName.length > 0 ? [...byId, ...byUnlinkedName] : byId;
-    }
-
+    const prebucketed = e.plans;
     results.push(
       calculateSubjectProgression({
         subjectId: e.id,
@@ -3291,7 +3186,8 @@ export function analyzeXpVelocityAndProgress(params: {
   }
 
   const plansByDate = new Map<string, DailyPlanItem[]>();
-  for (const plan of allTimePlans) {
+  for (const plan of uniquePlans(allTimePlans)) {
+    if (plan.plan_date > todayIso) continue;
     const list = plansByDate.get(plan.plan_date);
     if (list) list.push(plan);
     else plansByDate.set(plan.plan_date, [plan]);
@@ -3321,7 +3217,7 @@ export function analyzeXpVelocityAndProgress(params: {
       dayState = 'active';
     }
 
-    const educationalXp = calculateXpFromPlans(studyPlans).totalXp;
+    const educationalXp = studyPlans.length === dayPlans.length ? xp.totalXp : calculateXpFromPlans(studyPlans).totalXp;
 
     return {
       dateIso,

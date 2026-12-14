@@ -980,7 +980,7 @@ app.get('/api/dashboard', (req, res) => {
       else pendingActivitiesCount++;
 
       if (Number(p.is_study) === 1) {
-        totalPredictedStudyMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        totalPredictedStudyMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         if (p.performance) {
           totalActualStudyMinutes += Number(p.performance.actual_minutes || 0);
           totalExercisesSolved += Number(p.performance.exercises_count || 0);
@@ -995,14 +995,14 @@ app.get('/api/dashboard', (req, res) => {
           completedCount: 0,
           totalCount: 0,
         };
-        curr.predictedMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        curr.predictedMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         curr.actualMinutes += Number(p.performance?.actual_minutes || 0);
         curr.exercisesCount += Number(p.performance?.exercises_count || 0);
         curr.totalCount += 1;
         if (p.status === 'completed') curr.completedCount += 1;
         subjectMap.set(subjKey, curr);
       } else {
-        nonStudyPredictedMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        nonStudyPredictedMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         if (p.performance) {
           nonStudyActualMinutes += Number(p.performance.actual_minutes || 0);
         }
@@ -1475,7 +1475,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.37.1',
+      version: '1.38.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),

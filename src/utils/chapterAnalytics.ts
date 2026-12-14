@@ -14,6 +14,7 @@
  * 7. Multi-chapter activities are never split/guessed or multiplied; grouped under «فصل تفکیک‌نشده (چندفصلی)».
  * 8. Mathematical rollup invariant: sum(all chapter buckets) === subject period totals.
  */
+import { hasStudyEffort, normalizeTitle as normalizePersianTitle, plannedMinutes } from './studyRecords.ts';
 import * as jalaali from 'jalaali-js';
 import type { DailyPlanItem, Subject, SubjectUnit } from '../types.ts';
 import {
@@ -188,6 +189,7 @@ export type ChapterSortMode = 'book_order' | 'desc' | 'asc';
 export type ChapterStatusKind =
   | 'not_studied'
   | 'unrated'
+  | 'preliminary'
   | 'strong'
   | 'moderate'
   | 'needs_attention';
@@ -232,6 +234,7 @@ export interface ChapterAnalyticsItem {
   sessionsCount: number;
   plannedSessionsCount: number;
   completedSessionsCount: number;
+  ratedDays: number;
   studyDaysCount: number;
   weightedQuality0To10: number | null;
   validQualityRatingsCount: number;
@@ -281,18 +284,6 @@ export interface SubjectChapterAnalyticsResult {
 
 // ── Classification & Normalization Helpers ───────────────────────────────────
 
-function normalizePersianTitle(raw: string | null | undefined): string {
-  if (!raw) return '';
-  return String(raw)
-    .replace(/[\u064B-\u065F\u0670\u200B-\u200D\uFEFF]/g, '')
-    .replace(/ي/g, 'ی')
-    .replace(/ك/g, 'ک')
-    .replace(/ۀ|ة/g, 'ه')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
 function isMultiChapterSnapshot(title: string): boolean {
   const t = normalizePersianTitle(title);
   if (!t) return false;
@@ -333,8 +324,7 @@ function classifyTestsAndPractice(plan: DailyPlanItem, totalCount: number): {
     hasTestRange ||
     combinedText.includes('تست') ||
     combinedText.includes('آزمون') ||
-    combinedText.includes('چهارگزینه') ||
-    plan.study_type_id === 'st-revision';
+    combinedText.includes('چهارگزینه');
 
   if (mentionsTest) {
     return { testsCount: totalCount, practiceExercisesCount: 0 };
@@ -351,12 +341,7 @@ function doesPlanBelongToSubject(plan: DailyPlanItem, subject: Subject): boolean
   return false;
 }
 
-function isPlanWithActualActivity(plan: DailyPlanItem): boolean {
-  if (!plan.performance) return false;
-  const mins = Math.max(0, Number(plan.performance.actual_minutes || 0));
-  const ex = Math.max(0, Number(plan.performance.exercises_count || 0));
-  return mins > 0 || ex > 0;
-}
+
 
 const UNSPECIFIED_CHAPTER_ID = '__unspecified__';
 const MULTI_CHAPTER_ID = '__multi_chapter__';
@@ -370,6 +355,8 @@ export function computeSubjectChapterAnalytics(params: {
   endDate: string;
   todayIso: string;
   timeframeLabel: string;
+  // Reports already resolve ambiguous legacy subject names before bucketing.
+  subjectPlans?: DailyPlanItem[];
   prevStartDate?: string | null;
   prevEndDate?: string | null;
 }): SubjectChapterAnalyticsResult {
@@ -387,9 +374,9 @@ export function computeSubjectChapterAnalytics(params: {
   // 1. Strict deduplication by plan.id & subject match
   const seenPlanIds = new Set<string>();
   const subjectAllPlans: DailyPlanItem[] = [];
-  for (const p of allTimePlans) {
+  for (const p of params.subjectPlans ?? allTimePlans) {
     if (!p || !p.id || seenPlanIds.has(p.id)) continue;
-    if (!doesPlanBelongToSubject(p, subject)) continue;
+    if (p.plan_date > todayIso || (!params.subjectPlans && !doesPlanBelongToSubject(p, subject))) continue;
     seenPlanIds.add(p.id);
     subjectAllPlans.push(p);
   }
@@ -408,13 +395,11 @@ export function computeSubjectChapterAnalytics(params: {
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
   const unitById = new Map<string, SubjectUnit>();
-  const unitByNormTitle = new Map<string, SubjectUnit>();
+  const unitByNormTitle = new Map<string, SubjectUnit | null>();
   for (const u of activeUnits) {
     unitById.set(u.id, u);
     const nt = normalizePersianTitle(u.title);
-    if (nt && !unitByNormTitle.has(nt)) {
-      unitByNormTitle.set(nt, u);
-    }
+    if (nt) unitByNormTitle.set(nt, unitByNormTitle.has(nt) ? null : u);
   }
 
   interface BucketAccumulator {
@@ -448,7 +433,7 @@ export function computeSubjectChapterAnalytics(params: {
     const normTitle = normalizePersianTitle(rawTitle);
 
     // 2. Exact title match against active units
-    if (normTitle && unitByNormTitle.has(normTitle)) {
+    if (!plan.unit_id && normTitle && unitByNormTitle.get(normTitle)) {
       const u = unitByNormTitle.get(normTitle)!;
       return { id: u.id, title: u.title, kind: 'unit', sortOrder: u.sort_order };
     }
@@ -543,8 +528,8 @@ export function computeSubjectChapterAnalytics(params: {
     >();
 
     for (const p of bucket.plans) {
-      predictedMinutes += Math.max(0, Number(p.predicted_minutes || 0));
-      if (p.status === 'completed') completedSessionsCount += 1;
+      predictedMinutes += plannedMinutes(p);
+      if (hasStudyEffort(p) && p.status === 'completed') completedSessionsCount += 1;
       if (p.supplementary_book_snapshot?.trim()) {
         booksSet.add(p.supplementary_book_snapshot.trim());
       }
@@ -552,11 +537,11 @@ export function computeSubjectChapterAnalytics(params: {
         testRangesSet.add(p.test_range.trim());
       }
 
-      if (isPlanWithActualActivity(p)) {
+      if (hasStudyEffort(p)) {
         const mins = Math.max(0, Number(p.performance?.actual_minutes || 0));
         const ex = Math.max(0, Number(p.performance?.exercises_count || 0));
         const { testsCount, practiceExercisesCount } = classifyTestsAndPractice(p, ex);
-        const qVal = parseLearningQuality0To10(p.performance?.learning_quality ?? null);
+        const qVal = mins > 0 ? parseLearningQuality0To10(p.performance?.learning_quality ?? null) : null;
         const review = isReviewSession(p);
 
         actualMinutes += mins;
@@ -593,7 +578,7 @@ export function computeSubjectChapterAnalytics(params: {
           dateJalali: formatJalaliCompact(p.plan_date),
           studyTypeTitle: p.study_type_title_snapshot || 'مطالعه',
           actualMinutes: mins,
-          predictedMinutes: Math.max(0, Number(p.predicted_minutes || 0)),
+          predictedMinutes: plannedMinutes(p),
           totalExercisesCount: ex,
           testsCount,
           practiceExercisesCount,
@@ -613,7 +598,7 @@ export function computeSubjectChapterAnalytics(params: {
     const weightedQuality0To10 = qualityResult.weightedAverage0To10;
 
     // Previous period rollup for trend insights
-    const prevLogged = bucket.prevPlans.filter(isPlanWithActualActivity);
+    const prevLogged = bucket.prevPlans.filter(hasStudyEffort);
     const previousPeriodMinutes = prevLogged.reduce(
       (sum, p) => sum + Math.max(0, Number(p.performance?.actual_minutes || 0)),
       0
@@ -638,6 +623,10 @@ export function computeSubjectChapterAnalytics(params: {
         ? Math.min(100, Math.round((completedSessionsCount / plannedSessionsCount) * 100))
         : null;
 
+    const ratedDays = [...dailyMap.values()].filter(day =>
+      day.plans.some(p => Number(p.performance?.actual_minutes) > 0 &&
+        parseLearningQuality0To10(p.performance?.learning_quality) !== null)
+    ).length;
     let status: ChapterStatusKind;
     let statusLabelFa: string;
     if (sessionsCount === 0) {
@@ -646,12 +635,15 @@ export function computeSubjectChapterAnalytics(params: {
     } else if (weightedQuality0To10 === null) {
       status = 'unrated';
       statusLabelFa = 'کیفیت ثبت نشده';
+    } else if (ratedDays < 2) {
+      status = 'preliminary';
+      statusLabelFa = 'ارزیابی اولیه';
     } else if (weightedQuality0To10 >= 7.5) {
       status = 'strong';
-      statusLabelFa = 'تسلط خوب';
+      statusLabelFa = 'کیفیت بالا';
     } else if (weightedQuality0To10 >= 5.5) {
       status = 'moderate';
-      statusLabelFa = 'در حال پیشرفت';
+      statusLabelFa = 'کیفیت متوسط';
     } else {
       status = 'needs_attention';
       statusLabelFa = 'نیازمند مرور';
@@ -694,6 +686,7 @@ export function computeSubjectChapterAnalytics(params: {
       sessionsCount,
       plannedSessionsCount,
       completedSessionsCount,
+      ratedDays,
       studyDaysCount: studyDaysSet.size,
       weightedQuality0To10,
       validQualityRatingsCount,
@@ -829,7 +822,7 @@ export function generateSmartLearningInsights(
         (c) =>
           c.actualMinutes >= cfg.highEffortMinMinutes &&
           c.weightedQuality0To10 !== null &&
-          c.validQualityRatingsCount >= cfg.minQualityRatingsPerChapter &&
+          c.ratedDays >= 2 && c.validQualityRatingsCount >= cfg.minQualityRatingsPerChapter &&
           avgQ - c.weightedQuality0To10 >= cfg.lowQualityGapBelowAvg
       )
       .sort((a, b) => b.actualMinutes - a.actualMinutes)[0];
@@ -871,7 +864,7 @@ export function generateSmartLearningInsights(
   const ratedChapters = studiedChapters.filter(
     (c) =>
       c.weightedQuality0To10 !== null &&
-      c.validQualityRatingsCount >= cfg.minQualityRatingsPerChapter
+      c.ratedDays >= 2 && c.validQualityRatingsCount >= cfg.minQualityRatingsPerChapter
   );
   if (ratedChapters.length >= cfg.minChaptersForComparison) {
     const bestQ = [...ratedChapters].sort(
@@ -881,7 +874,7 @@ export function generateSmartLearningInsights(
       (a, b) => (a.weightedQuality0To10 ?? 10) - (b.weightedQuality0To10 ?? 10)
     )[0];
 
-    if (bestQ && bestQ.id !== worstQ?.id && (bestQ.weightedQuality0To10 ?? 0) >= 7) {
+    if (bestQ && ratedChapters.every(c => c === bestQ || c.weightedQuality0To10 !== bestQ.weightedQuality0To10) && bestQ.id !== worstQ?.id && (bestQ.weightedQuality0To10 ?? 0) >= 7) {
       candidates.push({
         priority: 85,
         item: {
@@ -890,13 +883,14 @@ export function generateSmartLearningInsights(
           chapterId: bestQ.id,
           text: `کیفیت یادگیری ثبت‌شده در «${bestQ.title}» (${toPersianDigits(
             String(bestQ.weightedQuality0To10).replace('.', '/')
-          )} از ۱۰ در ${toPersianDigits(bestQ.validQualityRatingsCount)} ارزیابی) بالاتر از سایر فصل‌هاست.`,
+          )} از ۱۰ در ${toPersianDigits(bestQ.validQualityRatingsCount)} ارزیابی) بالاتر از فصل‌های دیگر با حداقل دو روز ارزیابی است.`,
         },
       });
     }
 
     if (
       worstQ &&
+      ratedChapters.every(c => c === worstQ || c.weightedQuality0To10 !== worstQ.weightedQuality0To10) &&
       worstQ.id !== bestQ?.id &&
       (worstQ.weightedQuality0To10 ?? 10) <= 6.5 &&
       !candidates.some((c) => c.item.chapterId === worstQ.id && c.item.tone === 'warning')
@@ -927,7 +921,7 @@ export function generateSmartLearningInsights(
         id: `stale-${staleChapter.id}`,
         tone: 'warning',
         chapterId: staleChapter.id,
-        text: `${toPersianDigits(staleChapter.daysSinceLastStudy)} روز از آخرین مرور «${staleChapter.title}» گذشته است؛ یک مرور کوتاه از فراموشی جلوگیری می‌کند.`,
+        text: `${toPersianDigits(staleChapter.daysSinceLastStudy)} روز از آخرین مطالعه در این بازه برای «${staleChapter.title}» گذشته است؛ یک مرور کوتاه از فراموشی جلوگیری می‌کند.`,
       },
     });
   }

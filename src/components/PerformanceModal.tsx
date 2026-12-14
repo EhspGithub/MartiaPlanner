@@ -198,7 +198,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
 
   const activityGroup = classifyPlanActivityGroup(plan);
   const isEducational = activityGroup === 'educational' && Number(plan.is_study) === 1;
-  const predictedMins = plan.initial_predicted_minutes || plan.predicted_minutes;
+  const predictedMins = plan.initial_predicted_minutes ?? plan.predicted_minutes;
   const currentActualNum = actualMinutes === '' ? 0 : Number(actualMinutes) || 0;
   const diffMins = currentActualNum - predictedMins;
 

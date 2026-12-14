@@ -1161,7 +1161,7 @@ export const localSQLiteFallback = {
       else pendingActivitiesCount++;
 
       if (Number(p.is_study) === 1) {
-        totalPredictedStudyMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        totalPredictedStudyMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         if (p.performance) {
           totalActualStudyMinutes += Number(p.performance.actual_minutes || 0);
           totalExercisesSolved += Number(p.performance.exercises_count || 0);
@@ -1175,14 +1175,14 @@ export const localSQLiteFallback = {
           completedCount: 0,
           totalCount: 0,
         };
-        cur.predictedMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        cur.predictedMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         cur.actualMinutes += Number(p.performance?.actual_minutes || 0);
         cur.exercisesCount += Number(p.performance?.exercises_count || 0);
         cur.totalCount += 1;
         if (p.status === 'completed') cur.completedCount += 1;
         subjectMap.set(key, cur);
       } else {
-        nonStudyPredictedMinutes += Number(p.initial_predicted_minutes || p.predicted_minutes || 0);
+        nonStudyPredictedMinutes += Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0);
         if (p.performance) {
           nonStudyActualMinutes += Number(p.performance.actual_minutes || 0);
         }

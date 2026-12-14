@@ -231,12 +231,12 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
 
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  title="ضریب عمق و اثربخشی یادگیری (M-Depth)"
+                  title="ضریب امتیاز تجربهٔ درس، نه درصد تسلط بر فصل"
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200"
                 >
                   <Gauge className="w-3 h-3 text-[var(--mp-brand-600)]" />
                   <span dir="ltr">
-                    M-Depth: {toPersianDigits(progression.effectivenessMultiplier.toFixed(2).replace('.', '/'))}×
+                    M-Depth: {progression.grossSubjectXp > 0 ? toPersianDigits(progression.effectivenessMultiplier.toFixed(2).replace('.', '/')) + '×' : '—'}
                   </span>
                 </span>
 

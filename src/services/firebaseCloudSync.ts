@@ -52,7 +52,6 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
-  createClient,
   type SupabaseClient,
   type User as SupabaseUser,
   type RealtimeChannel,
@@ -546,7 +545,7 @@ function mapFirebaseUserToCloudUser(fbUser: FirebaseUser | null): CloudAuthUser 
   };
 }
 
-function getSupabaseClient(): SupabaseClient | null {
+async function getSupabaseClient(): Promise<SupabaseClient | null> {
   const url = normalizeSupabaseUrl(currentStatus.supabaseUrl);
   const anonKey = currentStatus.supabaseAnonKey.trim();
   if (!url || !anonKey) {
@@ -558,6 +557,11 @@ function getSupabaseClient(): SupabaseClient | null {
   if (supabaseClientInstance && supabaseClientCacheKey === cacheKey) {
     return supabaseClientInstance;
   }
+  const { createClient } = await import('@supabase/supabase-js');
+  if (url !== normalizeSupabaseUrl(currentStatus.supabaseUrl) || anonKey !== currentStatus.supabaseAnonKey.trim()) {
+    return getSupabaseClient();
+  }
+  if (supabaseClientInstance && supabaseClientCacheKey === cacheKey) return supabaseClientInstance;
   if (supabaseAuthUnsub) {
     try {
       supabaseAuthUnsub();
@@ -914,7 +918,7 @@ function stopRealtimeTransport() {
   }
   if (supabaseRealtimeChannel) {
     try {
-      const client = getSupabaseClient();
+      const client = supabaseClientInstance;
       if (client) {
         void client.removeChannel(supabaseRealtimeChannel);
       } else {
@@ -973,8 +977,8 @@ function getActorMeta() {
   };
 }
 
-function requireSupabaseClient(): SupabaseClient {
-  const client = getSupabaseClient();
+async function requireSupabaseClient(): Promise<SupabaseClient> {
+  const client = await getSupabaseClient();
   if (!client) {
     throw new Error('سرویس ابری هنوز توسط مدیر فنی پیکربندی نشده است.');
   }
@@ -1358,7 +1362,7 @@ async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: 
     return;
   }
 
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (!client) return;
 
   try {
@@ -1478,7 +1482,7 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
   supabaseLastPollAt = Date.now();
   void firebaseCloudSync.loadWorkspaceManagementData();
 
-  const client = getSupabaseClient();
+  const client = await getSupabaseClient();
   if (client && typeof client.channel === 'function') {
     supabaseRealtimeSubscribed = false;
     const channelName = `martia-ws-${workspaceId}-${Date.now()}`;
@@ -1588,7 +1592,7 @@ function handleSupabaseAuthUserChanged(user: SupabaseUser | null) {
   }
 }
 
-function ensureAuthWatcherIfCloud() {
+async function ensureAuthWatcherIfCloud() {
   if (currentStatus.connectionMode !== 'cloud') {
     stopAuthWatcher();
     stopRealtimeTransport();
@@ -1638,7 +1642,8 @@ function ensureAuthWatcherIfCloud() {
       } catch {}
       authUnsub = null;
     }
-    const client = getSupabaseClient();
+    const client = await getSupabaseClient();
+    if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'supabase') return;
     if (client && !supabaseAuthUnsub) {
       const { data } = client.auth.onAuthStateChange((_event, session) => {
         handleSupabaseAuthUserChanged(session?.user ?? null);
@@ -1665,7 +1670,9 @@ export const firebaseCloudSync = {
     localExportHandler = exportLocalFn;
     remoteApplyHandler = applyRemoteFn;
     if (currentStatus.connectionMode === 'cloud') {
-      ensureAuthWatcherIfCloud();
+      void ensureAuthWatcherIfCloud().catch(error => emitStatus({
+        errorMessage: 'اتصال ابری برقرار نشد', technicalErrorDetail: String(error),
+      }));
     }
   },
 
@@ -1715,7 +1722,7 @@ export const firebaseCloudSync = {
 
     authBootstrapPromise = (async (): Promise<CloudAuthUser | null> => {
       try {
-        ensureAuthWatcherIfCloud();
+        await ensureAuthWatcherIfCloud();
 
         if (currentStatus.provider === 'firebase') {
           if (typeof (auth as any).authStateReady === 'function') {
@@ -1732,7 +1739,7 @@ export const firebaseCloudSync = {
           await syncFirebaseUserAccountDoc(cred.user);
           return created;
         } else {
-          const client = requireSupabaseClient();
+          const client = await requireSupabaseClient();
           const { data: sessionData } = await client.auth.getSession();
           if (sessionData?.session?.user) {
             supabaseUserState = mapSupabaseUserToCloudUser(sessionData.session.user);
@@ -1802,7 +1809,7 @@ export const firebaseCloudSync = {
       errorMessage: null,
       technicalErrorDetail: null,
     });
-    ensureAuthWatcherIfCloud();
+    await ensureAuthWatcherIfCloud();
     if (currentStatus.isInfrastructureConfigured) {
       const { user } = await this.ensureCloudAuthSession();
       if (user) {
@@ -1846,7 +1853,7 @@ export const firebaseCloudSync = {
     });
 
     if (currentStatus.connectionMode === 'cloud') {
-      ensureAuthWatcherIfCloud();
+      await ensureAuthWatcherIfCloud();
       if (currentStatus.isInfrastructureConfigured) {
         const { user } = await this.ensureCloudAuthSession();
         if (user) {
@@ -1889,7 +1896,7 @@ export const firebaseCloudSync = {
           message: 'حساب شما با موفقیت به ایمیل و رمز عبور پیوند داده شد. در دستگاه‌های جدید می‌توانید با همین ایمیل وارد شوید.',
         };
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const redirectTo = getSafePublicRedirectUrl();
         const { data, error: updErr } = await client.auth.updateUser(
           { email: cleanEmail, password },
@@ -1936,7 +1943,7 @@ export const firebaseCloudSync = {
         emitStatus({ cloudUser: linked, isSyncing: false });
         return { success: true, message: 'حساب شما با موفقیت به حساب گوگل پیوند داده شد.' };
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const redirectTo = getSafePublicRedirectUrl();
         const linkFn = (client.auth as any).linkIdentity;
         if (typeof linkFn === 'function') {
@@ -1975,7 +1982,7 @@ export const firebaseCloudSync = {
       const cloudUser = mapFirebaseUserToCloudUser(fbUser);
       emitStatus({ cloudUser, isSyncing: false, errorMessage: null, technicalErrorDetail: null });
       await syncFirebaseUserAccountDoc(fbUser);
-      ensureAuthWatcherIfCloud();
+      await ensureAuthWatcherIfCloud();
       await this.loadMyWorkspaces();
       if (currentStatus.workspaceId) {
         await attachFirebaseWorkspaceSession(currentStatus.workspaceId);
@@ -1999,7 +2006,7 @@ export const firebaseCloudSync = {
       const cloudUser = mapFirebaseUserToCloudUser(cred.user);
       emitStatus({ cloudUser, isSyncing: false, errorMessage: null, technicalErrorDetail: null });
       await syncFirebaseUserAccountDoc(cred.user);
-      ensureAuthWatcherIfCloud();
+      await ensureAuthWatcherIfCloud();
       await this.loadMyWorkspaces();
       if (currentStatus.workspaceId) {
         await attachFirebaseWorkspaceSession(currentStatus.workspaceId);
@@ -2017,7 +2024,7 @@ export const firebaseCloudSync = {
   },
 
   async signInSupabaseWithEmail(email: string, password: string, mode: 'signin' | 'signup'): Promise<boolean> {
-    const client = getSupabaseClient();
+    const client = await getSupabaseClient();
     if (!client) {
       emitStatus({
         errorMessage: 'زیرساخت سرویس ابری هنوز تنظیم نشده است.',
@@ -2054,7 +2061,7 @@ export const firebaseCloudSync = {
       }
 
       supabaseUserState = mapSupabaseUserToCloudUser(user);
-      ensureAuthWatcherIfCloud();
+      await ensureAuthWatcherIfCloud();
 
       emitStatus({
         cloudUser: supabaseUserState,
@@ -2087,7 +2094,7 @@ export const firebaseCloudSync = {
       });
       return false;
     }
-    const client = getSupabaseClient();
+    const client = await getSupabaseClient();
     if (!client) {
       emitStatus({ errorMessage: 'زیرساخت سرویس ابری هنوز تنظیم نشده است.' });
       return false;
@@ -2118,7 +2125,7 @@ export const firebaseCloudSync = {
     stopRealtimeTransport();
     supabaseUserState = null;
     try {
-      const client = getSupabaseClient();
+      const client = await getSupabaseClient();
       if (client) {
         await client.auth.signOut();
       }
@@ -2166,7 +2173,7 @@ export const firebaseCloudSync = {
       technicalErrorDetail: null,
     });
     if (currentStatus.connectionMode === 'cloud' && currentStatus.provider === 'supabase') {
-      ensureAuthWatcherIfCloud();
+      await ensureAuthWatcherIfCloud();
       await this.ensureCloudAuthSession();
     }
     return true;
@@ -2216,7 +2223,7 @@ export const firebaseCloudSync = {
 
     try {
       if (currentStatus.provider === 'supabase') {
-        const client = getSupabaseClient();
+        const client = await getSupabaseClient();
         if (!client) return [];
         const { data: rows, error } = await client.rpc('martia_list_my_workspaces');
         if (error) {
@@ -2340,7 +2347,7 @@ export const firebaseCloudSync = {
         options?.migrateLocalData === false
           ? {
               app: 'MartiaPlanner',
-              version: exportedLocal?.version || '1.37.1',
+              version: exportedLocal?.version || '1.38.0',
               schemaVersion: 2,
               activity_categories: Array.isArray(exportedLocal?.activity_categories) ? exportedLocal.activity_categories : [],
               study_activity_types: Array.isArray(exportedLocal?.study_activity_types) ? exportedLocal.study_activity_types : [],
@@ -2458,7 +2465,7 @@ export const firebaseCloudSync = {
           void syncFirebaseUserAccountDoc(auth.currentUser, workspaceId);
         }
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_create_workspace_atomic', {
           p_workspace_id: workspaceId,
           p_workspace_name: wsName,
@@ -2565,7 +2572,7 @@ export const firebaseCloudSync = {
 
     try {
       if (currentStatus.provider === 'supabase') {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { data: rpcRes, error: rpcErr } = await client.rpc('martia_redeem_invite_code_atomic', {
           p_invite_code: code,
           p_full_name: actor.fullName,
@@ -2854,7 +2861,7 @@ export const firebaseCloudSync = {
 
     try {
       if (currentStatus.provider === 'supabase') {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { data: rpcRes, error: rpcErr } = await client.rpc('martia_leave_workspace_atomic', {
           p_workspace_id: wsId,
           p_op_id: opId,
@@ -2902,7 +2909,7 @@ export const firebaseCloudSync = {
 
     try {
       if (currentStatus.provider === 'supabase') {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_close_workspace_atomic', {
           p_workspace_id: wsId,
           p_op_id: opId,
@@ -2979,7 +2986,7 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: updErr } = await client
           .from('martia_workspace_members')
           .update({
@@ -3111,7 +3118,7 @@ export const firebaseCloudSync = {
 
         emitStatus({ members, joinRequests, invites, auditLogs });
       } else if (supabaseUserState) {
-        const client = getSupabaseClient();
+        const client = await getSupabaseClient();
         if (!client) return;
         const { data: memRows, error: memErr } = await client
           .from('martia_workspace_members')
@@ -3227,7 +3234,7 @@ export const firebaseCloudSync = {
           createdAt: serverTimestamp(),
         });
       } else if (supabaseUserState) {
-        const client = getSupabaseClient();
+        const client = await getSupabaseClient();
         if (!client) return;
         await client.from('martia_workspace_audit_logs').insert({
           log_id: opId,
@@ -3333,7 +3340,7 @@ export const firebaseCloudSync = {
         });
         await batch.commit();
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_rotate_workspace_invite_atomic', {
           p_workspace_id: wsId,
           p_new_invite_code: inviteCode,
@@ -3381,7 +3388,7 @@ export const firebaseCloudSync = {
         await batch.commit();
         await this.appendAuditLog('invite_revoked', 'لغو کد دعوت قبلی', opId);
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_revoke_workspace_invite_atomic', {
           p_workspace_id: wsId,
           p_invite_code: inviteCode,
@@ -3455,7 +3462,7 @@ export const firebaseCloudSync = {
         });
         await batch.commit();
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_approve_join_request_atomic', {
           p_workspace_id: wsId,
           p_requester_uid: request.requesterUid,
@@ -3489,7 +3496,7 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: updErr } = await client
           .from('martia_workspace_join_requests')
           .update({
@@ -3544,7 +3551,7 @@ export const firebaseCloudSync = {
           updatedAt: serverTimestamp(),
         });
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: updErr } = await client
           .from('martia_workspace_members')
           .update({
@@ -3580,7 +3587,7 @@ export const firebaseCloudSync = {
       if (currentStatus.provider === 'firebase') {
         await deleteDoc(doc(db, 'workspaces', wsId, 'members', member.uid));
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: delErr } = await client
           .from('martia_workspace_members')
           .delete()
@@ -3649,7 +3656,7 @@ export const firebaseCloudSync = {
         });
         await batch.commit();
       } else {
-        const client = requireSupabaseClient();
+        const client = await requireSupabaseClient();
         const { error: rpcErr } = await client.rpc('martia_transfer_ownership_atomic', {
           p_workspace_id: wsId,
           p_target_uid: targetMember.uid,
@@ -3742,7 +3749,7 @@ export const firebaseCloudSync = {
             updatedAt: serverTimestamp(),
           });
         } else {
-          const client = requireSupabaseClient();
+          const client = await requireSupabaseClient();
           const { data: casRes, error: rpcErr } = await client.rpc('martia_sync_workspace_payload_cas', {
             p_workspace_id: currentStatus.workspaceId,
             p_expected_revision: expectedRevision,

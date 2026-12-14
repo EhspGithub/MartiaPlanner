@@ -735,7 +735,7 @@ export const WeeklySampleCalculationsReport: React.FC<
               {selectedDayPlans.map((p, idx) => {
                 const ratio = calculateActualToPredictedRatioPct(
                   p.performance?.actual_minutes ?? null,
-                  p.initial_predicted_minutes || p.predicted_minutes
+                  p.initial_predicted_minutes ?? p.predicted_minutes
                 );
                 return (
                   <div
@@ -820,7 +820,7 @@ export const WeeklySampleCalculationsReport: React.FC<
               symbol="T = min(100, round((actualStudyMinutes / targetStudyMinutes) * 100))"
               concept="نشان می‌دهد چه درصدی از زمان مطالعه برنامه‌ریزی‌شده (پیش‌بینی اولیه فعالیت‌های درسی) در عمل محقق شده است. سقف این شاخص در امتیازدهی روزانه ۱۰۰٪ است."
               formulaCode={`// analyticsEngine.ts -> calculateStudyTimeIndexT
-const predictedStudyMinutes = educationalPlans.reduce((sum, p) => sum + Number(p.initial_predicted_minutes || p.predicted_minutes || 0), 0);
+const predictedStudyMinutes = educationalPlans.reduce((sum, p) => sum + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0), 0);
 const actualStudyMinutes = loggedEducationalPlans.reduce((sum, p) => sum + Number(p.performance?.actual_minutes || 0), 0);
 const T = Math.min(100, Math.round((actualStudyMinutes / targetStudyMinutes) * 100));`}
               inputsText={`مجموع زمان پیش‌بینی اولیه دروس روز: ${selectedDayStudyPlans
@@ -1207,40 +1207,16 @@ scoreC = Math.round(weightedSum / weightTotal);`}
               formulaCode={`// analyticsEngine.ts -> calculateFinalDailyScoreS
 // educationalCompositeWeight = 0.80 , restrictedControlWeight = 0.20
 export function calculateFinalDailyScoreS(E, C, weights = DEFAULT_ANALYTICS_WEIGHTS) {
+  if (E == null) return null;
+  if (C == null) return E;
   return Math.min(100, Math.max(0, Math.round((E * 0.8 + C * 0.2) / 1.0)));
 }`}
-              inputsText={`امتیاز آموزشی روز E = ${toPersianDigits(
-                selectedDayEval.educationalCompositeE ?? 0
-              )}٪ (وزن ۰.۸۰) | شاخص کنترل سرگرمی C = ${toPersianDigits(
-                selectedDayEval.restrictedControlIndexC ?? 100
-              )}٪ (وزن ۰.۲۰)`}
-              steps={[
-                `گام اول (سهم ۸۰٪ بخش آموزشی): ${toPersianDigits(
-                  selectedDayEval.educationalCompositeE ?? 0
-                )} × ۰.۸۰ = ${toPersianDigits(
-                  Math.round((selectedDayEval.educationalCompositeE ?? 0) * 0.8 * 100) / 100
-                )}`,
-                `گام دوم (سهم ۲۰٪ کنترل سرگرمی): ${toPersianDigits(
-                  selectedDayEval.restrictedControlIndexC ?? 100
-                )} × ۰.۲۰ = ${toPersianDigits(
-                  Math.round((selectedDayEval.restrictedControlIndexC ?? 100) * 0.2 * 100) / 100
-                )}`,
-                `گام سوم (جمع و گرد کردن): round(${toPersianDigits(
-                  Math.round((selectedDayEval.educationalCompositeE ?? 0) * 0.8 * 100) / 100
-                )} + ${toPersianDigits(
-                  Math.round((selectedDayEval.restrictedControlIndexC ?? 100) * 0.2 * 100) / 100
-                )}) = ${toPersianDigits(selectedDayEval.finalDailyScoreS ?? 0)}٪`,
-              ]}
-              finalResult={`امتیاز نهایی روز (DS) = ${toPersianDigits(
-                selectedDayEval.finalDailyScoreS ?? 0
-              )}٪`}
-              interpretation={
-                (selectedDayEval.finalDailyScoreS ?? 0) >= 85
-                  ? 'روز طلایی با توازن عالی بین مطالعه درسی و کنترل سرگرمی'
-                  : (selectedDayEval.finalDailyScoreS ?? 0) >= 65
-                  ? 'عملکرد روزانه قابل قبول؛ با تکمیل فعالیت‌های ناقص قابل ارتقا به بالای ۸۵٪ است'
-                  : 'روز نیازمند جبران؛ افت مطالعه و تخطی سرگرمی هم‌زمان امتیاز روز را کاهش داده‌اند'
-              }
+              inputsText={`E = ${toPersianDigits(selectedDayEval.educationalCompositeE ?? '—')} | C = ${toPersianDigits(selectedDayEval.restrictedControlIndexC ?? '—')}`}
+              steps={selectedDayEval.educationalCompositeE === null ? ['امتیاز آموزشی در دسترس نیست.']
+                : selectedDayEval.restrictedControlIndexC === null ? ['بدون C، امتیاز روز برابر E است.']
+                : ['در تنظیمات پیش‌فرض، وزن آموزش ۸۰٪ و وزن کنترل سرگرمی ۲۰٪ است.', 'مجموع سهم‌های وزنی به نزدیک‌ترین عدد صحیح گرد می‌شود.']}
+              finalResult={`امتیاز نهایی روز (DS) = ${toPersianDigits(selectedDayEval.finalDailyScoreS ?? '—')}`}
+              interpretation="امتیاز روز میزان تحقق برنامه را نشان می‌دهد. برای بررسی یادگیری هر فصل، خودارزیابی‌ها و پاسخ‌هایت را جداگانه مرور کن."
               tone="emerald"
             />
 
@@ -1358,7 +1334,7 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
                       (p) => Number(p.is_study) === 1 && p.subject_id === sp.subjectId
                     );
                     const predMins = subjPlans.reduce(
-                      (s, p) => s + Number(p.initial_predicted_minutes || p.predicted_minutes || 0),
+                      (s, p) => s + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
                       0
                     );
                     const sharePct =
@@ -1458,7 +1434,7 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
                   (p) => Number(p.is_study) === 1 && p.subject_id === sp.subjectId
                 );
                 const predMins = subjPlans.reduce(
-                  (s, p) => s + Number(p.initial_predicted_minutes || p.predicted_minutes || 0),
+                  (s, p) => s + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
                   0
                 );
                 const diff = sp.totalStudyMinutes - predMins;
@@ -2094,7 +2070,7 @@ const estimatedDaysToNextLevel = Math.max(1, Math.ceil(levelProgress.xpRemaining
               concept="برنامه از دو مکانیسم ضدتقلب استفاده می‌کند: ۱) اگر کاربر بعد از ثبت اولیه کارت، زمان پیش‌بینی (predicted_minutes) را تغییر دهد، در تمام فرمول‌های تحقق زمان (T) و پایبندی، مقدار اولیه (initial_predicted_minutes) ملاک باقی می‌ماند؛ ۲) هم‌راستایی XP با امتیاز آموزشی (E) و کیفیت (L) بررسی می‌شود تا XP صوری بدون کیفیت شناسایی شود."
               formulaCode={`// 1. Initial Predicted Minutes Protection (analyticsEngine.ts line 772)
 const predictedStudyMinutes = educationalPlans.reduce(
-  (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0)), 0
+  (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0)), 0
 );
 // 2. Educational Alignment Check
 if (avgEducationalScore7d >= 70 && (avgLearningQuality7d ?? 7) >= 6.5) -> 'synergistic_growth'`}

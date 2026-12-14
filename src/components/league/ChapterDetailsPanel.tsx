@@ -40,22 +40,16 @@ function buildChapterSuggestion(chapter: ChapterAnalyticsItem): string {
     return `هنوز مطالعه‌ای برای «${chapter.title}» در این بازه ثبت نشده است. یک جلسه کوتاه ۳۰ دقیقه‌ای برای شروع این فصل در برنامه‌ریزی روزانه اضافه کن.`;
   }
   if (chapter.weightedQuality0To10 === null) {
-    return `فعالیت‌های «${chapter.title}» ثبت شده‌اند اما هنوز نمره کیفیت یادگیری وارد نشده است. ثبت کیفیت پس از هر جلسه به تحلیل دقیق‌تر تسلطت کمک می‌کند.`;
+    return `فعالیت‌های «${chapter.title}» ثبت شده‌اند اما هنوز نمره کیفیت یادگیری وارد نشده است. ثبت کیفیت پس از هر جلسه به مقایسهٔ جلسه‌ها کمک می‌کند.`;
   }
-  if (chapter.weightedQuality0To10 < 6) {
-    return `کیفیت یادگیری ثبت‌شده در «${chapter.title}» (${toPersianDigits(
-      String(chapter.weightedQuality0To10).replace('.', '/')
-    )} از ۱۰) نشان می‌دهد بهتر است پیش از تست‌های جدید، مفاهیم پایه این فصل را دوباره مرور کنی.`;
-  }
-  if (chapter.daysSinceLastStudy !== null && chapter.daysSinceLastStudy >= 10) {
-    return `${toPersianDigits(
-      chapter.daysSinceLastStudy
-    )} روز از آخرین مطالعه «${chapter.title}» گذشته است. یک مرور کوتاه و حل ۱۰ تست زمان‌دار باعث تثبیت کامل آن می‌شود.`;
-  }
-  if (chapter.reviewCount === 0 && chapter.sessionsCount >= 2) {
-    return `مطالعه اولیه «${chapter.title}» خوب پیش رفته؛ ثبت یک جلسه «مرور» در روزهای آینده ماندگاری مطالب را چند برابر می‌کند.`;
-  }
-  return `روند تو در «${chapter.title}» عالی و متعادل است! ادامه مرورهای دوره‌ای جایگاهت را در لیگ دروس تثبیت می‌کند.`;
+  if (chapter.ratedDays === 1) return 'این خودارزیابی فقط مربوط به یک روز است. روز دیگری بدون کتاب یک سؤال حل کن و دوباره به یادگیری‌ات نمره بده.';
+  const ratings = chapter.dailyTimeline.flatMap(p => p.quality0To10 === null ? [] : [p.quality0To10]);
+  const delta = ratings[ratings.length - 1] - ratings[0];
+  const change = delta > 0 ? 'بالاتر' : delta < 0 ? 'پایین‌تر' : 'بدون تغییر';
+  const next = chapter.weightedQuality0To10 < 6 || delta < 0
+    ? 'یک سؤال قبلی را دوباره حل کن و دلیل اشتباهت را پیدا کن.'
+    : 'برای بررسی ماندگاری، فردا نکتهٔ اصلی فصل را بدون کتاب توضیح بده.';
+  return `در ${toPersianDigits(chapter.ratedDays)} روز خودارزیابی، نمرهٔ روز آخر نسبت به اول ${change} بود. ${next}`;
 }
 
 /**
@@ -154,7 +148,7 @@ export const ChapterDetailsPanel: React.FC<ChapterDetailsPanelProps> = ({
             <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 p-2.5">
               <div className="flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">
                 <Award className="w-3 h-3 text-purple-600" />
-                <span>کیفیت یادگیری</span>
+                <span>کیفیت خودارزیابی</span>
               </div>
               <div className="text-xs font-black text-slate-900 dark:text-white mt-1 tabular-nums">
                 {chapter.weightedQuality0To10 !== null

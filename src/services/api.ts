@@ -90,6 +90,13 @@ export function invalidateApiCache(
   scope: 'all' | 'plans' | 'bootstrap' | 'budgets' | 'goals' = 'all',
   skipCloudPush = false
 ) {
+  for (const key of inFlightRequests.keys()) {
+    const kind = key.split(':')[0];
+    if (scope === 'all' || kind === scope || kind + 's' === scope || kind === 'dashboard') {
+      inFlightRequests.delete(key);
+    }
+  }
+  dashboardMetricsCache.clear();
   if (scope === 'all' || scope === 'bootstrap') {
     cachedBootstrap = null;
   }
@@ -98,7 +105,6 @@ export function invalidateApiCache(
     allTimePlansPromise = null;
     plansRangeCache.clear();
     plansByDateCache.clear();
-    dashboardMetricsCache.clear();
   }
   if (scope === 'all' || scope === 'budgets') {
     budgetsRangeCache.clear();
@@ -113,11 +119,13 @@ export function invalidateApiCache(
   }
 }
 
-function deduplicateRequest<T>(key: string, factory: () => Promise<T>): Promise<T> {
+function deduplicateRequest<T>(key: string, factory: (isCurrent: () => boolean) => Promise<T>): Promise<T> {
   const existing = inFlightRequests.get(key);
   if (existing) return existing as Promise<T>;
-  const promise = factory().finally(() => {
-    inFlightRequests.delete(key);
+  // Only the request that still owns this key may populate or release its cache.
+  const isCurrent = (): boolean => inFlightRequests.get(key) === promise;
+  const promise: Promise<T> = Promise.resolve().then(() => factory(isCurrent)).finally(() => {
+    if (isCurrent()) inFlightRequests.delete(key);
   });
   inFlightRequests.set(key, promise);
   return promise;
@@ -167,7 +175,8 @@ async function request<T>(
     // When opened directly via file://, content://, or Single-File Portable HTML, use local engine immediately
     if (
       typeof window !== 'undefined' &&
-      (window.location.protocol === 'file:' ||
+      (window.location.hostname.endsWith('.github.io') ||
+        window.location.protocol === 'file:' ||
         window.location.protocol === 'content:' ||
         Boolean((window as any).__MARTIA_SINGLEFILE_MODE__))
     ) {
@@ -232,11 +241,11 @@ export const api = {
 
   getBootstrap(): Promise<AppBootstrapData> {
     if (cachedBootstrap) return Promise.resolve(cachedBootstrap);
-    return deduplicateRequest('bootstrap', async () => {
+    return deduplicateRequest('bootstrap', async (isCurrent) => {
       const data = await request('/api/bootstrap', undefined, () =>
         localSQLiteFallback.getBootstrap()
       );
-      cachedBootstrap = data;
+      if (isCurrent()) cachedBootstrap = data;
       return data;
     });
   },
@@ -251,13 +260,13 @@ export const api = {
       return allTimePlansPromise.then((all) => slicePlansByDate(all, date));
     }
 
-    return deduplicateRequest(`plans:date:${date}`, async () => {
+    return deduplicateRequest(`plans:date:${date}`, async (isCurrent) => {
       const rows = await request(
         `/api/plans?date=${encodeURIComponent(date)}`,
         undefined,
         () => localSQLiteFallback.getPlansByDate(date)
       );
-      plansByDateCache.set(date, rows);
+      if (isCurrent()) plansByDateCache.set(date, rows);
       return rows;
     });
   },
@@ -285,12 +294,13 @@ export const api = {
       return Promise.resolve(cachedRange);
     }
 
-    const fetchPromise = deduplicateRequest(`plans:range:${rangeKey}`, async () => {
+    const fetchPromise = deduplicateRequest(`plans:range:${rangeKey}`, async (isCurrent) => {
       const rows = await request(
         `/api/plans?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`,
         undefined,
         () => localSQLiteFallback.getPlansByRange(startDate, endDate)
       );
+      if (!isCurrent()) return rows;
       if (isAllTimeQuery) {
         cachedAllTimePlans = rows;
       } else {
@@ -301,6 +311,10 @@ export const api = {
 
     if (isAllTimeQuery) {
       allTimePlansPromise = fetchPromise;
+      const release = () => {
+        if (allTimePlansPromise === fetchPromise) allTimePlansPromise = null;
+      };
+      fetchPromise.then(release, release);
     }
 
     return fetchPromise;
@@ -469,13 +483,13 @@ export const api = {
     const cached = dashboardMetricsCache.get(key);
     if (cached) return Promise.resolve(cached);
 
-    return deduplicateRequest(`dashboard:${key}`, async () => {
+    return deduplicateRequest(`dashboard:${key}`, async (isCurrent) => {
       const data = await request(
         `/api/dashboard?range=${encodeURIComponent(range)}&date=${encodeURIComponent(refDate)}`,
         undefined,
         () => localSQLiteFallback.getDashboardMetrics(range, refDate)
       );
-      dashboardMetricsCache.set(key, data);
+      if (isCurrent()) dashboardMetricsCache.set(key, data);
       return data;
     });
   },
@@ -1001,13 +1015,13 @@ export const api = {
     const cached = goalByDateCache.get(date);
     if (cached) return Promise.resolve(cached);
 
-    return deduplicateRequest(`goal:date:${date}`, async () => {
+    return deduplicateRequest(`goal:date:${date}`, async (isCurrent) => {
       const data = await request(
         `/api/goals?date=${encodeURIComponent(date)}`,
         undefined,
         () => localSQLiteFallback.getDailyGoal(date)
       );
-      goalByDateCache.set(date, data);
+      if (isCurrent()) goalByDateCache.set(date, data);
       return data;
     });
   },
@@ -1017,12 +1031,13 @@ export const api = {
     const cached = goalsRangeCache.get(rangeKey);
     if (cached) return Promise.resolve(cached);
 
-    return deduplicateRequest(`goal:range:${rangeKey}`, async () => {
+    return deduplicateRequest(`goal:range:${rangeKey}`, async (isCurrent) => {
       const rows = await request(
         `/api/goals?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`,
         undefined,
         () => localSQLiteFallback.getDailyGoalsByRange(startDate, endDate)
       );
+      if (!isCurrent()) return rows;
       goalsRangeCache.set(rangeKey, rows);
       for (const g of rows) {
         goalByDateCache.set(g.goal_date, g);
@@ -1053,13 +1068,13 @@ export const api = {
     const cached = budgetByDateCache.get(date);
     if (cached) return Promise.resolve(cached);
 
-    return deduplicateRequest(`budget:date:${date}`, async () => {
+    return deduplicateRequest(`budget:date:${date}`, async (isCurrent) => {
       const data = await request(
         `/api/time-budgets?date=${encodeURIComponent(date)}`,
         undefined,
         () => localSQLiteFallback.getTimeBudget(date)
       );
-      budgetByDateCache.set(date, data);
+      if (isCurrent()) budgetByDateCache.set(date, data);
       return data;
     });
   },
@@ -1069,12 +1084,13 @@ export const api = {
     const cached = budgetsRangeCache.get(rangeKey);
     if (cached) return Promise.resolve(cached);
 
-    return deduplicateRequest(`budget:range:${rangeKey}`, async () => {
+    return deduplicateRequest(`budget:range:${rangeKey}`, async (isCurrent) => {
       const rows = await request(
         `/api/time-budgets?startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}`,
         undefined,
         () => localSQLiteFallback.getTimeBudgetsByRange(startDate, endDate)
       );
+      if (!isCurrent()) return rows;
       budgetsRangeCache.set(rangeKey, rows);
       for (const b of rows) {
         budgetByDateCache.set(b.plan_date, b);

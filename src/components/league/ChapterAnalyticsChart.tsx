@@ -149,7 +149,7 @@ export const ChapterAnalyticsChart: React.FC<ChapterAnalyticsChartProps> = ({
                   <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 truncate">
                     {chapter.statusLabelFa}
                     {metric === 'learning_quality' && chapter.validQualityRatingsCount > 0
-                      ? ` • ${toPersianDigits(chapter.validQualityRatingsCount)} ارزیابی`
+                      ? ` • ${toPersianDigits(chapter.ratedDays)} روز خودارزیابی`
                       : ''}
                   </div>
                 </div>

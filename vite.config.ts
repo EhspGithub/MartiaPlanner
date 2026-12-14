@@ -20,7 +20,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'MartiaPlanner — سامانه مدیریت مطالعه دانش‌آموزی',
           short_name: 'MartiaPlan',
           description: 'اپلیکیشن هوشمند برنامه‌ریزی درسی، ثبت عملکرد واقعی و تحلیل مطالعه دانش‌آموزان متوسطه اول',
@@ -30,23 +30,23 @@ export default defineConfig(() => {
           orientation: 'portrait-primary',
           dir: 'rtl',
           lang: 'fa-IR',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: './pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: './pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: './pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

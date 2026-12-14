@@ -1,3 +1,4 @@
+import { describeStudyDay } from '../utils/learningFeedback.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ResponsiveContainer,
@@ -119,10 +120,8 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
   refreshTrigger = 0,
 }) => {
   const todayIso = getTodayISO();
-  const currentWeekDays = useMemo(() => getPersianWeekDays(todayIso), [todayIso]);
 
-  // Default to daily or weekly; when user clicks 'روزانه', singleDate defaults to todayIso
-  const [filterMode, setFilterMode] = useState<AnalyticsFilterMode>('weekly');
+  const [filterMode, setFilterMode] = useState<AnalyticsFilterMode>('daily');
   const [singleDate, setSingleDate] = useState<string>(todayIso);
   const [isDailyCalendarOpen, setIsDailyCalendarOpen] = useState<boolean>(false);
   const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -187,11 +186,12 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     }
     if (filterMode === 'weekly') {
       const wDays = getPersianWeekDays(weekRefDate);
+      const weekEnd = wDays[0].isoDate <= todayIso && todayIso < wDays[6].isoDate ? todayIso : wDays[6].isoDate;
       return {
         start: wDays[0].isoDate,
-        end: wDays[6].isoDate,
+        end: weekEnd,
         label: `هفتگی (${formatJalaliCompact(wDays[0].isoDate)} تا ${formatJalaliCompact(
-          wDays[6].isoDate
+          weekEnd
         )})`,
       };
     }
@@ -300,7 +300,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         }
         hasLoadedOnceRef.current = true;
       } catch {
-        // Handled gracefully
+        if (active) { setPeriodSummary(null); setComparisonSummaryA(null); }
       } finally {
         if (active) setLoading(false);
       }
@@ -309,7 +309,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     return () => {
       active = false;
     };
-  }, [activeDateRange.start, activeDateRange.end, showComparison, compStartA, compEndA, refreshTrigger, coeffRevision]);
+  }, [activeDateRange.start, activeDateRange.end, showComparison, showComparison && compStartA, showComparison && compEndA, refreshTrigger, coeffRevision]);
 
   // Daily Chart data preparation (Short MM/DD format e.g. ۰۸/۲۳ on X-axis per Section 6-1)
   const chartData = useMemo(() => {
@@ -328,7 +328,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       hasScoreS: d.finalDailyScoreS !== null,
       scoreE: d.educationalCompositeE,
       scoreC: d.restrictedControlIndexC,
-      allowedRestrictedMins: d.restrictedAllowedLoggedMinutes || d.restrictedPlannedMinutes,
+      allowedRestrictedMins: d.restrictedPlannedMinutes,
       actualRestrictedMins: d.restrictedActualMinutes,
       overuseRestrictedMins: d.restrictedOveruseMinutes,
       budgetMins: d.budgetMinutes ?? 0,
@@ -397,12 +397,12 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     const validQualityDays = periodSummary.dailyEvaluations
       .map((d) => d.learningQuality0To10)
       .filter((q): q is number => q !== null);
-    const maxQ = validQualityDays.length > 0 ? Math.max(...validQualityDays) : 0;
-    const minQ = validQualityDays.length > 0 ? Math.min(...validQualityDays) : 0;
+    const maxQ = validQualityDays.length > 0 ? Math.max(...validQualityDays) : null;
+    const minQ = validQualityDays.length > 0 ? Math.min(...validQualityDays) : null;
     return [
       {
         name: 'میانگین وزنی کل بازه',
-        score: periodSummary.weightedLearningQuality0To10 ?? 0,
+        score: periodSummary.weightedLearningQuality0To10,
         color: '#8B5CF6',
       },
       {
@@ -427,11 +427,11 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
     const avgE =
       validEDays.length > 0
         ? Math.round((validEDays.reduce((a, b) => a + b, 0) / validEDays.length) * 10) / 10
-        : 0;
+        : null;
     return [
       {
         name: 'میانگین امتیاز نهایی (S)',
-        score: periodSummary.averageFinalScoreS ?? 0,
+        score: periodSummary.averageFinalScoreS,
         color: '#10B981',
       },
       {
@@ -441,7 +441,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       },
       {
         name: 'میانگین کنترل سرگرمی (C)',
-        score: periodSummary.averageRestrictedControlIndexC ?? 0,
+        score: periodSummary.averageRestrictedControlIndexC,
         color: '#3B82F6',
       },
     ];
@@ -714,7 +714,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         )}
       </div>
 
-      {loading || !periodSummary ? (
+      {!loading && !periodSummary ? <p role="alert">گزارش بارگذاری نشد. دوباره تلاش کن.</p> : loading || !periodSummary ? (
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
@@ -725,6 +725,9 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         </div>
       ) : (
         <>
+          {filterMode === 'daily' && periodSummary.dailyEvaluations[0] && (
+            <InsightCallout icon3d="insight" tone="aqua" {...describeStudyDay(periodSummary.dailyEvaluations[0])} />
+          )}
           {/* =================================================================
               6 PASTEL 3D STATISTICAL SUMMARY CARDS
               - Desktop (lg+): 6 vertical centered cards in 1 crisp row
@@ -737,7 +740,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               tone="sky"
               label="زمان مطالعه"
               value={formatDurationPrimePersian(periodSummary.totalStudyMinutes)}
-              sublabel={`میانگین روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyStudyMinutes)}`}
+              sublabel={filterMode === 'daily' ? 'زمان واقعی ثبت‌شده' : `میانگین روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyStudyMinutes)}`}
             />
 
             <StatCard
@@ -779,7 +782,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                   ? toPersianDigits(periodSummary.averageFinalScoreS)
                   : '—'
               }
-              sublabel={`از ۱۰۰ · ${toPersianDigits(periodSummary.validScoreDaysCount)} روز فعال`}
+              sublabel={filterMode === 'daily' ? (periodSummary.validScoreDaysCount ? 'از ۱۰۰' : 'داده کافی نیست') : `از ۱۰۰ · ${toPersianDigits(periodSummary.validScoreDaysCount)} روز فعال`}
             />
 
             <StatCard
@@ -812,7 +815,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
           </div>
 
           {/* Real Actual vs Target Study Progress Callout (Rendered strictly from real data) */}
-          {periodSummary.totalPredictedStudyMinutes > 0 && (() => {
+          {filterMode !== 'daily' && periodSummary.totalPredictedStudyMinutes > 0 && (() => {
             const actualMins = periodSummary.totalStudyMinutes;
             const targetMins = periodSummary.totalPredictedStudyMinutes;
             const pct = Math.min(100, Math.round((actualMins / Math.max(1, targetMins)) * 100));

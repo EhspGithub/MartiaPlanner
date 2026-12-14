@@ -1,3 +1,4 @@
+import { groupStudyPlans, uniquePlans, plannedMinutes } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   ResponsiveContainer,
@@ -31,7 +32,6 @@ import {
 import type {
   Subject,
   DailyPlanItem,
-  DailyTimeBudgetConfig,
   ActivityCategory,
 } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -51,8 +51,10 @@ import {
   calculateStudyTimeIndexT,
   calculateExercisesIndexQ,
   calculateWeightedLearningQualityL,
+  parseLearningQuality0To10,
   calculateEducationalCompositeScoreE,
-  evaluatePeriodPerformance,
+  getAnalyticsCoefficients,
+  ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
   getCardGradientTheme,
   calculateAllSubjectsProgressions,
 } from '../utils/analyticsEngine.ts';
@@ -82,6 +84,7 @@ interface ReportsHubViewProps {
 type SubjectReportSubMode = 'comparison' | 'single';
 
 interface SubjectUnitBreakdownItem {
+  id: string;
   unitTitle: string;
   predictedMinutes: number;
   actualMinutes: number;
@@ -108,6 +111,7 @@ interface SubjectRevisionSessionItem {
 }
 
 interface SubjectAnalyticalSummary {
+  ratedDays: number;
   subjectId: string;
   subjectName: string;
   gradeLevel: string;
@@ -136,14 +140,13 @@ interface SubjectAnalyticalSummary {
     actualMinutes: number;
     actualExercises: number;
     targetExercises: number;
-    quality0To10: number;
-    score0To100: number;
+    quality0To10: number | null;
+    score0To100: number | null;
   }>;
 }
 
 export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   subjects,
-  categories,
   onNavigateToPlanner,
   initialSubjectId,
   refreshTrigger = 0,
@@ -191,23 +194,33 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   const [singleScoreChartMode, setSingleScoreChartMode] = useState<ChartDisplayMode>('aggregate');
 
   const [allTimePlans, setAllTimePlans] = useState<DailyPlanItem[]>([]);
-  const [budgets, setBudgets] = useState<DailyTimeBudgetConfig[]>([]);
+  const [coeffs, setCoeffs] = useState(getAnalyticsCoefficients);
+  useEffect(() => {
+    const update = () => setCoeffs(getAnalyticsCoefficients());
+    window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, update);
+    return () => window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, update);
+  }, []);
   const [loading, setLoading] = useState<boolean>(true);
   const hasLoadedOnceRef = useRef<boolean>(false);
   const singleReportSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const groups = useMemo(
+    () => groupStudyPlans(activeSubjectsList, allTimePlans.filter(p => p.plan_date <= todayIso)),
+    [activeSubjectsList, allTimePlans, todayIso]
+  );
 
   // Sync selectedSingleSubjectId & comparedSubjectIds when subjects list changes
   useEffect(() => {
     if (
       activeSubjectsList.length > 0 &&
-      !activeSubjectsList.some((s) => s.id === selectedSingleSubjectId)
+      !loading && !groups.has(selectedSingleSubjectId)
     ) {
       setSelectedSingleSubjectId(activeSubjectsList[0].id);
     }
     if (comparedSubjectIds.length === 0 && activeSubjectsList.length > 0) {
       setComparedSubjectIds(activeSubjectsList.slice(0, 4).map((s) => s.id));
     }
-  }, [activeSubjectsList, selectedSingleSubjectId, comparedSubjectIds.length]);
+  }, [groups, loading, activeSubjectsList, selectedSingleSubjectId, comparedSubjectIds.length]);
 
   // Close multi-select comparison dropdown on outside click
   useEffect(() => {
@@ -247,7 +260,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       return {
         start: activeDateRange.start,
         end:
-          timeframePreset === 'academic_year' && activeDateRange.end > todayIso
+          activeDateRange.end > todayIso
             ? todayIso
             : activeDateRange.end,
       };
@@ -256,10 +269,9 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       return { start: todayIso, end: todayIso };
     }
     let minD = todayIso;
-    let maxD = todayIso;
+    const maxD = todayIso;
     for (const p of allTimePlans) {
       if (p.plan_date < minD) minD = p.plan_date;
-      if (p.plan_date > maxD) maxD = p.plan_date;
     }
     return { start: minD, end: maxD };
   }, [timeframePreset, activeDateRange.start, activeDateRange.end, allTimePlans, todayIso]);
@@ -270,20 +282,15 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   );
 
   // Fetch all-time plans (for independent permanent Subject Levels & Vertical League Map)
-  // plus budgets for the active timeframe (silently on subsequent refreshes)
   useEffect(() => {
     let active = true;
     if (!hasLoadedOnceRef.current) {
       setLoading(true);
     }
-    Promise.all([
-      api.getPlansByRange('2020-01-01', '2099-12-31'),
-      api.getTimeBudgetsByRange(activeDateRange.start, activeDateRange.end),
-    ])
-      .then(([allPlansRes, budgetsRes]) => {
+    api.getPlansByRange('2020-01-01', '2099-12-31')
+      .then((allPlansRes) => {
         if (!active) return;
-        setAllTimePlans(allPlansRes);
-        setBudgets(budgetsRes);
+        setAllTimePlans(uniquePlans(allPlansRes));
         hasLoadedOnceRef.current = true;
         setLoading(false);
       })
@@ -293,15 +300,15 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     return () => {
       active = false;
     };
-  }, [activeDateRange.start, activeDateRange.end, refreshTrigger]);
+  }, [refreshTrigger]);
 
   // Slice plans cleanly to the active timeframe for interval reports & charts
   const plans = useMemo(
     () =>
       allTimePlans.filter(
-        (p) => p.plan_date >= activeDateRange.start && p.plan_date <= activeDateRange.end
+        (p) => p.plan_date >= activeDateRange.start && p.plan_date <= effectiveTrendBounds.end
       ),
-    [allTimePlans, activeDateRange.start, activeDateRange.end]
+    [allTimePlans, activeDateRange.start, effectiveTrendBounds.end]
   );
 
   // Compute independent 39-Stage Subject Progressions across each subject's own full history
@@ -309,10 +316,11 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     () =>
       calculateAllSubjectsProgressions({
         subjects: activeSubjectsList,
+        groups,
         allTimePlans,
         todayIso,
       }),
-    [activeSubjectsList, allTimePlans, todayIso]
+    [activeSubjectsList, groups, allTimePlans, todayIso, coeffs]
   );
 
   const progressionsBySubjectId = useMemo(() => {
@@ -371,10 +379,14 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     return map;
   }, [activeSubjectsList]);
 
+  const totalStudyMinutes = useMemo(() => plans.reduce((sum, p) =>
+    sum + (Number(p.is_study) === 1 ? Math.max(0, Number(p.performance?.actual_minutes || 0)) : 0), 0), [plans]);
+
   const selectedChapterAnalytics = useMemo(() => {
     if (!selectedSubjectEntity) return null;
     return computeSubjectChapterAnalytics({
       subject: selectedSubjectEntity,
+      subjectPlans: groups.get(selectedSubjectEntity.id)?.plans ?? [],
       allTimePlans,
       startDate: activeDateRange.start,
       endDate: activeDateRange.end,
@@ -385,6 +397,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     });
   }, [
     selectedSubjectEntity,
+    groups,
     allTimePlans,
     activeDateRange.start,
     activeDateRange.end,
@@ -403,73 +416,10 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 
   // Evaluate all subjects across the selected timeframe
   const allSubjectsAnalytics: SubjectAnalyticalSummary[] = useMemo(() => {
-    const studyPlans = plans.filter((p) => Number(p.is_study) === 1);
-    const totalStudyActualAll = studyPlans.reduce(
-      (sum, p) => sum + Math.max(0, Number(p.performance?.actual_minutes || 0)),
-      0
-    );
-
-    // Combine registered active subjects + any historical subject names in plans
-    const subjectEntries = new Map<
-      string,
-      { id: string; name: string; gradeLevel: string; colorCode: string }
-    >();
-
-    for (const s of activeSubjectsList) {
-      subjectEntries.set(s.id, {
-        id: s.id,
-        name: s.name,
-        gradeLevel: s.grade_level,
-        colorCode: s.color_code,
-      });
-    }
-
-    for (const p of studyPlans) {
-      const sid = p.subject_id || `hist-${p.subject_name_snapshot || 'نامشخص'}`;
-      if (!subjectEntries.has(sid)) {
-        subjectEntries.set(sid, {
-          id: sid,
-          name: p.subject_name_snapshot || 'درس ثبت‌شده',
-          gradeLevel: 'هشتم',
-          colorCode: '#4f46e5',
-        });
-      }
-    }
-
-    // Pre-bucket studyPlans in one O(N) pass instead of filtering inside loop
-    const plansBySubjectId = new Map<string, DailyPlanItem[]>();
-    const plansBySubjectName = new Map<string, DailyPlanItem[]>();
-    for (const p of studyPlans) {
-      if (p.subject_id) {
-        const b = plansBySubjectId.get(p.subject_id);
-        if (b) b.push(p);
-        else plansBySubjectId.set(p.subject_id, [p]);
-      }
-      if (p.subject_name_snapshot) {
-        const nb = plansBySubjectName.get(p.subject_name_snapshot);
-        if (nb) nb.push(p);
-        else plansBySubjectName.set(p.subject_name_snapshot, [p]);
-      }
-    }
-
     const summaries: SubjectAnalyticalSummary[] = [];
-
-    for (const entry of subjectEntries.values()) {
-      const byId = plansBySubjectId.get(entry.id) || [];
-      const byName = plansBySubjectName.get(entry.name) || [];
-      let subjPlans: DailyPlanItem[];
-      if (byId.length === 0) {
-        subjPlans = byName;
-      } else if (byName.length === 0) {
-        subjPlans = byId;
-      } else {
-        const seen = new Set(byId.map((p) => p.id));
-        subjPlans = [...byId];
-        for (const p of byName) {
-          if (!seen.has(p.id)) subjPlans.push(p);
-        }
-      }
-
+    for (const entry of groups.values()) {
+      const subjPlans = entry.plans.filter(p => p.plan_date >= activeDateRange.start && p.plan_date <= effectiveTrendBounds.end);
+      const detailed = showLegacyFullDetails && selectedSubjectProgression?.subjectId === entry.id;
       let completedCount = 0;
       let partialCount = 0;
       let pendingCount = 0;
@@ -478,19 +428,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       let targetExercises = 0;
       let actualExercises = 0;
 
-      const unitMap = new Map<
-        string,
-        {
-          unitTitle: string;
-          predictedMinutes: number;
-          actualMinutes: number;
-          exercisesCount: number;
-          completedCount: number;
-          totalCount: number;
-          unitPlans: DailyPlanItem[];
-        }
-      >();
-
+      const ratedDates = new Set<string>();
       const subjPlansByDate = new Map<string, DailyPlanItem[]>();
 
       for (const p of subjPlans) {
@@ -502,60 +440,29 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         else if (p.status === 'partial') partialCount++;
         else pendingCount++;
 
-        const pred = Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0));
+        const pred = plannedMinutes(p);
         const act = Math.max(0, Number(p.performance?.actual_minutes || 0));
         const tEx = Math.max(0, Number(p.target_exercises || 0));
         const aEx = Math.max(0, Number(p.performance?.exercises_count || 0));
 
+        if (act > 0 && parseLearningQuality0To10(p.performance?.learning_quality) !== null) ratedDates.add(p.plan_date);
         predictedMinutes += pred;
         actualMinutes += act;
         targetExercises += tEx;
         actualExercises += aEx;
 
-        const uTitle = p.unit_title_snapshot || 'عمومی / بدون فصل';
-        const existingU = unitMap.get(uTitle) || {
-          unitTitle: uTitle,
-          predictedMinutes: 0,
-          actualMinutes: 0,
-          exercisesCount: 0,
-          completedCount: 0,
-          totalCount: 0,
-          unitPlans: [],
-        };
-        existingU.predictedMinutes += pred;
-        existingU.actualMinutes += act;
-        existingU.exercisesCount += aEx;
-        existingU.totalCount += 1;
-        if (p.status === 'completed') existingU.completedCount += 1;
-        existingU.unitPlans.push(p);
-        unitMap.set(uTitle, existingU);
       }
 
-      const unitBreakdown: SubjectUnitBreakdownItem[] = Array.from(unitMap.values()).map((u) => {
-        const uQual = calculateWeightedLearningQualityL(u.unitPlans);
-        const booksSet = new Set<string>();
-        const testRangesList: string[] = [];
-        for (const up of u.unitPlans) {
-          if (up.supplementary_book_snapshot && up.supplementary_book_snapshot.trim()) {
-            booksSet.add(up.supplementary_book_snapshot.trim());
-          }
-          if (up.test_range && up.test_range.trim()) {
-            testRangesList.push(up.test_range.trim());
-          }
-        }
-        return {
-          unitTitle: u.unitTitle,
-          predictedMinutes: u.predictedMinutes,
-          actualMinutes: u.actualMinutes,
-          exercisesCount: u.exercisesCount,
-          completedCount: u.completedCount,
-          totalCount: u.totalCount,
-          weightedQuality0To10: uQual.weightedAverage0To10,
-          hasQualityData: uQual.weightedAverage0To10 !== null,
-          supplementaryBooks: Array.from(booksSet),
-          testRanges: testRangesList,
-        };
-      });
+      // Use exactly the same chapter identities and totals as the main league panel.
+      const unitBreakdown = detailed ? (selectedChapterAnalytics?.chapters ?? [])
+        .filter(c => c.plannedSessionsCount > 0)
+        .map(c => ({
+          id: c.id, unitTitle: c.title, predictedMinutes: c.predictedMinutes,
+          actualMinutes: c.actualMinutes, exercisesCount: c.totalExercisesCount,
+          completedCount: c.completedSessionsCount, totalCount: c.plannedSessionsCount,
+          weightedQuality0To10: c.weightedQuality0To10, hasQualityData: c.weightedQuality0To10 !== null,
+          supplementaryBooks: c.supplementaryBooks, testRanges: c.testRanges,
+        })) : [];
 
       const revisionSessions: SubjectRevisionSessionItem[] = subjPlans
         .filter(
@@ -573,10 +480,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           supplementaryBook: p.supplementary_book_snapshot || null,
           testRange: p.test_range || null,
           actualMinutes: Math.max(0, Number(p.performance?.actual_minutes || 0)),
-          predictedMinutes: Math.max(
-            0,
-            Number(p.initial_predicted_minutes || p.predicted_minutes || 0)
-          ),
+          predictedMinutes: plannedMinutes(p),
           exercisesCount: Math.max(0, Number(p.performance?.exercises_count || 0)),
           status: p.status,
         }));
@@ -601,18 +505,18 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 
       const taskCompletionPct =
         subjPlans.length > 0
-          ? Math.round(((completedCount + partialCount * 0.5) / subjPlans.length) * 100)
+          ? Math.round(((completedCount + partialCount * coeffs.partialTaskCreditFactor) / subjPlans.length) * 100)
           : 0;
 
       const shareOfTotalStudyPct =
-        totalStudyActualAll > 0
-          ? Math.round((actualMinutes / totalStudyActualAll) * 1000) / 10
+        totalStudyMinutes > 0
+          ? Math.round((actualMinutes / totalStudyMinutes) * 1000) / 10
           : 0;
 
       const theme = getCardGradientTheme(entry.name, 'مطالعه درسی', true, 'educational');
 
       // Daily trend for this subject using O(1) indexed lookup + empty-day short-circuit (Short MM/DD format e.g. ۰۸/۲۳)
-      const dailyTrend = dateIsoList.map((dIso) => {
+      const dailyTrend = (detailed ? dateIsoList : []).map((dIso) => {
         const daySubjPlans = subjPlansByDate.get(dIso);
         if (!daySubjPlans || daySubjPlans.length === 0) {
           return {
@@ -622,8 +526,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
             actualMinutes: 0,
             actualExercises: 0,
             targetExercises: 0,
-            quality0To10: 0,
-            score0To100: 0,
+            quality0To10: null,
+            score0To100: null,
           };
         }
 
@@ -633,7 +537,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         let dAEx = 0;
         let dLogged = false;
         for (const p of daySubjPlans) {
-          dPred += Math.max(0, Number(p.initial_predicted_minutes || p.predicted_minutes || 0));
+          dPred += plannedMinutes(p);
           dAct += Math.max(0, Number(p.performance?.actual_minutes || 0));
           dTEx += Math.max(0, Number(p.target_exercises || 0));
           dAEx += Math.max(0, Number(p.performance?.exercises_count || 0));
@@ -658,8 +562,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
           actualMinutes: dAct,
           actualExercises: dAEx,
           targetExercises: dTEx,
-          quality0To10: dQual.weightedAverage0To10 ?? 0,
-          score0To100: dScore ?? 0,
+          quality0To10: dQual.weightedAverage0To10,
+          score0To100: dScore,
         };
       });
 
@@ -680,6 +584,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         taskCompletionPct,
         targetExercises,
         actualExercises,
+        ratedDays: ratedDates.size,
         weightedQuality0To10: qualityEval.weightedAverage0To10,
         performanceScore0To100: scoreE,
         shareOfTotalStudyPct,
@@ -690,7 +595,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     }
 
     return summaries;
-  }, [plans, activeSubjectsList, dateIsoList]);
+  }, [groups, totalStudyMinutes, activeDateRange.start, effectiveTrendBounds.end, showLegacyFullDetails, selectedSubjectProgression, selectedChapterAnalytics, dateIsoList, coeffs]);
 
   // Ensure initial comparedSubjectIds prefers up to 4 subjects with data when loaded
   const hasInitializedDefaultComparedRef = useRef<boolean>(false);
@@ -718,35 +623,21 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   const comparativeHighlights = useMemo(() => {
     const withStudy = comparedSubjectsAnalytics.filter((s) => s.actualMinutes > 0);
     const withEx = comparedSubjectsAnalytics.filter((s) => s.actualExercises > 0);
-    const withQual = comparedSubjectsAnalytics.filter((s) => s.weightedQuality0To10 !== null);
+    const withQual = comparedSubjectsAnalytics.filter((s) => s.ratedDays >= 2 && s.weightedQuality0To10 !== null);
     const withShortfall = comparedSubjectsAnalytics.filter((s) => s.shortfallMinutes > 0);
     const withScore = comparedSubjectsAnalytics.filter((s) => s.performanceScore0To100 !== null);
 
-    const topStudy =
-      withStudy.length > 0
-        ? [...withStudy].sort((a, b) => b.actualMinutes - a.actualMinutes)[0]
-        : null;
-    const topExercises =
-      withEx.length > 0
-        ? [...withEx].sort((a, b) => b.actualExercises - a.actualExercises)[0]
-        : null;
-    const topQuality =
-      withQual.length > 0
-        ? [...withQual].sort(
-            (a, b) => (b.weightedQuality0To10 ?? 0) - (a.weightedQuality0To10 ?? 0)
-          )[0]
-        : null;
-    const maxGap =
-      withShortfall.length > 0
-        ? [...withShortfall].sort((a, b) => b.shortfallMinutes - a.shortfallMinutes)[0]
-        : null;
-    const topScore =
-      withScore.length > 0
-        ? [...withScore].sort(
-            (a, b) => (b.performanceScore0To100 ?? 0) - (a.performanceScore0To100 ?? 0)
-          )[0]
-        : null;
-
+    function leader(rows: SubjectAnalyticalSummary[], metric: (s: SubjectAnalyticalSummary) => number) {
+      if (!rows.length) return null;
+      const best = Math.max(...rows.map(metric));
+      const leaders = rows.filter(row => metric(row) === best);
+      return leaders.length === 1 ? leaders[0] : { ...leaders[0], subjectName: 'مشترک بین ' + toPersianDigits(leaders.length) + ' درس' };
+    }
+    const topStudy = leader(withStudy, s => s.actualMinutes);
+    const topExercises = leader(withEx, s => s.actualExercises);
+    const topQuality = withQual.length >= 2 ? leader(withQual, s => s.weightedQuality0To10!) : null;
+    const maxGap = leader(withShortfall, s => s.shortfallMinutes);
+    const topScore = withScore.length >= 2 ? leader(withScore, s => s.performanceScore0To100!) : null;
     return {
       topStudy,
       topExercises,
@@ -766,21 +657,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   }, [allSubjectsAnalytics, selectedSingleSubjectId]);
 
   // Recreation / Entertainment Report Summary
-  const periodOverview = useMemo(() => {
-    const budgetsMap = new Map<string, DailyTimeBudgetConfig>();
-    for (const b of budgets) budgetsMap.set(b.plan_date, b);
-    const categoriesMap = new Map<string, ActivityCategory>();
-    for (const c of categories) categoriesMap.set(c.id, c);
-
-    return evaluatePeriodPerformance({
-      dateIsoList,
-      plans,
-      budgetsMap,
-      categoriesMap,
-    });
-  }, [dateIsoList, plans, budgets, categories]);
-
-  // Toggle subject in Multi-Select Dropdown with max 5 limit
   const toggleComparedSubject = (id: string) => {
     setCompareSelectionNotice(null);
     setComparedSubjectIds((prev) => {
@@ -833,7 +709,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                 <span>لیگ دروس و تحلیل فصل‌ها</span>
               </h1>
               <p className="text-[11px] sm:text-xs font-semibold text-white/85 truncate">
-                رتبه، سطح و مقایسه دقیق فصل‌های هر کتاب در ۱۳ سطح و ۳۹ پله
+                مقایسهٔ تلاش و خودارزیابی فصل‌ها
               </p>
             </div>
           </div>
@@ -845,8 +721,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               onClick={() => setSubjectSubMode('single')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
  subjectSubMode === 'single'
- ? 'bg-white text-[var(--mp-ink-primary)]'
- : 'text-[var(--mp-surface-tint)] hover:text-white hover:bg-white/10'
+ ? 'bg-white text-[#35205b]'
+ : 'text-white hover:bg-white/10'
  }`}
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -857,8 +733,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               onClick={() => setSubjectSubMode('comparison')}
               className={`flex items-center justify-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-full text-xs font-extrabold transition-colors duration-150 cursor-pointer min-w-0 whitespace-nowrap ${
  subjectSubMode === 'comparison'
- ? 'bg-white text-[var(--mp-ink-primary)]'
- : 'text-[var(--mp-surface-tint)] hover:text-white hover:bg-white/10'
+ ? 'bg-white text-[#35205b]'
+ : 'text-white hover:bg-white/10'
  }`}
             >
               <BarChart3 className="w-3.5 h-3.5 shrink-0" />
@@ -1145,13 +1021,13 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                         <span className="text-purple-700 dark:text-purple-300">
                           {comparativeHighlights.topQuality
                             ? comparativeHighlights.topQuality.subjectName
-                            : 'بدون داده'}
+                            : 'دادهٔ ناکافی'}
                         </span>
                       </div>
                       <Award className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0" />
                     </div>
                     <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 tabular-nums truncate">
-                      میانگین وزنی:{' '}
+                      {comparativeHighlights.topQuality ? 'میانگین وزنی ' : 'دو درس، هرکدام دو روز ارزیابی '}
                       <strong className="text-purple-700 dark:text-purple-300">
                         {comparativeHighlights.topQuality &&
                         comparativeHighlights.topQuality.weightedQuality0To10 !== null
@@ -1706,7 +1582,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                       <Target className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
                     </div>
                     <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 tabular-nums truncate">
-                      از مجموع {formatDurationPrimePersian(periodOverview.totalStudyMinutes)} مطالعه کل دروس
+                      از مجموع {formatDurationPrimePersian(totalStudyMinutes)} مطالعه کل دروس
                     </div>
                   </div>
 
@@ -1892,7 +1768,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                             data={[
                               {
                                 name: 'امتیاز عملکرد (از ۱۰۰)',
-                                value: singleSubjectSummary.performanceScore0To100 ?? 0,
+                                value: singleSubjectSummary.performanceScore0To100,
                                 color: '#10b981',
                               },
                               {
@@ -1902,7 +1778,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                               },
                               {
                                 name: 'کیفیت یادگیری (×۱۰)',
-                                value: (singleSubjectSummary.weightedQuality0To10 ?? 0) * 10,
+                                value: singleSubjectSummary.weightedQuality0To10 === null ? null : singleSubjectSummary.weightedQuality0To10 * 10,
                                 color: '#9333ea',
                               },
                             ]}
@@ -1998,7 +1874,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                       {/* Mobile Compact 2-Line Cards */}
                       <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
                         {singleSubjectSummary.unitBreakdown.map((u) => (
-                          <div key={u.unitTitle} className="p-3.5 space-y-1.5 text-xs tabular-nums">
+                          <div key={u.id} className="p-3.5 space-y-1.5 text-xs tabular-nums">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-black text-slate-900 dark:text-white truncate">
                                 {u.unitTitle}
@@ -2060,7 +1936,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           </thead>
                           <tbody className="divide-y divide-slate-200 dark:divide-slate-800 tabular-nums">
                             {singleSubjectSummary.unitBreakdown.map((u) => (
-                              <tr key={u.unitTitle}>
+                              <tr key={u.id}>
                                 <td className="py-3.5 px-5 font-bold text-slate-900 dark:text-white">
                                   {u.unitTitle}
                                 </td>

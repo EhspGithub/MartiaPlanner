@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.37.1';
+export const APP_VERSION = '1.38.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.38.0',
+    tag: 'v1.38.0',
+    title: 'گزارش روزانه و مقایسهٔ دقیق‌تر درس‌ها و فصل‌ها',
+    changes: [
+      'جمع‌بندی عملکرد روز با پیشنهاد مطالعه و نمایش تغییر کیفیت خودارزیابی فصل‌ها',
+      'اصلاح امتیاز تمرین بدون هدف، XP باکس‌های بدون فعالیت و اثر برنامه‌های آینده',
+      'هماهنگی راهنمای محاسبات با گزارش‌ها و بهبود بارگذاری و کش نسخهٔ وب',
+    ],
+  },
   {
     version: '1.37.1',
     tag: 'v1.37.1',

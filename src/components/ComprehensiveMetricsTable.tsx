@@ -154,7 +154,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       relatedToFa: [
         'درصد زمان واقعی به پیش‌بینی (R_time%)',
         'شاخص تحقق زمان مطالعه (T)',
-        'شاخص کیفیت یادگیری وزنی (L و Q_w)',
+        'شاخص کیفیت خودارزیابی وزنی (L و Q_w)',
         'امتیاز تجربه زمان مطالعه (XP_time)',
         'نسبت تحقق برنامه درسی روز (F_d)',
         'سهم مطالعه از ظرف زمانی (S_study%)',
@@ -276,7 +276,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
         'اگر N_target_ex > 0 آنگاه Q = min(100, round((N_ex ÷ N_target_ex) × 100)) ؛ در غیر این صورت Q = null',
       influencingFactorsFa: [
         'N_ex : مجموع تعداد تمرین‌ها و تست‌های حل‌شده واقعی در روز یا درس',
-        'N_target_ex : مجموع تعداد تست/تمرین هدف تعریف‌شده برای فعالیت‌های درسی',
+        'N_target_ex : مجموع تعداد تست/تمرین هدف تعریف‌شده برای باکس‌های درسی. هدف عددی مستقل روز در این مخرج وارد نمی‌شود.',
       ],
       relatedToFa: [
         'امتیاز ترکیبی عملکرد آموزشی روزانه (E)',
@@ -317,7 +317,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       titleFa: 'شاخص کیفیت یادگیری وزنی (۰ تا ۱۰) و مقیاس صدتایی آن (L)',
       symbol: 'Q_w (0..10) و L (0..100)',
       definitionAndPurposeFa:
-        'میانگین وزنی کیفیت یادگیری جلسات مطالعه را بر اساس مدت زمان واقعی هر جلسه محاسبه می‌کند. وزن‌دهی با زمان واقعی باعث می‌شود یک جلسه ۱۲۰ دقیقه‌ای عمیق، اثر واقعی‌تری نسبت به یک مرور ۱۵ دقیقه‌ای داشته باشد. سپس با ضرب در ۱۰ به مقیاس ۰ تا ۱۰۰ (شاخص L) تبدیل می‌شود.',
+        'میانگین وزنی کیفیت یادگیری جلسات مطالعه را بر اساس مدت زمان واقعی هر جلسه محاسبه می‌کند. فقط جلسه‌هایی با زمان مثبت و نمرهٔ معتبر وارد میانگین می‌شوند. نمرهٔ صفر معتبر است. این نمره برآورد شخصی دانش‌آموز است. سپس با ضرب در ۱۰ به مقیاس ۰ تا ۱۰۰ (شاخص L) تبدیل می‌شود.',
       formulaFa:
         'Q_w = (Σ (q_i × m_i)) ÷ (Σ m_i)   |   L = min(100, max(0, round(Q_w × 10)))',
       influencingFactorsFa: [
@@ -444,7 +444,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       titleFa: 'امتیاز نهایی عملکرد روزانه (Final Daily Composite Score)',
       symbol: 'DS (یا S)',
       definitionAndPurposeFa:
-        'نمره جامع ۰ تا ۱۰۰ کارنامه روزانه دانش‌آموز که عملکرد آموزشی (E) را با خودکنترلی در سرگرمی‌های محدودشونده (C) ترکیب می‌کند. اگر در روزی هیچ فعالیت محدودشونده‌ای ثبت نشده باشد (C = null)، وزن به صورت خودکار نرمال شده و DS دقیقاً برابر E قرار می‌گیرد.',
+        'بدون E، امتیاز روز محاسبه نمی‌شود. نمره جامع ۰ تا ۱۰۰ کارنامه روزانه دانش‌آموز که عملکرد آموزشی (E) را با خودکنترلی در سرگرمی‌های محدودشونده (C) ترکیب می‌کند. اگر در روزی هیچ فعالیت محدودشونده‌ای ثبت نشده باشد (C = null)، وزن به صورت خودکار نرمال شده و DS دقیقاً برابر E قرار می‌گیرد.',
       formulaFa:
         'DS = round( (w_E × E + w_C × C) ÷ (w_E + w_C) )   [در حالت پایه: (0.80 × E) + (0.20 × C)]',
       influencingFactorsFa: [
@@ -779,7 +779,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       titleFa: 'امتیاز تلاش خام اختصاصی درس (Subject Raw Effort XP)',
       symbol: 'XP_raw,s',
       definitionAndPurposeFa:
-        'مجموع امتیاز تجربه خامی که دانش‌آموز صرفاً از فعالیت‌های ثبت‌شده مربوط به همان درس s کسب کرده است، به علاوه پاداش ویژه روزهای فعال مطالعه آن درس (D_active,s). این عدد پیش از اعمال ضریب عمق یادگیری (M_depth) محاسبه می‌شود.',
+        'برای XP درسی، باکس باید زمان واقعی یا تمرین ثبت‌شدهٔ مثبت داشته باشد. مجموع امتیاز تجربه خامی که دانش‌آموز صرفاً از فعالیت‌های ثبت‌شده مربوط به همان درس s کسب کرده است، به علاوه پاداش ویژه روزهای فعال مطالعه آن درس (D_active,s). این عدد پیش از اعمال ضریب عمق یادگیری (M_depth) محاسبه می‌شود.',
       formulaFa:
         `XP_raw,s = round2( N_comp,s×${coeffs.xpCompletedActivity} + N_part,s×${coeffs.xpPartialActivity} + (M_study,s÷${coeffs.xpStudyMinutesDivisor}) + N_ex,s×${coeffs.xpExerciseUnit} + Σ(q_{i,s}×${coeffs.xpQualityPointMultiplier}) + D_active,s×${coeffs.xpSubjectActiveDayBonus} )`,
       influencingFactorsFa: [
@@ -807,8 +807,8 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       formulaFa:
         'Mastery_s = (w_{M,Q}×(Q_{w,s}÷10) + w_{M,E}×(E_s÷100) + w_{M,Task}×TaskRatio_s + w_{M,Cons}×min(1, D_active,s÷D_{cap,s})) ÷ Σw',
       influencingFactorsFa: [
-        `Q_{w,s} ÷ 10 : کیفیت وزنی نرمال درس (با وزن فعلی ${coeffs.subjectMasteryQualityWeightPct}٪)`,
-        `E_s ÷ 100 : امتیاز آموزشی نرمال درس (با وزن فعلی ${coeffs.subjectMasteryEduWeightPct}٪)`,
+        `Q_{w,s} ÷ 10 (در نبود کیفیت معتبر، ۰٫۵۵) : کیفیت وزنی نرمال درس (با وزن فعلی ${coeffs.subjectMasteryQualityWeightPct}٪)`,
+        `E_s ÷ 100 (در نبود امتیاز آموزشی، ۰٫۵) : امتیاز آموزشی نرمال درس (با وزن فعلی ${coeffs.subjectMasteryEduWeightPct}٪)`,
         `TaskRatio_s : نسبت تکمیل باکس‌های درس (با وزن فعلی ${coeffs.subjectMasteryTaskWeightPct}٪)`,
         `min(1, D_active,s ÷ ${coeffs.subjectConsistencyMaxDaysCap}) : عامل استمرار روزهای فعال (با وزن فعلی ${coeffs.subjectMasteryConsistencyWeightPct}٪)`,
       ],
@@ -826,16 +826,16 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       titleFa: 'ضریب عمق یادگیری درس / ضریب اثربخشی (Learning Depth / Effectiveness Multiplier)',
       symbol: 'M_depth (یا EffectivenessMultiplier)',
       definitionAndPurposeFa:
-        'ضریب تعدیل کیفی درس که در کد برنامه با نام effectivenessMultiplier و در راهنما با نماد M_depth شناخته می‌شود (هر دو دقیقاً یک متغیر واحد هستند). تلاش خام درس (XP_raw,s) در این ضریب ضرب می‌شود تا مطالعه باکیفیت و مستمر تا ۲۵٪ پاداش مضاعف بگیرد (سقف ۱٫۲۵) و مطالعه سطحی یا رهاشده تعدیل شود. اگر کیفیت وزنی درس کمتر از حد نصاب (۴ از ۱۰) باشد، ضریب جریمه مطالعه سطحی (γ_shallow = 0.65) نیز در آن ضرب می‌شود.',
+        'این ضریب بر امتیاز تجربهٔ درس اثر می‌گذارد و درصد تسلط به فصل نیست. کیفیت، خودارزیابی دانش‌آموز در جلسه‌های دارای زمان مثبت است. ضریب مطالعهٔ سطحی جداگانه فقط به امتیاز روزهای کم‌کیفیت اعمال می‌شود.',
       formulaFa:
-        `M_depth = round2( (${coeffs.subjectDepthBaseIntercept} + ${coeffs.subjectDepthSlope} × Mastery_s) × (Q_{w,s} < ${coeffs.effectiveDayMinQualityScore} ? ${coeffs.subjectShallowQualityPenaltyFactor} : 1) )`,
+        `M_depth = round2(${coeffs.subjectDepthBaseIntercept} + ${coeffs.subjectDepthSlope} × Mastery_s)`,
       influencingFactorsFa: [
         'Mastery_s : شاخص تسلط چهارعاملی درس (بین ۰ تا ۱)',
         `α_depth (${coeffs.subjectDepthBaseIntercept}) و β_depth (${coeffs.subjectDepthSlope}) : پایه و شیب خطی فرمول`,
-        `γ_shallow (${coeffs.subjectShallowQualityPenaltyFactor}) : ضریب تعدیل مطالعه سطحی در صورت Q_{w,s} < ${coeffs.effectiveDayMinQualityScore}`,
+        `γ_shallow (${coeffs.subjectShallowQualityPenaltyFactor}) : ضریب تعدیل مطالعه سطحی برای روز دارای کیفیت معتبر Q_{w,s,d} < ${coeffs.effectiveDayMinQualityScore}`,
       ],
       relatedToFa: [
-        'XP ناخالص درس (XP_gross,s = XP_raw,s × M_depth)',
+        'XP ناخالص درس (XP_gross,s = Σ round2(XP_raw,s,d × M_depth × γ_d))',
         'XP مثبت روزانه درس در دفتر کل درس',
         'XP خالص درس (XP_net,s)',
       ],
@@ -854,7 +854,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       definitionAndPurposeFa:
         'حساب مستقل امتیاز و سطح هر درس: ابتدا تلاش خام درس در ضریب عمق یادگیری ضرب شده و XP ناخالص درس (XP_gross,s) را می‌سازد. سپس به ازای هر روز گذشته که آن درس برنامه داشته ولی نوبت مطالعه آن مؤثر نبوده است، جریمه اختصاصی آن درس (Penalty_{s,d}) محاسبه و کسر می‌شود تا XP خالص درس (XP_net,s) و مرحله ۱ تا ۳۹ آن درس (در مقیاس ۰ تا ۲٬۰۰۰ XP) تعیین گردد.',
       formulaFa:
-        'XP_gross,s = round2(XP_raw,s × M_depth) | Penalty_{s,d} = round2(B_s × r_s(k_s) × (1 - F_{s,d})) | XP_net,s = max(0, XP_gross,s - Σ Penalty_{s,d})',
+        'XP_gross,s = Σ round2(XP_raw,s,d × M_depth × γ_d) | Penalty_{s,d} = round2(B_s × r_s(k_s) × (1 - F_{s,d})) | XP_net,s = max(0, XP_gross,s - Σ Penalty_{s,d})',
       influencingFactorsFa: [
         `B_s = clamp(AvgSessionXP_s × ${coeffs.subjectBasePenaltyRatePct / 100}, ${coeffs.subjectBasePenaltyMinXp}, ${coeffs.subjectBasePenaltyMaxXp}) : جریمه پایه هر نوبت ازدست‌رفته درس`,
         `r_s(k_s) = min(${coeffs.subjectStreakEscalationCap}, 1 + ${coeffs.subjectStreakEscalationStep}×(k_s - 1)) : ضریب تشدید غیبت متوالی درس`,
@@ -867,7 +867,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
         'وضعیت پیوستگی مطالعه درس (ContinuityStatus)',
       ],
       exampleFa:
-        'اگر XP_raw,s = 28.50 و M_depth = 0.98 باشد: XP_gross,s = 27.93 XP. با کسر 0.36 XP بابت ۱ نوبت غیبت (B_s=0.60 × r_s=1.0 × 0.60)، XP خالص درس برابر XP_net,s = 27.57 XP (مرحله ۴: مس) می‌شود.',
+        'برای یک روز بدون تعدیل سطحی اگر XP_raw,s = 28.50 و M_depth = 0.98 باشد: XP_gross,s = 27.93 XP. با کسر 0.36 XP بابت ۱ نوبت غیبت (B_s=0.60 × r_s=1.0 × 0.60)، XP خالص درس برابر XP_net,s = 27.57 XP (مرحله ۴: مس) می‌شود.',
     },
 
     // =========================================================================
