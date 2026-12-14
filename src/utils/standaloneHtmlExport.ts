@@ -22,7 +22,7 @@
 
 import { APP_VERSION } from '../version.ts';
 import { api } from '../services/api.ts';
-import martiaIconUrl from '../assets/martia-icon.png?inline';
+import martiaIconUrl from '../assets/install-icon.png?inline';
 
 export interface StandaloneDownloadResult {
   fileName: string;

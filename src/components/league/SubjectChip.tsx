@@ -26,8 +26,7 @@ export const SubjectChip: React.FC<SubjectChipProps> = ({
   isOnDarkLevelCard = false,
   onSelect,
 }) => {
-  const stepLabel = progression.stageProgress.stageNameFa;
-  const tooltip = `${progression.subjectName} — ${stepLabel} (${progression.stageProgress.stageNameEn}) • ${toPersianDigits(
+  const tooltip = `${progression.subjectName} — ${progression.stageProgress.stageNameEn} • ${toPersianDigits(
     progression.subjectXp
   )} XP`;
 

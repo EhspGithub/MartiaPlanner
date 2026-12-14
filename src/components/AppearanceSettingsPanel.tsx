@@ -124,7 +124,7 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
                 <img
                   src={martiaIconUrl}
                   alt="لوگوی مارتیا پلنر"
-                  className="w-6 h-6 rounded-lg shrink-0 object-contain"
+                  className="w-8 h-8 shrink-0 object-contain"
                 />
                 <span className="text-xs font-black truncate" style={{ color: contrast.fgHex }}>
                   مارتیا پلنر

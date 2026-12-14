@@ -188,7 +188,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.38.0',
+          version: currentBackup?.version || '1.39.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -231,7 +231,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
             <img
               src={martiaIconUrl}
               alt="لوگوی رسمی مارتیا پلنر"
-              className="w-11 h-11 rounded-2xl object-contain shrink-0"
+              className="w-14 h-14 object-contain shrink-0"
             />
             <div>
               <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">

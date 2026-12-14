@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.38.0';
+export const APP_VERSION = '1.39.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.39.0',
+    tag: 'v1.39.0',
+    title: 'روند سکه‌ها و پیشرفت درسی',
+    changes: [
+      'نمایش موجودی و سکه‌های امروز در خانه و مقایسهٔ روزانه، هفتگی و ماهانهٔ XP و عملکرد درس‌ها',
+      'اصلاح موجودی کل با احتساب سوابق قدیمی، راهنمای شاخص‌ها و نمایش عددی مدت مطالعه',
+      'بهبود لیگ دروس، نشان اولویت، فهرست درس‌های پایه، لوگو و آیکون نصب',
+    ],
+  },
   {
     version: '1.38.0',
     tag: 'v1.38.0',

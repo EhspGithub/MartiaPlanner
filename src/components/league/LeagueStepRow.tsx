@@ -35,14 +35,14 @@ export const LeagueStepRow: React.FC<LeagueStepRowProps> = ({
 }) => {
   const stepTitle =
     stepNumber === 3
-      ? 'پله ۳ (استار)'
+      ? 'Star'
       : stepNumber === 2
-      ? 'پله ۲ (پلاس)'
-      : 'پله ۱ (پایه)';
+      ? 'Plus'
+      : 'Base';
 
   return (
     <div
-      className="flex items-center justify-between gap-2.5 py-2 min-h-[40px]"
+      className="flex items-center justify-between gap-2.5 py-2 min-h-[40px] lg:py-1 lg:min-h-[34px]"
       style={
         showBottomDivider
           ? { borderBottom: `1px solid ${dividerColor}` }

@@ -1967,10 +1967,10 @@ function resolve39StageProgress(
     nextStageNameFa: nextStage ? nextStage.stageNameFa : null,
     nextStepLabelFa: nextStage ? nextStage.stepLabelFa : null,
 
-    rankTitle: `${currentStage.stageNameFa} (${currentStage.honoraryTitle})`,
+    rankTitle: `${currentStage.stageNameEn} (${currentStage.honoraryTitle})`,
     nextRankTitle: nextStage
-      ? `${nextStage.stageNameEn} (${nextStage.stageNameFa})`
-      : 'تکمیل اوج اسطوره‌ای',
+      ? nextStage.stageNameEn
+      : 'بالاترین پله',
     rankBadgeEmoji:
       currentStage.stepNumber === 3
         ? '★'
@@ -2148,9 +2148,9 @@ export function evaluateGlobalXpLedger(
   }
 
   const plansByDate = new Map<string, DailyPlanItem[]>();
-  const start30d = addDaysISO(todayIso, -29);
+  // Level and balance use the entire ledger. Velocity windows are applied separately.
   for (const plan of uniquePlans(allTimePlans)) {
-    if (plan.plan_date < start30d || plan.plan_date > todayIso) continue;
+    if (plan.plan_date > todayIso) continue;
     const list = plansByDate.get(plan.plan_date);
     if (list) list.push(plan);
     else plansByDate.set(plan.plan_date, [plan]);
@@ -2201,26 +2201,18 @@ export function evaluateGlobalXpLedger(
       let eventType: XpLedgerEventType = 'xp_gain';
       let eventBadgeFa: XpLedgerHistoryEvent['eventBadgeFa'] = 'پاداش XP';
       let categoryType: XpLedgerHistoryEvent['categoryType'] = 'پاداش';
-      let reasonFa = `کسب +${toPersianDigits(earnedToday)} XP از ثبت عملکرد روزانه (${toPersianDigits(
-        dayXpBreakdown.completedCount
-      )} فعالیت کامل، ${formatDurationPrimePersian(dayXpBreakdown.actualStudyMinutes)} مطالعه)`;
+      let reasonFa = `${toPersianDigits(dayXpBreakdown.completedCount)} فعالیت کامل و ${formatDurationPrimePersian(dayXpBreakdown.actualStudyMinutes)} مطالعه`;
 
       if (stageAfter.level > stageBefore.level) {
         eventType = 'level_promotion';
         eventBadgeFa = 'ارتقای سطح';
         categoryType = 'ارتقا';
-        reasonFa = `صعود از سطح ${toPersianDigits(stageBefore.level)} (${
-          stageBefore.stageNameFa
-        }) به سطح ${toPersianDigits(stageAfter.level)} (${
-          stageAfter.stageNameFa
-        }) با کسب +${toPersianDigits(earnedToday)} XP`;
+        reasonFa = `با ${toPersianDigits(earnedToday)} سکه XP به سطح بالاتر رسیدی.`;
       } else if (stageAfter.stageNumber > stageBefore.stageNumber) {
         eventType = 'step_promotion';
         eventBadgeFa = 'ارتقای پله';
         categoryType = 'ارتقا';
-        reasonFa = `ارتقای پله از «${stageBefore.stageNameFa}» به «${stageAfter.stageNameFa}» (${
-          stageAfter.stepLabelFa
-        }) با کسب +${toPersianDigits(earnedToday)} XP`;
+        reasonFa = `با ${toPersianDigits(earnedToday)} سکه XP به پلهٔ بعد رسیدی.`;
       }
 
       historyEvents.push({
@@ -2365,16 +2357,8 @@ export function evaluateGlobalXpLedger(
     const unfulfilledPct = Math.round(unfulfilledRatioM * 100);
     const reasonFa =
       fulfillmentRatio === 0
-        ? `عدم ثبت عملکرد برای ${toPersianDigits(
-            studyPlans.length
-          )} برنامه درسی (${toPersianDigits(
-            consecutiveInactiveDays
-          )} روز متوالی وقفه؛ ضریب تشدید ×${toPersianDigits(multiplierR)})`
-        : `تحقق ناقص برنامه درسی (${toPersianDigits(
-            unfulfilledPct
-          )}٪ انجام‌نشده در روز ${toPersianDigits(
-            consecutiveInactiveDays
-          )} وقفه؛ ضریب ×${toPersianDigits(multiplierR)})`;
+        ? `برای ${toPersianDigits(studyPlans.length)} برنامهٔ درسی، فعالیتی ثبت نشد.`
+        : `${toPersianDigits(unfulfilledPct)}٪ از برنامهٔ درسی انجام نشد.`;
 
     const penaltyRecord: GlobalInactivityDayPenalty = {
       dateIso,
@@ -2430,11 +2414,7 @@ export function evaluateGlobalXpLedger(
       stageAfterNameFa: stageAfterPenalty.stageNameFa,
       stageAfterNameEn: stageAfterPenalty.stageNameEn,
       stepAfterLabelFa: stageAfterPenalty.stepLabelFa,
-      reasonFa: demotedStage
-        ? `تنزل از «${stageBeforePenalty.stageNameFa}» به «${stageAfterPenalty.stageNameFa}» به علت کسر ${toPersianDigits(
-            deductedXp
-          )} XP (${reasonFa})`
-        : `کسر ${toPersianDigits(deductedXp)} XP — ${reasonFa}`,
+      reasonFa,
       streakDays: consecutiveInactiveDays,
       multiplierR,
       unfulfilledRatioM,
@@ -2775,7 +2755,7 @@ export function calculateSubjectProgression(params: {
       let eventType: XpLedgerEventType = 'xp_gain';
       let eventBadgeFa: XpLedgerHistoryEvent['eventBadgeFa'] = 'پاداش XP';
       let categoryType: XpLedgerHistoryEvent['categoryType'] = 'پاداش';
-      let reasonFa = `کسب +${toPersianDigits(dayPositiveSubjectXp)} XP در درس «${subjectName}» (${formatDurationPrimePersian(
+      let reasonFa = `گرفتن ${toPersianDigits(dayPositiveSubjectXp)} سکه XP در درس «${subjectName}» (${formatDurationPrimePersian(
         dayActMins
       )} مطالعه)`;
 
@@ -2783,12 +2763,12 @@ export function calculateSubjectProgression(params: {
         eventType = 'level_promotion';
         eventBadgeFa = 'ارتقای سطح';
         categoryType = 'ارتقا';
-        reasonFa = `صعود سطح درس «${subjectName}» از ${stageBefore.stageNameFa} به ${stageAfter.stageNameFa}`;
+        reasonFa = `بالا رفتن سطح «${subjectName}» از ${stageBefore.stageNameEn} به ${stageAfter.stageNameEn}`;
       } else if (stageAfter.stageNumber > stageBefore.stageNumber) {
         eventType = 'step_promotion';
         eventBadgeFa = 'ارتقای پله';
         categoryType = 'ارتقا';
-        reasonFa = `ارتقای پله درس «${subjectName}» از ${stageBefore.stageNameFa} به ${stageAfter.stageNameFa}`;
+        reasonFa = `بالا رفتن پلهٔ «${subjectName}» از ${stageBefore.stageNameEn} به ${stageAfter.stageNameEn}`;
       }
 
       subjectHistoryEvents.push({
@@ -2932,7 +2912,7 @@ export function calculateSubjectProgression(params: {
       stageAfterNameEn: stageAfterPenalty.stageNameEn,
       stepAfterLabelFa: stageAfterPenalty.stepLabelFa,
       reasonFa: demotedStage
-        ? `تنزل از «${stageBeforePenalty.stageNameFa}» به «${stageAfterPenalty.stageNameFa}» به علت کسر ${toPersianDigits(
+        ? `پایین آمدن از «${stageBeforePenalty.stageNameEn}» به «${stageAfterPenalty.stageNameEn}» به علت کسر ${toPersianDigits(
             deductedSubjXp
           )} XP (${baseReasonFa})`
         : `کسر ${toPersianDigits(deductedSubjXp)} XP — ${baseReasonFa}`,
@@ -3160,7 +3140,7 @@ export interface XpVelocityAndProgressAnalysis {
 
   hasPerformanceDropWarning: boolean;
   warningHeadlinePersian: string | null;
-  recoveryChallengeTextPersian: string;
+  recoveryChallengeTextPersian: string | null;
 
   recent7DaysSeries: DailyHistoricalXpRecord[];
 }
@@ -3322,10 +3302,10 @@ export function analyzeXpVelocityAndProgress(params: {
         : 'stable';
     trendLabelPersian =
       trendDirection === 'ascending'
-        ? 'شروع پرقدرت و صعودی 🚀'
+        ? 'شروع خوبی داشتی'
         : trendDirection === 'descending'
-        ? 'کاهش ریتم و ثبت جریمه عدم فعالیت'
-        : 'پایدار (هفته اول ثبت)';
+        ? 'این هفته سکه از دست دادی'
+        : 'اولین هفتهٔ ثبت فعالیت';
     trendBadgeTone =
       trendDirection === 'ascending'
         ? 'emerald'
@@ -3342,19 +3322,19 @@ export function analyzeXpVelocityAndProgress(params: {
     );
     if (velocityDeltaPercent >= 12 && missedPlannedDays7d <= 1) {
       trendDirection = 'ascending';
-      trendLabelPersian = `صعودی (+${toPersianDigits(velocityDeltaPercent)}٪ نسبت به هفته قبل)`;
+      trendLabelPersian = `${toPersianDigits(velocityDeltaPercent)}٪ بیشتر از هفتهٔ قبل`;
       trendBadgeTone = 'emerald';
     } else if (velocityDeltaPercent <= -15 || penalty7dTotal > 0) {
       trendDirection = 'descending';
       trendLabelPersian =
         penalty7dTotal > 0
-          ? `افت سرعت و کسر ${toPersianDigits(penalty7dTotal)} XP جریمه وقفه`
-          : `کاهش ریتم (${toPersianDigits(Math.abs(velocityDeltaPercent))}٪ کمتر از هفته قبل)`;
+          ? `کسر ${toPersianDigits(penalty7dTotal)} سکه XP`
+          : `${toPersianDigits(Math.abs(velocityDeltaPercent))}٪ کمتر از هفتهٔ قبل`;
       trendBadgeTone = 'amber';
     } else {
       trendDirection = 'stable';
       const sign = velocityDeltaPercent > 0 ? '+' : '';
-      trendLabelPersian = `پایدار و متعادل (${sign}${toPersianDigits(velocityDeltaPercent)}٪)`;
+      trendLabelPersian = `تقریباً مثل قبل (${sign}${toPersianDigits(velocityDeltaPercent)}٪)`;
       trendBadgeTone = 'indigo';
     }
   }
@@ -3400,9 +3380,8 @@ export function analyzeXpVelocityAndProgress(params: {
       : 100;
 
   let alignmentStatus: XpEducationalAlignment = 'building_baseline';
-  let alignmentTitlePersian = 'در حال تکمیل داده‌های هم‌سنجی رشد';
-  let alignmentDescriptionPersian =
-    'با ثبت مستمر زمان مطالعه، تمرین و نمره کیفیت یادگیری، هم‌راستایی سرعت کسب XP با پیشرفت واقعی تحصیلی تحلیل می‌شود.';
+  let alignmentTitlePersian = 'این هفته چطور پیش رفتی؟';
+  let alignmentDescriptionPersian = 'زمان مطالعه، تمرین و کیفیت یادگیری‌ات را ثبت کن تا نتیجه را ببینی.';
 
   if (activeDays7d >= 1 && avgEducationalScore7d !== null) {
     const isQualityLow = avgLearningQuality7d !== null && avgLearningQuality7d < 6.5;
@@ -3411,55 +3390,31 @@ export function analyzeXpVelocityAndProgress(params: {
 
     if ((isQualityLow || isScoreELow || isNonStudyHeavy) && xp7dTotal >= 15) {
       alignmentStatus = 'superficial_xp_warning';
-      alignmentTitlePersian = 'هشدار رشد ظاهری XP بدون عمق کافی یادگیری';
-      alignmentDescriptionPersian = `با وجود کسب ${toPersianDigits(
-        xp7dTotal
-      )} XP مثبت در ۷ روز اخیر، شاخص عملکرد آموزشی واقعی (${toPersianDigits(
-        avgEducationalScore7d
-      )} از ۱۰۰)${
-        avgLearningQuality7d !== null
-          ? ` و کیفیت یادگیری (${toPersianDigits(avgLearningQuality7d)} از ۱۰)`
-          : ''
-      } نشان می‌دهد بخشی از امتیازها از تیک‌زدن فعالیت‌ها بدون ساعت مطالعه عمیق یا حل تست کافی حاصل شده است.`;
+      alignmentTitlePersian = 'این هفته چقدر یاد گرفتی؟';
+      alignmentDescriptionPersian = 'یک سؤال را بدون کتاب حل کن و پاسخت را بررسی کن.';
     } else if (trendDirection === 'descending' && (avgEducationalScore7d < 75 || penalty7dTotal > 0)) {
       alignmentStatus = 'simultaneous_drop';
-      alignmentTitlePersian = 'کاهش هم‌زمان سرعت XP و استمرار مطالعه';
-      alignmentDescriptionPersian = `در ۷ روز اخیر به دلیل ${toPersianDigits(
-        missedPlannedDays7d
-      )} روز عدم تحقق برنامه درسی${
-        penalty7dTotal > 0 ? ` و کسر ${toPersianDigits(penalty7dTotal)} XP جریمه عدم فعالیت` : ''
-      }، سرعت رشد و شاخص آموزشی (${toPersianDigits(
-        avgEducationalScore7d
-      )} از ۱۰۰) کاهش یافته است؛ ثبت یک جلسه مطالعه مؤثر امروز زنجیره جریمه را متوقف می‌کند.`;
+      alignmentTitlePersian = 'وقت برگشتن به برنامه است';
+      alignmentDescriptionPersian = 'از یک بخش کوتاه و ساده شروع کن.';
     } else if (
       avgEducationalScore7d >= 78 &&
       (avgLearningQuality7d === null || avgLearningQuality7d >= 7.5) &&
       activeDays7d < 4
     ) {
       alignmentStatus = 'quality_steady_low_volume';
-      alignmentTitlePersian = 'کیفیت یادگیری عالی، نیازمند پیوستگی روزانه بیشتر';
-      alignmentDescriptionPersian = `کیفیت مطالعه شما در روزهای فعال بسیار مطلوب است (شاخص آموزشی ${toPersianDigits(
-        avgEducationalScore7d
-      )} از ۱۰۰)، اما افزایش تعداد روزهای فعال هفته، از جریمه عدم استمرار جلوگیری کرده و سرعت صعود به مرحله بعدی را دوچندان می‌کند.`;
+      alignmentTitlePersian = 'در روزهای مطالعه خوب پیش رفتی';
+      alignmentDescriptionPersian = 'سعی کن در روزهای بیشتری از هفته، حتی کوتاه، درس بخوانی.';
     } else {
       alignmentStatus = 'synergistic_growth';
-      alignmentTitlePersian = 'رشد اصیل و هم‌راستای XP با پیشرفت واقعی تحصیلی';
-      alignmentDescriptionPersian = `سرعت کسب XP شما کاملاً متکی بر مطالعه باکیفیت (شاخص آموزشی ${toPersianDigits(
-        avgEducationalScore7d
-      )} از ۱۰۰${
-        avgLearningQuality7d !== null
-          ? ` و کیفیت ${toPersianDigits(avgLearningQuality7d)} از ۱۰`
-          : ''
-      }) است و رشد واقعی علمی شما را بازتاب می‌دهد.`;
+      alignmentTitlePersian = 'نتیجهٔ مطالعه‌ات در این هفته';
+      alignmentDescriptionPersian = avgLearningQuality7d === null
+        ? 'بعد از هر جلسه به یادگیری‌ات از ۱۰ نمره بده.'
+        : `به یادگیری‌ات به‌طور میانگین ${toPersianDigits(avgLearningQuality7d)} از ۱۰ دادی. برای مرور، یک نکته را بدون کتاب توضیح بده.`;
     }
   } else if (missedPlannedDays7d >= 1 && penalty7dTotal > 0) {
     alignmentStatus = 'simultaneous_drop';
-    alignmentTitlePersian = 'توقف مطالعه و اعمال جریمه عدم استمرار';
-    alignmentDescriptionPersian = `در ۷ روز اخیر ${toPersianDigits(
-      missedPlannedDays7d
-    )} روز برنامه‌ریزی درسی بدون ثبت عملکرد باقی مانده و ${toPersianDigits(
-      penalty7dTotal
-    )} XP از حساب سطح کل کسر شده است.`;
+    alignmentTitlePersian = 'برنامهٔ درسی‌ات جا مانده';
+    alignmentDescriptionPersian = 'از یک برنامهٔ کوتاه شروع کن.';
   }
 
   const effectivePaceForPrediction = Math.max(
@@ -3470,23 +3425,18 @@ export function analyzeXpVelocityAndProgress(params: {
 
   let estimatedDaysToNextLevel: number | null = null;
   let estimatedNextLevelTextPersian =
-    'با ثبت اولین فعالیت امروز، زمان رسیدن به پله بعد محاسبه می‌شود';
+    'هنوز اطلاعات کافی نداریم';
 
   if (levelProgress.isMaxStage) {
     estimatedDaysToNextLevel = 0;
     estimatedNextLevelTextPersian =
-      'بالاترین مرحله سیستم (Black Diamond Star) تکمیل شده است 🏆';
+      'به Black Diamond Star رسیدی!';
   } else if (effectivePaceForPrediction >= 1.5) {
     estimatedDaysToNextLevel = Math.max(
       1,
       Math.ceil(levelProgress.xpRemainingToNextLevel / effectivePaceForPrediction)
     );
-    const nextLabel = levelProgress.nextStageNameEn
-      ? `${levelProgress.nextStageNameEn} (${levelProgress.nextStageNameFa})`
-      : 'مرحله بعد';
-    estimatedNextLevelTextPersian = `با ریتم فعلی: حدود ${toPersianDigits(
-      estimatedDaysToNextLevel
-    )} روز تا ${nextLabel}`;
+    estimatedNextLevelTextPersian = `حدود ${toPersianDigits(estimatedDaysToNextLevel)} روز تا ${levelProgress.nextStageNameEn || "پلهٔ بعد"}`;
   }
 
   const hasPerformanceDropWarning =
@@ -3498,24 +3448,13 @@ export function analyzeXpVelocityAndProgress(params: {
 
   let warningHeadlinePersian: string | null = null;
   if (globalLedger.hasActiveDemotion && globalLedger.latestDemotionEvent) {
-    warningHeadlinePersian = `هشدار پسرفت سطح: به دلیل عدم فعالیت مستمر و کسر ${toPersianDigits(
-      globalLedger.totalPenaltyXp
-    )} XP، رتبه شما از «${globalLedger.latestDemotionEvent.stageBeforeNameFa}» به «${
-      globalLedger.currentStageProgress.stageNameFa
-    }» تنزل یافته است.`;
+    warningHeadlinePersian = `سطحت از ${globalLedger.latestDemotionEvent.stageBeforeNameEn} به ${globalLedger.currentStageProgress.stageNameEn} رسید.`;
   } else if (penalty7dTotal > 0) {
-    warningHeadlinePersian = `در ۷ روز اخیر به دلیل ${toPersianDigits(
-      missedPlannedDays7d
-    )} روز عدم تحقق برنامه آموزشی، مجموعاً ${toPersianDigits(
-      penalty7dTotal
-    )} XP جریمه عدم استمرار کسر شده است.`;
+    warningHeadlinePersian = `این هفته ${toPersianDigits(penalty7dTotal)} سکه XP از دست دادی چون بخشی از برنامه‌ات انجام نشد.`;
   } else if (alignmentStatus === 'superficial_xp_warning') {
-    warningHeadlinePersian =
-      'برای تثبیت ارتقای سطح و جلوگیری از افت کیفیت، زمان مطالعه عمیق و حل تست را در اولویت قرار دهید.';
+    warningHeadlinePersian = alignmentDescriptionPersian;
   } else if (trendDirection === 'descending') {
-    warningHeadlinePersian = `سرعت پیشرفت هفتگی شما کاهش یافته است (${toPersianDigits(
-      activeDays7d
-    )} روز فعال در ۷ روز اخیر).`;
+    warningHeadlinePersian = 'این هفته کمتر از هفتهٔ قبل سکه XP گرفتی.';
   }
 
   const targetRecoveryStudyMins = 60;
@@ -3526,17 +3465,9 @@ export function analyzeXpVelocityAndProgress(params: {
       targetRecoveryTests * vCoeffs.xpExerciseUnit +
       8 * vCoeffs.xpQualityPointMultiplier
   ); // 10.8 XP at default coefficients
-  const nextGoalName =
-    levelProgress.nextStageNameEn || levelProgress.stageNameEn;
   const recoveryChallengeTextPersian = hasPerformanceDropWarning
-    ? `گام جبران و شکستن زنجیره جریمه: با تکمیل حداقل ۵۰٪ برنامه درسی امروز یا ۱ باکس مطالعه ${toPersianDigits(
-        targetRecoveryStudyMins
-      )} دقیقه‌ای با کیفیت +۸ و حل ${toPersianDigits(
-        targetRecoveryTests
-      )} تست، زنجیره عدم فعالیت صفر شده و حدود +${toPersianDigits(
-        recoveryChallengeXp
-      )} XP برای بازگشت به «${nextGoalName}» کسب می‌کنید.`
-    : `گام طلایی ادامه مسیر: حفظ پیوستگی روزانه و ثبت حداقل ۱ باکس مطالعه عمیق برای صعود سریع‌تر به «${nextGoalName}».`;
+    ? `پیشنهاد امروز برای حدود ${toPersianDigits(recoveryChallengeXp)} سکه XP، یک جلسهٔ کامل ${formatDurationPrimePersian(targetRecoveryStudyMins)} با کیفیت ۸ از ۱۰ و ${toPersianDigits(targetRecoveryTests)} تمرین است.`
+    : null;
 
   const result: XpVelocityAndProgressAnalysis = {
     todayXp,

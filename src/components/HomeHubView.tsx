@@ -1,3 +1,6 @@
+import { api } from '../services/api.ts';
+import { evaluateGlobalXpLedger, ANALYTICS_COEFFICIENTS_CHANGED_EVENT } from '../utils/analyticsEngine.ts';
+import { toPersianDigits } from '../utils/jalali.ts';
 import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronLeft, Sparkles } from 'lucide-react';
 import {
@@ -19,10 +22,11 @@ import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import { BannerIllustration3D, PASTEL_TONE_CLASS } from './ui/DesignPrimitives.tsx';
 
 interface HomeHubViewProps {
+  refreshTrigger: number;
   onSelectMenu: (menu: CoreSectionMenu) => void;
 }
 
-export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
+export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu, refreshTrigger }) => {
   const [profile, setProfile] = useState<StudentProfile>(() => loadStudentProfile());
   const [quoteRevision, setQuoteRevision] = useState<number>(0);
 
@@ -41,6 +45,19 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
   }, []);
 
   const todayIso = getTodayISO();
+  const [coins, setCoins] = useState<{total:number; today:number} | null>(null);
+  useEffect(() => {
+    let current = true;
+    const refresh = () => api.getPlansByRange('2020-01-01', todayIso).then(plans => {
+      if (!current) return;
+      const ledger = evaluateGlobalXpLedger(plans, todayIso);
+      const today = ledger.historyEvents.find(e => e.dateIso === todayIso && e.xpDelta > 0);
+      setCoins({total: ledger.currentStageProgress.allTimeXp, today: today?.xpDelta ?? 0});
+    }).catch(() => { if (current) setCoins(null); });
+    refresh();
+    window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, refresh);
+    return () => { current = false; window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, refresh); };
+  }, [todayIso, refreshTrigger]);
   const dailyQuote = useMemo(() => {
     void quoteRevision;
     return getDailyMotivationalQuoteObject(todayIso);
@@ -63,7 +80,13 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu }) => {
           <p className="text-xs md:text-[15px] font-semibold leading-relaxed text-white/95 line-clamp-2 max-w-xl" title={bannerSubtitle}>
             {bannerSubtitle}
           </p>
-          <button
+          <button type="button" onClick={() => onSelectMenu('dashboard')}
+          className="flex w-fit items-center gap-2 md:gap-4 rounded-2xl bg-black/20 border border-white/25 px-2 md:px-4 py-1.5 text-[11px] md:text-sm font-bold hover:bg-black/30">
+          <MartiaIcon3D name="coin" size={30} />
+          <span>موجودی XP <b className="block md:inline text-amber-200 text-base md:text-xl">{coins ? toPersianDigits(coins.total) : '—'}</b></span>
+          <span className="border-r border-white/30 pr-2 md:pr-4">امروز <b className="block md:inline text-amber-200 text-base md:text-xl">{coins ? toPersianDigits(coins.today) : '—'}</b></span>
+        </button>
+        <button
             type="button"
             onClick={() => onSelectMenu('planner')}
             className="inline-flex items-center gap-2 rounded-full bg-white text-slate-900 hover:bg-white/90 px-4 md:px-6 min-h-10 md:min-h-11 text-xs md:text-sm font-black cursor-pointer"

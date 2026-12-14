@@ -20,7 +20,6 @@ import {
   Search,
   SearchX,
   Settings2,
-  Filter,
   Library,
 } from 'lucide-react';
 import type { Subject, SubjectUnit } from '../types.ts';
@@ -39,6 +38,7 @@ import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 
 interface SubjectsViewProps {
+  studentGrade: string;
   subjects: Subject[];
   onRefreshBootstrap: () => Promise<void>;
   licenseState?: ActiveLicenseState;
@@ -46,6 +46,11 @@ interface SubjectsViewProps {
 }
 
 const GRADE_OPTIONS = [...GRADE_LEVEL_OPTIONS];
+
+function matchingGrade(value: string) {
+  const grade = normalizePersianText(value).replace(/^پایه\s+/, '');
+  return GRADE_OPTIONS.find(option => option === grade || option === grade + ' ابتدایی') ?? value;
+}
 const UNIT_TYPE_OPTIONS = ['درس', 'فصل', 'پودمان', 'بخش'];
 
 function normalizePersianChar(ch: string): string {
@@ -155,6 +160,7 @@ function getTextbookVisual(name: string) {
 }
 
 export const SubjectsView: React.FC<SubjectsViewProps> = ({
+  studentGrade: profileGrade,
   subjects,
   onRefreshBootstrap,
   licenseState,
@@ -175,7 +181,6 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   // Quick Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
-  const [gradeFilter, setGradeFilter] = useState<'all' | string>('all');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Keyboard shortcut: Ctrl+K or / to quickly focus search input, Esc to clear
@@ -203,18 +208,14 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Profiles imported from older files may omit the primary school suffix.
+  const studentGrade = matchingGrade(profileGrade);
   // Filtered Subjects Logic (searches name, grade level, and all internal chapters/units)
   const filteredSubjects = useMemo(() => {
     const normQuery = normalizePersianText(searchQuery);
 
     return subjects.filter((subj) => {
-      // Grade filter check
-      if (gradeFilter !== 'all' && subj.grade_level !== gradeFilter) {
-        return false;
-      }
-
-      // If no search query, match all in this grade
-      if (!normQuery) return true;
+      if (!normQuery) return matchingGrade(subj.grade_level) === studentGrade;
 
       // Match subject name
       if (normalizePersianText(subj.name).includes(normQuery)) {
@@ -244,7 +245,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
       return hasMatchingBook;
     });
-  }, [subjects, searchQuery, gradeFilter]);
+  }, [subjects, searchQuery, studentGrade]);
 
   // Auto-sync selected subject when filtering so active details pane immediately updates
   useEffect(() => {
@@ -261,7 +262,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   // New Subject Form State
   const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
   const [newSubjectName, setNewSubjectName] = useState('');
-  const [newSubjectGrade, setNewSubjectGrade] = useState('هشتم');
+  const [newSubjectGrade, setNewSubjectGrade] = useState(studentGrade);
   const [newSubjectUnitType, setNewSubjectUnitType] = useState('درس');
   const [newSubjectInitialUnits, setNewSubjectInitialUnits] = useState(
     'درس اول\nدرس دوم\nدرس سوم\nدرس چهارم'
@@ -302,7 +303,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const [editBookTitle, setEditBookTitle] = useState('');
 
   const activeSubject =
-    subjects.find((s) => s.id === selectedSubjectId) || subjects[0] || null;
+    filteredSubjects.find((s) => s.id === selectedSubjectId) || filteredSubjects[0] || null;
 
   // Reset book editing state when switching activeSubject
   useEffect(() => {
@@ -314,7 +315,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   const handleStartEditingSubject = (subj: Subject) => {
     setEditingSubjectId(subj.id);
     setEditSubjectName(subj.name);
-    setEditSubjectGrade(subj.grade_level);
+    setEditSubjectGrade(matchingGrade(subj.grade_level));
     setEditSubjectUnitType(subj.unit_type_label);
     setSelectedSubjectId(subj.id);
   };
@@ -368,6 +369,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
       });
 
       await onRefreshBootstrap();
+      setSearchQuery(newSubjectGrade === studentGrade ? '' : newSubjectName.trim());
       setSelectedSubjectId(created.id);
       setShowAddSubjectModal(false);
       setNewSubjectName('');
@@ -467,6 +469,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         grade_level: editSubjectGrade,
         unit_type_label: editSubjectUnitType,
       });
+      if (editSubjectGrade !== studentGrade || searchQuery.trim()) setSearchQuery(editSubjectName.trim());
       setEditingSubjectId(null);
       await onRefreshBootstrap();
     } catch (err: any) {
@@ -596,6 +599,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   }
                   return;
                 }
+                setNewSubjectGrade(studentGrade);
                 setNewSubjectName(searchQuery.trim());
                 setNewSubjectUnitType('درس');
                 setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
@@ -646,13 +650,13 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
         {/* Right Column: Subjects List with Quick Search */}
         <div className="lg:col-span-5 mp-card rounded-[24px] overflow-hidden">
           {/* Card Header & Counter */}
-          <div className="px-5 py-3.5 border-b border-[var(--mp-border)] flex items-center justify-between">
+          <div className="px-5 py-3.5 border-b border-[var(--mp-border)] flex items-center justify-between flex-wrap gap-1">
             <h2 className="text-sm font-black text-[var(--mp-ink-primary)] flex items-center gap-2">
               <MartiaIcon3D name="books" size={26} />
               <span>کتاب‌های درسی من</span>
             </h2>
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--mp-surface-tint)] dark:bg-[var(--mp-surface-soft)] text-[var(--mp-brand-600)] dark:text-violet-300 tabular-nums">
-              {toPersianDigits(filteredSubjects.length)} از {toPersianDigits(subjects.length)} کتاب
+              {searchQuery.trim() ? 'نتایج جستجو' : `پایهٔ ${studentGrade}`} · {toPersianDigits(filteredSubjects.length)} کتاب
             </span>
           </div>
 
@@ -665,7 +669,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="جستجوی سریع درس یا فصل... (Ctrl+K یا /)"
+                placeholder="جستجوی درس یا فصل در همهٔ پایه‌ها"
                 className="mp-input w-full rounded-xl pr-9.5 pl-20 py-2 text-xs placeholder:text-[var(--mp-ink-secondary)]"
               />
 
@@ -690,41 +694,6 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               </div>
             </div>
 
-            {/* Grade Quick Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="text-[11px] font-semibold text-[var(--mp-ink-secondary)] flex items-center gap-1 pl-1 shrink-0">
-                <Filter className="w-3 h-3" />
-                <span>پایه:</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setGradeFilter('all')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
- gradeFilter === 'all'
- ? 'mp-btn-primary text-white'
- : 'mp-btn-surface'
- }`}
-              >
-                همه ({toPersianDigits(subjects.length)})
-              </button>
-              {GRADE_OPTIONS.map((grade) => {
-                const count = subjects.filter((s) => s.grade_level === grade).length;
-                return (
-                  <button
-                    key={grade}
-                    type="button"
-                    onClick={() => setGradeFilter(grade)}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
- gradeFilter === grade
- ? 'mp-btn-primary text-white'
- : 'mp-btn-surface'
- }`}
-                  >
-                    پایه {grade} ({toPersianDigits(count)})
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Subjects List */}
@@ -736,24 +705,23 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 </div>
                 <div className="space-y-1">
                   <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    کتاب یا فصلی با عبارت «{searchQuery}» پیدا نشد
+                    {searchQuery.trim() ? `کتاب یا فصلی با عبارت «${searchQuery}» پیدا نشد` : `هنوز درسی برای پایهٔ ${studentGrade} ثبت نشده`}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    می‌توانید جستجو را پاک کنید یا این درس جدید را مستقیماً اضافه کنید.
+                    برای افزودن درس از «افزودن کتاب درسی جدید» استفاده کن.
                   </p>
                 </div>
                 <div className="flex items-center justify-center gap-2 pt-2">
-                  <button
+                  {searchQuery.trim() && <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
-                      setGradeFilter('all');
                       searchInputRef.current?.focus();
                     }}
                     className="px-3.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    پاک کردن فیلترها
-                  </button>
+                    پاک کردن جستجو
+                    </button>}
                   {searchQuery.trim() && (
                     <button
                       type="button"
@@ -762,8 +730,8 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                           if (onOpenLicenseModal) onOpenLicenseModal('activate');
                           return;
                         }
+                        setNewSubjectGrade(studentGrade);
                         setNewSubjectName(searchQuery.trim());
-                        setNewSubjectGrade(gradeFilter !== 'all' ? gradeFilter : 'هشتم');
                         setNewSubjectUnitType('درس');
                         setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
                         setSubjectError(null);

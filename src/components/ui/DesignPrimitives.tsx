@@ -1,3 +1,4 @@
+import { MetricHelp, type HelpKey } from './MetricHelp';
 import React from 'react';
 import type { MartiaIcon3DId, PastelCardTone } from '../../config/icons3d.ts';
 import { MartiaIcon3D } from './MartiaIcon3D.tsx';
@@ -158,6 +159,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 
 export interface StatCardProps {
   label: string;
+  help?: HelpKey;
   value: React.ReactNode;
   sublabel?: React.ReactNode;
   icon3d: MartiaIcon3DId;
@@ -174,6 +176,7 @@ export interface StatCardProps {
  */
 export const StatCard: React.FC<StatCardProps> = ({
   label,
+  help,
   value,
   sublabel,
   icon3d,
@@ -195,21 +198,21 @@ export const StatCard: React.FC<StatCardProps> = ({
 
         {/* Text block */}
         <div className="min-w-0 flex-1 lg:flex-none lg:w-full space-y-0.5">
-          <div className="text-[11.5px] sm:text-[12px] font-bold text-[var(--mp-ink-secondary)] leading-tight truncate">
-            {label}
+          <div className="flex items-center lg:justify-center text-[11.5px] sm:text-[12px] font-bold text-[var(--mp-ink-secondary)] leading-tight">
+            {label}{help && <MetricHelp topic={help} label={label} />}
           </div>
-          <div className="text-[18px] sm:text-[21px] lg:text-[22px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight truncate">
+          <div className="text-[16px] sm:text-[19px] lg:text-[21px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight break-words">
             {value}
           </div>
           {sublabel && (
-            <div className="text-[10.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug truncate">
+            <div className="text-[10.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug">
               {sublabel}
             </div>
           )}
         </div>
 
         {/* Mobile left icon */}
-        <div className="lg:hidden shrink-0 flex items-center justify-center">
+        <div className="lg:hidden shrink-0 flex items-center justify-center max-[400px]:[&>*]:!size-8">
           <MartiaIcon3D name={icon3d} size={42} />
         </div>
       </div>
@@ -219,17 +222,17 @@ export const StatCard: React.FC<StatCardProps> = ({
   if (layout === 'horizontal') {
     return (
       <div
-        className={`${toneClass} rounded-[18px] px-3.5 py-3 flex items-center justify-between gap-2.5 text-right min-w-0 ${className}`}
+        className={`${toneClass} rounded-[18px] px-2.5 sm:px-3.5 py-3 flex items-center justify-between gap-1 sm:gap-2.5 text-right min-w-0 ${className}`}
       >
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="text-[11.5px] font-bold text-[var(--mp-ink-secondary)] truncate">
-            {label}
+          <div className="text-[11.5px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-snug">
+            {label}{help && <MetricHelp label={label} topic={help} />}
           </div>
-          <div className="text-[17px] sm:text-[19px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight truncate">
+          <div className="text-[16px] sm:text-[19px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight">
             {value}
           </div>
           {sublabel && (
-            <div className="text-[10.5px] font-semibold text-[var(--mp-ink-muted)] truncate">
+            <div className="text-[10.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug">
               {sublabel}
             </div>
           )}

@@ -509,7 +509,7 @@ export const WeeklySampleCalculationsReport: React.FC<
             <div className="text-[11px] text-indigo-200">زمان مطالعه واقعی / پیش‌بینی</div>
             <div className="text-base font-black mt-0.5">
               {toPersianDigits(periodSummary.totalStudyMinutes)} از{' '}
-              {toPersianDigits(periodSummary.totalPredictedStudyMinutes)} دقیقه
+              {formatDurationPrimePersian(periodSummary.totalPredictedStudyMinutes)}
             </div>
           </div>
           <div className="bg-white/10 rounded-xl p-2.5">
@@ -534,7 +534,7 @@ export const WeeklySampleCalculationsReport: React.FC<
           <div className="bg-white/10 rounded-xl p-2.5">
             <div className="text-[11px] text-indigo-200">XP خالص هفته و سطح کل</div>
             <div className="text-base font-black mt-0.5 text-cyan-300">
-              {toPersianDigits(xpLedger.netTotalXp)} XP ({levelProgress.stageNameFa})
+              {toPersianDigits(xpLedger.netTotalXp)} XP ({levelProgress.stageNameEn})
             </div>
           </div>
         </div>
@@ -649,7 +649,7 @@ export const WeeklySampleCalculationsReport: React.FC<
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
                           {toPersianDigits(d.actualStudyMinutes)} از{' '}
-                          {toPersianDigits(d.targetStudyMinutes)} دقیقه
+                          {formatDurationPrimePersian(d.targetStudyMinutes)}
                         </td>
                         <td className="py-2.5 px-2 font-black text-indigo-600 dark:text-indigo-400">
                           {toPersianDigits(d.studyTimeIndexT ?? 0)}٪
@@ -675,7 +675,7 @@ export const WeeklySampleCalculationsReport: React.FC<
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
                           {toPersianDigits(d.restrictedActualMinutes)} از{' '}
-                          {toPersianDigits(d.restrictedAllowedLoggedMinutes)} دقیقه (C=
+                          {formatDurationPrimePersian(d.restrictedAllowedLoggedMinutes)} (C=
                           {toPersianDigits(d.restrictedControlIndexC ?? 100)}٪)
                         </td>
                         <td className="py-2.5 px-2.5">
@@ -693,7 +693,7 @@ export const WeeklySampleCalculationsReport: React.FC<
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
                           {toPersianDigits(d.studyShareOfBudgetPct ?? 0)}٪ (از{' '}
-                          {toPersianDigits(d.budgetMinutes ?? 0)} دقیقه)
+                          {formatDurationPrimePersian(d.budgetMinutes ?? 0)})
                         </td>
                       </tr>
                     );
@@ -729,7 +729,7 @@ export const WeeklySampleCalculationsReport: React.FC<
           <div className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/30 p-4">
             <h5 className="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200 mb-2.5">
               ریز فعالیت‌های ورودی روز انتخاب‌شده: {selectedDayEval.jalaliFull} (ظرف زمانی روز:{' '}
-              {toPersianDigits(selectedDayEval.budgetMinutes ?? 0)} دقیقه)
+              {formatDurationPrimePersian(selectedDayEval.budgetMinutes ?? 0)})
             </h5>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {selectedDayPlans.map((p, idx) => {
@@ -770,17 +770,17 @@ export const WeeklySampleCalculationsReport: React.FC<
                     <div className="text-slate-600 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
                       <span>اولویت: {p.priority_code}</span>
                       <span>
-                        زمان پیش‌بینی اولیه: {toPersianDigits(p.initial_predicted_minutes)} دقیقه
+                        زمان پیش‌بینی اولیه: {formatDurationPrimePersian(p.initial_predicted_minutes)}
                       </span>
                       {p.predicted_minutes !== p.initial_predicted_minutes && (
                         <span className="text-amber-600 font-bold">
-                          (ویرایش‌شده به: {toPersianDigits(p.predicted_minutes)} دقیقه)
+                          (ویرایش‌شده به: {formatDurationPrimePersian(p.predicted_minutes)})
                         </span>
                       )}
                       <span>
                         زمان واقعی:{' '}
                         {p.performance
-                          ? `${toPersianDigits(p.performance.actual_minutes)} دقیقه (${toPersianDigits(
+                          ? `${formatDurationPrimePersian(p.performance.actual_minutes)} (${toPersianDigits(
                               ratio ?? 0
                             )}٪ پیش‌بینی)`
                           : 'ثبت‌نشده (۰)'}
@@ -826,25 +826,25 @@ const T = Math.min(100, Math.round((actualStudyMinutes / targetStudyMinutes) * 1
               inputsText={`مجموع زمان پیش‌بینی اولیه دروس روز: ${selectedDayStudyPlans
                 .map(
                   (p) =>
-                    `${p.subject_name_snapshot} (${toPersianDigits(p.initial_predicted_minutes)} دقیقه)`
+                    `${p.subject_name_snapshot} (${formatDurationPrimePersian(p.initial_predicted_minutes)})`
                 )
-                .join(' + ')} = ${toPersianDigits(
+                .join(' + ')} = ${formatDurationPrimePersian(
                 selectedDayEval.targetStudyMinutes
-              )} دقیقه | مجموع زمان واقعی مطالعه: ${selectedDayStudyPlans
+              )} | مجموع زمان واقعی مطالعه: ${selectedDayStudyPlans
                 .map(
                   (p) =>
-                    `${p.subject_name_snapshot} (${toPersianDigits(
+                    `${p.subject_name_snapshot} (${formatDurationPrimePersian(
                       p.performance?.actual_minutes ?? 0
-                    )} دقیقه)`
+                    )})`
                 )
-                .join(' + ')} = ${toPersianDigits(selectedDayEval.actualStudyMinutes)} دقیقه`}
+                .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.actualStudyMinutes)}`}
               steps={[
                 `گام اول (محاسبه مخرج - زمان هدف مطالعه): ${selectedDayStudyPlans
                   .map((p) => toPersianDigits(p.initial_predicted_minutes))
-                  .join(' + ')} = ${toPersianDigits(selectedDayEval.targetStudyMinutes)} دقیقه`,
+                  .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.targetStudyMinutes)}`,
                 `گام دوم (محاسبه صورت - زمان واقعی مطالعه): ${selectedDayStudyPlans
                   .map((p) => toPersianDigits(p.performance?.actual_minutes ?? 0))
-                  .join(' + ')} = ${toPersianDigits(selectedDayEval.actualStudyMinutes)} دقیقه`,
+                  .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.actualStudyMinutes)}`,
                 `گام سوم (تقسیم و ضرب در ۱۰۰): (${toPersianDigits(
                   selectedDayEval.actualStudyMinutes
                 )} ÷ ${toPersianDigits(selectedDayEval.targetStudyMinutes)}) × ۱۰۰ = ${toPersianDigits(
@@ -864,7 +864,7 @@ const T = Math.min(100, Math.round((actualStudyMinutes / targetStudyMinutes) * 1
               ]}
               finalResult={`T = ${toPersianDigits(selectedDayEval.studyTimeIndexT ?? 0)}٪ (اختلاف زمانی روز: ${
                 selectedDayEval.studyVarianceMinutes >= 0 ? '+' : ''
-              }${toPersianDigits(selectedDayEval.studyVarianceMinutes)} دقیقه)`}
+              }${formatDurationPrimePersian(selectedDayEval.studyVarianceMinutes)})`}
               interpretation={
                 (selectedDayEval.studyTimeIndexT ?? 0) >= 95
                   ? 'تحقق کامل زمان مطالعه برنامه‌ریزی‌شده در این روز'
@@ -889,9 +889,9 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
               inputsText={selectedDayStudyPlans
                 .map(
                   (p) =>
-                    `${p.subject_name_snapshot}: پیش‌بینی ${toPersianDigits(
+                    `${p.subject_name_snapshot}: پیش‌بینی ${formatDurationPrimePersian(
                       p.predicted_minutes
-                    )} دقیقه، واقعی ${
+                    )}، واقعی ${
                       p.performance ? toPersianDigits(p.performance.actual_minutes) : 'ثبت‌نشده'
                     } دقیقه`
                 )
@@ -1001,9 +1001,9 @@ const scoreL0To100 = Math.min(100, Math.max(0, Math.round(rawAvg * 10)));`}
                   .filter((p) => p.performance && Number(p.performance.actual_minutes) > 0)
                   .map(
                     (p) =>
-                      `${p.subject_name_snapshot}: زمان واقعی t=${toPersianDigits(
+                      `${p.subject_name_snapshot}: زمان واقعی t=${formatDurationPrimePersian(
                         p.performance?.actual_minutes ?? 0
-                      )} دقیقه × کیفیت q=${toPersianDigits(p.performance?.learning_quality ?? 0)}`
+                      )} × کیفیت q=${toPersianDigits(p.performance?.learning_quality ?? 0)}`
                   )
                   .join(' | ') || 'بدون فعالیت ثبت‌شده'
               }
@@ -1022,9 +1022,9 @@ const scoreL0To100 = Math.min(100, Math.max(0, Math.round(rawAvg * 10)));`}
                 `گام دوم (محاسبه مخرج Σ(t_i)): ${selectedDayStudyPlans
                   .filter((p) => p.performance && Number(p.performance.actual_minutes) > 0)
                   .map((p) => toPersianDigits(p.performance?.actual_minutes ?? 0))
-                  .join(' + ')} = ${toPersianDigits(
+                  .join(' + ')} = ${formatDurationPrimePersian(
                   selectedDayEval.learningQualityEvaluatedMinutes
-                )} دقیقه`,
+                )}`,
                 `گام سوم (تقسیم صورت بر مخرج): ${toPersianDigits(
                   selectedDayEval.learningQualityWeightedNumerator
                 )} ÷ ${toPersianDigits(
@@ -1147,11 +1147,11 @@ scoreC = Math.round(weightedSum / weightTotal);`}
                 selectedDayEval.restrictedItems
                   .map(
                     (it) =>
-                      `${it.title}: سقف مجاز ${toPersianDigits(
+                      `${it.title}: سقف مجاز ${formatDurationPrimePersian(
                         it.allowedMinutes
-                      )} دقیقه، مصرف واقعی ${toPersianDigits(
+                      )}، مصرف واقعی ${formatDurationPrimePersian(
                         it.actualMinutes
-                      )} دقیقه (اضافه‌مصرف: ${toPersianDigits(it.overuseMinutes)} دقیقه)`
+                      )} (اضافه‌مصرف: ${formatDurationPrimePersian(it.overuseMinutes)})`
                   )
                   .join(' | ') || 'بدون فعالیت سرگرمی'
               }
@@ -1185,9 +1185,9 @@ scoreC = Math.round(weightedSum / weightTotal);`}
               ]}
               finalResult={`C = ${toPersianDigits(
                 selectedDayEval.restrictedControlIndexC ?? 100
-              )}٪ (مجموع اضافه‌مصرف سرگرمی روز: ${toPersianDigits(
+              )}٪ (مجموع اضافه‌مصرف سرگرمی روز: ${formatDurationPrimePersian(
                 selectedDayEval.restrictedOveruseMinutes
-              )} دقیقه)`}
+              )})`}
               interpretation={
                 (selectedDayEval.restrictedControlIndexC ?? 100) === 100
                   ? 'رعایت ۱۰۰٪ سقف مجاز سرگرمی بدون هیچ‌گونه تخطی زمانی'
@@ -1231,15 +1231,15 @@ const studyShareOfBudgetPct = Math.round((actualStudyMinutes / budgetMinutes) * 
 const restrictedShareOfBudgetPct = Math.round((restrictedActualMinutes / budgetMinutes) * 1000) / 10;
 const essentialShareOfBudgetPct = Math.round((essentialActualMinutes / budgetMinutes) * 1000) / 10;
 const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllMinutes);`}
-              inputsText={`ظرف زمانی کل روز (B_day): ${toPersianDigits(
+              inputsText={`ظرف زمانی کل روز (B_day): ${formatDurationPrimePersian(
                 selectedDayEval.budgetMinutes ?? 0
-              )} دقیقه | مطالعه واقعی: ${toPersianDigits(
+              )} | مطالعه واقعی: ${formatDurationPrimePersian(
                 selectedDayEval.actualStudyMinutes
-              )} دقیقه | سرگرمی واقعی: ${toPersianDigits(
+              )} | سرگرمی واقعی: ${formatDurationPrimePersian(
                 selectedDayEval.restrictedActualMinutes
-              )} دقیقه | فعالیت ضروری واقعی: ${toPersianDigits(
+              )} | فعالیت ضروری واقعی: ${formatDurationPrimePersian(
                 selectedDayEval.essentialActualMinutes
-              )} دقیقه`}
+              )}`}
               steps={[
                 `سهم مطالعه از ظرف روز: (${toPersianDigits(
                   selectedDayEval.actualStudyMinutes
@@ -1260,11 +1260,11 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
                   selectedDayEval.actualStudyMinutes
                 )} + ${toPersianDigits(selectedDayEval.restrictedActualMinutes)} + ${toPersianDigits(
                   selectedDayEval.essentialActualMinutes
-                )} = ${toPersianDigits(
+                )} = ${formatDurationPrimePersian(
                   selectedDayEval.totalActualAllMinutes
-                )} دقیقه (زمان باقی‌مانده از ظرف روز: ${toPersianDigits(
+                )} (زمان باقی‌مانده از ظرف روز: ${formatDurationPrimePersian(
                   selectedDayEval.remainingActualBudgetMinutes ?? 0
-                )} دقیقه)`,
+                )})`,
               ]}
               finalResult={`سهم مطالعه: ${toPersianDigits(
                 selectedDayEval.studyShareOfBudgetPct ?? 0
@@ -1272,9 +1272,9 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
                 selectedDayEval.restrictedShareOfBudgetPct ?? 0
               )}٪ | ضروری: ${toPersianDigits(
                 selectedDayEval.essentialShareOfBudgetPct ?? 0
-              )}٪ | آزاد: ${toPersianDigits(
+              )}٪ | آزاد: ${formatDurationPrimePersian(
                 selectedDayEval.remainingActualBudgetMinutes ?? 0
-              )} دقیقه`}
+              )}`}
               interpretation="تخصیص متوازن ظرف زمانی روز از خستگی مفرط و از اتلاف وقت جلوگیری می‌کند."
               tone="cyan"
             />
@@ -1356,7 +1356,7 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
                           {toPersianDigits(sp.taskCompletionPct)}٪)
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          {toPersianDigits(sp.totalStudyMinutes)} از {toPersianDigits(predMins)} دقیقه
+                          {formatDurationPrimePersian(sp.totalStudyMinutes)} از {formatDurationPrimePersian(predMins)}
                         </td>
                         <td className="py-2.5 px-2 font-black text-indigo-600 dark:text-indigo-400">
                           {toPersianDigits(sp.timeAdherencePct)}٪
@@ -1390,7 +1390,7 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
                           </span>
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap font-bold">
-                          {sp.stageProgress.stageNameFa} (پله{' '}
+                          {sp.stageProgress.stageNameEn} (پله{' '}
                           {toPersianDigits(sp.stageProgress.stageNumber)} از ۳۹)
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
@@ -1424,11 +1424,11 @@ const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllM
               formulaCode={`// Subject Share & Adherence
 const timeAdherencePct = Math.round((totalStudyMinutes / predictedMinutes) * 100);
 const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10;`}
-              inputsText={`مجموع کل مطالعه واقعی هفته: ${toPersianDigits(
+              inputsText={`مجموع کل مطالعه واقعی هفته: ${formatDurationPrimePersian(
                 periodSummary.totalStudyMinutes
-              )} دقیقه | مجموع پیش‌بینی اولیه هفته: ${toPersianDigits(
+              )} | مجموع پیش‌بینی اولیه هفته: ${formatDurationPrimePersian(
                 periodSummary.totalPredictedStudyMinutes
-              )} دقیقه`}
+              )}`}
               steps={subjectProgressions.map((sp) => {
                 const subjPlans = weeklyComputation.activeWeekPlans.filter(
                   (p) => Number(p.is_study) === 1 && p.subject_id === sp.subjectId
@@ -1440,15 +1440,15 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
                 const diff = sp.totalStudyMinutes - predMins;
                 const sharePct =
                   Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10;
-                return `درس «${sp.subjectName}»: زمان واقعی ${toPersianDigits(
+                return `درس «${sp.subjectName}»: زمان واقعی ${formatDurationPrimePersian(
                   sp.totalStudyMinutes
-                )} دقیقه از ${toPersianDigits(predMins)} دقیقه پیش‌بینی -> پایبندی: (${toPersianDigits(
+                )} از ${formatDurationPrimePersian(predMins)} پیش‌بینی -> پایبندی: (${toPersianDigits(
                   sp.totalStudyMinutes
                 )} ÷ ${toPersianDigits(predMins)}) × ۱۰۰ = ${toPersianDigits(
                   sp.timeAdherencePct
-                )}٪ | اختلاف: ${diff >= 0 ? '+' : ''}${toPersianDigits(
+                )}٪ | اختلاف: ${diff >= 0 ? '+' : ''}${formatDurationPrimePersian(
                   diff
-                )} دقیقه | سهم از کل هفته: (${toPersianDigits(
+                )} | سهم از کل هفته: (${toPersianDigits(
                   sp.totalStudyMinutes
                 )} ÷ ${toPersianDigits(periodSummary.totalStudyMinutes)}) × ۱۰۰ = ${toPersianDigits(
                   sharePct
@@ -1457,7 +1457,7 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
               finalResult={subjectProgressions
                 .map(
                   (sp) =>
-                    `${sp.subjectName}: ${toPersianDigits(sp.totalStudyMinutes)} دقیقه (${toPersianDigits(
+                    `${sp.subjectName}: ${formatDurationPrimePersian(sp.totalStudyMinutes)} (${toPersianDigits(
                       Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) /
                         10
                     )}٪ کل هفته)`
@@ -1499,7 +1499,7 @@ const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));`}
                   )} | کسر جریمه نوبت‌های معوقه (-${toPersianDigits(
                     sp.subjectPenaltyXp
                   )}) = XP خالص درس: ${toPersianDigits(sp.subjectXp)} XP -> جایگاه در جدول ۳۹ پله‌ای دروس: ${
-                    sp.stageProgress.stageNameFa
+                    sp.stageProgress.stageNameEn
                   } (پله ${toPersianDigits(sp.stageProgress.stageNumber)} از ۳۹، آستانه پله فعلی: ${toPersianDigits(
                     sp.stageProgress.currentLevelStartXp
                   )} تا ${toPersianDigits(sp.stageProgress.nextLevelTargetXp)} XP)`
@@ -1508,7 +1508,7 @@ const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));`}
                 .map(
                   (sp) =>
                     `${sp.subjectName}: ${toPersianDigits(sp.subjectXp)} XP (${
-                      sp.stageProgress.stageNameFa
+                      sp.stageProgress.stageNameEn
                     })`
                 )
                 .join(' | ')}
@@ -1673,21 +1673,19 @@ const weightedLearningQuality0To10 = Math.round((qualityWeightedNum / qualityEva
 const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / totalBudgetMinutesOnValidDays) * 1000) / 10;`}
               inputsText={`مجموع ظرف زمانی ۷ روز هفته: ${periodSummary.dailyEvaluations
                 .map((d) => toPersianDigits(d.budgetMinutes ?? 0))
-                .join(' + ')} = ${toPersianDigits(
+                .join(' + ')} = ${formatDurationPrimePersian(
                 periodSummary.totalBudgetMinutesOnValidDays
-              )} دقیقه | مطالعه کل: ${toPersianDigits(
+              )} | مطالعه کل: ${formatDurationPrimePersian(
                 periodSummary.totalStudyMinutesOnBudgetedDays
-              )} دقیقه | سرگرمی کل: ${toPersianDigits(
+              )} | سرگرمی کل: ${formatDurationPrimePersian(
                 periodSummary.totalRestrictedMinutesOnBudgetedDays
-              )} دقیقه | ضروری کل: ${toPersianDigits(
+              )} | ضروری کل: ${formatDurationPrimePersian(
                 periodSummary.totalEssentialMinutesOnBudgetedDays
-              )} دقیقه`}
+              )}`}
               steps={[
-                `گام اول (مجموع ظرف زمانی ۷ روز): ${toPersianDigits(
+                `گام اول (مجموع ظرف زمانی ۷ روز): ${formatDurationPrimePersian(
                   periodSummary.totalBudgetMinutesOnValidDays
-                )} دقیقه (${formatDurationPrimePersian(
-                  periodSummary.totalBudgetMinutesOnValidDays
-                )})`,
+              )}`,
                 `گام دوم (سهم مطالعه درسی از ظرف هفته): (${toPersianDigits(
                   periodSummary.totalStudyMinutesOnBudgetedDays
                 )} ÷ ${toPersianDigits(periodSummary.totalBudgetMinutesOnValidDays)}) × ۱۰۰ = ${toPersianDigits(
@@ -1845,9 +1843,9 @@ totalXp               = roundXp2(completedActivitiesXp + partialActivitiesXp + s
                 overallXpBreakdown.completedCount
               )} فعالیت تکمیل‌شده | ${toPersianDigits(
                 overallXpBreakdown.partialCount
-              )} فعالیت ناقص | ${toPersianDigits(
+              )} فعالیت ناقص | ${formatDurationPrimePersian(
                 overallXpBreakdown.actualStudyMinutes
-              )} دقیقه مطالعه واقعی | ${toPersianDigits(
+              )} مطالعه واقعی | ${toPersianDigits(
                 overallXpBreakdown.exercisesCount
               )} تست حل‌شده | ${toPersianDigits(
                 overallXpBreakdown.qualityEvaluatedCount
@@ -1962,9 +1960,9 @@ const progressPercentage = Math.round((xpInCurrentLevel / xpRequiredForCurrentSt
                   levelProgress.nextLevelTargetXp
                 )} است، دانش‌آموز در پله ${toPersianDigits(
                   levelProgress.stageNumber
-                )} از ۳۹ (${levelProgress.stageNameFa} — سطح ${toPersianDigits(
+                )} از ۳۹ (${levelProgress.stageNameEn} — سطح ${toPersianDigits(
                   levelProgress.level
-                )}، ${levelProgress.stepLabelFa}) قرار می‌گیرد.`,
+                )} ) قرار می‌گیرد.`,
                 `گام دوم (XP کسب‌شده در پله فعلی): ${toPersianDigits(
                   levelProgress.allTimeXp
                 )} - ${toPersianDigits(levelProgress.currentLevelStartXp)} = ${toPersianDigits(
@@ -1983,9 +1981,7 @@ const progressPercentage = Math.round((xpInCurrentLevel / xpRequiredForCurrentSt
                   levelProgress.xpRemainingToNextLevel
                 )} XP)`,
               ]}
-              finalResult={`سطح فعلی: ${levelProgress.stageNameFa} (${
-                levelProgress.stageNameEn
-              }) — پله ${toPersianDigits(levelProgress.stageNumber)} از ۳۹ (${toPersianDigits(
+              finalResult={`سطح فعلی: ${levelProgress.stageNameEn} — پله ${toPersianDigits(levelProgress.stageNumber)} از ۳۹ (${toPersianDigits(
                 levelProgress.progressPercentage
               )}٪ تکمیل پله)`}
               interpretation="در طول تنها یک هفته نمونه، دانش‌آموز از پله ۱ (سنگ) به پله ۶ (آهن استار) صعود کرده است."

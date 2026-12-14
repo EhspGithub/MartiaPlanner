@@ -134,7 +134,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       stepNumber: stage.stepNumber,
       palette: stage.palette,
       progressPercentage: stage.progressPercentage,
-      levelTitleFa: stage.stageNameFa,
+      levelTitle: stage.stageNameEn,
       rankTitleFa: stage.honoraryTitle,
     };
   }, [allPlans]);
@@ -399,7 +399,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 ) : (
                   <>
                     <div className="text-sm font-black text-slate-900 dark:text-white truncate mt-0.5">
-                      {academicSummary.levelTitleFa}
+                      {academicSummary.levelTitle}
                     </div>
                     <div className="mt-1 flex items-center gap-2">
                       <div className="flex-1 h-1.5 rounded-full bg-violet-100 dark:bg-slate-800 overflow-hidden">

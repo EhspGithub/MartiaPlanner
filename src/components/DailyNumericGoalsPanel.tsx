@@ -1,3 +1,4 @@
+import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -615,7 +616,7 @@ export const DailyNumericGoalsPanel: React.FC = () => {
                 </span>
               ) : (
                 <span>
-                  {toPersianDigits(targetStudyMinutes - actualStudyMinutes)} دقیقه دیگر تا رسیدن به هدف امروز
+                  {formatDurationPrimePersian(targetStudyMinutes - actualStudyMinutes)} دیگر تا رسیدن به هدف امروز
                 </span>
               )}
               <button

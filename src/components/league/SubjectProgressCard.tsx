@@ -1,3 +1,4 @@
+import { MetricHelp } from '../ui/MetricHelp';
 import React from 'react';
 import {
   BookOpen,
@@ -26,11 +27,6 @@ export interface SubjectProgressCardProps {
   compact?: boolean;
 }
 
-const STEP_ROMAN: Record<1 | 2 | 3, string> = {
-  1: 'I',
-  2: 'II',
-  3: 'III',
-};
 
 /**
  * Subject Identity, League Rank, XP Progress Bar, M-Depth, Continuity & 8 Performance Stat Cards
@@ -43,7 +39,6 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
   compact = false,
 }) => {
   const sp = progression.stageProgress;
-  const rankEnglishRoman = `${sp.levelNameEn} ${STEP_ROMAN[sp.stepNumber]}`;
   const continuityBadgeClass =
     progression.continuityStatus === 'critical'
       ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
@@ -55,36 +50,42 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
 
   const statCards = [
     {
+      help: 'study',
       label: 'مطالعه واقعی',
       value: formatStudyDurationFa(periodSummary.totalActualMinutes),
       icon: Clock,
       tint: 'text-[var(--mp-brand-600)] dark:text-[var(--mp-brand-500)]',
     },
     {
+      help: 'tests',
       label: 'تعداد تست',
       value: toPersianDigits(periodSummary.totalTestsCount),
       icon: FileCheck2,
       tint: 'text-blue-600 dark:text-blue-400',
     },
     {
+      help: 'exercises',
       label: 'تعداد تمرین',
       value: toPersianDigits(periodSummary.totalPracticeCount),
       icon: PenTool,
       tint: 'text-indigo-600 dark:text-indigo-400',
     },
     {
+      help: 'sessions',
       label: 'جلسات مطالعه',
       value: `${toPersianDigits(periodSummary.totalSessionsCount)} جلسه`,
       icon: BookOpen,
       tint: 'text-sky-600 dark:text-sky-400',
     },
     {
+      help: 'active',
       label: 'روزهای فعال',
       value: `${toPersianDigits(periodSummary.activeDaysCount)} روز`,
       icon: CalendarDays,
       tint: 'text-emerald-600 dark:text-emerald-400',
     },
     {
+      help: 'quality',
       label: 'کیفیت یادگیری',
       value:
         periodSummary.avgQuality0To10 !== null
@@ -94,6 +95,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
       tint: 'text-purple-600 dark:text-purple-400',
     },
     {
+      help: 'chapters',
       label: 'فصل‌های مطالعه‌شده',
       value:
         periodSummary.definedChaptersCount > 0
@@ -105,6 +107,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
       tint: 'text-amber-600 dark:text-amber-400',
     },
     {
+      help: 'coverage',
       label: 'پوشش کتاب',
       value:
         periodSummary.bookCoveragePct !== null
@@ -113,7 +116,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
       icon: CheckCircle2,
       tint: 'text-teal-600 dark:text-teal-400',
     },
-  ];
+  ] as const;
 
   return (
     <div className="space-y-4">
@@ -131,7 +134,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               تحلیل {progression.subjectName}
             </h3>
             <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate">
-              پایه {progression.gradeLevel} • {sp.levelNameFa} ({sp.stepLabelFa})
+              پایه {progression.gradeLevel}
             </p>
           </div>
         </div>
@@ -160,12 +163,9 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span
                   dir="ltr"
-                  className="px-2.5 py-0.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-black text-slate-900 dark:text-white"
+                  className="text-base sm:text-lg font-black text-slate-900 dark:text-white"
                 >
-                  {rankEnglishRoman}
-                </span>
-                <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  {sp.stageNameFa}
+                  {sp.stageNameEn}
                 </span>
               </div>
 
@@ -213,17 +213,17 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               <span>
                 {sp.isMaxStage ? (
                   <strong className="text-emerald-600 dark:text-emerald-400">
-                    قله نهایی ۳۹ پله تکمیل شده است
+                    به آخرین پله رسیدی!
                   </strong>
                 ) : (
                   <>
-                    باقی‌مانده تا{' '}
+                    تا پلهٔ{' '}
                     <span dir="ltr" className="font-extrabold text-slate-800 dark:text-slate-200">
                       {sp.nextStageNameEn}
                     </span>
                     :{' '}
                     <strong className="text-slate-900 dark:text-white">
-                      {toPersianDigits(sp.xpRemainingToNextLevel)} XP
+                      {toPersianDigits(sp.xpRemainingToNextLevel)} سکه XP
                     </strong>
                   </>
                 )}
@@ -231,13 +231,13 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
 
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  title="ضریب امتیاز تجربهٔ درس، نه درصد تسلط بر فصل"
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200"
                 >
                   <Gauge className="w-3 h-3 text-[var(--mp-brand-600)]" />
                   <span dir="ltr">
                     M-Depth: {progression.grossSubjectXp > 0 ? toPersianDigits(progression.effectivenessMultiplier.toFixed(2).replace('.', '/')) + '×' : '—'}
                   </span>
+                  <MetricHelp topic="depth" label="M-Depth" />
                 </span>
 
                 <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
@@ -251,7 +251,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               <div className="inline-flex items-center gap-1 text-[10.5px] font-extrabold text-rose-600 dark:text-rose-400 tabular-nums">
                 <TrendingDown className="w-3.5 h-3.5" />
                 <span>
-                  XP کسرشده بابت وقفه/نوبت ازدست‌رفته: {toPersianDigits(progression.subjectPenaltyXp)}- XP
+                  سکه‌های کم‌شده برای برنامه‌های ناتمام {toPersianDigits(progression.subjectPenaltyXp)}- XP
                 </span>
               </div>
             )}
@@ -259,12 +259,8 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
         </div>
       </div>
 
-      {/* Performance Mini-Stat Grid (4 cols desktop / 2 cols mobile) */}
-      <div
-        className={`grid gap-2 ${
- compact ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'
- }`}
-      >
+      <div className="@container">
+        <div className="grid gap-2 grid-cols-2 @min-[540px]:grid-cols-4">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -273,8 +269,8 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
               className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/70 px-3 py-2.5 flex flex-col justify-between gap-1 min-w-0"
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 truncate">
-                  {card.label}
+                <span className="flex items-center text-[10.5px] font-bold text-slate-500 dark:text-slate-400">
+                  {card.label}<MetricHelp label={card.label} topic={card.help} />
                 </span>
                 <Icon className={`w-3.5 h-3.5 shrink-0 ${card.tint}`} />
               </div>
@@ -284,6 +280,7 @@ export const SubjectProgressCard: React.FC<SubjectProgressCardProps> = ({
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );

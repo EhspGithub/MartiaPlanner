@@ -303,7 +303,7 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
       ) : (
         <div
           ref={mapScrollContainerRef}
-          className="space-y-2.5 lg:max-h-[calc(100vh-235px)] lg:overflow-y-auto lg:pl-1.5 scroll-smooth"
+          className="space-y-2.5 lg:space-y-2 px-1.5 py-1.5 lg:px-3 lg:max-h-[max(480px,calc(100dvh-135px))] lg:overflow-y-auto scroll-smooth"
         >
           {orderedLevels.map((lvl) => {
             const baseIdx = (lvl.levelNumber - 1) * 3;
@@ -366,7 +366,7 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
 
             <div className="p-4 sm:p-5 overflow-y-auto space-y-3 text-xs">
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                هر درس به‌صورت مستقل از سایر دروس، بر اساس <strong>XP خالص اختصاصی</strong> (مجموع امتیاز مطالعه واقعی، کیفیت یادگیری، ضریب عمق <strong>M-Depth</strong> و کسر جریمه‌های احتمالی وقفه) از سطح ۱ (<strong>Stone</strong> در پایین نقشه) تا سطح ۱۳ (<strong>Black Diamond</strong> در قله) صعود می‌کند. هر سطح شامل ۳ پله داخلی است: پله ۱ (پایه)، پله ۲ (Plus) و پله ۳ (Star).
+                هر درس سکه‌های XP خودش را دارد. با مطالعه و تمرین، از <strong>Stone</strong> تا <strong>Black Diamond</strong> بالا می‌روی. هر سطح سه پله دارد. اول نام سطح را می‌بینی، بعد <strong>Plus</strong> و سپس <strong>Star</strong>.
               </p>
 
               <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
@@ -384,9 +384,9 @@ export const SubjectLeagueMap: React.FC<SubjectLeagueMapProps> = ({
                         <LeagueLevelBadge3D levelNumber={lvl.levelNumber} size="sm" />
                         <div className="min-w-0">
                           <div className="font-black text-slate-900 dark:text-white">
-                            سطح {toPersianDigits(lvl.levelNumber)}: {lvl.nameFa}{' '}
+                            سطح {toPersianDigits(lvl.levelNumber)} ·{' '}
                             <span dir="ltr" className="text-slate-500 dark:text-slate-400 font-bold">
-                              ({lvl.nameEn})
+                              {lvl.nameEn}
                             </span>
                           </div>
                           <div className="text-[10.5px] text-slate-500 dark:text-slate-400">

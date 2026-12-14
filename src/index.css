@@ -724,8 +724,18 @@ html[data-custom-banner='true'] .mp-hero-home-unified .text-amber-300 {
 }
 
 /* Gradient Header Bar for Activity Cards */
+/* Consistent activity groups across daily, weekly and edit views. */
 .mp-activity-header {
   background: var(--mp-activity-header-bg);
+}
+.mp-activity-header[data-activity-group="educational"] {
+  background: linear-gradient(105deg, #4b35ba, #7235d9 58%, #8041d4);
+}
+.mp-activity-header[data-activity-group="restricted"] {
+  background: linear-gradient(105deg, #a73526, #bf4414 58%, #b64b0a);
+}
+.mp-activity-header[data-activity-group="essential"] {
+  background: linear-gradient(105deg, #07565d, #087365 58%, #047852);
 }
 
 /* Clean Primary Pill CTA (No scale transform, no heavy shadow) */
@@ -1083,3 +1093,49 @@ html.dark[data-theme-preset] {
 .mp-modal-surface {
   overscroll-behavior: contain;
 }
+
+.mp-help {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  vertical-align:middle;
+  flex:none;
+  width:24px;
+  height:24px;
+  border-radius:50%;
+  color:inherit;
+  cursor:help;
+}
+.mp-help:is(:hover, :focus-visible, [aria-expanded=true]) {
+  background-color:color-mix(in srgb, currentColor 12%, transparent);
+}
+.mp-help:focus-visible {outline:2px solid currentColor; outline-offset:1px}
+.mp-metric-tip {
+  position:fixed;
+  z-index:100000;
+  width:min(286px, calc(100vw - 20px));
+  background:#fff;
+  color:#353453;
+  border:1px solid #dcd9fa;
+  border-radius:16px;
+  padding:12px 15px;
+  font-size:12.5px;
+  line-height:1.9;
+  text-align:right;
+  box-shadow:0 8px 32px #231e5133;
+}
+.dark .mp-metric-tip {background:#201f3c; color:#efedff; border-color:#554f86}
+.mp-metric-tip strong {display:block; font-size:13px; font-weight:900}
+.mp-tip-math {margin-top:6px; padding:4px 8px; background:#8884ff24; border-radius:9px; font-weight:700}
+.mp-help.mp-priority {
+  width:28px;
+  height:28px;
+  font-size:12px;
+  font-weight:900;
+  border:2px solid #ffffffcc;
+  box-shadow:0 2px 6px #15133533;
+  background:#cffafe;
+  color:#164e63;
+}
+.mp-help.mp-priority-A {color:#9f1239; background:#ffe4e6}
+.mp-help.mp-priority-B {color:#854d0e; background:#fef3c7}

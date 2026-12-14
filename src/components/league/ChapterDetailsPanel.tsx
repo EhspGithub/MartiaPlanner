@@ -130,7 +130,7 @@ export const ChapterDetailsPanel: React.FC<ChapterDetailsPanelProps> = ({
               <div className="text-xs font-black text-slate-900 dark:text-white mt-1 tabular-nums">
                 {chapter.actualMinutes > 0
                   ? formatHoursAndMinutesPersian(chapter.actualMinutes)
-                  : '۰ دقیقه'}
+                  : formatHoursAndMinutesPersian(0)}
               </div>
             </div>
 

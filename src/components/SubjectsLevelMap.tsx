@@ -164,7 +164,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                                         key={subj.subjectId}
                                         type="button"
                                         onClick={() => setSelectedSubjectId(subj.subjectId)}
-                                        title={`${subj.subjectName} — ${subj.stageProgress.stageNameEn} (${subj.stageProgress.stepLabelFa}) • ${toPersianDigits(subj.subjectXp)} XP`}
+                                        title={`${subj.subjectName} — ${subj.stageProgress.stageNameEn} • ${toPersianDigits(subj.subjectXp)} XP`}
                                         className={`group flex items-center gap-1 px-1.5 py-1 rounded-lg text-[10px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
  isSelected
  ? 'ring-2 ring-indigo-500 ring-offset-1 dark:ring-offset-slate-900 bg-indigo-600 text-white border-indigo-500'
@@ -195,9 +195,7 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
 
                               {/* Step Stair Block (Ascending Riser) */}
                               <div
-                                title={`${stepSuffixName} (${lvlMeta.nameFa}${
-                                  isPlus ? ' پلاس' : isStar ? ' استار' : ''
-                                })`}
+                                title={stepSuffixName}
                                 style={{
                                   height: `${treadHeightPx}px`,
                                   background: lvlMeta.palette.isDarkLuxury
@@ -237,15 +235,9 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                         </div>
                         <div
                           className="text-[10px] font-black text-slate-900 dark:text-white truncate mt-0.5 leading-tight"
-                          title={`${lvlMeta.nameEn} — ${lvlMeta.nameFa}`}
+                          title={lvlMeta.nameEn}
                         >
                           {lvlMeta.nameEn}
-                        </div>
-                        <div
-                          dir="rtl"
-                          className="text-[9px] font-bold text-slate-500 dark:text-slate-400 truncate leading-tight"
-                        >
-                          {lvlMeta.nameFa}
                         </div>
                       </div>
                     </div>
@@ -291,14 +283,8 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                     {/* خط دوم: شماره Level و عنوان فارسی آن + وضعیت استمرار */}
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg ${activeSelectedSubject.stageProgress.palette.pillBgClass}`}
-                      >
-                        Level {toPersianDigits(activeSelectedSubject.stageProgress.level)} –{' '}
-                        {activeSelectedSubject.stageProgress.stageNameFa}
-                      </span>
-                      <span
                         dir="ltr"
-                        className={`text-[11px] font-black ${activeSelectedSubject.stageProgress.palette.accentTextClass}`}
+                        className={`text-base font-black ${activeSelectedSubject.stageProgress.palette.accentTextClass}`}
                       >
                         {activeSelectedSubject.stageProgress.stageNameEn}
                       </span>
@@ -323,7 +309,6 @@ export const SubjectsLevelMap: React.FC<SubjectsLevelMapProps> = ({
                       <strong className={activeSelectedSubject.stageProgress.palette.accentTextClass}>
                         {activeSelectedSubject.stageProgress.honoraryTitle}
                       </strong>{' '}
-                      • {activeSelectedSubject.stageProgress.stepLabelFa}
                     </div>
 
                     {/* خط چهارم: مقدار XP خالص درس */}

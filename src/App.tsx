@@ -556,7 +556,7 @@ export default function App() {
               <img
                 src={martiaIconUrl}
                 alt="لوگوی رسمی مارتیا پلنر"
-                className="w-8 h-8 md:w-9 md:h-9 rounded-xl shrink-0 object-contain"
+                className="w-10 h-10 md:w-12 md:h-12 shrink-0 object-contain"
               />
               <div className="flex flex-col justify-center min-w-0">
                 <span className="mp-header-text-main text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
@@ -772,7 +772,7 @@ export default function App() {
                 {/* Unified Responsive Home Hub (Available on BOTH Desktop and Mobile) */}
                 {visitedMenus.has('home') && (
                   <div className={activeMenu === 'home' ? 'block' : 'hidden'}>
-                    <HomeHubView onSelectMenu={handleSelectCoreSection} />
+                    <HomeHubView refreshTrigger={getTabRefreshTrigger('home')} onSelectMenu={handleSelectCoreSection} />
                   </div>
                 )}
 
@@ -830,6 +830,7 @@ export default function App() {
                 {visitedMenus.has('subjects') && (
                   <div className={activeMenu === 'subjects' ? 'block' : 'hidden'}>
                     <SubjectsView
+                      studentGrade={studentProfile.gradeLevel}
                       subjects={bootstrapData.subjects}
                       onRefreshBootstrap={loadBootstrap}
                       licenseState={licenseState}

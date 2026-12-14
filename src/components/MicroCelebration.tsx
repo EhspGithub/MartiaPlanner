@@ -191,7 +191,7 @@ export const DailyGoalAchievementReward: React.FC<DailyGoalAchievementRewardProp
           </div>
         </div>
 
-        <span className="shrink-0 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#FCD34D] dark:bg-amber-400/20 border border-amber-400/50 px-3.5 py-1.5 text-[11px] font-black text-amber-950 dark:text-amber-200 group-hover:brightness-105 transition-colors duration-150 whitespace-nowrap">
+        <span className="shrink-0 rounded-full bg-gradient-to-b from-[#FDE68A] to-[#FCD34D] border border-amber-400/50 px-3.5 py-1.5 text-[11px] font-black text-[#452006] group-hover:brightness-105 transition-colors duration-150 whitespace-nowrap">
           مشاهده دستاورد
         </span>
       </div>

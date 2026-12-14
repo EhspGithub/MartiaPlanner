@@ -1,3 +1,4 @@
+import { MetricHelp, type HelpKey } from '../ui/MetricHelp';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   BarChart3,
@@ -17,6 +18,28 @@ import {
 } from '../../utils/chapterAnalytics.ts';
 import { ChapterAnalyticsChart } from './ChapterAnalyticsChart.tsx';
 import { ChapterAnalyticsTable } from './ChapterAnalyticsTable.tsx';
+
+const chapterHelp: Record<ChapterMetricKey, HelpKey> = {
+  study_minutes: 'study', tests_and_exercises: 'practice', learning_quality: 'quality',
+  tests_count: 'tests', exercises_count: 'exercises', sessions_count: 'sessions',
+  study_days: 'active', last_study: 'last', review_count: 'reviews', chapter_progress_pct: 'completion',
+};
+
+function chapterHighlight(chapters: ChapterAnalyticsItem[], metric: ChapterMetricKey) {
+  const fields = {
+    study_minutes: 'actualMinutes', tests_and_exercises: 'totalExercisesCount',
+    learning_quality: 'weightedQuality0To10', tests_count: 'testsCount', exercises_count: 'practiceExercisesCount',
+  } as const;
+  if (!(metric in fields)) return null;
+  const field = fields[metric as keyof typeof fields];
+  const eligible = chapters.filter(c => c.kind === 'unit' && c.sessionsCount > 0 &&
+    (metric !== 'learning_quality' || (c.ratedDays >= 2 && c.weightedQuality0To10 !== null)));
+  if (eligible.length < 2) return null;
+  const high = Math.max(...eligible.map(c => c[field] ?? 0));
+  const top = eligible.filter(c => c[field] === high);
+  if (!high || top.length === eligible.length) return null;
+  return top.map(c => c.title).join('، ');
+}
 
 export interface ChapterComparisonProps {
   analytics: SubjectChapterAnalyticsResult;
@@ -75,7 +98,9 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
     [analytics.chapters, activeMetric, sortMode]
   );
 
+  const highlight = chapterHighlight(analytics.chapters, activeMetric);
   const activeExtra = EXTRA_METRICS.find((m) => m.key === activeMetric) || null;
+  const metricLabel = activeExtra?.label ?? PRIMARY_METRICS.find(m => m.key === activeMetric)?.label ?? 'مقایسهٔ فصل‌ها';
 
   return (
     <div className="space-y-3 min-w-0">
@@ -86,6 +111,7 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
           <h4 className="text-sm font-black text-slate-900 dark:text-white truncate">
             مقایسه فصل‌ها
           </h4>
+          <MetricHelp topic={chapterHelp[activeMetric]} label={metricLabel} />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -203,6 +229,14 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {viewMode === 'chart' && highlight && (
+        <div className="text-xs font-bold text-[var(--mp-ink-secondary)]">
+          {activeMetric === 'learning_quality' ? 'بالاترین نمرهٔ خودت (حداقل ۲ روز ارزیابی)' :
+            'بیشترین ' + metricLabel}
+          {' · '}<strong className="text-[var(--mp-ink-primary)]">{highlight}</strong>
         </div>
       )}
 

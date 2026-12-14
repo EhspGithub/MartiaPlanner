@@ -1,3 +1,4 @@
+import { formatDurationPrimePersian } from './jalali.ts';
 /**
  * MartiaPlanner — Subject Chapter Analytics, Shamsi Timeframe Resolver & Local Smart Learning Insights
  *
@@ -1006,13 +1007,7 @@ export function generateSmartLearningInsights(
  * Formats minutes cleanly into Persian hours & minutes (e.g. "۴ ساعت و ۲۸ دقیقه", "۴۵ دقیقه", "۰ دقیقه").
  */
 export function formatStudyDurationFa(totalMinutes: number): string {
-  const mins = Math.max(0, Math.round(Number(totalMinutes) || 0));
-  if (mins === 0) return '۰ دقیقه';
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  if (h === 0) return `${toPersianDigits(m)} دقیقه`;
-  if (m === 0) return `${toPersianDigits(h)} ساعت`;
-  return `${toPersianDigits(h)} ساعت و ${toPersianDigits(m)} دقیقه`;
+  return formatDurationPrimePersian(totalMinutes);
 }
 
 /**

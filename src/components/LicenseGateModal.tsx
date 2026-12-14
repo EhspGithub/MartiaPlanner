@@ -161,7 +161,7 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
           <img
             src={martiaIconUrl}
             alt="مارتیا پلنر"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-contain shrink-0"
+            className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
           />
           <div className="min-w-0">
             <h2 className="mp-header-text-main text-base sm:text-lg font-black text-white truncate">

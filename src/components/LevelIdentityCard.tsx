@@ -1,3 +1,4 @@
+import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import React, { useState } from 'react';
 import {
   Crown,
@@ -147,9 +148,9 @@ export const StepSegmentDots: React.FC<StepSegmentDotsProps> = ({
   isDarkSurface = false,
 }) => {
   const steps: Array<{ n: StepTierNumber; label: string }> = [
-    { n: 1, label: 'پایه' },
-    { n: 2, label: 'پلاس +' },
-    { n: 3, label: 'استار ★' },
+    { n: 1, label: 'Base' },
+    { n: 2, label: 'Plus +' },
+    { n: 3, label: 'Star ★' },
   ];
 
   return (
@@ -190,7 +191,6 @@ export interface SubjectLevelCardProps {
  * with independent subject continuity status, missed session tracking, penalty XP, and history.
  */
 export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression }) => {
-  const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const { stageProgress } = progression;
   const { palette } = stageProgress;
   const isDarkLux = Boolean(palette.isDarkLuxury);
@@ -239,8 +239,8 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
           <div className="text-[11px] font-bold leading-relaxed tabular-nums mp-prose-justify">
             {progression.hasSubjectDemotion && progression.latestSubjectDemotion ? (
               <span>
-                سطح درس از «{progression.peakStageProgress.stageNameFa}» به «
-                {stageProgress.stageNameFa}» تنزل یافته است — {progression.continuityStatusReasonFa}
+                سطح درس از «{progression.peakStageProgress.stageNameEn}» به «
+                {stageProgress.stageNameEn}» رسید. {progression.continuityStatusReasonFa}
               </span>
             ) : (
               <span>{progression.continuityStatusReasonFa}</span>
@@ -266,20 +266,14 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
           />
 
           <div className="min-w-0 space-y-1 flex-1">
-            {/* Line 1: Level Number + Persian Level & Step Name + Small Badge on same line */}
+            {/* Line 1: English stage name + Small Badge on same line */}
             <div className="flex flex-wrap items-center gap-1.5">
               <span
                 className={`text-sm sm:text-base font-black leading-snug ${
  isDarkLux ? 'text-white' : 'text-slate-900 dark:text-white'
  }`}
               >
-                Level {toPersianDigits(stageProgress.level)} – {stageProgress.stageNameFa}
-              </span>
-              <span
-                dir="ltr"
-                className={`text-[10px] font-black px-2 py-0.5 rounded-lg ${palette.pillBgClass}`}
-              >
-                {stageProgress.stageNameEn}
+                <bdi dir="ltr">{stageProgress.stageNameEn}</bdi>
               </span>
               <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${continuityBadgeClass}`}>
                 {progression.continuityStatusLabelFa}
@@ -470,7 +464,7 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
  }`}
       >
         <span>
-          ترکیب متوازن درس: زمان مطالعه ({toPersianDigits(progression.totalStudyMinutes)} دقیقه)،
+          ترکیب متوازن درس: زمان مطالعه ({formatDurationPrimePersian(progression.totalStudyMinutes)})،
           تست ({toPersianDigits(progression.totalExercises)})، کیفیت وزنی (
           {progression.weightedQuality0To10 !== null
             ? `${toPersianDigits(progression.weightedQuality0To10)} از ۱۰`
@@ -480,6 +474,16 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
           {toPersianDigits(progression.effectivenessMultiplier)}×)
         </span>
 
+        <SubjectXpHistory progression={progression} />
+      </div>
+    </div>
+  );
+};
+
+export const SubjectXpHistory: React.FC<SubjectLevelCardProps> = ({ progression }) => {
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  return (
+    <div className="space-y-2">
         <button
           type="button"
           onClick={() => setIsHistoryOpen((prev) => !prev)}
@@ -496,8 +500,6 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
  }`}
           />
         </button>
-      </div>
-
       {/* Collapsible Subject-Specific XP & Level History */}
       {isHistoryOpen && (
         <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800 space-y-2">
@@ -548,8 +550,7 @@ export const SubjectLevelCard: React.FC<SubjectLevelCardProps> = ({ progression 
                         </span>
                         {stageChanged && (
                           <span className="text-[11px] font-black text-indigo-700 dark:text-indigo-300">
-                            • {ev.stageBeforeNameFa} ({ev.stepBeforeLabelFa}) ← {ev.stageAfterNameFa} (
-                            {ev.stepAfterLabelFa})
+                            <bdi dir="ltr">{ev.stageBeforeNameEn} → {ev.stageAfterNameEn}</bdi>
                           </span>
                         )}
                       </div>

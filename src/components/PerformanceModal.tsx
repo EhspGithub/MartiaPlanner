@@ -1,3 +1,4 @@
+import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckCircle2,
@@ -575,8 +576,8 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                     {diffMins === 0
                       ? 'مطابق پیش‌بینی'
                       : diffMins > 0
-                      ? `${toPersianDigits(diffMins)} دقیقه بیشتر از پیش‌بینی`
-                      : `${toPersianDigits(Math.abs(diffMins))} دقیقه کمتر از پیش‌بینی`}
+                      ? `${formatDurationPrimePersian(diffMins)} بیشتر از پیش‌بینی`
+                      : `${formatDurationPrimePersian(Math.abs(diffMins))} کمتر از پیش‌بینی`}
                   </span>
                 </div>
               </div>

@@ -715,7 +715,7 @@ export function getJalaliMonthRangeByOffset(
 
 /**
  * Unified compact prime time formatter across the entire application:
- * - For < 60 minutes: e.g. 20 -> "\u2066۲۰′\u2069" (visually ۲۰′)
+ * - For < 60 minutes: 20 → ۰:۲۰′
  * - For >= 60 minutes: e.g. 195 -> "\u2066۳:۱۵′\u2069", 180 -> "\u2066۳:۰۰′\u2069"
  * Uses Unicode Left-to-Right Isolate (\u2066...\u2069) so the prime symbol (′) is ALWAYS
  * placed after (to the right of) the digits even inside RTL containers, never before (′۲۰).
@@ -723,9 +723,6 @@ export function getJalaliMonthRangeByOffset(
  */
 export function formatDurationPrimePersian(minutes: number | null | undefined): string {
   const mins = Math.max(0, Math.round(Number(minutes || 0)));
-  if (mins < 60) {
-    return `\u2066${toPersianDigits(mins)}′\u2069`;
-  }
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   const paddedM = m < 10 ? `0${m}` : `${m}`;
@@ -733,14 +730,14 @@ export function formatDurationPrimePersian(minutes: number | null | undefined): 
 }
 
 /**
- * Formats minutes in unified prime notation (e.g. 45 -> "۴۵′", 90 -> "۱:۳۰′")
+ * Formats minutes in unified prime notation (e.g. 45 -> "۰:۴۵′", 90 -> "۱:۳۰′")
  */
 export function formatMinutesPersian(minutes: number, _includeHoursHint = false): string {
   return formatDurationPrimePersian(minutes);
 }
 
 /**
- * Formats hours and minutes in unified prime notation (e.g. 90 -> "۱:۳۰′", 45 -> "۴۵′")
+ * Formats hours and minutes in unified prime notation (e.g. 90 -> "۱:۳۰′", 45 -> "۰:۴۵′")
  */
 export function formatHoursAndMinutesPersian(minutes: number): string {
   return formatDurationPrimePersian(minutes);

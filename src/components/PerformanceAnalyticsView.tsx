@@ -1,3 +1,5 @@
+import { TrendPanel } from './TrendPanel';
+import type { XpLedgerHistoryEvent } from '../utils/analyticsEngine';
 import { describeStudyDay } from '../utils/learningFeedback.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -116,7 +118,12 @@ const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => 
   </div>
 );
 
-export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = ({
+export const PerformanceAnalyticsView: React.FC<{
+  refreshTrigger?: number;
+  events: XpLedgerHistoryEvent[];
+  onPeriod: (range: {start:string; end:string; title:string}) => void;
+}> = ({
+  events, onPeriod,
   refreshTrigger = 0,
 }) => {
   const todayIso = getTodayISO();
@@ -211,6 +218,14 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
       label: `بازه دلخواه (${formatJalaliCompact(s)} تا ${formatJalaliCompact(e)})`,
     };
   }, [filterMode, singleDate, weekRefDate, customStart, customEnd, todayIso]);
+
+  useEffect(() => {
+    const {start, end} = activeDateRange;
+    const title = filterMode === 'daily' ? (start === todayIso ? 'امروز' : formatJalaliCompact(start))
+      : filterMode === 'weekly' ? (start <= todayIso && end === todayIso ? 'این هفته' : 'هفتهٔ انتخابی')
+      : filterMode === 'monthly' ? '۳۰ روز اخیر' : 'بازهٔ انتخابی';
+    onPeriod({ start, end, title });
+  }, [activeDateRange, filterMode, todayIso, onPeriod]);
 
   // Automatically sync default comparison period A when primary range changes
   useEffect(() => {
@@ -430,7 +445,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
         : null;
     return [
       {
-        name: 'میانگین امتیاز نهایی (S)',
+        name: 'میانگین امتیاز نهایی (DS)',
         score: periodSummary.averageFinalScoreS,
         color: '#10B981',
       },
@@ -739,6 +754,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="study"
               tone="sky"
               label="زمان مطالعه"
+              help="study"
               value={formatDurationPrimePersian(periodSummary.totalStudyMinutes)}
               sublabel={filterMode === 'daily' ? 'زمان واقعی ثبت‌شده' : `میانگین روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyStudyMinutes)}`}
             />
@@ -747,6 +763,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="practice"
               tone="cream"
               label="تمرین و تست"
+              help="practice"
               value={toPersianDigits(periodSummary.totalExercisesCount)}
               sublabel={
                 periodSummary.totalTargetExercisesCount > 0
@@ -763,6 +780,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="learning"
               tone="lavender"
               label="کیفیت یادگیری"
+              help="quality"
               value={
                 periodSummary.weightedLearningQuality0To10 !== null
                   ? `${toPersianDigits(
@@ -777,6 +795,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="trophy"
               tone="mint"
               label="امتیاز عملکرد"
+              help={filterMode === 'daily' ? 'performance' : 'period'}
               value={
                 periodSummary.averageFinalScoreS !== null
                   ? toPersianDigits(periodSummary.averageFinalScoreS)
@@ -789,6 +808,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="time-share"
               tone="aqua"
               label="سهم مطالعه"
+              help="share"
               value={
                 periodSummary.studyShareOfBudgetPct !== null
                   ? `${toPersianDigits(periodSummary.studyShareOfBudgetPct)}٪`
@@ -805,6 +825,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               icon3d="gaming"
               tone="peach"
               label="زمان تفریح"
+              help="recreation"
               value={formatDurationPrimePersian(periodSummary.totalRestrictedActualMinutes)}
               sublabel={
                 periodSummary.averageRestrictedControlIndexC !== null
@@ -855,6 +876,8 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {comparisonRows.map((row) => {
                   const d = row.delta;
+                  const displayValue = (n:number) => row.unit === 'دقیقه'
+                    ? formatDurationPrimePersian(n) : toPersianDigits(n) + ' ' + row.unit;
                   const abs = d.absoluteChange ?? 0;
                   const isGood = row.higherIsBetter ? abs >= 0 : abs <= 0;
                   return (
@@ -887,7 +910,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                           <span className="text-[10px] text-slate-400 block">بازه قبلی (اول)</span>
                           <span className="font-bold text-slate-700 dark:text-slate-300">
                             {d.baseValue !== null
-                              ? `${toPersianDigits(d.baseValue)} ${row.unit}`
+                              ? displayValue(d.baseValue)
                               : 'بدون داده'}
                           </span>
                         </div>
@@ -895,7 +918,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                           <span className="text-[10px] text-indigo-500 block">بازه فعلی (دوم)</span>
                           <span className="font-extrabold text-slate-900 dark:text-white">
                             {d.targetValue !== null
-                              ? `${toPersianDigits(d.targetValue)} ${row.unit}`
+                              ? displayValue(d.targetValue)
                               : 'بدون داده'}
                           </span>
                         </div>
@@ -904,9 +927,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                         تغییر مطلق:{' '}
                         {d.absoluteChange !== null
-                          ? `${d.absoluteChange > 0 ? '+' : ''}${toPersianDigits(
-                              d.absoluteChange
-                            )} ${row.unit}`
+                            ? (abs > 0 ? '+' : abs < 0 ? '−' : '') + displayValue(Math.abs(abs))
                           : '—'}
                       </div>
                     </div>
@@ -915,6 +936,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               </div>
             </div>
           )}
+            <TrendPanel events={events} start={activeDateRange.start} end={activeDateRange.end} />
 
           {/* =================================================================
               CHARTS GRID (SECTIONS 4, 5, 8)
@@ -1214,12 +1236,12 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
               </div>
             </div>
 
-            {/* Chart 4: امتیاز نهایی روزانه (S از ۱۰۰) */}
+            {/* Chart 4: امتیاز نهایی روزانه (DS از ۱۰۰) */}
             <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۴. امتیاز نهایی روزانه (S از ۱۰۰)
+                    ۴. امتیاز نهایی روزانه (DS از ۱۰۰)
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     ترکیب {toPersianDigits(liveCoeffs.educationalCompositeWeightPct)}٪ عملکرد آموزشی (E) و{' '}
@@ -1295,7 +1317,7 @@ export const PerformanceAnalyticsView: React.FC<{ refreshTrigger?: number }> = (
                       <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                       <Bar
                         dataKey="scoreS"
-                        name="امتیاز نهایی روز (S)"
+                        name="امتیاز نهایی روز (DS)"
                         fill="#10b981"
                         radius={[6, 6, 0, 0]}
                         maxBarSize={36}

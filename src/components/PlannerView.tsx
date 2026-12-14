@@ -1,3 +1,5 @@
+import { formatDurationPrimePersian } from '../utils/jalali.ts';
+import { MetricHelp } from './ui/MetricHelp';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Plus,
@@ -61,7 +63,8 @@ import {
   formatHoursAndMinutesPersian,
 } from '../utils/jalali.ts';
 import {
-  getCardGradientTheme,
+  classifyCategoryActivityGroup,
+  getActivityGroupLabel,
   calculateActualToPredictedRatioPct,
   parseLearningQuality0To10,
   evaluateDayPerformance,
@@ -164,6 +167,17 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   refreshTrigger = 0,
 }) => {
   const todayIso = getTodayISO();
+
+  const priorityBadge = (code: string) => {
+    const priority = priorities.find(p => p.code === code);
+    if (!code) return null;
+    return (
+      <MetricHelp label={'اولویت ' + code} className={'mp-priority mp-priority-' + code[0]}
+        text={priority ? stripPriorityCodeSuffix(priority.label) : code}>
+        <bdi dir="ltr">{code}</bdi>
+      </MetricHelp>
+    );
+  };
 
   const [activeTab, setActiveTab] = useState<'today' | 'weekly'>('today');
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
@@ -413,6 +427,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     () => categories.find((c) => c.id === formCategoryId) || null,
     [categories, formCategoryId]
   );
+  const formGroup = selectedCategoryObj && classifyCategoryActivityGroup(selectedCategoryObj);
   const isFormStudyActivity = Number(selectedCategoryObj?.is_study) === 1;
 
   const selectedStudyTypeObj = useMemo(
@@ -913,14 +928,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     const totalCount = dailyPlans.length;
     const completedCount = dailyPlans.filter((p) => p.status === 'completed').length;
     const partialCount = dailyPlans.filter((p) => p.status === 'partial').length;
-    const predStudyMinutes =
-      dayEval.educationalPlansCount > 0
-        ? dayEval.predictedStudyMinutes
-        : dayEval.totalPlannedAllMinutes;
-    const actualStudyMinutes =
-      dayEval.educationalPlansCount > 0
-        ? dayEval.actualStudyMinutes
-        : dayEval.totalActualAllMinutes;
+    const predStudyMinutes = dayEval.predictedStudyMinutes;
+    const actualStudyMinutes = dayEval.actualStudyMinutes;
     return {
       predTotal: dayEval.totalPlannedAllMinutes,
       actualTotal: dayEval.totalActualAllMinutes,
@@ -936,29 +945,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const isTodaySelected = activeTab !== 'weekly' && selectedDate === todayIso;
 
   // Format minutes as H:MM′ in Persian digits with LTR isolate so ′ is always after the number
-  const formatClockPrime = (totalMinutes: number): string => {
-    const safe = Math.max(0, Math.round(totalMinutes || 0));
-    const hrs = Math.floor(safe / 60);
-    const mins = safe % 60;
-    const paddedMins = mins < 10 ? `0${mins}` : `${mins}`;
-    return `\u2066${toPersianDigits(hrs)}:${toPersianDigits(paddedMins)}′\u2069`;
-  };
-
-  // Format registered daily capacity for accordion title (e.g., «۶ ساعت» or «۳۶۰ دقیقه»)
-  const formattedRegisteredBudgetTitle = useMemo(() => {
-    const bm = dayEval.budgetMinutes;
-    if (bm === null || bm === undefined || bm <= 0) return null;
-    if (timeBudget?.input_unit === 'minutes') {
-      return `${toPersianDigits(bm)} دقیقه`;
-    }
-    if (bm % 60 === 0) {
-      return `${toPersianDigits(bm / 60)} ساعت`;
-    }
-    if (bm % 30 === 0) {
-      return `${toPersianDigits(String(bm / 60).replace('.', '/'))} ساعت`;
-    }
-    return formatHoursAndMinutesPersian(bm);
-  }, [dayEval.budgetMinutes, timeBudget?.input_unit]);
+  const formatClockPrime = formatHoursAndMinutesPersian;
+  const formattedRegisteredBudgetTitle = dayEval.budgetMinutes
+    ? formatClockPrime(dayEval.budgetMinutes) : null;
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -999,7 +988,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 <div className="max-w-xl mx-auto w-full rounded-full border border-white/22 bg-white/10 px-4 py-1 text-center">
                   <p className="text-[10.5px] sm:text-xs font-bold text-violet-100/95 tracking-wide leading-snug truncate">
                     {activeTab === 'weekly'
-                      ? 'نمای کلی برنامه هفتگی (شنبه تا جمعه) — با نظم و پیوستگی اهداف هفته را محقق کن'
+                      ? 'برنامهٔ هفته از شنبه تا جمعه'
                       : selectedDate === todayIso
                       ? 'مأموریت‌های امروزت را با قدرت پیش ببر'
                       : `برنامه‌ریزی هدفمند و پیگیری دقیق عملکرد ${formatJalaliWeekdaySlash(selectedDate)}`}
@@ -1012,7 +1001,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <div className="flex items-center gap-3">
                     <div className="text-right space-y-0.5">
                       <div className="text-xs font-extrabold text-white leading-snug whitespace-nowrap">
-                        امتیاز نهایی
+                        امتیاز نهایی <MetricHelp topic="ds" label="امتیاز نهایی روز (DS)" />
                       </div>
                       <div className="text-xs font-extrabold text-amber-200 leading-snug whitespace-nowrap">
                         روز (DS):
@@ -1033,7 +1022,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <div className="flex items-center gap-3">
                     <div className="text-right space-y-0.5">
                       <div className="text-xs font-extrabold text-white leading-snug whitespace-nowrap">
-                        امتیاز مستقیم
+                        امتیاز مستقیم <MetricHelp topic="e" label="امتیاز مستقیم آموزشی (E)" />
                       </div>
                       <div className="text-xs font-extrabold text-cyan-200 leading-snug whitespace-nowrap">
                         آموزشی (E):
@@ -1060,7 +1049,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       strokeWidth={6.5}
                     />
                     <span className="text-[10.5px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
-                      امتیاز نهایی روز
+                      امتیاز نهایی روز <MetricHelp topic="ds" label="امتیاز نهایی روز (DS)" />
                     </span>
                   </div>
 
@@ -1073,7 +1062,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       strokeWidth={6.5}
                     />
                     <span className="text-[10.5px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
-                      امتیاز مستقیم آموزشی
+                      امتیاز مستقیم آموزشی <MetricHelp topic="e" label="امتیاز مستقیم آموزشی (E)" />
                     </span>
                   </div>
                 </div>
@@ -1266,8 +1255,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 1. تحقق تست (Q) */}
           <div className="mp-pastel-lavender rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                تحقق تست (Q)
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                تحقق تست (Q)<MetricHelp topic="q" label="تحقق تست (Q)" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
                 {dayEval.exercisesIndexQ !== null
@@ -1281,8 +1270,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 2. تحقق زمان (T) */}
           <div className="mp-pastel-mint rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                تحقق زمان (T)
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                تحقق زمان (T)<MetricHelp topic="t" label="تحقق زمان (T)" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
                 {dayEval.studyTimeIndexT !== null
@@ -1296,8 +1285,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 3. کیفیت یادگیری (L) */}
           <div className="mp-pastel-lilac rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                کیفیت یادگیری (L)
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                کیفیت یادگیری (L)<MetricHelp topic="quality" label="کیفیت یادگیری (L)" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
                 {dayEval.learningQuality0To10 !== null
@@ -1311,8 +1300,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 4. کنترل سرگرمی (C) */}
           <div className="mp-pastel-peach rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                کنترل سرگرمی (C)
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                کنترل سرگرمی (C)<MetricHelp topic="control" label="کنترل سرگرمی (C)" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
                 {dayEval.restrictedControlIndexC !== null
@@ -1326,8 +1315,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 5. تست و تمرین */}
           <div className="mp-pastel-cream rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                تست و تمرین
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                تست و تمرین<MetricHelp topic="practice" label="تست و تمرین" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
                 {toPersianDigits(daySummary.totalExercises)}
@@ -1339,8 +1328,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 6. مأموریت */}
           <div className="mp-pastel-rose rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                مأموریت
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                مأموریت<MetricHelp topic="missions" label="مأموریت" />
               </div>
               <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 inline-flex items-center gap-1">
                 <span>
@@ -1357,11 +1346,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 7. زمان مطالعه */}
           <div className="mp-pastel-sky rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                زمان مطالعه
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                زمان مطالعه<MetricHelp topic="study" label="زمان مطالعه" />
               </div>
               <div className="text-[13.5px] sm:text-[15px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
-                {toPersianDigits(daySummary.actualStudyMinutes)} دقیقه
+                {formatDurationPrimePersian(daySummary.actualStudyMinutes)}
               </div>
             </div>
             <MartiaIcon3D name="study" size={32} />
@@ -1370,11 +1359,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* 8. زمان پیش‌بینی */}
           <div className="mp-pastel-aqua rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] truncate whitespace-nowrap">
-                زمان پیش‌بینی
+              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
+                زمان پیش‌بینی<MetricHelp topic="planned" label="زمان پیش‌بینی" />
               </div>
               <div className="text-[13.5px] sm:text-[15px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
-                {toPersianDigits(daySummary.predStudyMinutes)} دقیقه
+                {formatDurationPrimePersian(daySummary.predStudyMinutes)}
               </div>
             </div>
             <MartiaIcon3D name="clock" size={32} />
@@ -1575,7 +1564,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   {/* Card 1: برنامه‌ریزی در برابر ظرفیت (Blue Horizontal Progress Bar) */}
                   <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
                     <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
-                      برنامه‌ریزی در برابر ظرفیت
+                      برنامه‌ریزی در برابر ظرفیت <MetricHelp topic="capacityPlan" label="برنامه‌ریزی در برابر ظرفیت" />
                     </div>
 
                     <div className="space-y-1">
@@ -1621,7 +1610,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   {/* Card 2: عملکرد واقعی در برابر ظرفیت (Green Horizontal Progress Bar + Over-Capacity Support) */}
                   <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
                     <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
-                      عملکرد واقعی در برابر ظرفیت
+                      مطالعهٔ واقعی در برابر ظرفیت <MetricHelp topic="capacityStudy" label="مطالعهٔ واقعی در برابر ظرفیت" />
                     </div>
 
                     <div className="space-y-1">
@@ -1767,13 +1756,6 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 const hasPerf = Boolean(plan.performance);
                 const diff = hasPerf && actualMins !== undefined ? actualMins - predMins : null;
 
-                // Dedicated Gradient Header Theme per Subject / Activity
-                const gradTheme = getCardGradientTheme(
-                  plan.subject_name_snapshot,
-                  plan.category_title_snapshot,
-                  isStudy,
-                  activityGroup
-                );
                 const ThemeIcon = getSubjectIconComponent(
                   plan.subject_name_snapshot,
                   plan.category_title_snapshot,
@@ -1790,12 +1772,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   ? parseLearningQuality0To10(plan.performance?.learning_quality)
                   : null;
 
-                // Line 1: Full-width Title + Subject/Unit + Priority Code
                 const singleLineTitle = isStudy
                   ? `${plan.subject_name_snapshot || 'درس'}${
                       plan.unit_title_snapshot ? ` · ${plan.unit_title_snapshot}` : ''
-                    } · ${plan.priority_code}`
-                  : `${plan.category_title_snapshot} · ${plan.priority_code}`;
+                    }`
+                  : `${plan.category_title_snapshot}`;
 
                 // Line 2: Subtle Yellow Activity Type Subtitle under the main title
                 const activityTypeSubtitle = isStudy
@@ -1808,7 +1789,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <div
                     key={plan.id}
                     onClick={() => setActivePerformancePlan(plan)}
-                    className={`mp-card-interactive group relative rounded-[24px] overflow-hidden ${gradTheme.borderHover} cursor-pointer flex flex-col justify-between`}
+                    className={`mp-card-interactive group relative rounded-[24px] overflow-hidden cursor-pointer flex flex-col justify-between`}
                   >
                     {/* Localized Card Micro-Celebration (1.35s soft confetti/petal fall inside card) */}
                     <CardMicroConfettiOverlay
@@ -1816,13 +1797,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     />
                     <div>
                       {/* =========================================================
-                          SIGNATURE PURPLE GRADIENT HEADER BAR (Exact Image 1 & 5)
+                          Shared activity group colors in both calendar views
                           Compact single-line header on desktop, crisp 2-row on mobile
                       ========================================================= */}
-                      <div className="mp-activity-header px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div data-activity-group={activityGroup} className="mp-activity-header px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                         {/* Right: Icon + Title + Activity Type Pill */}
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <div className="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center text-white shrink-0">
+                        <div className="flex items-center gap-2 min-w-[128px] flex-1">
+                          {priorityBadge(plan.priority_code)}
+                          <div className="w-7 h-7 rounded-xl bg-white/20 hidden sm:flex items-center justify-center text-white shrink-0">
                             <ThemeIcon className="w-4 h-4" />
                           </div>
                           <div className="min-w-0 flex-1">
@@ -1832,7 +1814,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             >
                               {singleLineTitle}
                             </h3>
-                            <div className="text-[10px] font-bold text-amber-200/95 truncate leading-tight">
+                            <div className="text-[10px] font-bold text-white/95 truncate leading-tight">
                               {activityTypeSubtitle}
                             </div>
                           </div>
@@ -2265,12 +2247,6 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                           const actGroup = classifyPlanActivityGroup(plan, categoriesMap);
                           const pred = plan.initial_predicted_minutes ?? plan.predicted_minutes;
                           const act = plan.performance?.actual_minutes;
-                          const gradTheme = getCardGradientTheme(
-                            plan.subject_name_snapshot,
-                            plan.category_title_snapshot,
-                            isStudy,
-                            actGroup
-                          );
                           const MiniIcon = getSubjectIconComponent(
                             plan.subject_name_snapshot,
                             plan.category_title_snapshot,
@@ -2289,14 +2265,17 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                 )}
                               />
                               <div
-                                className={`px-3 py-1.5 ${gradTheme.headerGradient} flex items-center justify-between gap-2`}
+                                data-activity-group={actGroup}
+                                title={getActivityGroupLabel(actGroup)}
+                                className="mp-activity-header px-3 py-1.5 flex items-center justify-between gap-2"
                               >
                                 <div className="flex items-center gap-1.5 min-w-0">
+                                  {priorityBadge(plan.priority_code)}
                                   <MiniIcon className="w-3.5 h-3.5 text-white shrink-0" />
                                   <span className="text-xs font-extrabold text-white truncate">
                                     {isStudy
-                                      ? `${plan.subject_name_snapshot} · ${plan.priority_code}`
-                                      : `${plan.category_title_snapshot} · ${plan.priority_code}`}
+                                      ? `${plan.subject_name_snapshot}`
+                                      : `${plan.category_title_snapshot}`}
                                   </span>
                                 </div>
                                 {isStudy && plan.study_type_title_snapshot && (
@@ -2324,10 +2303,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                   </div>
                                 )}
                                 <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 tabular-nums">
-                                  <span>پیش‌بینی: {toPersianDigits(pred)} د</span>
+                                  <span>پیش‌بینی: {formatMinutesPersian(pred)}</span>
                                   <span className="font-bold text-slate-700 dark:text-slate-200">
                                     {act !== undefined
-                                      ? `واقعی: ${toPersianDigits(act)} د (${toPersianDigits(
+                                      ? `واقعی: ${formatMinutesPersian(act)} (${toPersianDigits(
                                           calculateActualToPredictedRatioPct(act, pred) ?? 0
                                         )}٪)`
                                       : 'در انتظار'}
@@ -2390,10 +2369,17 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
                 {/* فیلد اول: عنوان فعالیت */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                    ۱. عنوان فعالیت
+                  <label htmlFor="mp-plan-type" className="flex flex-wrap items-center gap-y-1 text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                    ۱. نوع فعالیت
+                    {formGroup && (
+                      <span className="ms-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--mp-ink-secondary)]">
+                        <span aria-hidden="true" data-activity-group={formGroup} className="mp-activity-header size-2.5 rounded-full" />
+                        {getActivityGroupLabel(formGroup)}
+                      </span>
+                    )}
                   </label>
                   <select
+                    id="mp-plan-type"
                     value={formCategoryId}
                     onChange={(e) => setFormCategoryId(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"

@@ -1,3 +1,4 @@
+import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { uniquePlans } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -71,7 +72,6 @@ function buildTimeframeAdvisory(
   );
   const restrictedEval = calculateRestrictedControlIndexC(restrictedPlans);
   const currentXp = calculateXpFromPlans(rangePlans);
-  const prevXp = calculateXpFromPlans(prevRangePlans);
   const prevActualStudyMins = prevStudyPlans.reduce(
     (sum, p) => sum + Math.max(0, Number(p.performance?.actual_minutes || 0)),
     0
@@ -99,7 +99,7 @@ function buildTimeframeAdvisory(
   if (rangePlans.length === 0 || (totalPredMins === 0 && totalActualMins === 0)) {
     return {
       hasData: false,
-      emptyMessage: `در بازه «${timeframeLabel}» هنوز فعالیت مطالعه‌ای ثبت نشده است. با ثبت برنامه‌ها و گزارش عملکرد، تحلیل هوشمند و توصیه‌های اختصاصی این سطح زمانی فعال می‌شود.`,
+      emptyMessage: `برای «${timeframeLabel}» هنوز مطالعه‌ای ثبت نکردی. از برنامه‌ریزی شروع کن.`,
       headlineBadge: 'آماده ثبت داده',
       executiveSummary: `برای بازه «${timeframeLabel}» هنوز اطلاعاتی ثبت نشده است؛ از بخش برنامه‌ریزی فعالیت‌های خود را وارد کنید.`,
       strengths: [],
@@ -200,15 +200,9 @@ function buildTimeframeAdvisory(
     const topS = strongSubjects[0];
     strengths.push({
       id: 'str-top-subject',
-      title: `نقطه قوت شاخص در درس «${topS.name}»`,
+      title: `مطالعهٔ «${topS.name}»`,
       badge: `${toPersianDigits(topS.ratioPct)}٪ تحقق`,
-      description: `در بازه «${timeframeLabel}»، درس «${topS.name}» با ${formatMinutesPersian(
-        topS.actual
-      )} مطالعه واقعی${
-        topS.tests > 0 ? ` و حل ${toPersianDigits(topS.tests)} تست/تمرین` : ''
-      }${
-        topS.avgQ !== null ? ` (کیفیت یادگیری ${toPersianDigits(topS.avgQ)} از ۱۰)` : ''
-      } بهترین پایداری را داشته است. حفظ همین الگوی مطالعه برای این درس توصیه می‌شود.`,
+      description: `برای این درس ${formatMinutesPersian(topS.actual)} وقت گذاشتی${topS.tests ? ` و ${toPersianDigits(topS.tests)} تمرین حل کردی` : ""}.`,
     });
   }
 
@@ -216,20 +210,16 @@ function buildTimeframeAdvisory(
   if (timeAchievementPct >= 85 && taskAdherencePct >= 80) {
     strengths.push({
       id: 'str-high-adherence',
-      title: 'تحقق عالی اهداف زمانی و اجرایی برنامه',
+      title: `خوب به برنامه‌ات رسیدی`,
       badge: `${toPersianDigits(timeAchievementPct)}٪ تحقق زمان`,
-      description: `شما ${toPersianDigits(timeAchievementPct)}٪ از زمان پیش‌بینی‌شده (${formatMinutesPersian(
-        totalActualMins
-      )} از ${formatMinutesPersian(totalPredMins)}) و ${toPersianDigits(
-        taskAdherencePct
-      )}٪ از مأموریت‌های تعریف‌شده را با موفقیت به پایان رسانده‌اید که نشان‌دهنده تخمین دقیق و نظم بالاست.`,
+      description: `از ${formatMinutesPersian(totalPredMins)} برنامه، ${formatMinutesPersian(totalActualMins)} درس خواندی.`,
     });
   } else if (activeDaysCount >= Math.max(1, Math.ceil(daysCount * 0.7)) && daysCount > 1) {
     strengths.push({
       id: 'str-continuity',
-      title: 'پیوستگی و استمرار مناسب روزهای مطالعه',
+      title: `منظم درس خواندی`,
       badge: `${toPersianDigits(activeDaysCount)} روز فعال`,
-      description: `در ${toPersianDigits(activeDaysCount)} روز از این بازه، مطالعه واقعی ثبت شده است. استمرار روزانه مهم‌ترین عامل تثبیت مطالب در حافظه بلندمدت است.`,
+      description: `در ${toPersianDigits(activeDaysCount)} روز از این بازه درس خواندی.`,
     });
   }
 
@@ -237,11 +227,9 @@ function buildTimeframeAdvisory(
   if (avgQuality !== null && avgQuality >= 8) {
     strengths.push({
       id: 'str-quality',
-      title: 'تمرکز و کیفیت یادگیری سطح بالا',
+      title: `نمرهٔ یادگیری‌ات بالا بود`,
       badge: `${toPersianDigits(avgQuality)} از ۱۰`,
-      description: `میانگین وزنی کیفیت یادگیری شما ${toPersianDigits(
-        avgQuality
-      )} از ۱۰ ثبت شده است که نشان می‌دهد ساعات مطالعه با تمرکز بالا و بهره‌وری ذهنی مطلوبی همراه بوده است.`,
+      description: `میانگین نمره‌ای که به یادگیری‌ات دادی ${toPersianDigits(avgQuality)} از ۱۰ بود.`,
     });
   }
 
@@ -253,17 +241,9 @@ function buildTimeframeAdvisory(
     );
     strengths.push({
       id: 'str-period-growth',
-      title: 'روند صعودی ساعت مطالعه نسبت به دوره قبل',
+      title: `بیشتر از قبل درس خواندی`,
       badge: `+${toPersianDigits(growthPct)}٪ رشد زمان`,
-      description: `مجموع مطالعه واقعی شما از ${formatMinutesPersian(
-        prevActualStudyMins
-      )} در بازه قبلی به ${formatMinutesPersian(
-        totalActualMins
-      )} در «${timeframeLabel}» افزایش یافته است${
-        prevXp.totalXp > 0 && currentXp.totalXp > prevXp.totalXp
-          ? ` و امتیاز XP کسب‌شده نیز به +${toPersianDigits(currentXp.totalXp)} رسیده است.`
-          : '.'
-      }`,
+      description: `زمان مطالعه‌ات از ${formatMinutesPersian(prevActualStudyMins)} به ${formatMinutesPersian(totalActualMins)} رسید.`,
     });
   }
 
@@ -274,11 +254,9 @@ function buildTimeframeAdvisory(
   ) {
     strengths.push({
       id: 'str-restricted-control',
-      title: 'مدیریت هوشمندانه سرگرمی‌ها و فضای دیجیتال',
+      title: `زمان تفریح را خوب مدیریت کردی`,
       badge: `کنترل ${toPersianDigits(restrictedEval.scoreC)}٪`,
-      description: `شما سقف مجاز فعالیت‌های تفریحی را با شاخص کنترل ${toPersianDigits(
-        restrictedEval.scoreC
-      )}٪ رعایت کرده‌اید که مانع از خستگی ذهنی و اتلاف ظرف زمانی روزانه شده است.`,
+      description: `برای ادامه، قبل از شروع تفریح زمان پایانش را مشخص کن.`,
     });
   }
 
@@ -290,13 +268,9 @@ function buildTimeframeAdvisory(
     const sub = lowQualityHighTimeSubjects[0];
     improvements.push({
       id: 'imp-low-quality-high-time',
-      title: `نیاز به بازنگری روش مطالعه در درس «${sub.name}»`,
+      title: `روش مطالعهٔ «${sub.name}» را عوض کن`,
       badge: `کیفیت ${toPersianDigits(sub.avgQ ?? 0)} از ۱۰`,
-      description: `با وجود اختصاص زمان مناسب (${formatMinutesPersian(
-        sub.actual
-      )}) به درس «${sub.name}»، کیفیت یادگیری ثبت‌شده (${toPersianDigits(
-        sub.avgQ ?? 0
-      )} از ۱۰) پایین‌تر از حد مطلوب است. پیشنهاد می‌شود روش مطالعه این درس را از روخوانی صرف به خلاصه‌نویسی فعال، مرور سریع و حل تمرین بلافاصله پس از مطالعه تغییر دهید.`,
+      description: `برای این درس ${formatMinutesPersian(sub.actual)} وقت گذاشتی. دفعهٔ بعد، کتاب را ببند و یک نکته را از حفظ توضیح بده.`,
     });
   }
 
@@ -309,15 +283,9 @@ function buildTimeframeAdvisory(
     const lag = laggingSubjects[0];
     improvements.push({
       id: 'imp-subject-gap',
-      title: `فاصله زمانی پیش‌بینی و اجرا در درس «${lag.name}»`,
-      badge: `${toPersianDigits(lag.shortfall)} دقیقه کسری`,
-      description: `در درس «${lag.name}»، زمان مطالعه واقعی (${formatMinutesPersian(
-        lag.actual
-      )}) نسبت به هدف پیش‌بینی‌شده (${formatMinutesPersian(
-        lag.pred
-      )}) حدود ${toPersianDigits(lag.shortfall)} دقیقه کمتر بوده است (${toPersianDigits(
-        lag.ratioPct
-      )}٪ تحقق).`,
+      title: `برای «${lag.name}» وقت کم آوردی`,
+      badge: `${formatDurationPrimePersian(lag.shortfall)} کسری`,
+      description: `از ${formatMinutesPersian(lag.pred)} برنامه، ${formatMinutesPersian(lag.actual)} مطالعه کردی.`,
     });
   }
 
@@ -327,26 +295,16 @@ function buildTimeframeAdvisory(
   if (totalActualMins >= 90 && testsPerHour < 8) {
     improvements.push({
       id: 'imp-test-ratio',
-      title: 'توازن نسبت مطالعه تشریحی به حل تست و تمرین',
+      title: `کنار مطالعه، تمرین هم حل کن`,
       badge: `${toPersianDigits(testsPerHour)} تمرین در ساعت`,
-      description: `در ازای ${formatMinutesPersian(
-        totalActualMins
-      )} مطالعه واقعی، ${toPersianDigits(
-        totalActualTests
-      )} تست/تمرین ثبت شده است (میانگین ${toPersianDigits(
-        testsPerHour
-      )} تمرین به ازای هر ساعت مطالعه). برای تثبیت عمیق‌تر مباحث، سهم حل نمونه سؤال و تست را در کنار مطالعه افزایش دهید.`,
+      description: `در ${formatMinutesPersian(totalActualMins)} مطالعه، ${toPersianDigits(totalActualTests)} تمرین ثبت کردی. آخر هر جلسه یک سؤال تازه حل کن.`,
     });
   } else if (testAchievementPct !== null && testAchievementPct < 70) {
     improvements.push({
       id: 'imp-test-target',
-      title: 'تحقق کمتر از انتظار در اهداف عددی تست‌زنی',
+      title: `تا هدف تمرین فاصله داری`,
       badge: `${toPersianDigits(testAchievementPct)}٪ هدف تست`,
-      description: `از مجموع ${toPersianDigits(
-        totalTargetTests
-      )} تست/تمرین هدف‌گذاری‌شده، ${toPersianDigits(
-        totalActualTests
-      )} مورد حل شده است. اختصاص یک بازه ۱۵ تا ۲۰ دقیقه‌ای در پایان هر باکس مطالعه به حل تست، این شاخص را ارتقا می‌دهد.`,
+      description: `از ${toPersianDigits(totalTargetTests)} تمرین، ${toPersianDigits(totalActualTests)} تا را حل کردی. برای بقیه زمان کوتاهی کنار بگذار.`,
     });
   }
 
@@ -358,18 +316,16 @@ function buildTimeframeAdvisory(
       .join(' و ');
     improvements.push({
       id: 'imp-dropped-days',
-      title: 'نوسان و افت عملکرد در برخی روزهای بازه',
+      title: `بعضی روزها کمتر درس خواندی`,
       badge: `${toPersianDigits(droppedDays.length)} روز دارای افت`,
-      description: `در تاریخ ${droppedLabels} میزان تحقق برنامه به کمتر از ۵۰٪ هدف رسیده است. توزیع متوازن‌تر حجم مطالعه در طول هفته از خستگی و افت ناگهانی جلوگیری می‌کند.`,
+      description: `در ${droppedLabels} کمتر از نصف برنامه را انجام دادی. دفعهٔ بعد کارها را بین چند روز تقسیم کن.`,
     });
   } else if (pendingCount > 0 || partialCount > 0) {
     improvements.push({
       id: 'imp-incomplete-tasks',
-      title: 'مدیریت فعالیت‌های ناقص و در انتظار تکمیل',
+      title: `چند کار ناتمام داری`,
       badge: `${toPersianDigits(partialCount + pendingCount)} برنامه ناتمام`,
-      description: `در این بازه ${toPersianDigits(partialCount)} فعالیت به صورت ناقص و ${toPersianDigits(
-        pendingCount
-      )} فعالیت در وضعیت انتظار باقی مانده‌اند.`,
+      description: `${toPersianDigits(partialCount)} کار نیمه‌کاره و ${toPersianDigits(pendingCount)} کار انجام‌نشده داری.`,
     });
   }
 
@@ -377,15 +333,9 @@ function buildTimeframeAdvisory(
   if (restrictedEval.totalOveruseMinutes >= 20) {
     improvements.push({
       id: 'imp-restricted-overuse',
-      title: 'تخطی از سقف مجاز فعالیت‌های تفریحی و محدودشونده',
-      badge: `${toPersianDigits(restrictedEval.totalOveruseMinutes)} دقیقه مازاد`,
-      description: `در بازه «${timeframeLabel}»، مصرف واقعی سرگرمی‌ها ${formatMinutesPersian(
-        restrictedEval.totalActualMinutes
-      )} بوده که ${formatMinutesPersian(
-        restrictedEval.totalOveruseMinutes
-      )} بیشتر از سقف مجاز است (شاخص کنترل C: ${toPersianDigits(
-        restrictedEval.scoreC ?? 0
-      )}٪). محدودسازی سرگرمی‌ها به پایان باکس‌های درسی، تمرکز را حفظ می‌کند.`,
+      title: `تفریح بیشتر از برنامه طول کشید`,
+      badge: `${formatDurationPrimePersian(restrictedEval.totalOveruseMinutes)} مازاد`,
+      description: `برای تفریح ${formatMinutesPersian(restrictedEval.totalActualMinutes)} وقت گذاشتی. دفعهٔ بعد یادآور پایان بگذار.`,
     });
   }
 
@@ -395,13 +345,9 @@ function buildTimeframeAdvisory(
   ) {
     improvements.push({
       id: 'imp-xp-quality-gap',
-      title: 'فاصله بین امتیاز XP کسب‌شده و عمق واقعی یادگیری',
-      badge: `${toPersianDigits(currentXp.totalXp)} XP کسب‌شده`,
-      description: `با وجود کسب ${toPersianDigits(
-        currentXp.totalXp
-      )} امتیاز XP، شاخص تحقق زمان مطالعه (${toPersianDigits(
-        timeAchievementPct
-      )}٪) یا کیفیت یادگیری نشان می‌دهد ثبت تکمیل فعالیت‌ها باید با ساعت مطالعه عمیق‌تر و حل تست بیشتر همراه شود تا رشد واقعی تحصیلی رقم بخورد.`,
+      title: `یادگیری‌ات را هم بررسی کن`,
+      badge: `${toPersianDigits(currentXp.totalXp)} سکه XP`,
+      description: `سکه‌های XP تلاشت را نشان می‌دهند. برای سنجش یادگیری، یک سؤال را بدون کتاب حل کن.`,
     });
   }
 
@@ -413,11 +359,9 @@ function buildTimeframeAdvisory(
     );
     nextSteps.push({
       id: 'next-scale-up',
-      title: 'پیشنهاد ارتقای منطقی اهداف بر اساس ظرفیت واقعی شما',
+      title: `هدفت را کمی بالاتر ببر`,
       badge: '+۱۰ تا ۱۵٪ رشد هدف',
-      description: `با توجه به تحقق بیش از ۸۵٪ اهداف این بازه، ظرفیت مطالعاتی شما آماده گام بعدی است! پیشنهاد می‌شود برای هفته آینده هدف تست روزانه را به حدود ${toPersianDigits(
-        suggestedNewDailyTests
-      )} تست در روز افزایش دهید یا ۱۵ دقیقه به سقف مطالعه روزانه بیفزایید.`,
+      description: `اگر فرصت داری، روزی ${toPersianDigits(suggestedNewDailyTests)} تمرین حل کن یا ۱۵ دقیقه بیشتر درس بخوان.`,
     });
   } else if (timeAchievementPct < 65) {
     const realisticDailyMins = Math.max(
@@ -426,18 +370,16 @@ function buildTimeframeAdvisory(
     );
     nextSteps.push({
       id: 'next-realistic-blocks',
-      title: 'تنظیم باکس‌های مطالعه کوتاه‌تر و واقع‌بینانه‌تر',
+      title: `زمان هر جلسه را کوتاه‌تر کن`,
       badge: `هدف روزانه ${formatMinutesPersian(realisticDailyMins)}`,
-      description: `برای کاهش فاصله بین پیش‌بینی و اجرا، پیشنهاد می‌شود به جای باکس‌های طولانی، هر نوبت مطالعه را در قالب پومودوروهای ۳۰ تا ۴۵ دقیقه‌ای تنظیم کنید و هدف روزانه را روی ${formatMinutesPersian(
-        realisticDailyMins
-      )} قرار دهید.`,
+      description: `روزی ${formatMinutesPersian(realisticDailyMins)} مطالعه را در چند نوبت کوتاه امتحان کن.`,
     });
   } else {
     nextSteps.push({
       id: 'next-stabilize',
-      title: 'تثبیت ریتم فعلی و تبدیل فعالیت‌های ناقص به کامل',
+      title: `کارهای نیمه‌کاره را تمام کن`,
       badge: 'هدف‌گذاری هفته آینده',
-      description: `حجم ساعت پیش‌بینی‌شده فعلی متناسب با توان اجرایی شماست؛ در گام بعدی بدون افزایش شدید ساعت برنامه، تمرکز خود را بر رساندن نرخ تکمیل فعالیت‌ها به بالای ۸۵٪ بگذارید.`,
+      description: `پیش از شروع یک کار تازه، یک کار نیمه‌کاره را انتخاب و کامل کن.`,
     });
   }
 
@@ -446,11 +388,9 @@ function buildTimeframeAdvisory(
     const compBoxMins = Math.min(60, Math.max(30, lag.shortfall));
     nextSteps.push({
       id: 'next-compensate-subject',
-      title: `اختصاص باکس جبرانی برای درس «${lag.name}»`,
-      badge: `${toPersianDigits(compBoxMins)} دقیقه جبرانی`,
-      description: `برای جبران کسری زمان درس «${lag.name}»، در برنامه روزهای آینده یک باکس متمرکز ${toPersianDigits(
-        compBoxMins
-      )} دقیقه‌ای در ساعات اوج انرژی روز برای این درس ثبت کنید.`,
+      title: `برای «${lag.name}» وقت بگذار`,
+      badge: `${formatDurationPrimePersian(compBoxMins)} جبرانی`,
+      description: `یک جلسهٔ ${formatDurationPrimePersian(compBoxMins)} برای این درس در برنامه‌ات بگذار.`,
     });
   }
 
@@ -458,39 +398,30 @@ function buildTimeframeAdvisory(
     const sub = lowQualityHighTimeSubjects[0];
     nextSteps.push({
       id: 'next-quality-boost',
-      title: `ارتقای کیفیت مطالعه درس «${sub.name}» با مرور و تست`,
+      title: `«${sub.name}» را مرور کن`,
       badge: 'اصلاح روش مطالعه',
-      description: `در جلسه بعدی مطالعه «${sub.name}»، ۶۰٪ زمان را به مطالعه مفهومی و ۴۰٪ پایانی را به حل حداقل ۱۰ تمرین کاربردی اختصاص دهید تا نمره کیفیت یادگیری از ${toPersianDigits(
-        sub.avgQ ?? 0
-      )} به بالای ۸ برسد.`,
+      description: `جلسهٔ بعد چند تمرین از همین درس حل کن و به جواب‌های اشتباهت برگرد.`,
     });
   }
 
   if (strengths.length === 0) {
     strengths.push({
       id: 'str-active-logging',
-      title: 'شروع ثبت منظم برنامه‌ها و پایش عملکرد واقعی',
+      title: `مطالعه‌ات را ثبت کن`,
       badge: `${toPersianDigits(rangePlans.length)} فعالیت ثبت‌شده`,
-      description: `ثبت دقیق زمان مطالعه (${formatMinutesPersian(
-        totalActualMins
-      )}) و ارزیابی واقعی فعالیت‌ها نخستین گام کلیدی برای بهینه‌سازی برنامه تحصیلی است.`,
+      description: `بعد از هر جلسه، زمان واقعی و نمرهٔ یادگیری‌ات را بنویس.`,
     });
   }
 
-  let headlineBadge = 'رو به رشد و متعادل ⚡';
+  let headlineBadge = 'نگاهی به این بازه';
   if (timeAchievementPct >= 85 && taskAdherencePct >= 80) {
-    headlineBadge = 'عملکرد تراز اول و فوق‌العاده 🏆';
+    headlineBadge = 'خوب پیش رفتی';
   } else if (timeAchievementPct < 55) {
-    headlineBadge = 'نیازمند تنظیم مجدد زمان‌بندی 🎯';
+    headlineBadge = 'برنامه‌ات را سبک‌تر کن';
   }
 
-  const executiveSummary = `${
-    strengths[0]?.title ? `${strengths[0].title}؛ ` : ''
-  }${
-    improvements[0]?.title
-      ? `در کنار آن، ${improvements[0].title} مهم‌ترین اولویت بهبود شماست.`
-      : nextSteps[0]?.description || ''
-  }`;
+  const executiveSummary = [strengths[0]?.title, improvements[0]?.title || nextSteps[0]?.title]
+    .filter(Boolean).join(' · ');
 
   return {
     hasData: true,
@@ -616,7 +547,7 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
           {/* Multi-Timeframe Selector Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/75 dark:bg-slate-900/80 p-2.5 rounded-2xl border border-indigo-100 dark:border-slate-800">
             <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200 px-1">
-              سطح زمانی تحلیل هوشمند:
+              بازهٔ گزارش
             </span>
             <div className="grid grid-cols-2 sm:inline-flex items-center gap-1.5">
               {(
@@ -1026,7 +957,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-              بازه تحلیلی هفته: {weekDays[0].fullLabel} تا {weekDays[6].fullLabel}
+              هفتهٔ {weekDays[0].fullLabel} تا {weekDays[6].fullLabel}
             </p>
           </div>
         </div>
@@ -1128,8 +1059,8 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
                     {analysis.varianceMinutes === 0
                       ? 'دقیقاً منطبق با هدف'
                       : analysis.varianceMinutes > 0
-                      ? `${toPersianDigits(analysis.varianceMinutes)}+ دقیقه بیشتر از هدف`
-                      : `${toPersianDigits(Math.abs(analysis.varianceMinutes))} دقیقه کمتر از هدف`}
+                      ? `${formatDurationPrimePersian(analysis.varianceMinutes)} بیشتر از هدف`
+                      : `${formatDurationPrimePersian(Math.abs(analysis.varianceMinutes))} کمتر از هدف`}
                   </span>
                 </div>
               </div>
@@ -1262,15 +1193,15 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
             </div>
           </div>
 
-          {/* Section 6: جدول تحقق روز به روز اهداف (Title, Subtitle, and Gradient Color Spectrum) */}
+          {/* Section 6: هدف‌های هفته (Title, Subtitle, and Gradient Color Spectrum) */}
           <div className="space-y-3">
             <div className="space-y-1">
               <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <span>جدول تحقق روز به روز اهداف</span>
+                <span>هدف‌های هفته</span>
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 pr-5.5">
-                مقایسه مطالعه واقعی هر روز با هدف پیش‌بینی شده
+                از شنبه تا جمعه، ببین هر روز چقدر از برنامه‌ات را انجام دادی.
               </p>
             </div>
 

@@ -1,3 +1,5 @@
+import { SubjectXpHistory } from './LevelIdentityCard';
+import { MetricHelp } from './ui/MetricHelp';
 import { groupStudyPlans, uniquePlans, plannedMinutes } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -60,9 +62,8 @@ import {
 } from '../utils/analyticsEngine.ts';
 import {
   ShamsiDateField,
-  type ChartDisplayMode,
 } from './ShamsiDateField.tsx';
-import { SubjectLevelCard } from './LevelIdentityCard.tsx';
+import { TrendPanel } from './TrendPanel';
 import {
   computeSubjectChapterAnalytics,
   resolveLeagueTimeframeRange,
@@ -133,16 +134,6 @@ interface SubjectAnalyticalSummary {
   shareOfTotalStudyPct: number;
   unitBreakdown: SubjectUnitBreakdownItem[];
   revisionSessions: SubjectRevisionSessionItem[];
-  dailyTrend: Array<{
-    dateIso: string;
-    label: string;
-    predictedMinutes: number;
-    actualMinutes: number;
-    actualExercises: number;
-    targetExercises: number;
-    quality0To10: number | null;
-    score0To100: number | null;
-  }>;
 }
 
 export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
@@ -190,8 +181,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   const compareDropdownRef = useRef<HTMLDivElement | null>(null);
 
   // Chart Display Modes (default to 'aggregate')
-  const [singleTimeChartMode, setSingleTimeChartMode] = useState<ChartDisplayMode>('aggregate');
-  const [singleScoreChartMode, setSingleScoreChartMode] = useState<ChartDisplayMode>('aggregate');
 
   const [allTimePlans, setAllTimePlans] = useState<DailyPlanItem[]>([]);
   const [coeffs, setCoeffs] = useState(getAnalyticsCoefficients);
@@ -237,11 +226,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isCompareDropdownOpen]);
 
-  // Reset chart modes to aggregate when timeframe changes
-  useEffect(() => {
-    setSingleTimeChartMode('aggregate');
-    setSingleScoreChartMode('aggregate');
-  }, [timeframePreset, customStart, customEnd, selectedSingleSubjectId]);
 
   const activeDateRange = useMemo(
     () =>
@@ -276,10 +260,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
     return { start: minD, end: maxD };
   }, [timeframePreset, activeDateRange.start, activeDateRange.end, allTimePlans, todayIso]);
 
-  const dateIsoList = useMemo(
-    () => getDateRangeISOList(effectiveTrendBounds.start, effectiveTrendBounds.end),
-    [effectiveTrendBounds.start, effectiveTrendBounds.end]
-  );
 
   // Fetch all-time plans (for independent permanent Subject Levels & Vertical League Map)
   useEffect(() => {
@@ -429,13 +409,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
       let actualExercises = 0;
 
       const ratedDates = new Set<string>();
-      const subjPlansByDate = new Map<string, DailyPlanItem[]>();
 
       for (const p of subjPlans) {
-        const dayBucket = subjPlansByDate.get(p.plan_date);
-        if (dayBucket) dayBucket.push(p);
-        else subjPlansByDate.set(p.plan_date, [p]);
-
         if (p.status === 'completed') completedCount++;
         else if (p.status === 'partial') partialCount++;
         else pendingCount++;
@@ -515,57 +490,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
 
       const theme = getCardGradientTheme(entry.name, 'مطالعه درسی', true, 'educational');
 
-      // Daily trend for this subject using O(1) indexed lookup + empty-day short-circuit (Short MM/DD format e.g. ۰۸/۲۳)
-      const dailyTrend = (detailed ? dateIsoList : []).map((dIso) => {
-        const daySubjPlans = subjPlansByDate.get(dIso);
-        if (!daySubjPlans || daySubjPlans.length === 0) {
-          return {
-            dateIso: dIso,
-            label: formatJalaliShortMonthDay(dIso),
-            predictedMinutes: 0,
-            actualMinutes: 0,
-            actualExercises: 0,
-            targetExercises: 0,
-            quality0To10: null,
-            score0To100: null,
-          };
-        }
-
-        let dPred = 0;
-        let dAct = 0;
-        let dTEx = 0;
-        let dAEx = 0;
-        let dLogged = false;
-        for (const p of daySubjPlans) {
-          dPred += plannedMinutes(p);
-          dAct += Math.max(0, Number(p.performance?.actual_minutes || 0));
-          dTEx += Math.max(0, Number(p.target_exercises || 0));
-          dAEx += Math.max(0, Number(p.performance?.exercises_count || 0));
-          if (p.performance) dLogged = true;
-        }
-        const dT = dLogged ? calculateStudyTimeIndexT(dAct, dPred) : null;
-        const dQ = dLogged
-          ? calculateExercisesIndexQ(dAEx, dTEx > 0 ? dTEx : null)
-          : null;
-        const dQual = calculateWeightedLearningQualityL(daySubjPlans);
-        const dScore = calculateEducationalCompositeScoreE(
-          dT,
-          dQ,
-          dQual.scoreL0To100,
-          dLogged
-        );
-
-        return {
-          dateIso: dIso,
-          label: formatJalaliShortMonthDay(dIso),
-          predictedMinutes: dPred,
-          actualMinutes: dAct,
-          actualExercises: dAEx,
-          targetExercises: dTEx,
-          quality0To10: dQual.weightedAverage0To10,
-          score0To100: dScore,
-        };
-      });
 
       summaries.push({
         subjectId: entry.id,
@@ -590,12 +514,11 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
         shareOfTotalStudyPct,
         unitBreakdown,
         revisionSessions,
-        dailyTrend,
       });
     }
 
     return summaries;
-  }, [groups, totalStudyMinutes, activeDateRange.start, effectiveTrendBounds.end, showLegacyFullDetails, selectedSubjectProgression, selectedChapterAnalytics, dateIsoList, coeffs]);
+  }, [groups, totalStudyMinutes, activeDateRange.start, effectiveTrendBounds.end, showLegacyFullDetails, selectedSubjectProgression, selectedChapterAnalytics, coeffs]);
 
   // Ensure initial comparedSubjectIds prefers up to 4 subjects with data when loaded
   const hasInitializedDefaultComparedRef = useRef<boolean>(false);
@@ -1073,7 +996,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
-                        <span>بهترین امتیاز: </span>
+                        <span>بهترین امتیاز درسی <MetricHelp topic="e" label="امتیاز درسی (E)" /></span>
                         <span className="text-emerald-700 dark:text-emerald-300">
                           {comparativeHighlights.topScore
                             ? comparativeHighlights.topScore.subjectName
@@ -1148,7 +1071,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   {/* Chart B */}
                   <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      مقایسه امتیاز عملکرد و تعداد تست در هر درس
+                      مقایسه امتیاز درسی (E) و تعداد تست در هر درس
                     </h3>
 
                     <div className="h-72 w-full min-w-0" dir="ltr">
@@ -1177,7 +1100,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                           <Bar
                             dataKey="performanceScore0To100"
-                            name="امتیاز عملکرد درس (از ۱۰۰)"
+                            name="امتیاز درسی (E) (از ۱۰۰)"
                             fill="#10b981"
                             radius={[6, 6, 0, 0]}
                             maxBarSize={36}
@@ -1458,15 +1381,24 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   : '#0f766e'
               }
               onClose={() => setMobileSheetOpen(false)}
-              onOpenFullDetails={() => setShowLegacyFullDetails(true)}
+              onOpenFullDetails={() => {
+                setShowLegacyFullDetails(true);
+                requestAnimationFrame(() => singleReportSectionRef.current?.querySelector('[data-trend]')?.scrollIntoView({ block: 'start' }));
+              }}
             />
 
             {/* PRESERVED DEEP-DIVE DETAILS (Toggleable on demand so zero existing features are lost!) */}
             {showLegacyFullDetails && (
               <div className="space-y-6 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-                {/* Independent Dedicated Subject Level Card (including full penalty/demotion ledger) */}
                 {selectedSubjectProgression && (
-                  <SubjectLevelCard progression={selectedSubjectProgression} />
+                  <div className="space-y-3" key={selectedSubjectProgression.subjectId}>
+                  <TrendPanel
+                    events={selectedSubjectProgression.subjectHistoryEvents}
+                    subject={selectedSubjectProgression.subjectName}
+                    plans={groups.get(selectedSubjectProgression.subjectId)?.plans}
+                    start={effectiveTrendBounds.start} end={effectiveTrendBounds.end} />
+                  <SubjectXpHistory progression={selectedSubjectProgression} />
+                  </div>
                 )}
 
                 {singleSubjectSummary && (
@@ -1533,7 +1465,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   <div className="h-full rounded-2xl border border-purple-200/80 dark:border-purple-900/50 bg-gradient-to-br from-purple-50/85 via-white to-purple-50/40 dark:from-purple-950/35 dark:via-slate-900 dark:to-purple-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                        <span>میانگین کیفیت یادگیری: </span>
+                        <span>کیفیت یادگیری <MetricHelp topic="quality" label="کیفیت یادگیری" /></span>
                         <span className="text-purple-700 dark:text-purple-300">
                           {singleSubjectSummary.weightedQuality0To10 !== null
                             ? toPersianDigits(
@@ -1552,11 +1484,11 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Card 4: امتیاز عملکرد درس */}
+                  {/* Card 4: امتیاز درسی (E) */}
                   <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                        <span>امتیاز عملکرد درس: </span>
+                        <span>امتیاز درسی (E) <MetricHelp topic="e" label="امتیاز درسی (E)" /></span>
                         <span className="text-emerald-700 dark:text-emerald-300">
                           {singleSubjectSummary.performanceScore0To100 !== null
                             ? `${toPersianDigits(singleSubjectSummary.performanceScore0To100)} از ۱۰۰`
@@ -1603,255 +1535,6 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                       <span className="font-extrabold text-amber-700 dark:text-amber-300">
                         {toPersianDigits(singleSubjectSummary.taskCompletionPct)}٪
                       </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* SINGLE-SUBJECT TREND CHARTS */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-w-0">
-                  {/* Chart 1: زمان مطالعه درس */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                        زمان مطالعه درس
-                      </h3>
-
-                      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => setSingleTimeChartMode('aggregate')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
- singleTimeChartMode === 'aggregate'
- ? 'bg-white dark:bg-slate-900 text-indigo-600'
- : 'text-slate-600 dark:text-slate-400'
- }`}
-                        >
-                          نمایش تجمیعی
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSingleTimeChartMode('daily')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
- singleTimeChartMode === 'daily'
- ? 'bg-white dark:bg-slate-900 text-indigo-600'
- : 'text-slate-600 dark:text-slate-400'
- }`}
-                        >
-                          نمایش روزانه
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="h-68 w-full min-w-0" dir="ltr">
-                      <ResponsiveContainer width="100%" height="100%">
-                        {singleTimeChartMode === 'aggregate' ? (
-                          <BarChart
-                            data={[
-                              {
-                                name: 'مطالعه واقعی درس',
-                                minutes: singleSubjectSummary.actualMinutes,
-                                color: '#4f46e5',
-                              },
-                              {
-                                name: 'پیش‌بینی درس',
-                                minutes: singleSubjectSummary.predictedMinutes,
-                                color: '#94a3b8',
-                              },
-                            ]}
-                            margin={{ top: 10, right: 10, left: -10, bottom: 10 }}
-                            barCategoryGap="28%"
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                            <XAxis
-                              dataKey="name"
-                              angle={0}
-                              textAnchor="middle"
-                              height={36}
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 11, fontWeight: 700 }}
-                            />
-                            <YAxis
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 11 }}
-                            />
-                            <Tooltip
-                              formatter={(val: any) => [
-                                formatDurationPrimePersian(Number(val)),
-                                'مجموع در بازه',
-                              ]}
-                            />
-                            <Bar dataKey="minutes" radius={[8, 8, 0, 0]} maxBarSize={42}>
-                              <Cell fill="var(--mp-chart-primary)" />
-                              <Cell fill="var(--mp-ink-muted)" />
-                            </Bar>
-                          </BarChart>
-                        ) : (
-                          <BarChart
-                            data={singleSubjectSummary.dailyTrend}
-                            margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                            barGap={4}
-                            barCategoryGap="24%"
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                            <XAxis
-                              dataKey="label"
-                              {...getSmartXAxisProps(singleSubjectSummary.dailyTrend.length)}
-                            />
-                            <YAxis
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 11 }}
-                            />
-                            <Tooltip
-                              formatter={(val: any, name?: any) => [
-                                formatDurationPrimePersian(Number(val)),
-                                String(name ?? ''),
-                              ]}
-                            />
-                            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                            <Bar
-                              dataKey="predictedMinutes"
-                              name="پیش‌بینی"
-                              fill="var(--mp-ink-muted)"
-                              radius={[6, 6, 0, 0]}
-                              maxBarSize={32}
-                            />
-                            <Bar
-                              dataKey="actualMinutes"
-                              name="مطالعه واقعی"
-                              fill="var(--mp-chart-primary)"
-                              radius={[6, 6, 0, 0]}
-                              maxBarSize={32}
-                            />
-                          </BarChart>
-                        )}
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-
-                  {/* Chart 2: روند امتیاز عملکرد و تست‌های حل‌شده */}
-                  <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                        روند امتیاز عملکرد و تست‌های حل‌شده
-                      </h3>
-
-                      <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => setSingleScoreChartMode('aggregate')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
- singleScoreChartMode === 'aggregate'
- ? 'bg-white dark:bg-slate-900 text-indigo-600'
- : 'text-slate-600 dark:text-slate-400'
- }`}
-                        >
-                          نمایش تجمیعی
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSingleScoreChartMode('daily')}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer ${
- singleScoreChartMode === 'daily'
- ? 'bg-white dark:bg-slate-900 text-indigo-600'
- : 'text-slate-600 dark:text-slate-400'
- }`}
-                        >
-                          نمایش روزانه
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="h-68 w-full min-w-0" dir="ltr">
-                      <ResponsiveContainer width="100%" height="100%">
-                        {singleScoreChartMode === 'aggregate' ? (
-                          <BarChart
-                            data={[
-                              {
-                                name: 'امتیاز عملکرد (از ۱۰۰)',
-                                value: singleSubjectSummary.performanceScore0To100,
-                                color: '#10b981',
-                              },
-                              {
-                                name: 'تحقق زمان (٪)',
-                                value: Math.min(100, singleSubjectSummary.adherenceRatioPct),
-                                color: '#4f46e5',
-                              },
-                              {
-                                name: 'کیفیت یادگیری (×۱۰)',
-                                value: singleSubjectSummary.weightedQuality0To10 === null ? null : singleSubjectSummary.weightedQuality0To10 * 10,
-                                color: '#9333ea',
-                              },
-                            ]}
-                            margin={{ top: 10, right: 10, left: -10, bottom: 10 }}
-                            barCategoryGap="28%"
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                            <XAxis
-                              dataKey="name"
-                              angle={0}
-                              textAnchor="middle"
-                              height={36}
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 10, fontWeight: 700 }}
-                            />
-                            <YAxis
-                              domain={[0, 100]}
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 11 }}
-                            />
-                            <Tooltip
-                              formatter={(val: any) => [
-                                `${toPersianDigits(Math.round(Number(val)))} از ۱۰۰`,
-                                'شاخص تجمیعی درس',
-                              ]}
-                            />
-                            <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={42}>
-                              <Cell fill="#10b981" />
-                              <Cell fill="var(--mp-chart-primary)" />
-                              <Cell fill="#9333ea" />
-                            </Bar>
-                          </BarChart>
-                        ) : (
-                          <ComposedChart
-                            data={singleSubjectSummary.dailyTrend}
-                            margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                            barCategoryGap="24%"
-                          >
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                            <XAxis
-                              dataKey="label"
-                              {...getSmartXAxisProps(singleSubjectSummary.dailyTrend.length)}
-                            />
-                            <YAxis
-                              domain={[0, 100]}
-                              tickFormatter={(val) => toPersianDigits(val)}
-                              tick={{ fontSize: 11 }}
-                            />
-                            <Tooltip
-                              formatter={(val: any, name?: any) => [
-                                toPersianDigits(Number(val)),
-                                String(name ?? ''),
-                              ]}
-                            />
-                            <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                            <Bar
-                              dataKey="score0To100"
-                              name="امتیاز عملکرد روزانه (از ۱۰۰)"
-                              fill="#10b981"
-                              radius={[6, 6, 0, 0]}
-                              maxBarSize={36}
-                            />
-                            <Line
-                              type="monotone"
-                              dataKey="actualExercises"
-                              name="تعداد تست حل‌شده"
-                              stroke="#2563eb"
-                              strokeWidth={2.5}
-                              dot={{ r: 3.5 }}
-                            />
-                          </ComposedChart>
-                        )}
-                      </ResponsiveContainer>
                     </div>
                   </div>
                 </div>

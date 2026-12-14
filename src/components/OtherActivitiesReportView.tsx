@@ -229,7 +229,7 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
               icon3d="gaming"
               tone="peach"
               layout="horizontal"
-              label="مجموع زمان سرگرمی"
+              label="زمان سرگرمی" help="recreation"
               value={formatDurationPrimePersian(periodOverview.totalRestrictedActualMinutes)}
               sublabel={`میانگین روزانه: ${formatDurationPrimePersian(periodOverview.avgDailyRestrictedActualMinutes)}`}
             />
@@ -238,31 +238,31 @@ export const OtherActivitiesReportView: React.FC<OtherActivitiesReportViewProps>
               icon3d="clock"
               tone="sky"
               layout="horizontal"
-              label="سقف مجاز پیش‌بینی‌شده"
+              label="زمان مجاز" help="allowance"
               value={formatDurationPrimePersian(periodOverview.totalRestrictedAllowedMinutes)}
-              sublabel="بر اساس برنامه فعالیت‌های تفریحی"
+              sublabel="طبق برنامهٔ سرگرمی‌ها"
             />
 
             <StatCard
               icon3d="priority"
               tone="rose"
               layout="horizontal"
-              label="تخطی از سقف مجاز"
+              label="زمان اضافه" help="excess"
               value={formatDurationPrimePersian(periodOverview.totalRestrictedOveruseMinutes)}
-              sublabel="مصرف فراتر از سقف تعیین‌شده"
+              sublabel="بیشتر از زمان مجاز"
             />
 
             <StatCard
               icon3d="completed"
               tone="mint"
               layout="horizontal"
-              label="شاخص کنترل سرگرمی (C)"
+              label="کنترل سرگرمی (C)" help="periodControl"
               value={
                 periodOverview.averageRestrictedControlIndexC !== null
                   ? `${toPersianDigits(periodOverview.averageRestrictedControlIndexC)}٪`
                   : 'ثبت‌نشده'
               }
-              sublabel="میانگین پایبندی به سقف مجاز تفریحات"
+              sublabel="میانگین امتیاز کنترل روزانه"
             />
           </div>
 
