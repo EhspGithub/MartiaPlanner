@@ -1,3 +1,4 @@
+import type { DailyPerformanceEvaluation } from './analyticsEngine';
 import type { DailyPlanItem } from '../types';
 import { addDaysISO, getJalaliMonthRange, getPersianWeekdayIndex } from './jalali';
 import { calculateEducationalCompositeScoreE, calculateExercisesIndexQ, calculateStudyTimeIndexT,
@@ -49,6 +50,24 @@ export function buildTrend(events: Entry[], plans: DailyPlanItem[], start: strin
     const quality = calculateWeightedLearningQualityL(rows);
     const score = calculateEducationalCompositeScoreE(calculateStudyTimeIndexT(minutes, expected),
       calculateExercisesIndexQ(count, target), quality.scoreL0To100, logged);
-    return {from, to, earned:earned/100, net:net/100, score, minutes, count, quality:quality.weightedAverage0To10};
+    return {from, to, earned:earned/100, net:net/100, score, minutes, count, expected, target, quality:quality.weightedAverage0To10};
   });
+}
+
+/** Reuse report evaluations so the chart follows exactly the same dates, goals and scoring rules. */
+export function reportTrend(events: Entry[], days: DailyPerformanceEvaluation[]) {
+  const rows = days.map(d => ({
+    from: d.dateIso, to: d.dateIso, earned: 0, net: 0,
+    minutes: d.actualStudyMinutes, expected: d.predictedStudyMinutes,
+    count: d.actualExercisesCount, target: d.targetExercisesCount,
+    score: d.educationalCompositeE, quality: d.learningQuality0To10,
+  }));
+  const byDate = new Map(rows.map(row => [row.from, row]));
+  for (const event of events) {
+    const row = byDate.get(event.dateIso);
+    if (!row) continue;
+    row.net = cents(row.net + event.xpDelta) / 100;
+    if (event.xpDelta > 0) row.earned = cents(row.earned + event.xpDelta) / 100;
+  }
+  return rows;
 }

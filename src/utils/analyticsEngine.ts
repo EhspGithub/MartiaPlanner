@@ -1268,9 +1268,10 @@ export interface MetricComparisonDelta {
   isBaseZero: boolean;
 }
 
-function computeSafeDelta(
+export function computeSafeDelta(
   baseVal: number | null,
-  currentVal: number | null
+  currentVal: number | null,
+  precision = 1
 ): MetricComparisonDelta {
   if (baseVal === null || currentVal === null) {
     return {
@@ -1281,7 +1282,8 @@ function computeSafeDelta(
       isBaseZero: baseVal === 0,
     };
   }
-  const abs = Math.round((currentVal - baseVal) * 10) / 10;
+  const scale = 10 ** precision;
+  const abs = Math.round((currentVal - baseVal) * scale) / scale;
   if (baseVal === 0) {
     return {
       baseValue: 0,
@@ -1379,6 +1381,7 @@ export interface XpBreakdown {
   actualStudyMinutes: number;
   exercisesCount: number;
   qualityEvaluatedCount: number;
+  qualityPointSum: number;
 }
 
 export interface LevelVisualPalette {
@@ -1840,6 +1843,7 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
   let exercisesCount = 0;
   let rawQualityBonusXp = 0;
   let qualityEvaluatedCount = 0;
+  let qualityPointSum = 0;
 
   for (const plan of uniquePlans(plans)) {
     const isRestricted =
@@ -1863,6 +1867,7 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
       if (q !== null && mins > 0) {
         rawQualityBonusXp += q * coeffs.xpQualityPointMultiplier;
         qualityEvaluatedCount += 1;
+        qualityPointSum += q;
       }
     }
   }
@@ -1901,6 +1906,7 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
     actualStudyMinutes,
     exercisesCount,
     qualityEvaluatedCount,
+    qualityPointSum: roundXp2(qualityPointSum),
   };
 }
 
@@ -2042,6 +2048,7 @@ export interface GlobalInactivityDayPenalty {
 }
 
 export interface GlobalXpLedgerResult {
+  dailyRewards: ReadonlyMap<string, XpBreakdown>;
   grossTotalXp: number;
   totalPenaltyXp: number;
   netTotalXp: number;
@@ -2129,6 +2136,18 @@ function buildPlansSignature(plans: DailyPlanItem[], todayIso: string): string {
  *   for that day without wiping the consecutive inactivity streak.
  * - Deducts P_d = B * r_d * M_d from net Global XP (floored at 0) and genuinely updates/demotes the 39-Stage Level.
  */
+export function summarizeRewards(ledger: GlobalXpLedgerResult, start: string, end: string) {
+  const rewards = calculateXpFromPlans([]);
+  const keys = Object.keys(rewards) as (keyof XpBreakdown)[];
+  for (const [date, day] of ledger.dailyRewards) {
+    if (date < start || date > end) continue;
+    for (const key of keys) rewards[key] = roundXp2(rewards[key] + day[key]);
+  }
+  const penalty = roundXp2(ledger.historyEvents.reduce((sum, e) =>
+    e.dateIso >= start && e.dateIso <= end && e.xpDelta < 0 ? sum - e.xpDelta : sum, 0));
+  return { ...rewards, penalty, net: roundXp2(rewards.totalXp - penalty) };
+}
+
 export function evaluateGlobalXpLedger(
   allTimePlans: DailyPlanItem[],
   todayIsoInput?: string
@@ -2170,6 +2189,7 @@ export function evaluateGlobalXpLedger(
 
   const activeDayEarnedXps: number[] = [];
   const dailyPenalties: GlobalInactivityDayPenalty[] = [];
+  const dailyRewards = new Map<string, XpBreakdown>();
   const historyEvents: XpLedgerHistoryEvent[] = [];
 
   const date7dStart = addDaysISO(todayIso, -6);
@@ -2183,6 +2203,7 @@ export function evaluateGlobalXpLedger(
 
     const jalaliDate = formatJalaliCompact(dateIso);
     const dayXpBreakdown = calculateXpFromPlans(dayPlans);
+    dailyRewards.set(dateIso, dayXpBreakdown);
     const earnedToday = dayXpBreakdown.totalXp;
 
     // 1. Apply Positive Earned XP for this day
@@ -2454,6 +2475,7 @@ export function evaluateGlobalXpLedger(
     latestDemotionEvent !== null;
 
   const result: GlobalXpLedgerResult = {
+    dailyRewards,
     grossTotalXp: runningGrossXp,
     totalPenaltyXp,
     netTotalXp: runningNetXp,

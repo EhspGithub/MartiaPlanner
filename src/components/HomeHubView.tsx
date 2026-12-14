@@ -1,3 +1,7 @@
+import { XpCoinBadge } from './XpCoinBadge';
+import { MetricHelp } from './ui/MetricHelp';
+import { earnedInRange } from '../utils/xpTrend';
+import { getPersianWeekDays } from '../utils/jalali';
 import { api } from '../services/api.ts';
 import { evaluateGlobalXpLedger, ANALYTICS_COEFFICIENTS_CHANGED_EVENT } from '../utils/analyticsEngine.ts';
 import { toPersianDigits } from '../utils/jalali.ts';
@@ -45,14 +49,17 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu, refreshT
   }, []);
 
   const todayIso = getTodayISO();
-  const [coins, setCoins] = useState<{total:number; today:number} | null>(null);
+  const [coins, setCoins] = useState<{total:number; today:number; week:number} | null>(null);
   useEffect(() => {
     let current = true;
-    const refresh = () => api.getPlansByRange('2020-01-01', todayIso).then(plans => {
+    const refresh = () => api.getPlansByRange('2020-01-01', '2099-12-31').then(plans => {
       if (!current) return;
       const ledger = evaluateGlobalXpLedger(plans, todayIso);
-      const today = ledger.historyEvents.find(e => e.dateIso === todayIso && e.xpDelta > 0);
-      setCoins({total: ledger.currentStageProgress.allTimeXp, today: today?.xpDelta ?? 0});
+      setCoins({
+        total: ledger.currentStageProgress.allTimeXp,
+        today: ledger.dailyRewards.get(todayIso)?.totalXp ?? 0,
+        week: earnedInRange(ledger.historyEvents, getPersianWeekDays(todayIso)[0].isoDate, todayIso)
+      });
     }).catch(() => { if (current) setCoins(null); });
     refresh();
     window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, refresh);
@@ -71,8 +78,9 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu, refreshT
 
   return (
     <section aria-label="صفحه خانه و دسترسی سریع" className="mp-home mx-auto max-w-md md:max-w-none">
-      <div className="mp-hero-home-unified flex items-center justify-between gap-2 rounded-[22px] md:rounded-3xl text-white">
-        <div className="min-w-0 space-y-1.5 md:space-y-3">
+      <div className="mp-hero-home-unified grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-[22px] md:rounded-3xl text-white">
+        <div className="min-w-0 flex flex-col items-start md:flex-row md:items-center justify-between gap-2">
+          <div className="min-w-0">
           <h1 className="flex items-center gap-1.5 text-lg md:text-2xl lg:text-[30px] font-black leading-snug">
             <span className="truncate">سلام، {greetingName}</span>
             <Sparkles className="size-4 md:size-6 shrink-0 text-amber-300" />
@@ -80,22 +88,30 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu, refreshT
           <p className="text-xs md:text-[15px] font-semibold leading-relaxed text-white/95 line-clamp-2 max-w-xl" title={bannerSubtitle}>
             {bannerSubtitle}
           </p>
-          <button type="button" onClick={() => onSelectMenu('dashboard')}
-          className="flex w-fit items-center gap-2 md:gap-4 rounded-2xl bg-black/20 border border-white/25 px-2 md:px-4 py-1.5 text-[11px] md:text-sm font-bold hover:bg-black/30">
-          <MartiaIcon3D name="coin" size={30} />
-          <span>موجودی XP <b className="block md:inline text-amber-200 text-base md:text-xl">{coins ? toPersianDigits(coins.total) : '—'}</b></span>
-          <span className="border-r border-white/30 pr-2 md:pr-4">امروز <b className="block md:inline text-amber-200 text-base md:text-xl">{coins ? toPersianDigits(coins.today) : '—'}</b></span>
-        </button>
+          </div>
         <button
             type="button"
             onClick={() => onSelectMenu('planner')}
-            className="inline-flex items-center gap-2 rounded-full bg-white text-slate-900 hover:bg-white/90 px-4 md:px-6 min-h-10 md:min-h-11 text-xs md:text-sm font-black cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white text-slate-900 hover:bg-white/90 px-2 md:px-5 min-h-9 text-[11px] md:text-sm font-black cursor-pointer"
           >
             برنامه امروز
             <ChevronLeft className="size-4" />
           </button>
         </div>
-        <BannerIllustration3D primary="goal" secondary="books" size="lg" className="mp-home-art" />
+        <div className="col-span-2 md:col-span-1 md:col-start-1 md:row-start-2 flex items-center justify-between gap-1 rounded-2xl bg-black/20 border border-white/25 px-2 md:px-4 py-1.5 text-[11px] md:text-sm font-bold">
+          <div className="flex items-center">
+            <XpCoinBadge size="md" /> بانک سکه
+            <MetricHelp topic="xp" label="XP چیست؟" />
+          </div>
+          <button type="button" aria-label="گزارش سکه‌ها" onClick={() => onSelectMenu('dashboard')}
+            className="flex flex-1 justify-around items-center">
+            {([['total','موجودی'],['today','امروز'],['week','این هفته']] as const).map(([key,label]) =>
+              <span key={key} className="border-r border-white/25 px-1 md:px-3">
+                {label} <b className="block md:inline text-amber-200 text-sm md:text-lg">{coins ? toPersianDigits(coins[key]) : '—'}</b>
+              </span>)}
+          </button>
+        </div>
+        <BannerIllustration3D primary="goal" secondary="books" size="lg" className="mp-home-art col-start-2 row-start-1 md:row-[1/3]" />
       </div>
 
       <h2 className="text-[14px] md:text-lg lg:text-xl font-black text-[var(--mp-ink-primary)]">

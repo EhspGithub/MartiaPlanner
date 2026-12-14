@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.39.0';
+export const APP_VERSION = '1.40.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.40.0',
+    tag: 'v1.40.0',
+    title: 'بانک سکه و گزارش یکپارچهٔ عملکرد',
+    changes: [
+      'بانک سکه با موجودی کل و دریافتی امروز و این هفته در خانه',
+      'هماهنگی جزئیات سکه‌ها و جریمه‌ها با تاریخ گزارش و مقایسهٔ دریافتی دو بازه',
+      'انتخاب زمان در یک نقطه و نمایش روند مطالعه، تمرین، کیفیت، امتیاز آموزشی و سکه‌ها در یک نمودار',
+    ],
+  },
   {
     version: '1.39.0',
     tag: 'v1.39.0',

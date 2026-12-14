@@ -1,5 +1,4 @@
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
-import { earnedInRange } from '../utils/xpTrend';
 import { MetricHelp, type HelpKey } from './ui/MetricHelp';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -28,7 +27,7 @@ import {
   QUOTES_UPDATED_EVENT,
 } from '../utils/jalali.ts';
 import {
-  calculateXpFromPlans,
+  summarizeRewards,
   evaluateGlobalXpLedger,
   analyzeXpVelocityAndProgress,
   getAnalyticsCoefficients,
@@ -53,7 +52,6 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   const [error, setError] = useState<string | null>(null);
   const [showXpFormulaGuide, setShowXpFormulaGuide] = useState<boolean>(false);
   const [isXpVelocityOpen, setIsXpVelocityOpen] = useState<boolean>(false);
-  const historyHeading = useRef<HTMLButtonElement>(null);
   const [historyLimit, setHistoryLimit] = useState(40);
   const [isXpHistoryOpen, setIsXpHistoryOpen] = useState<boolean>(false);
   const [quoteRevision, setQuoteRevision] = useState<number>(0);
@@ -105,11 +103,6 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
     [allTimePlans, todayIso, quoteRevision]
   );
 
-  const rangeXpBreakdown = useMemo(() => {
-    void quoteRevision;
-    const filtered = allTimePlans.filter((p) => p.plan_date === todayIso);
-    return calculateXpFromPlans(filtered);
-  }, [allTimePlans, todayIso, quoteRevision]);
 
   const levelProgress = globalXpLedger.currentStageProgress;
 
@@ -136,7 +129,9 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   );
 
   const [period, setPeriod] = useState({ start: todayIso, end: todayIso, title: 'امروز' });
-  const totalXp = earnedInRange(globalXpLedger.historyEvents, period.start, period.end);
+  const rangeXpBreakdown = useMemo(() => summarizeRewards(globalXpLedger, period.start, period.end),
+    [globalXpLedger, period.start, period.end]);
+  const totalXp = rangeXpBreakdown.totalXp;
   const rangeLabelPersian = period.title;
 
   return (
@@ -223,32 +218,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                   </div>
 
-                  {/* Quick Pills: XP History & Formula */}
                   <div className="flex flex-wrap min-[1180px]:flex-col items-end gap-1.5 max-w-full">
-                    <button
-                      type="button"
-                      aria-controls="xp-history"
-                      aria-expanded={isXpHistoryOpen}
-                      onClick={() => {
-                        setIsXpHistoryOpen(true);
-                        requestAnimationFrame(() => {
-                          const heading = historyHeading.current;
-                          heading?.focus({ preventScroll: true });
-                          heading?.scrollIntoView({
-                            block: 'start',
-                            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-                          });
-                        });
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
- isXpHistoryOpen
- ? 'mp-btn-primary'
- : 'mp-btn-surface text-[var(--mp-ink-secondary)]'
- }`}
-                    >
-                      <History className="w-3.5 h-3.5 shrink-0" />
-                      <span>تاریخچه سکه‌ها</span>
-                    </button>
                     <button
                       type="button"
                       onClick={(e) => {
@@ -327,14 +297,14 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
  isDarkLux ? 'text-slate-200' : 'text-[var(--mp-ink-muted)]'
  }`}
                   >
-                    <span className="inline-flex items-center gap-1">
-                      <span>سکه‌های من <MetricHelp topic="xp" label="سکه‌های من" /></span>
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      سکه‌های من <XpCoinBadge size="xs" /> <MetricHelp topic="xp" label="سکه‌های من" />
                       <strong className="text-base sm:text-lg font-black text-amber-700 dark:text-amber-300">
                         {toPersianDigits(levelProgress.allTimeXp)}
                       </strong>
                       {!levelProgress.isMaxStage && (
                         <span>
-                          از {toPersianDigits(levelProgress.nextLevelTargetXp)} XP
+                          از {toPersianDigits(levelProgress.nextLevelTargetXp)}
                         </span>
                       )}
                       {globalXpLedger.totalPenaltyXp > 0 && (
@@ -351,7 +321,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                       </span>
                     ) : (
                       <span className={`font-extrabold ${palette.accentTextClass}`}>
-                        {toPersianDigits(levelProgress.xpRemainingToNextLevel)} سکه XP تا پلهٔ بعد (
+                        {toPersianDigits(levelProgress.xpRemainingToNextLevel)} سکه تا پلهٔ بعد (
                         {toPersianDigits(levelProgress.progressPercentage)}٪)
                       </span>
                     )}
@@ -452,7 +422,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                 <div className="mp-card rounded-[22px] text-slate-900 dark:text-white p-4 space-y-3">
                   <div className="font-black text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
-                    <span className="truncate">سکه‌های امروز و مجموع سکه‌های XP</span>
+                    <span>حساب سکه‌های {period.title}</span><XpCoinBadge size="sm" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 tabular-nums">
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
@@ -493,7 +463,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">
-                        ۵. پاداش کیفیت یادگیری (نمره کیفیت × {toPersianDigits(String(liveCoeffs.xpQualityPointMultiplier).replace('.', '٫'))}):
+                        ۵. پاداش کیفیت یادگیری (مجموع نمره‌ها {toPersianDigits(rangeXpBreakdown.qualityPointSum)} × {toPersianDigits(String(liveCoeffs.xpQualityPointMultiplier).replace('.', '٫'))}):
                       </span>
                       <span className="font-black text-purple-600 dark:text-purple-400 inline-flex items-center gap-1">
                         <span>+{toPersianDigits(rangeXpBreakdown.qualityBonusXp)}</span>
@@ -502,36 +472,20 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 px-3 py-2 flex items-center justify-between">
                       <span className="text-rose-800 dark:text-rose-300 font-bold">
-                        ۶. کسر امتیاز وقفه در برنامه‌های درسی (تجمعی):
+                        ۶. جریمهٔ همین بازه
                       </span>
                       <span className="font-black text-rose-600 dark:text-rose-400 inline-flex items-center gap-1">
-                        <span>{toPersianDigits(globalXpLedger.totalPenaltyXp)}-</span>
+                        <bdi dir="ltr">{toPersianDigits(-rangeXpBreakdown.penalty)}</bdi>
                         <XpCoinBadge size="xs" />
                       </span>
                     </div>
                   </div>
 
-                  {/* Cumulative Ledger Balance Row */}
-                  <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold tabular-nums">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-slate-700 dark:text-slate-300">
-                        کل سکه‌های دریافتی{' '}
-                        <strong className="text-emerald-600 dark:text-emerald-400 font-black">
-                          +{toPersianDigits(globalXpLedger.grossTotalXp)} XP
-                        </strong>
-                      </span>
-                      <span>•</span>
-                      <span className="text-slate-700 dark:text-slate-300">
-                        سکه‌های کم‌شده در ۷ روز اخیر و در کل{' '}
-                        <strong className="text-rose-600 dark:text-rose-400 font-black">
-                          {toPersianDigits(globalXpLedger.penalty7dXp)}- /{' '}
-                          {toPersianDigits(globalXpLedger.totalPenaltyXp)}- XP
-                        </strong>
-                      </span>
-                    </div>
-                    <div className="text-indigo-700 dark:text-indigo-300 font-black">
-                      موجودی سکه‌ها {toPersianDigits(globalXpLedger.netTotalXp)} XP
-                    </div>
+                  <div className="rounded-xl bg-violet-500/10 px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+                    <span>دریافتی {period.title} <b>{toPersianDigits(totalXp)}</b> <XpCoinBadge size="xs" /></span>
+                    <span>تغییر خالص <bdi dir="ltr">{toPersianDigits(rangeXpBreakdown.net)}</bdi> <XpCoinBadge size="xs" /></span>
+                    <span>کسر در ۷ روز اخیر {toPersianDigits(globalXpLedger.penalty7dXp)} · کل کسر {toPersianDigits(globalXpLedger.totalPenaltyXp)}</span>
+                    <span>موجودی کل {toPersianDigits(globalXpLedger.netTotalXp)} <XpCoinBadge size="xs" /></span>
                   </div>
                 </div>
               </div>
@@ -577,7 +531,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                       <ProgressMetric title="سرعت گرفتن سکه XP در ۷ روز اخیر" short="سکهٔ روزانه در ۷ روز" topic="pace"
                         icon={<Activity className="text-indigo-500" />}
                         detail={`میانگین روزانه در ۱۴ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate14dCalendar)} و در ۳۰ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate30dCalendar)} سکه`}>
-                        {toPersianDigits(xpVelocityAnalysis.dailyRate7dEffective)} XP در روز
+                        {toPersianDigits(xpVelocityAnalysis.dailyRate7dEffective)} <XpCoinBadge size="xs" /> در روز
                       </ProgressMetric>
                       <ProgressMetric title="تغییر نسبت به هفتهٔ قبل" short="تغییر هفتگی" topic="trend"
                         icon={<TrendingUp className="text-emerald-500" />}>
@@ -651,7 +605,6 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
               <div className="mp-card rounded-[20px] text-slate-900 dark:text-white overflow-hidden w-full min-w-0 max-w-full box-border">
                 <button
                   type="button"
-                  ref={historyHeading}
                   id="xp-history"
                   style={{ scrollMarginTop: '5rem' }}
                   onClick={() => setIsXpHistoryOpen((prev) => !prev)}
@@ -664,7 +617,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     </div>
                     <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                        تاریخچهٔ سکه‌های XP
+                        تاریخچهٔ سکه‌ها <XpCoinBadge size="sm" />
                       </div>
                       <div className="text-[11px] font-bold text-[var(--mp-brand-600)] dark:text-violet-300 truncate">
                         {isXpHistoryOpen ? 'بستن تاریخچه' : 'دیدن تغییرات'}
@@ -771,7 +724,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                                   <XpCoinBadge size="xs" />
                                 </div>
                                 <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                  {toPersianDigits(ev.xpBefore)} ← {toPersianDigits(ev.xpAfter)} XP
+                                  {toPersianDigits(ev.xpBefore)} ← {toPersianDigits(ev.xpAfter)} <XpCoinBadge size="xs" />
                                 </div>
                               </div>
                             </div>

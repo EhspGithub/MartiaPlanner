@@ -1139,3 +1139,18 @@ html.dark[data-theme-preset] {
 }
 .mp-help.mp-priority-A {color:#9f1239; background:#ffe4e6}
 .mp-help.mp-priority-B {color:#854d0e; background:#fef3c7}
+
+@media (min-width: 1024px) {
+  .mp-home .mp-hero-home-unified {padding-block: 14px; --art-size: 100px}
+  .mp-report-header {container-type: inline-size}
+  @container (max-width: 1040px) {
+    .mp-report-header button {padding-inline: 8px; font-size: 11px}
+    .mp-report-header h2 {font-size: 14px}
+  }
+  @container (max-width: 720px) {
+    .mp-report-header > div:first-child {gap: 5px}
+    .mp-report-header button {padding-inline: 6px}
+    .mp-report-header > div:first-child > div:first-child > :first-child {display: none}
+    .mp-report-header > div:first-child > div:nth-child(2) {gap: 4px}
+  }
+}

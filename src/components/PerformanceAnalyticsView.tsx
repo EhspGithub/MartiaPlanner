@@ -1,36 +1,24 @@
-import { TrendPanel } from './TrendPanel';
-import type { XpLedgerHistoryEvent } from '../utils/analyticsEngine';
+import { XpCoinBadge } from './XpCoinBadge';
+import { TrendPanel, type TrendMetric } from './TrendPanel';
 import { describeStudyDay } from '../utils/learningFeedback.ts';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { earnedInRange } from '../utils/xpTrend';
 import {
   ResponsiveContainer,
   BarChart,
   Bar,
-  LineChart,
-  Line,
-  ComposedChart,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   Cell,
   PieChart,
   Pie,
 } from 'recharts';
 import {
-  Clock,
-  FileCheck2,
-  Award,
-  Trophy,
-  Timer,
-  Gamepad2,
   ArrowUpRight,
   ArrowDownRight,
   GitCompare,
-  Sparkles,
-  ChevronRight,
-  ChevronLeft,
 } from 'lucide-react';
 import type { ActivityCategory, DailyStudyGoalConfig, DailyTimeBudgetConfig } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -40,21 +28,19 @@ import {
   getPersianWeekDays,
   getDateRangeISOList,
   formatJalaliCompact,
-  formatJalaliShortMonthDay,
   formatJalaliFull,
   toPersianDigits,
-  formatMinutesPersian,
-  formatHoursAndMinutesPersian,
   formatDurationPrimePersian,
 } from '../utils/jalali.ts';
 import {
   evaluatePeriodPerformance,
   compareTwoPeriods,
   getLearningQualityDescriptor,
-  getAnalyticsCoefficients,
+  computeSafeDelta,
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
   type PeriodPerformanceSummary,
   type MetricComparisonDelta,
+  type XpLedgerHistoryEvent,
 } from '../utils/analyticsEngine.ts';
 import {
   CompactJalaliCalendar,
@@ -86,38 +72,6 @@ function formatDeltaBadgeText(delta: MetricComparisonDelta): string {
   return `${sign}${toPersianDigits(delta.percentChange)}٪`;
 }
 
-interface ChartModeToggleProps {
-  mode: ChartDisplayMode;
-  onChange: (mode: ChartDisplayMode) => void;
-}
-
-const ChartModeToggle: React.FC<ChartModeToggleProps> = ({ mode, onChange }) => (
-  <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-[#EFEAFF] dark:bg-slate-800/90 border border-[var(--mp-border-strong)] dark:border-slate-700/70 shrink-0">
-    <button
-      type="button"
-      onClick={() => onChange('aggregate')}
-      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
- mode === 'aggregate'
- ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-700)] dark:text-violet-300 border border-[var(--mp-border-strong)] dark:border-slate-700'
- : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
- }`}
-    >
-      نمایش تجمیعی
-    </button>
-    <button
-      type="button"
-      onClick={() => onChange('daily')}
-      className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap ${
- mode === 'daily'
- ? 'bg-white dark:bg-slate-900 text-[var(--mp-brand-700)] dark:text-violet-300 border border-[var(--mp-border-strong)] dark:border-slate-700'
- : 'text-slate-600 dark:text-slate-400 hover:text-[#EA580C] dark:hover:text-orange-400 border border-transparent'
- }`}
-    >
-      نمایش روزانه
-    </button>
-  </div>
-);
-
 export const PerformanceAnalyticsView: React.FC<{
   refreshTrigger?: number;
   events: XpLedgerHistoryEvent[];
@@ -130,57 +84,22 @@ export const PerformanceAnalyticsView: React.FC<{
 
   const [filterMode, setFilterMode] = useState<AnalyticsFilterMode>('daily');
   const [singleDate, setSingleDate] = useState<string>(todayIso);
-  const [isDailyCalendarOpen, setIsDailyCalendarOpen] = useState<boolean>(false);
-  const calendarPopoverRef = useRef<HTMLDivElement | null>(null);
-
   const [weekRefDate, setWeekRefDate] = useState<string>(todayIso);
   const [customStart, setCustomStart] = useState<string>(addDaysISO(todayIso, -6));
   const [customEnd, setCustomEnd] = useState<string>(todayIso);
-
-  // Section 4: All 6 charts have Daily/Aggregate mode, defaulting to 'aggregate'
-  const [chart1Mode, setChart1Mode] = useState<ChartDisplayMode>('aggregate');
-  const [chart2Mode, setChart2Mode] = useState<ChartDisplayMode>('aggregate');
-  const [chart3Mode, setChart3Mode] = useState<ChartDisplayMode>('aggregate');
-  const [chart4Mode, setChart4Mode] = useState<ChartDisplayMode>('aggregate');
-  const [chart5Mode, setChart5Mode] = useState<ChartDisplayMode>('aggregate');
-  const [chart6Mode, setChart6Mode] = useState<ChartDisplayMode>('aggregate');
-
-  // Close daily calendar popover on outside click
-  useEffect(() => {
-    if (!isDailyCalendarOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        calendarPopoverRef.current &&
-        !calendarPopoverRef.current.contains(e.target as Node)
-      ) {
-        setIsDailyCalendarOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isDailyCalendarOpen]);
-
-  // Reset all charts to 'aggregate' default whenever timeframe selection changes (Section 4.2)
-  useEffect(() => {
-    setChart1Mode('aggregate');
-    setChart2Mode('aggregate');
-    setChart3Mode('aggregate');
-    setChart4Mode('aggregate');
-    setChart5Mode('aggregate');
-    setChart6Mode('aggregate');
-  }, [filterMode, singleDate, weekRefDate, customStart, customEnd]);
 
   // Period Comparison state (Section 10.9)
   const [showComparison, setShowComparison] = useState<boolean>(false);
   const [compStartA, setCompStartA] = useState<string>(addDaysISO(todayIso, -13));
   const [compEndA, setCompEndA] = useState<string>(addDaysISO(todayIso, -7));
 
+  const [baseStart, baseEnd] = compStartA <= compEndA ? [compStartA, compEndA] : [compEndA, compStartA];
   const [periodSummary, setPeriodSummary] = useState<PeriodPerformanceSummary | null>(null);
   const [comparisonSummaryA, setComparisonSummaryA] = useState<PeriodPerformanceSummary | null>(
     null
   );
   const [loading, setLoading] = useState<boolean>(true);
-  const hasLoadedOnceRef = useRef<boolean>(false);
+  const [metric, setMetric] = useState<TrendMetric>('earned');
 
   // Compute active date range for primary period (Period B)
   const activeDateRange = useMemo(() => {
@@ -243,16 +162,13 @@ export const PerformanceAnalyticsView: React.FC<{
     return () => window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, onCoeffsChanged);
   }, []);
 
-  const liveCoeffs = useMemo(() => getAnalyticsCoefficients(), [coeffRevision]);
 
-  // Load primary period data (and comparison period if enabled) silently after first paint
+  // Do not display results from a previous selection during a range change.
   useEffect(() => {
     let active = true;
     const fetchAll = async () => {
       try {
-        if (!hasLoadedOnceRef.current) {
-          setLoading(true);
-        }
+        setLoading(true);
         const datesB = getDateRangeISOList(activeDateRange.start, activeDateRange.end);
         const [plansB, budgetsListB, goalsListB, bootstrap] = await Promise.all([
           api.getPlansByRange(activeDateRange.start, activeDateRange.end),
@@ -285,8 +201,8 @@ export const PerformanceAnalyticsView: React.FC<{
         setPeriodSummary(summaryB);
 
         if (showComparison) {
-          const sA = compStartA <= compEndA ? compStartA : compEndA;
-          const eA = compStartA <= compEndA ? compEndA : compStartA;
+          const sA = baseStart;
+          const eA = baseEnd;
           const datesA = getDateRangeISOList(sA, eA);
           const [plansA, budgetsListA, goalsListA] = await Promise.all([
             api.getPlansByRange(sA, eA),
@@ -313,7 +229,6 @@ export const PerformanceAnalyticsView: React.FC<{
         } else {
           setComparisonSummaryA(null);
         }
-        hasLoadedOnceRef.current = true;
       } catch {
         if (active) { setPeriodSummary(null); setComparisonSummaryA(null); }
       } finally {
@@ -325,142 +240,6 @@ export const PerformanceAnalyticsView: React.FC<{
       active = false;
     };
   }, [activeDateRange.start, activeDateRange.end, showComparison, showComparison && compStartA, showComparison && compEndA, refreshTrigger, coeffRevision]);
-
-  // Daily Chart data preparation (Short MM/DD format e.g. ۰۸/۲۳ on X-axis per Section 6-1)
-  const chartData = useMemo(() => {
-    if (!periodSummary) return [];
-    return periodSummary.dailyEvaluations.map((d) => ({
-      date: d.dateIso,
-      label: formatJalaliShortMonthDay(d.dateIso),
-      fullLabel: d.jalaliFull,
-      plannedStudyMins: d.predictedStudyMinutes,
-      actualStudyMins: d.actualStudyMinutes,
-      targetExercises: d.targetExercisesCount ?? 0,
-      actualExercises: d.actualExercisesCount,
-      quality0To10: d.learningQuality0To10,
-      hasQuality: d.learningQuality0To10 !== null,
-      scoreS: d.finalDailyScoreS,
-      hasScoreS: d.finalDailyScoreS !== null,
-      scoreE: d.educationalCompositeE,
-      scoreC: d.restrictedControlIndexC,
-      allowedRestrictedMins: d.restrictedPlannedMinutes,
-      actualRestrictedMins: d.restrictedActualMinutes,
-      overuseRestrictedMins: d.restrictedOveruseMinutes,
-      budgetMins: d.budgetMinutes ?? 0,
-      essentialActualMins: d.essentialActualMinutes,
-      unallocatedBudgetMins: d.remainingActualBudgetMinutes ?? 0,
-    }));
-  }, [periodSummary]);
-
-  // Section 4.5 & 6-1: Smart XAxis orientation based on column count in daily mode (short ۰۸/۲۳ dates)
-  const isDailyXAxisRotated = chartData.length > 7;
-  const dailyXAxisProps = isDailyXAxisRotated
-    ? {
-        angle: -45,
-        textAnchor: 'end' as const,
-        height: 44,
-        tickMargin: 6,
-        interval: 0,
-        tick: { fontSize: 10, fontWeight: 700 },
-      }
-    : {
-        angle: 0,
-        textAnchor: 'middle' as const,
-        height: 36,
-        tickMargin: 6,
-        interval: 0,
-        tick: { fontSize: 11, fontWeight: 700 },
-      };
-
-  // Aggregate Data for Chart 1: Study Time (Total Actual vs Total Predicted)
-  const aggregateStudyChartData = useMemo(() => {
-    if (!periodSummary) return [];
-    return [
-      {
-        name: 'مجموع مطالعه واقعی',
-        minutes: periodSummary.totalStudyMinutes,
-        color: '#7C3AED',
-      },
-      {
-        name: 'مجموع پیش‌بینی‌شده',
-        minutes: periodSummary.totalPredictedStudyMinutes,
-        color: '#94A3B8',
-      },
-    ];
-  }, [periodSummary]);
-
-  // Aggregate Data for Chart 2: Exercises (Total Solved vs Total Target)
-  const aggregateExercisesChartData = useMemo(() => {
-    if (!periodSummary) return [];
-    return [
-      {
-        name: 'مجموع تست حل‌شده',
-        count: periodSummary.totalExercisesCount,
-        color: '#3B82F6',
-      },
-      {
-        name: 'مجموع تست هدف',
-        count: periodSummary.totalTargetExercisesCount,
-        color: '#94A3B8',
-      },
-    ];
-  }, [periodSummary]);
-
-  // Aggregate Data for Chart 3: Learning Quality (Weighted Average 0-10, Max Day, Min Day)
-  const aggregateQualityChartData = useMemo(() => {
-    if (!periodSummary) return [];
-    const validQualityDays = periodSummary.dailyEvaluations
-      .map((d) => d.learningQuality0To10)
-      .filter((q): q is number => q !== null);
-    const maxQ = validQualityDays.length > 0 ? Math.max(...validQualityDays) : null;
-    const minQ = validQualityDays.length > 0 ? Math.min(...validQualityDays) : null;
-    return [
-      {
-        name: 'میانگین وزنی کل بازه',
-        score: periodSummary.weightedLearningQuality0To10,
-        color: '#8B5CF6',
-      },
-      {
-        name: 'بیشترین کیفیت روزانه',
-        score: maxQ,
-        color: '#10B981',
-      },
-      {
-        name: 'کمترین کیفیت روزانه',
-        score: minQ,
-        color: '#F59E0B',
-      },
-    ];
-  }, [periodSummary]);
-
-  // Aggregate Data for Chart 4: Final Score S, Educational E, Restricted Control C (0-100 averages)
-  const aggregateScoreChartData = useMemo(() => {
-    if (!periodSummary) return [];
-    const validEDays = periodSummary.dailyEvaluations
-      .map((d) => d.educationalCompositeE)
-      .filter((e): e is number => e !== null);
-    const avgE =
-      validEDays.length > 0
-        ? Math.round((validEDays.reduce((a, b) => a + b, 0) / validEDays.length) * 10) / 10
-        : null;
-    return [
-      {
-        name: 'میانگین امتیاز نهایی (DS)',
-        score: periodSummary.averageFinalScoreS,
-        color: '#10B981',
-      },
-      {
-        name: 'میانگین عملکرد آموزشی (E)',
-        score: avgE,
-        color: '#7C3AED',
-      },
-      {
-        name: 'میانگین کنترل سرگرمی (C)',
-        score: periodSummary.averageRestrictedControlIndexC,
-        color: '#3B82F6',
-      },
-    ];
-  }, [periodSummary]);
 
   // Aggregate Data for Chart 5: Restricted Activities (Total Allowed, Actual, Overuse)
   const aggregateRestrictedChartData = useMemo(() => {
@@ -538,6 +317,12 @@ export const PerformanceAnalyticsView: React.FC<{
     const comp = compareTwoPeriods(comparisonSummaryA, periodSummary);
     return [
       {
+        key: 'xp', label: 'سکه‌های دریافتی', unit: '', higherIsBetter: true,
+        delta: computeSafeDelta(
+          earnedInRange(events, baseStart, baseEnd),
+          earnedInRange(events, activeDateRange.start, activeDateRange.end), 2),
+      },
+      {
         key: 'studyTime',
         label: 'مجموع ساعت مطالعه',
         unit: 'دقیقه',
@@ -580,15 +365,15 @@ export const PerformanceAnalyticsView: React.FC<{
         higherIsBetter: false,
       },
     ];
-  }, [showComparison, comparisonSummaryA, periodSummary]);
+  }, [showComparison, comparisonSummaryA, periodSummary, events, baseStart, baseEnd, activeDateRange]);
 
   return (
     <div className="mp-shell rounded-[26px] p-4 sm:p-5 space-y-4">
       {/* =====================================================================
           SECTION 1: ANALYTICAL REPORTS HEADER & PILL CONTROLS
       ===================================================================== */}
-      <div className="space-y-3">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div className="mp-report-header rounded-[20px] bg-gradient-to-l from-violet-600/15 via-indigo-400/10 to-cyan-400/15 p-2.5">
+        <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-2">
           <div className="min-w-0 flex items-center gap-2">
             <MartiaIcon3D name="stats" size={28} />
             <h2 className="text-[15px] sm:text-[17px] font-black text-[var(--mp-ink-primary)] whitespace-nowrap">
@@ -610,12 +395,7 @@ export const PerformanceAnalyticsView: React.FC<{
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    setFilterMode(tab.id);
-                    if (tab.id === 'daily') {
-                      setIsDailyCalendarOpen(false);
-                    }
-                  }}
+                  onClick={() => setFilterMode(tab.id)}
                   className={`px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-extrabold rounded-full transition-colors duration-150 cursor-pointer whitespace-nowrap text-center ${
  filterMode === tab.id
  ? 'mp-btn-primary'
@@ -638,17 +418,16 @@ export const PerformanceAnalyticsView: React.FC<{
  }`}
             >
               <GitCompare className="w-3.5 h-3.5" />
-              <span>مقایسه دو بازه زمانی</span>
+              <span>مقایسه دو بازه</span>
             </button>
           </div>
-        </div>
 
         {/* Sub-controls for Selected Filter Mode */}
         {filterMode !== 'monthly' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-start gap-2.5">
             {filterMode === 'daily' && (
               <ShamsiDateField
-                label="انتخاب روز:"
+                compact
                 selectedIso={singleDate}
                 onSelectIso={(iso) => setSingleDate(iso)}
               />
@@ -686,15 +465,15 @@ export const PerformanceAnalyticsView: React.FC<{
 
             {/* Custom Date Range Selector */}
             {filterMode === 'custom' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-auto mp-card p-2.5 rounded-[20px] text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs">
                 <ShamsiDateField
-                  label="از تاریخ:"
+                  label="از" shortFormat hideTodaySuffix hideChevron
                   selectedIso={customStart}
                   onSelectIso={(iso) => setCustomStart(iso)}
                   compact
                 />
                 <ShamsiDateField
-                  label="تا تاریخ:"
+                  label="تا" shortFormat hideTodaySuffix hideChevron
                   selectedIso={customEnd}
                   onSelectIso={(iso) => setCustomEnd(iso)}
                   compact
@@ -703,10 +482,10 @@ export const PerformanceAnalyticsView: React.FC<{
             )}
           </div>
         )}
-
+        </div>
         {/* Comparison Period A Selector when showComparison is active */}
         {showComparison && (
-          <div className="mp-card rounded-[20px] p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="mp-card rounded-[20px] mt-2 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2 font-extrabold text-[var(--mp-brand-600)] dark:text-[#DDD6FE]">
               <GitCompare className="w-4 h-4 text-[var(--mp-brand-600)] dark:text-violet-300" />
               <span>انتخاب بازه اول (دوره پایه جهت مقایسه با بازه فعلی):</span>
@@ -868,7 +647,7 @@ export const PerformanceAnalyticsView: React.FC<{
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     مقایسه بازه فعلی ({activeDateRange.label}) با بازه قبلی (
-                    {formatJalaliCompact(compStartA)} تا {formatJalaliCompact(compEndA)})
+                    {formatJalaliCompact(baseStart)} تا {formatJalaliCompact(baseEnd)})
                   </p>
                 </div>
               </div>
@@ -887,7 +666,7 @@ export const PerformanceAnalyticsView: React.FC<{
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">
-                          {row.label}
+                          {row.label} {row.key === 'xp' && <XpCoinBadge size="xs" />}
                         </span>
                         <span
                           className={`inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-0.5 rounded-lg ${
@@ -936,425 +715,24 @@ export const PerformanceAnalyticsView: React.FC<{
               </div>
             </div>
           )}
-            <TrendPanel events={events} start={activeDateRange.start} end={activeDateRange.end} />
-
-          {/* =================================================================
-              CHARTS GRID (SECTIONS 4, 5, 8)
-              All charts feature Daily/Aggregate toggle (defaulting to Aggregate)
-              and smart horizontal/vertical XAxis labels.
-          ================================================================= */}
+            <TrendPanel events={events} start={activeDateRange.start} end={activeDateRange.end}
+              days={periodSummary.dailyEvaluations} selected={metric} onSelect={setMetric} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
-            {/* Chart 1: زمان مطالعه (پیش‌بینی در برابر واقعی) */}
             <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۱. زمان مطالعه (پیش‌بینی در برابر واقعی)
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                    مجموع واقعی: {formatHoursAndMinutesPersian(periodSummary.totalStudyMinutes)} ·
-                    پیش‌بینی: {formatHoursAndMinutesPersian(periodSummary.totalPredictedStudyMinutes)}
-                  </p>
-                </div>
-
-                <ChartModeToggle mode={chart1Mode} onChange={setChart1Mode} />
-              </div>
-
-              <div className="h-56 sm:h-60 w-full" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  {chart1Mode === 'aggregate' ? (
-                    <BarChart
-                      data={aggregateStudyChartData}
-                      margin={{ top: 12, right: 15, left: -10, bottom: 10 }}
-                      barCategoryGap="28%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      {/* 2 columns -> horizontal labels */}
-                      <XAxis
-                        dataKey="name"
-                        angle={0}
-                        textAnchor="middle"
-                        height={36}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11, fontWeight: 700 }}
-                      />
-                      <YAxis
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => [
-                          formatDurationPrimePersian(Number(val)),
-                          'مجموع زمان در بازه',
-                        ]}
-                      />
-                      <Bar
-                        dataKey="minutes"
-                        name="مجموع زمان"
-                        radius={[8, 8, 0, 0]}
-                        maxBarSize={42}
-                      >
-                        {aggregateStudyChartData.map((entry, index) => (
-                          <Cell key={`agg-study-${index}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  ) : (
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                      barGap={4}
-                      barCategoryGap="24%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        {...dailyXAxisProps}
-                      />
-                      <YAxis
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any, name?: any) => [
-                          formatDurationPrimePersian(Number(val)),
-                          String(name ?? ''),
-                        ]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Bar
-                        dataKey="plannedStudyMins"
-                        name="زمان پیش‌بینی"
-                        fill="var(--mp-ink-muted)"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={34}
-                      />
-                      <Bar
-                        dataKey="actualStudyMins"
-                        name="زمان واقعی مطالعه"
-                        fill="var(--mp-chart-primary)"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={34}
-                      />
-                    </BarChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 2: تعداد تمرین و تست حل‌شده */}
-            <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
-                <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۲. تعداد تمرین و تست حل‌شده
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                    مجموع تست‌ها: {toPersianDigits(periodSummary.totalExercisesCount)} · هدف تعیین‌شده:{' '}
-                    {toPersianDigits(periodSummary.totalTargetExercisesCount)}
-                  </p>
-                </div>
-
-                <ChartModeToggle mode={chart2Mode} onChange={setChart2Mode} />
-              </div>
-
-              <div className="h-56 sm:h-60 w-full" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  {chart2Mode === 'aggregate' ? (
-                    <BarChart
-                      data={aggregateExercisesChartData}
-                      margin={{ top: 12, right: 15, left: -10, bottom: 10 }}
-                      barCategoryGap="28%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="name"
-                        angle={0}
-                        textAnchor="middle"
-                        height={36}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11, fontWeight: 700 }}
-                      />
-                      <YAxis
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => [
-                          `${toPersianDigits(Number(val))} تست و تمرین`,
-                          'مجموع بازه',
-                        ]}
-                      />
-                      <Bar
-                        dataKey="count"
-                        name="تعداد تست/تمرین"
-                        radius={[8, 8, 0, 0]}
-                        maxBarSize={42}
-                      >
-                        {aggregateExercisesChartData.map((entry, idx) => (
-                          <Cell key={`agg-ex-${idx}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  ) : (
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                      barGap={4}
-                      barCategoryGap="24%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        {...dailyXAxisProps}
-                      />
-                      <YAxis
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any, name?: any) => [
-                          `${toPersianDigits(Number(val))} تست/تمرین`,
-                          String(name ?? ''),
-                        ]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Bar
-                        dataKey="targetExercises"
-                        name="تست هدف"
-                        fill="#cbd5e1"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={34}
-                      />
-                      <Bar
-                        dataKey="actualExercises"
-                        name="تست حل‌شده واقعی"
-                        fill="var(--mp-chart-secondary)"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={34}
-                      />
-                    </BarChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 3: روند کیفیت یادگیری وزنی (مقیاس ۰ تا ۱۰) */}
-            <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
-                <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۳. روند کیفیت یادگیری وزنی (مقیاس ۰ تا ۱۰)
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                    میانگین وزنی کل دوره:{' '}
-                    {periodSummary.weightedLearningQuality0To10 !== null
-                      ? `${toPersianDigits(periodSummary.weightedLearningQuality0To10)} از ۱۰`
-                      : 'بدون ثبت کیفیت'}
-                  </p>
-                </div>
-
-                <ChartModeToggle mode={chart3Mode} onChange={setChart3Mode} />
-              </div>
-
-              <div className="h-56 sm:h-60 w-full" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  {chart3Mode === 'aggregate' ? (
-                    <BarChart
-                      data={aggregateQualityChartData}
-                      margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
-                      barCategoryGap="28%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="name"
-                        angle={0}
-                        textAnchor="middle"
-                        height={36}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 10, fontWeight: 700 }}
-                      />
-                      <YAxis
-                        domain={[0, 10]}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => [
-                          `${toPersianDigits(Number(val))} از ۱۰`,
-                          'کیفیت یادگیری',
-                        ]}
-                      />
-                      <Bar
-                        dataKey="score"
-                        name="کیفیت (از ۱۰)"
-                        radius={[8, 8, 0, 0]}
-                        maxBarSize={42}
-                      >
-                        {aggregateQualityChartData.map((entry, idx) => (
-                          <Cell key={`agg-q-${idx}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  ) : (
-                    <LineChart
-                      data={chartData}
-                      margin={{ top: 10, right: 15, left: -15, bottom: 15 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        {...dailyXAxisProps}
-                      />
-                      <YAxis
-                        domain={[0, 10]}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => [
-                          `${toPersianDigits(Number(val))} از ۱۰`,
-                          'کیفیت یادگیری وزنی',
-                        ]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Line
-                        type="monotone"
-                        dataKey="quality0To10"
-                        name="کیفیت یادگیری روزانه (۰ تا ۱۰)"
-                        stroke="#9333ea"
-                        strokeWidth={3}
-                        dot={{ r: 4, fill: '#9333ea' }}
-                        connectNulls
-                      />
-                    </LineChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 4: امتیاز نهایی روزانه (DS از ۱۰۰) */}
-            <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
-                <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۴. امتیاز نهایی روزانه (DS از ۱۰۰)
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
-                    ترکیب {toPersianDigits(liveCoeffs.educationalCompositeWeightPct)}٪ عملکرد آموزشی (E) و{' '}
-                    {toPersianDigits(liveCoeffs.restrictedControlWeightPct)}٪ کنترل سرگرمی‌ها (C)
-                  </p>
-                </div>
-
-                <ChartModeToggle mode={chart4Mode} onChange={setChart4Mode} />
-              </div>
-
-              <div className="h-56 sm:h-60 w-full" dir="ltr">
-                <ResponsiveContainer width="100%" height="100%">
-                  {chart4Mode === 'aggregate' ? (
-                    <BarChart
-                      data={aggregateScoreChartData}
-                      margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
-                      barCategoryGap="28%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="name"
-                        angle={0}
-                        textAnchor="middle"
-                        height={36}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 10, fontWeight: 700 }}
-                      />
-                      <YAxis
-                        domain={[0, 100]}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any) => [
-                          `${toPersianDigits(Number(val))} از ۱۰۰`,
-                          'میانگین در بازه',
-                        ]}
-                      />
-                      <Bar
-                        dataKey="score"
-                        name="میانگین امتیاز (از ۱۰۰)"
-                        radius={[8, 8, 0, 0]}
-                        maxBarSize={42}
-                      >
-                        {aggregateScoreChartData.map((entry, idx) => (
-                          <Cell key={`agg-score-${idx}`} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  ) : (
-                    <ComposedChart
-                      data={chartData}
-                      margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                      barCategoryGap="24%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        {...dailyXAxisProps}
-                      />
-                      <YAxis
-                        domain={[0, 100]}
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any, name?: any) => [
-                          `${toPersianDigits(Number(val))} از ۱۰۰`,
-                          String(name ?? ''),
-                        ]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Bar
-                        dataKey="scoreS"
-                        name="امتیاز نهایی روز (DS)"
-                        fill="#10b981"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={36}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="scoreE"
-                        name="امتیاز آموزشی (E)"
-                        stroke="var(--mp-chart-primary)"
-                        strokeWidth={2.5}
-                        connectNulls
-                        dot={{ r: 3 }}
-                      />
-                    </ComposedChart>
-                  )}
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Chart 5: کنترل فعالیت‌های تفریحی و محدودشونده */}
-            <div className="mp-card rounded-[22px] p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
-                <div>
-                  <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۵. کنترل فعالیت‌های تفریحی و محدودشونده
+                    ۲. کنترل سرگرمی
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     مقایسه زمان مجاز با زمان مصرفی واقعی و میزان تخطی از سقف مجاز (گوشی، بازی، تلویزیون)
                   </p>
                 </div>
 
-                <ChartModeToggle mode={chart5Mode} onChange={setChart5Mode} />
               </div>
 
               <div className="h-56 sm:h-60 w-full" dir="ltr">
                 <ResponsiveContainer width="100%" height="100%">
-                  {chart5Mode === 'aggregate' ? (
                     <BarChart
                       data={aggregateRestrictedChartData}
                       margin={{ top: 12, right: 15, left: -15, bottom: 10 }}
@@ -1390,53 +768,6 @@ export const PerformanceAnalyticsView: React.FC<{
                         ))}
                       </Bar>
                     </BarChart>
-                  ) : (
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                      barGap={3}
-                      barCategoryGap="24%"
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                      <XAxis
-                        dataKey="label"
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        {...dailyXAxisProps}
-                      />
-                      <YAxis
-                        tickFormatter={(val) => toPersianDigits(val)}
-                        tick={{ fontSize: 11 }}
-                      />
-                      <Tooltip
-                        formatter={(val: any, name?: any) => [
-                          formatDurationPrimePersian(Number(val)),
-                          String(name ?? ''),
-                        ]}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
-                      <Bar
-                        dataKey="allowedRestrictedMins"
-                        name="سقف مجاز (پیش‌بینی)"
-                        fill="#38bdf8"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={30}
-                      />
-                      <Bar
-                        dataKey="actualRestrictedMins"
-                        name="مصرف واقعی سرگرمی"
-                        fill="#f59e0b"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={30}
-                      />
-                      <Bar
-                        dataKey="overuseRestrictedMins"
-                        name="تخطی بیش از حد مجاز"
-                        fill="#f43f5e"
-                        radius={[6, 6, 0, 0]}
-                        maxBarSize={30}
-                      />
-                    </BarChart>
-                  )}
                 </ResponsiveContainer>
               </div>
             </div>
@@ -1446,14 +777,13 @@ export const PerformanceAnalyticsView: React.FC<{
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE8FF] dark:border-slate-800 pb-2.5">
                 <div>
                   <h3 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                    ۶. توزیع ظرف زمانی روز
+                    ۳. تقسیم زمان در این بازه
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                     تفکیک سهم آموزشی، تفریحی، ضروری و باقی‌مانده از ظرفیت کل بازه
                   </p>
                 </div>
 
-                <ChartModeToggle mode={chart6Mode} onChange={setChart6Mode} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
@@ -1512,7 +842,6 @@ export const PerformanceAnalyticsView: React.FC<{
                 {/* SECOND: Bar Chart (نمودار ستونی) */}
                 <div className="sm:col-span-7 h-56 sm:h-60 w-full" dir="ltr">
                   <ResponsiveContainer width="100%" height="100%">
-                    {chart6Mode === 'aggregate' ? (
                       <BarChart
                         data={budgetCategoriesData}
                         margin={{ top: 10, right: 10, left: -15, bottom: 10 }}
@@ -1549,58 +878,6 @@ export const PerformanceAnalyticsView: React.FC<{
                           ))}
                         </Bar>
                       </BarChart>
-                    ) : (
-                      <BarChart
-                        data={chartData}
-                        margin={{ top: 10, right: 10, left: -15, bottom: 15 }}
-                        barCategoryGap="24%"
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--mp-chart-grid)" vertical={false} />
-                        <XAxis
-                          dataKey="label"
-                          tickFormatter={(val) => toPersianDigits(val)}
-                          {...dailyXAxisProps}
-                        />
-                        <YAxis
-                          tickFormatter={(val) => toPersianDigits(val)}
-                          tick={{ fontSize: 11 }}
-                        />
-                        <Tooltip
-                          formatter={(val: any, name?: any) => [
-                            formatDurationPrimePersian(Number(val)),
-                            String(name ?? ''),
-                          ]}
-                        />
-                        <Bar
-                          dataKey="actualStudyMins"
-                          stackId="budget"
-                          name="آموزشی و مطالعه"
-                          fill="var(--mp-chart-primary)"
-                          maxBarSize={36}
-                        />
-                        <Bar
-                          dataKey="actualRestrictedMins"
-                          stackId="budget"
-                          name="تفریحی محدودشونده"
-                          fill="#f59e0b"
-                          maxBarSize={36}
-                        />
-                        <Bar
-                          dataKey="essentialActualMins"
-                          stackId="budget"
-                          name="ضروری و استراحت"
-                          fill="#10b981"
-                          maxBarSize={36}
-                        />
-                        <Bar
-                          dataKey="unallocatedBudgetMins"
-                          stackId="budget"
-                          name="باقی‌مانده ظرفیت"
-                          fill="#cbd5e1"
-                          maxBarSize={36}
-                        />
-                      </BarChart>
-                    )}
                   </ResponsiveContainer>
                 </div>
               </div>
