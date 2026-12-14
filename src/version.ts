@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.42.0';
+export const APP_VERSION = '1.42.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.42.1',
+    tag: 'v1.42.1',
+    title: 'به‌روزرسانی زنده در محیط توسعه و راهنمای همکاری',
+    changes: [
+      'فعال‌سازی پیش‌فرض پایش فایل‌ها و به‌روزرسانی زندهٔ Vite روی پورت ۳۰۰۰ در محیط توسعه',
+      'جداسازی محاسبات نقشهٔ شاخص‌ها از رابط React برای حفظ وضعیت صفحه هنگام ویرایش نمودار',
+      'افزودن راهنمای AGENTS.md برای همگام‌سازی کار بین ویندوز و محیط ابری و انتشار نسخه‌ها',
+    ],
+  },
   {
     version: '1.42.0',
     tag: 'v1.42.0',
