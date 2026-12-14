@@ -3,6 +3,7 @@
  * Runs on Port 3000 with Vite middleware in development and static serving in production.
  */
 import express from 'express';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer as createViteServer } from 'vite';
 import fs from 'fs';
 import path from 'path';
@@ -2470,13 +2471,13 @@ app.post('/api/sms/send', async (req, res) => {
 // ============================================================================
 async function startServer() {
   const PORT = 3000;
+  const httpServer = createHttpServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: false,
-        watch: null,
+        ws: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
       },
       appType: 'spa',
     });
@@ -2490,7 +2491,7 @@ async function startServer() {
   }
 
   const HOST = process.env.HOST || '127.0.0.1';
-  app.listen(PORT, HOST, () => {
+  httpServer.listen(PORT, HOST, () => {
     console.log(`MartiaPlanner Full-Stack SQLite Server running on http://${HOST}:${PORT}`);
   });
 }

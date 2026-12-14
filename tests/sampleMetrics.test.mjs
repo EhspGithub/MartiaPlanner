@@ -10,7 +10,7 @@ import {
   getAnalyticsCoefficients,
 } from '../src/utils/analyticsCoefficients.ts';
 import * as engine from '../src/utils/analyticsEngine.ts';
-import { metricGraph } from '../src/components/MetricMap.tsx';
+import { metricGraph } from '../src/utils/metricGraph.ts';
 
 test('sample week recalculates daily and period scores, rewards and subject progress with saved settings', (t) => {
   t.after(resetAllAnalyticsCoefficients);
