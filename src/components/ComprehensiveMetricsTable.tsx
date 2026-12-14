@@ -677,7 +677,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       definitionAndPurposeFa:
         'تعیین می‌کند آیا عملکرد آموزشی دانش‌آموز در یک روز تعهددار به اندازه‌ای بوده است که روز «فعال مؤثر» شناخته شود یا خیر. در صورت برقراری این شرط، شمارنده غیبت متوالی (k) بلافاصله صفر شده و هیچ جریمه‌ای کسر نمی‌گردد.',
       formulaFa:
-        `isEffectivelyActive = (F_d ≥ ${coeffs.effectiveDayFulfillmentThresholdPct / 100}) OR (M_study ≥ ${coeffs.effectiveDayMinStudyMinutes} AND N_done ≥ 1 AND Q_w ≥ ${coeffs.effectiveDayMinQualityScore})`,
+        `isEffectivelyActive = (F_d ≥ ${coeffs.effectiveDayFulfillmentThresholdPct / 100}) OR (M_study ≥ ${coeffs.effectiveDayMinStudyMinutes} AND N_done ≥ 1 AND (Q_w missing OR Q_w ≥ ${coeffs.effectiveDayMinQualityScore}))`,
       influencingFactorsFa: [
         'F_d : نسبت تحقق برنامه درسی روز',
         `θ_F : حد نصاب درصد تحقق (فعلی: ${coeffs.effectiveDayFulfillmentThresholdPct}٪)`,
@@ -840,7 +840,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
         'XP خالص درس (XP_net,s)',
       ],
       exampleFa:
-        'با Mastery_s = 0.6985 و کیفیت 7.8 (بالای ۴): M_depth = round2(0.28 + 0.97 × 0.6985) = round2(0.9575) = 0.96.',
+        'با Mastery_s = 0.6985 و کیفیت 7.8 (بالای ۴): M_depth = round2(0.28 + 0.97 × 0.6985) = round2(0.957545) = 0.96.',
     },
     {
       id: 'row-subject-penalty-and-net',
@@ -933,7 +933,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       definitionAndPurposeFa:
         'وضعیت سلامت استمرار هر درس را در ۴ سطح («وضعیت عادی»، «نیازمند توجه»، «هشدار جدی» و «استمرار ضعیف») بر اساس تعداد نوبت‌های متوالی ازدست‌رفته (k_s)، تنزل پله درس و تعداد روزهای سپری‌شده از آخرین مطالعه مؤثر (DaysSinceLastStudy) طبقه‌بندی می‌کند.',
       formulaFa:
-        `اگر k_s ≥ 3 یا DaysSinceLastStudy > ${coeffs.subjectCriticalDaysThreshold} → «استمرار ضعیف» | اگر k_s = 2 یا تنزل پله → «هشدار جدی» | اگر k_s = 1 یا DaysSinceLastStudy > ${coeffs.subjectAttentionDaysThreshold} → «نیازمند توجه» | در غیر این صورت → «وضعیت عادی»`,
+        `اگر k_s ≥ 3 یا (حداقل دو روز برنامه و DaysSinceLastStudy > ${coeffs.subjectCriticalDaysThreshold}) → «استمرار ضعیف» | اگر k_s = 2 یا تنزل پله → «هشدار جدی» | اگر k_s = 1 یا DaysSinceLastStudy > ${coeffs.subjectAttentionDaysThreshold} → «نیازمند توجه» | در غیر این صورت → «وضعیت عادی»`,
       influencingFactorsFa: [
         'k_s : تعداد نوبت‌های برنامه‌ریزی‌شده متوالی ازدست‌رفته در آن درس',
         'DaysSinceLastStudy : تعداد روزهای تقویمی گذشته از آخرین جلسه مطالعه مؤثر آن درس',
@@ -941,7 +941,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       ],
       relatedToFa: ['کارت‌های وضعیت دروس در صفحه دروس و هشدارهای اولویت‌بندی مطالعه'],
       exampleFa:
-        `اگر آخرین مطالعه درس عربی ۸ روز پیش بوده باشد (بیشتر از آستانه ${coeffs.subjectAttentionDaysThreshold} روز ولی کمتر از ${coeffs.subjectCriticalDaysThreshold} روز)، وضعیت آن «نیازمند توجه» ثبت می‌شود.`,
+        'با یک نوبت ازدست‌رفته و بدون افت پله یا هشدار شدیدتر، درس نیازمند توجه است.',
     },
   ];
 
@@ -1005,14 +1005,14 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       symbol: meta.symbol,
       definitionAndPurposeFa: `${meta.descriptionFa} (${meta.impactExplanationFa})`,
       formulaFa: `پارامتر ضریب قابل‌تنظیم در «سایر ← تنظیمات ← تنظیم ضرایب» | مقدار فعلی: ${currentVal} ${meta.unitLabelFa} (پیش‌فرض: ${meta.defaultValue} | بازه مجاز: [${meta.min} تا ${meta.max}])${
-        isModified ? ' [تغییریافته توسط کاربر]' : ''
+        isModified ? ' [سفارشی]' : ''
       }`,
       influencingFactorsFa: [
-        `قابل ویرایش مستقیم توسط کاربر در محدوده مجاز [${meta.min} .. ${meta.max}] (${meta.unitLabelFa})`,
+        `قابل ویرایش توسط مدیر در محدوده مجاز [${meta.min} .. ${meta.max}] (${meta.unitLabelFa})`,
         ...meta.usedInFormulas,
       ],
       relatedToFa: meta.relatedMetrics,
-      exampleFa: `با مقدار فعلی (${currentVal} ${meta.unitLabelFa}) در فرمول «${meta.usedInFormulas[0] || ''}» اعمال می‌شود. ${meta.impactExplanationFa}`,
+      exampleFa: meta.rationaleFa,
       coeffKey: meta.key,
     };
   });
@@ -1150,7 +1150,7 @@ export const ComprehensiveMetricsTable: React.FC<ComprehensiveMetricsTableProps>
             جدول جامع شاخص‌ها، متغیرها و روابط محاسباتی
           </h3>
           <p className="text-xs sm:text-sm text-indigo-100/90 leading-relaxed max-w-4xl">
-            در این جدول مرجع، تمامی شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌های ورودی و ضرایب عددی قابل‌تنظیم برنامه به همراه نماد استاندارد، منشأ انگلیسی حروف اختصاری، فرمول دقیق کد، متغیرهای مؤثر، گراف وابستگی («ارتباط با») و مثال عددی فهرست شده‌اند.
+            فرمول‌ها و مقدار فعلی ضرایب را اینجا ببین. مثال‌های عددی ثابت برای توضیح تنظیمات اولیه‌اند. برای محاسبه با ضرایب خودت، تب محاسبات نمونه را باز کن.
           </p>
         </div>
       </div>

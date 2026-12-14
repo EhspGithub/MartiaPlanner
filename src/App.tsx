@@ -419,12 +419,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadBootstrap();
-  }, [loadBootstrap]);
+    if (!userAccount?.onboardingCompleted || userAccount.isSignedOut) return;
+    firebaseCloudSync.syncRoleFromLocalAccount();
+    setLoading(true);
+    void loadBootstrap();
+    return () => { ++bootstrapRequestSeqRef.current; };
+  }, [loadBootstrap, userAccount?.accountId, userAccount?.isSignedOut, userAccount?.onboardingCompleted]);
 
   useEffect(() => {
     const onCloudUpdated = () => {
-      void loadBootstrap(true);
+      const current = loadUserAccount();
+      if (current?.onboardingCompleted && !current.isSignedOut) void loadBootstrap(true);
     };
     window.addEventListener('martia:cloud-sync-updated', onCloudUpdated);
     return () => window.removeEventListener('martia:cloud-sync-updated', onCloudUpdated);
@@ -466,6 +471,8 @@ export default function App() {
     api.invalidateCache('all', true);
     setVisitedMenus(new Set(['home']));
     setActiveMenu('home');
+    ++bootstrapRequestSeqRef.current;
+    setLoading(true);
     setBootstrapData(null);
     const signedOut = signOutLocalAccount();
     setUserAccount(signedOut);

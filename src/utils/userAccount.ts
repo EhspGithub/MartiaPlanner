@@ -74,12 +74,18 @@ function dispatchAccountUpdated(account: LocalUserAccount | null) {
   }
 }
 
+export function localManagerEnabled(): boolean {
+  return import.meta.env?.DEV === true && typeof window !== 'undefined' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+}
+
 export function loadUserAccount(): LocalUserAccount | null {
   const raw = safeGetItem(USER_ACCOUNT_STORAGE_KEY);
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || !parsed.accountId) return null;
+    if (parsed.userType === 'manager' && !localManagerEnabled()) return null;
     const validRole: WorkspaceMemberRole =
       parsed.userType === 'manager' ||
       parsed.userType === 'student' ||
@@ -109,6 +115,9 @@ export function loadUserAccount(): LocalUserAccount | null {
 }
 
 export function saveUserAccount(account: LocalUserAccount): LocalUserAccount {
+  if (account.userType === 'manager' && !localManagerEnabled()) {
+    throw new Error('ورود مدیر فقط در محیط توسعهٔ محلی فعال است.');
+  }
   const sanitized: LocalUserAccount = {
     ...account,
     fullName: account.fullName.trim() || 'کاربر مارتیا',
@@ -121,14 +130,12 @@ export function saveUserAccount(account: LocalUserAccount): LocalUserAccount {
 
   // Keep StudentProfile fullName/gradeLevel/schoolName in sync without destroying avatar or notes
   const existingProfile = loadStudentProfile();
-  if (sanitized.userType === 'student' || existingProfile.fullName === 'دانش‌آموز مارتیا') {
-    saveStudentProfile({
-      ...existingProfile,
-      fullName: sanitized.fullName,
-      gradeLevel: sanitized.gradeLevel || existingProfile.gradeLevel,
-      schoolName: sanitized.schoolName || existingProfile.schoolName,
-    });
-  }
+  saveStudentProfile({
+    ...existingProfile,
+    fullName: sanitized.fullName,
+    gradeLevel: sanitized.gradeLevel || existingProfile.gradeLevel,
+    schoolName: sanitized.schoolName,
+  });
 
   dispatchAccountUpdated(sanitized);
   return sanitized;

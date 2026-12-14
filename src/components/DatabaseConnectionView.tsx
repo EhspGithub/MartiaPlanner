@@ -41,7 +41,7 @@ import {
 } from '../services/firebaseCloudSync.ts';
 import { api } from '../services/api.ts';
 import { toPersianDigits, formatJalaliNumeric } from '../utils/jalali.ts';
-import { loadUserAccount, USER_ACCOUNT_EVENT_NAME, type LocalUserAccount } from '../utils/userAccount.ts';
+import { localManagerEnabled, loadUserAccount, USER_ACCOUNT_EVENT_NAME, type LocalUserAccount } from '../utils/userAccount.ts';
 import {
   WORKSPACE_ROLE_LABELS,
   type WorkspaceMemberRole,
@@ -148,6 +148,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [identityPassword, setIdentityPassword] = useState<string>('');
 
   // Technical Infrastructure Drawer (Hidden from regular UX)
+  const isLocalAdmin = localManagerEnabled() && localAccount?.userType === 'manager';
   const [infraDrawerOpen, setInfraDrawerOpen] = useState<boolean>(false);
 
   // Conflict resolution per-record choices
@@ -868,14 +869,14 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
                 زیرساخت ابری این نسخه هنوز توسط مدیر فنی پیکربندی نشده است. پس از تنظیم اولیه، کاربران بدون نیاز به هیچ اطلاعات فنی به فضای کاری متصل می‌شوند.
               </p>
-              <button
+                {isLocalAdmin && <button
                 type="button"
                 onClick={() => setInfraDrawerOpen(true)}
                 className="mp-btn-primary rounded-2xl px-5 py-2.5 text-xs font-black text-white inline-flex items-center gap-2 cursor-pointer"
               >
                 <Wrench className="w-4 h-4" />
                 <span>تنظیمات فنی زیرساخت ابری</span>
-              </button>
+                </button>}
             </section>
           ) : !hasActiveWorkspace ? (
             /* ===============================================================
@@ -1836,7 +1837,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
 
       {/* Discreet Technical Admin Footer Link — Completely Separated from End-User UX,
           with full touch clearance above MobileBottomNav on all screen sizes */}
-      <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
+      {isLocalAdmin && <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
         <button
           type="button"
           onClick={() => setInfraDrawerOpen(true)}
@@ -1845,10 +1846,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
           <Wrench className="w-3.5 h-3.5 shrink-0" />
           <span>تنظیمات فنی زیرساخت ابری (توسعه‌دهنده / مدیر فنی)</span>
         </button>
-      </div>
+      </div>}
 
       <CloudInfrastructureDrawer
-        open={infraDrawerOpen}
+        open={isLocalAdmin && infraDrawerOpen}
         onClose={() => setInfraDrawerOpen(false)}
         status={status}
       />

@@ -1,3 +1,4 @@
+import { localManagerEnabled } from '../utils/userAccount';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import React, { useState } from 'react';
 import {
@@ -66,7 +67,7 @@ const USER_TYPE_OPTIONS: Array<{
   {
     id: 'manager',
     title: 'مدیر',
-    subtitle: 'ساخت و مدیریت فضای کاری مشترک',
+    subtitle: 'مدیر برنامه در نسخهٔ محلی',
     icon: ShieldCheck,
   },
 ];
@@ -188,7 +189,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.40.0',
+          version: currentBackup?.version || '1.41.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -356,7 +357,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   نقش یا نوع کاربر را انتخاب کنید
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {USER_TYPE_OPTIONS.map((opt) => {
+                  {USER_TYPE_OPTIONS.filter(opt => opt.id !== "manager" || localManagerEnabled()).map((opt) => {
                     const Icon = opt.icon;
                     const active = userType === opt.id;
                     return (

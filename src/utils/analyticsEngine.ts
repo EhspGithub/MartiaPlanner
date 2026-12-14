@@ -2294,7 +2294,7 @@ export function evaluateGlobalXpLedger(
       studyPlans.length;
     const wFTime = coeffs.dailyFulfillmentTimeWeightPct;
     const wFTask = coeffs.dailyFulfillmentTaskWeightPct;
-    const wFTotal = Math.max(1, wFTime + wFTask);
+    const wFTotal = Math.max(Number.EPSILON, wFTime + wFTask);
     const fulfillmentRatio = roundXp2(
       Math.min(
         1,
@@ -2678,7 +2678,7 @@ export function calculateSubjectProgression(params: {
     );
 
     const masteryWTotal = Math.max(
-      1,
+      Number.EPSILON,
       coeffs.subjectMasteryQualityWeightPct +
         coeffs.subjectMasteryEduWeightPct +
         coeffs.subjectMasteryTaskWeightPct +
@@ -2823,7 +2823,7 @@ export function calculateSubjectProgression(params: {
       (dayComp + dayPart * coeffs.partialTaskCreditFactor) / daySubjPlans.length;
     const wFTimeSubj = coeffs.dailyFulfillmentTimeWeightPct;
     const wFTaskSubj = coeffs.dailyFulfillmentTaskWeightPct;
-    const wFTotalSubj = Math.max(1, wFTimeSubj + wFTaskSubj);
+    const wFTotalSubj = Math.max(Number.EPSILON, wFTimeSubj + wFTaskSubj);
     const sessionFulfillment = roundXp2(
       (wFTimeSubj * timeRatio + wFTaskSubj * taskRatio) / wFTotalSubj
     );
@@ -3279,7 +3279,7 @@ export function analyzeXpVelocityAndProgress(params: {
 
   const vCoeffs = getAnalyticsCoefficients();
   const vWTotal = Math.max(
-    1,
+    Number.EPSILON,
     vCoeffs.velocityCalendarWeightPct +
       vCoeffs.velocityAccountableWeightPct +
       vCoeffs.velocityTrimmedWeightPct

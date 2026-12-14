@@ -1,3 +1,5 @@
+import { firebaseCloudSync } from '../services/firebaseCloudSync';
+import { localManagerEnabled } from '../utils/userAccount';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   User,
@@ -167,7 +169,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       setFeedback({ type: 'error', text: usernameCheck.error || 'نام کاربری معتبر نیست.' });
       return;
     }
-    const saved = saveStudentProfile(draft);
+    const saved = draft;
     const savedAcct = updateAccountIdentity({
       fullName: saved.fullName,
       username: usernameCheck.cleaned,
@@ -175,8 +177,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       gradeLevel: saved.gradeLevel,
       schoolName: saved.schoolName,
     });
+    saveStudentProfile(saved);
     setProfile(saved);
     setDraft(saved);
+    firebaseCloudSync.syncRoleFromLocalAccount();
     setAccount(savedAcct);
     setDraftUsername(savedAcct.username);
     setIsEditing(false);
@@ -687,7 +691,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                   <option value="student">دانش‌آموز</option>
                   <option value="parent">والدین</option>
                   <option value="counselor">مشاور</option>
-                  <option value="manager">مدیر</option>
+                  {localManagerEnabled() && <option value="manager">مدیر</option>}
                 </select>
               </div>
 

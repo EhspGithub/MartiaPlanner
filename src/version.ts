@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.40.0';
+export const APP_VERSION = '1.41.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.41.0',
+    tag: 'v1.41.0',
+    title: 'ورود یکپارچه و شفافیت امتیازدهی',
+    changes: [
+      'اصلاح ورود مجدد و تفکیک پروفایل نقش‌ها، با دسترسی مدیر برنامه فقط در محیط توسعهٔ محلی',
+      'ادغام تعاریف تنظیمات، بازطراحی پنج گروه ضرایب و اصلاح ترتیب منوی کناری',
+      'اصلاح محاسبهٔ وزن‌های کسری و اعتبارسنجی ضرایب مرتبط',
+      'راهنمای چهار‌بخشی با تعریف سادهٔ شاخص‌ها، پوستر و محاسبات نمونه با ضرایب فعلی',
+    ],
+  },
   {
     version: '1.40.0',
     tag: 'v1.40.0',

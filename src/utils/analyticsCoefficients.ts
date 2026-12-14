@@ -186,6 +186,7 @@ export interface CoefficientMetadataItem {
   usedInFormulas: string[];
   relatedMetrics: string[];
   relatedDefinitionIds: RelatedDefinitionLink[];
+  rationaleFa: string;
   impactExplanationFa: string;
 }
 
@@ -198,8 +199,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     groupId: 'daily_scores',
     titleFa: 'وزن شاخص تحقق زمان مطالعه در امتیاز آموزشی',
     symbol: 'w_T',
-    descriptionFa:
-      'سهم درصدی شاخص تحقق زمان مطالعه (T) را در محاسبه امتیاز مستقیم آموزشی روزانه (E) و امتیاز آموزشی هر درس (E_s) تعیین می‌کند.',
+    descriptionFa: 'سهم تحقق زمان در E روز و E درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 40,
     min: 0,
@@ -220,16 +220,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-1-study-time-t', labelFa: '۱. شاخص تحقق زمان مطالعه (T)', codeBadge: 'T' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP و امتیاز آموزشی درس (E_s)', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'افزایش این وزن باعث می‌شود کمیت و پایبندی زمانی مطالعه اثر بیشتری بر نمره آموزشی روز (E) و نمره درس (E_s) داشته باشد.',
+    rationaleFa: '۴۰ به پیگیری زمان کمی بیشتر از هر یک از دو مؤلفهٔ دیگر بها می‌دهد.',
+    impactExplanationFa: 'وزن بیشتر، نمره را به درصد تحقق زمان نزدیک می‌کند. وزن کمتر اثر تمرین و کیفیت را بیشتر می‌کند.',
   },
   {
     key: 'exercisesWeightPct',
     groupId: 'daily_scores',
     titleFa: 'وزن شاخص تحقق تمرین و تست در امتیاز آموزشی',
     symbol: 'w_Q',
-    descriptionFa:
-      'سهم درصدی شاخص تحقق تعداد تمرین/تست (Q) را در محاسبه امتیاز مستقیم آموزشی روز (E) و امتیاز آموزشی درس (E_s) مشخص می‌کند.',
+    descriptionFa: 'سهم رسیدن به هدف تمرین در امتیاز آموزشی روز و درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 30,
     min: 0,
@@ -249,16 +248,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-2-exercises-q', labelFa: '۲. شاخص تحقق تست و تمرین (Q)', codeBadge: 'Q' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP و امتیاز آموزشی درس (E_s)', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'در روزهایی که هدف تست ثبت شده است، این وزن مشخص می‌کند حل کامل تست‌ها چه سهمی در نمره آموزشی E ایفا کند.',
+    rationaleFa: '۳۰ تمرین را هم‌وزن کیفیت می‌کند.',
+    impactExplanationFa: 'با افزایش وزن، کمبود تمرین افت بیشتری ایجاد می‌کند. کاهش آن اثر فاصله با هدف را کمتر می‌کند. بدون هدف، این وزن کنار می‌رود.',
   },
   {
     key: 'learningQualityWeightPct',
     groupId: 'daily_scores',
     titleFa: 'وزن شاخص کیفیت یادگیری وزنی در امتیاز آموزشی',
     symbol: 'w_L',
-    descriptionFa:
-      'سهم درصدی شاخص کیفیت یادگیری وزنی (L) را در امتیاز مستقیم آموزشی روزانه (E) و امتیاز آموزشی درس (E_s) تعیین می‌کند.',
+    descriptionFa: 'سهم کیفیت ثبت‌شده در امتیاز آموزشی روز و درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 30,
     min: 0,
@@ -277,16 +275,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-4-educational-score-e', labelFa: '۴. امتیاز مستقیم آموزشی (E)', codeBadge: 'E' },
       { id: 'metric-3-learning-quality-l', labelFa: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)', codeBadge: 'L / Q_w' },
     ],
-    impactExplanationFa:
-      'افزایش این ضریب اهمیت تمرکز و کیفیت مطالعه خوداظهاری دانش‌آموز (۰ تا ۱۰) را در نمره آموزشی روز بالاتر می‌برد.',
+    rationaleFa: '۳۰ برای کیفیت و ۳۰ برای تمرین، بین این دو تعادل می‌گذارد.',
+    impactExplanationFa: 'وزن بالاتر نمره را به کیفیت نزدیک می‌کند. با کاهش آن، زمان و تمرین تعیین‌کننده‌تر می‌شوند.',
   },
   {
     key: 'educationalCompositeWeightPct',
     groupId: 'daily_scores',
     titleFa: 'وزن امتیاز مستقیم آموزشی در امتیاز نهایی روز',
     symbol: 'w_E',
-    descriptionFa:
-      'سهم درصدی بخش آموزشی (E) را در ترکیب با شاخص کنترل سرگرمی‌ها (C) برای محاسبه امتیاز نهایی روز (DS) تعیین می‌کند.',
+    descriptionFa: 'سهم امتیاز آموزشی E در نمرهٔ روز DS.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 80,
     min: 10,
@@ -302,16 +299,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-6-final-daily-score-ds', labelFa: '۶. امتیاز نهایی روز (DS)', codeBadge: 'DS' },
       { id: 'metric-4-educational-score-e', labelFa: '۴. امتیاز مستقیم آموزشی (E)', codeBadge: 'E' },
     ],
-    impactExplanationFa:
-      'مشخص می‌کند چه بخش از نمره کل روز مستقیماً از عملکرد درسی (E) در برابر کنترل فعالیت‌های محدودشونده (C) ناشی شود.',
+    rationaleFa: '۸۰ از ۱۰۰ برای حفظ نقش اصلی مطالعه است.',
+    impactExplanationFa: 'با افزایش وزن، DS به E نزدیک‌تر می‌شود. کاهش آن کنترل سرگرمی را پررنگ‌تر می‌کند.',
   },
   {
     key: 'restrictedControlWeightPct',
     groupId: 'daily_scores',
     titleFa: 'وزن شاخص کنترل فعالیت‌های محدودشونده در امتیاز نهایی روز',
     symbol: 'w_C',
-    descriptionFa:
-      'سهم درصدی شاخص کنترل سرگرمی‌ها و فعالیت‌های محدودشونده (C) را در امتیاز نهایی روز (DS) تعیین می‌کند.',
+    descriptionFa: 'سهم رعایت سقف سرگرمی در DS، وقتی C قابل محاسبه است.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 20,
     min: 0,
@@ -326,16 +322,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-6-final-daily-score-ds', labelFa: '۶. امتیاز نهایی روز (DS)', codeBadge: 'DS' },
       { id: 'metric-5-restricted-control-c', labelFa: '۵. شاخص کنترل فعالیت‌های محدودشونده (C)', codeBadge: 'C' },
     ],
-    impactExplanationFa:
-      'افزایش این وزن باعث می‌شود اضافه‌مصرف گوشی، تلویزیون یا بازی تأثیر قوی‌تری بر کاهش امتیاز نهایی روز (DS) بگذارد.',
+    rationaleFa: '۲۰ از ۱۰۰ اثر عادت‌های روزانه را محدود نگه می‌دارد.',
+    impactExplanationFa: 'افزایش وزن، DS را به C نزدیک می‌کند. در صفر یا نبود C، همان E می‌ماند.',
   },
   {
     key: 'partialTaskCreditFactor',
     groupId: 'daily_scores',
     titleFa: 'ضریب اعتبار فعالیت ناقص در نرخ تکمیل فعالیت‌ها',
     symbol: 'k_partial',
-    descriptionFa:
-      'مشخص می‌کند هر فعالیت با وضعیت «ناقص» (partial) چه کسری از یک فعالیت «تکمیل‌شده» (completed) در محاسبه نرخ تکمیل فعالیت‌ها به حساب آید.',
+    descriptionFa: 'سهم کار نیمه‌تمام در نسبت تکمیل روز و درس.',
     unitLabelFa: 'ضریب (۰ تا ۱)',
     defaultValue: 0.5,
     min: 0,
@@ -343,7 +338,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     step: 0.05,
     usedInFormulas: [
       'TaskRatio = (N_completed + k_partial × N_partial) ÷ N_planned',
-      'F_d = w_F,time × TimeRatio + w_F,task × TaskRatio',
+      'F_d = round2((w_F,time × TimeRatio + w_F,task × TaskRatio) ÷ (w_F,time + w_F,task))',
     ],
     relatedMetrics: [
       'نسبت تحقق برنامه درسی روز (F_d)',
@@ -355,8 +350,8 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. نسبت تحقق برنامه روزانه (F_d) و کسر امتیاز', codeBadge: '-XP / Penalty' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP و نرخ تکمیل جلسات درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'با مقدار پیش‌فرض ۰٫۵۰، هر ۲ فعالیت ناقص معادل ۱ فعالیت کامل در فرمول تحقق برنامه (F_d) و تکمیل جلسات درس محاسبه می‌شود.',
+    rationaleFa: '۰٫۵ یعنی دو کار نیمه‌تمام معادل یک کار کامل است.',
+    impactExplanationFa: 'مقدار بالاتر رسیدن به حد فعالیت مؤثر را آسان‌تر می‌کند. مقدار کمتر کار کامل را مهم‌تر می‌کند. پاداش XP جداست.',
   },
 
   // =========================================================================
@@ -367,8 +362,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     groupId: 'positive_xp',
     titleFa: 'امتیاز پایه هر فعالیت تکمیل‌شده',
     symbol: 'XP_comp',
-    descriptionFa:
-      'مقدار XP مثبتی که به ازای هر کارت فعالیت با وضعیت «تکمیل‌شده» (completed) به دانش‌آموز تعلق می‌گیرد.',
+    descriptionFa: 'سکهٔ هر فعالیت کامل واجد شرایط، بدون سرگرمی محدود.',
     unitLabelFa: 'واحد XP',
     defaultValue: 5.0,
     min: 0.5,
@@ -387,16 +381,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'افزایش این ضریب پاداش به سرانجام رساندن کامل باکس‌های برنامه را در کسب XP روزانه و دروس بیشتر می‌کند.',
+    rationaleFa: '۵ واحد مبناست تا یک کار کامل دو برابر کار ناقص پاداش بگیرد.',
+    impactExplanationFa: 'افزایش یا کاهش، سکهٔ هر کار کامل و سرعت عبور از سطح را به همان سمت تغییر می‌دهد.',
   },
   {
     key: 'xpPartialActivity',
     groupId: 'positive_xp',
     titleFa: 'امتیاز پایه هر فعالیت ناقص',
     symbol: 'XP_part',
-    descriptionFa:
-      'مقدار XP مثبتی که به ازای هر کارت فعالیت با وضعیت «ناقص» (partial) در محاسبات XP روزانه و درس منظور می‌شود.',
+    descriptionFa: 'سکهٔ هر کار نیمه‌تمام واجد شرایط.',
     unitLabelFa: 'واحد XP',
     defaultValue: 2.5,
     min: 0,
@@ -414,16 +407,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'تعیین می‌کند فعالیت‌هایی که نیمه‌تمام مانده‌اند چه میزان امتیاز پایه نسبت به فعالیت کامل دریافت کنند.',
+    rationaleFa: '۲٫۵ نصف پاداش کامل است تا تلاش ناقص هم دیده شود.',
+    impactExplanationFa: 'افزایش، فاصله با کار کامل را کم می‌کند. کاهش، تمام کردن کار را ارزشمندتر می‌کند.',
   },
   {
     key: 'xpStudyMinutesDivisor',
     groupId: 'positive_xp',
     titleFa: 'مقسوم‌علیه دقایق مطالعه واقعی برای ۱ واحد XP',
     symbol: 'D_min',
-    descriptionFa:
-      'تعداد دقایق مطالعه واقعی لازم برای دریافت ۱ واحد XP زمانی (در فرمول: دقایق مطالعه تقسیم بر D_min).',
+    descriptionFa: 'دقیقهٔ مطالعه برای یک سکهٔ خام. زمان‌های کوتاه هم سهم دارند.',
     unitLabelFa: 'دقیقه به ازای ۱ XP',
     defaultValue: 50,
     min: 10,
@@ -442,16 +434,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'کاهش این عدد (مثلاً از ۵۰ به ۳۰ دقیقه) باعث می‌شود به ازای هر ساعت مطالعه واقعی، XP بیشتری تولید شود.',
+    rationaleFa: '۵۰ دقیقه یک سکه می‌دهد تا زمان به‌تنهایی غالب نشود.',
+    impactExplanationFa: 'مقسوم‌علیه بزرگ‌تر سکهٔ کمتری می‌دهد. با نصف شدن آن، پاداش زمانی دو برابر می‌شود.',
   },
   {
     key: 'xpExerciseUnit',
     groupId: 'positive_xp',
     titleFa: 'ضریب XP به ازای هر تمرین یا تست حل‌شده',
     symbol: 'XP_ex',
-    descriptionFa:
-      'مقدار XP مثبتی که به ازای هر ۱ عدد تمرین یا تست ثبت‌شده در فعالیت‌های درسی به دانش‌آموز داده می‌شود.',
+    descriptionFa: 'پاداش هر تمرین یا تست ثبت‌شده.',
     unitLabelFa: 'XP به ازای هر تست',
     defaultValue: 0.2,
     min: 0,
@@ -470,16 +461,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'با مقدار پیش‌فرض ۰٫۲۰، حل هر ۵ تست معادل ۱ واحد XP مثبت ایجاد می‌کند.',
+    rationaleFa: '۰٫۲ یعنی هر پنج تمرین یک سکه.',
+    impactExplanationFa: 'افزایش، تعداد تمرین را پررنگ‌تر می‌کند. صفر پاداش تعداد را حذف می‌کند. درستی پاسخ جداگانه سنجیده نمی‌شود.',
   },
   {
     key: 'xpQualityPointMultiplier',
     groupId: 'positive_xp',
     titleFa: 'ضریب پاداش XP به ازای هر نمره کیفیت یادگیری (۰ تا ۱۰)',
     symbol: 'XP_qual',
-    descriptionFa:
-      'در هر جلسه مطالعه دارای زمان واقعی مثبت، نمره کیفیت (۰ تا ۱۰) در این ضریب ضرب شده و به عنوان پاداش کیفیت جلسه اضافه می‌شود.',
+    descriptionFa: 'سکه به ازای هر نمرهٔ کیفیت در جلسهٔ دارای زمان مطالعه.',
     unitLabelFa: 'XP به ازای هر نمره کیفیت',
     defaultValue: 0.2,
     min: 0,
@@ -499,16 +489,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-3-learning-quality-l', labelFa: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)', codeBadge: 'L / Q_w' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'با مقدار پیش‌فرض ۰٫۲۰، یک جلسه مطالعه با کیفیت عالی (۱۰ از ۱۰) دقیقاً ۲٫۰۰ واحد XP پاداش کیفیت دریافت می‌کند.',
+    rationaleFa: '۰٫۲ یعنی کیفیت ۱۰ حداکثر دو سکه برای هر جلسه دارد.',
+    impactExplanationFa: 'افزایش یا کاهش مستقیماً پاداش کیفیت جلسه را تغییر می‌دهد. تعداد جلسه‌ها هم مؤثر است.',
   },
   {
     key: 'xpSubjectActiveDayBonus',
     groupId: 'positive_xp',
     titleFa: 'پاداش XP به ازای هر روز فعال مطالعه در فرمول تک‌درس',
     symbol: 'XP_day,s',
-    descriptionFa:
-      'مقدار XP تشویقی که به ازای هر روز تقویمی متمایز دارای مطالعه فعال در یک درس (D_active,s) به تلاش خام آن درس (XP_raw,s) افزوده می‌شود.',
+    descriptionFa: 'سکهٔ اضافه برای هر روز فعال یک درس، فقط در لیگ.',
     unitLabelFa: 'XP به ازای هر روز فعال',
     defaultValue: 1.0,
     min: 0,
@@ -524,8 +513,8 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار درس', codeBadge: 'XP_subj,net' },
     ],
-    impactExplanationFa:
-      'توزیع مطالعه یک درس در چند روز مجزا را نسبت به انباشت کل مطالعه در یک روز تشویق می‌کند.',
+    rationaleFa: 'یک سکه پاداش کوچک تداوم است.',
+    impactExplanationFa: 'افزایش، مطالعه در روزهای جدا را بیشتر تشویق می‌کند. کاهش، تفاوت با یک روز فشرده را کم می‌کند.',
   },
 
   // =========================================================================
@@ -536,8 +525,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     groupId: 'global_fulfillment_penalty',
     titleFa: 'سهم تحقق زمان مطالعه در نسبت تحقق برنامه روزانه (F_d)',
     symbol: 'w_F,time',
-    descriptionFa:
-      'درصد اثر «نسبت تحقق زمان مطالعه» (TimeFulfillment) را در فرمول نسبت تحقق برنامه درسی روز (F_d) و نوبت مطالعه درس (F_{s,d}) تعیین می‌کند.',
+    descriptionFa: 'سهم زمان در تحقق برنامهٔ روز و نوبت درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 60,
     min: 0,
@@ -556,16 +544,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم کسر امتیاز و کادر اختصاصی شاخص F_d', codeBadge: '-XP / Penalty' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'در حالت استاندارد (۶۰٪ زمان + ۴۰٪ تکمیل کارت‌ها)، بخش اصلی تحقق برنامه روزانه بر پایه زمان واقعی مطالعه سنجیده می‌شود.',
+    rationaleFa: '۶۰ برای زمان، اثر تقسیم یک کار به کارهای کوچک را محدود می‌کند.',
+    impactExplanationFa: 'وزن بیشتر یعنی تحقق برنامه به نسبت زمان نزدیک‌تر می‌شود. وزن کمتر یعنی تعداد کارها مهم‌تر است.',
   },
   {
     key: 'dailyFulfillmentTaskWeightPct',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'سهم تکمیل کارت‌های فعالیت در نسبت تحقق برنامه روزانه (F_d)',
     symbol: 'w_F,task',
-    descriptionFa:
-      'درصد اثر «نرخ تکمیل فعالیت‌های درسی» (TaskFulfillment) را در محاسبه شاخص تحقق برنامه درسی روز (F_d) و جلسه درس (F_{s,d}) مشخص می‌کند.',
+    descriptionFa: 'سهم تکمیل کارها در تحقق برنامهٔ روز و درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 40,
     min: 0,
@@ -583,23 +570,22 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم کسر امتیاز و کادر اختصاصی شاخص F_d', codeBadge: '-XP / Penalty' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'باعث می‌شود رها نکردن باکس‌های درسی در کنار زمان مطالعه، ۴۰٪ از شاخص تحقق برنامه روز را تشکیل دهد.',
+    rationaleFa: '۴۰ به تمام کردن کار در کنار زمان بها می‌دهد.',
+    impactExplanationFa: 'با افزایش، کار ناتمام بیشتر اثر می‌گذارد. با کاهش، زمان مهم‌تر می‌شود.',
   },
   {
     key: 'effectiveDayFulfillmentThresholdPct',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'آستانه درصد تحقق برنامه برای محسوب شدن «روز فعال مؤثر»',
     symbol: 'θ_F,eff',
-    descriptionFa:
-      'حداقل درصد تحقق برنامه درسی روز (F_d) یا جلسه درس (F_{s,d}) که به تنهایی آن روز/نوبت را «فعال مؤثر» محسوب کرده و زنجیره غیبت را صفر می‌کند.',
+    descriptionFa: 'حد تحقق برنامه برای مؤثر شمردن فعالیت.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 50,
     min: 10,
     max: 95,
     step: 5,
     usedInFormulas: [
-      'isEffectivelyActive = (F_d ≥ θ_F,eff ÷ 100) OR (M_actual ≥ M_min,eff AND q̄ ≥ q_min,eff)',
+      'F_d ≥ θ_F ÷ 100  OR  (minutes ≥ M_min AND done ≥ 1 AND (q missing OR q ≥ q_min))',
     ],
     relatedMetrics: [
       'تشخیص روز فعال آموزشی (isEffectivelyActive)',
@@ -610,23 +596,22 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و شرط روز فعال', codeBadge: '-XP / Penalty' },
       { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
     ],
-    impactExplanationFa:
-      'اگر دانش‌آموز حداقل ۵۰٪ برنامه درسی روز را محقق کند، هیچ جریمه‌ای برای آن روز ثبت نمی‌شود و شمارنده روزهای غیبت متوالی صفر می‌گردد.',
+    rationaleFa: '۵۰٪ یعنی انجام نیمی از برنامه برای مسیر تحقق کافی است.',
+    impactExplanationFa: 'افزایش، رسیدن به حد را سخت‌تر می‌کند. کاهش، احتمال جریمه را کم می‌کند. مسیر حداقل زمان هم وجود دارد.',
   },
   {
     key: 'effectiveDayMinStudyMinutes',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'حداقل دقیقه مطالعه واقعی برای شرط جایگزین روز فعال مؤثر',
     symbol: 'M_min,eff',
-    descriptionFa:
-      'اگر درصد تحقق برنامه سنگین روز زیر ۵۰٪ باشد، مطالعه واقعی حداقل به این میزان (همراه با کیفیت قابل‌قبول) مانع از ثبت غیبت کامل روزانه می‌شود.',
+    descriptionFa: 'حداقل زمان روز در مسیر جایگزین تحقق برنامه.',
     unitLabelFa: 'دقیقه',
     defaultValue: 30,
     min: 10,
     max: 120,
     step: 5,
     usedInFormulas: [
-      'isEffectivelyActive = (F_d ≥ θ_F,eff) OR (M_actual ≥ M_min,eff AND N_done ≥ 1 AND q̄ ≥ q_min,eff)',
+      'F_d ≥ θ_F ÷ 100  OR  (minutes ≥ M_min AND done ≥ 1 AND (q missing OR q ≥ q_min))',
     ],
     relatedMetrics: [
       'تشخیص روز فعال آموزشی (isEffectivelyActive)',
@@ -635,16 +620,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و شرط روز فعال', codeBadge: '-XP / Penalty' },
     ],
-    impactExplanationFa:
-      'از جریمه شدن ناعادلانه دانش‌آموز در روزهایی که برنامه بسیار سنگینی نوشته اما حداقل ۳۰ دقیقه مطالعه باکیفیت داشته است جلوگیری می‌کند.',
+    rationaleFa: '۳۰ دقیقه فرصتی برای روزی است که هدف آن خیلی بزرگ بوده.',
+    impactExplanationFa: 'حد بالاتر نیاز به زمان بیشتری دارد. حد پایین‌تر روزهای کوتاه را هم می‌پذیرد. ثبت کار کامل یا ناقص و شرط کیفیت لازم است.',
   },
   {
     key: 'effectiveDayMinQualityScore',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'حداقل کیفیت یادگیری مجاز در شرط جایگزین روز فعال و عمق درس',
     symbol: 'q_min,eff',
-    descriptionFa:
-      'حداقل میانگین کیفیت یادگیری وزنی (از ۱۰) برای پذیرش شرط دوم روز فعال آموزشی و همچنین مرز اعمال ضریب جریمه کیفیت سطحی در M_depth.',
+    descriptionFa: 'حد کیفیت از ۱۰ برای مسیر زمانی روز و ارزیابی نوبت درس.',
     unitLabelFa: 'نمره از ۱۰',
     defaultValue: 4.0,
     min: 1.0,
@@ -652,7 +636,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     step: 0.5,
     usedInFormulas: [
       'hasAcceptableQuality = (q̄_w ≥ q_min,eff)',
-      'اگر q̄_w,s < q_min,eff آنگاه M_depth ×= k_shallow',
+      'اگر q̄_w,s < q_min,eff آنگاه XP_day,s = round2(raw_day,s × M_depth × k_shallow)',
     ],
     relatedMetrics: [
       'تشخیص روز فعال آموزشی (isEffectivelyActive)',
@@ -662,16 +646,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی)', codeBadge: '-XP / Penalty' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP و ضریب عمق یادگیری درس (M_depth)', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'مطالعات با کیفیت بسیار پایین‌تر از این مرز (کمتر از ۴ از ۱۰) مشمول کاهش ضریب عمق یادگیری درس می‌شوند.',
+    rationaleFa: '۴ مرزی پایین‌تر از نیمه است تا فقط کیفیت پایین محدود شود.',
+    impactExplanationFa: 'حد بالاتر جلسه‌های بیشتری را مشمول کاهش سکهٔ درس می‌کند. حد کمتر آسان‌گیرتر است. کیفیت ثبت‌نشده رد نمی‌شود.',
   },
   {
     key: 'globalBasePenaltyRatePct',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'درصد جریمه پایه روزانه سطح کل از میانگین XP روزهای فعال',
     symbol: 'p_B,global',
-    descriptionFa:
-      'جریمه پایه روزانه عدم فعالیت (B) برابر این درصد از میانگین XP کسب‌شده در روزهای فعال گذشته دانش‌آموز محاسبه می‌شود.',
+    descriptionFa: 'درصدی از میانگین سکهٔ روزهای فعال برای پایهٔ جریمه.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 10,
     min: 1,
@@ -687,56 +670,53 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
       { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
     ],
-    impactExplanationFa:
-      'با مقدار پیش‌فرض ۱۰٪، اگر میانگین XP روزهای فعال دانش‌آموز ۱۸ XP باشد، جریمه پایه روز اول غیبت کامل ۱٫۸۰ XP خواهد بود.',
+    rationaleFa: '۱۰٪ یعنی حدود یک دهم دستاورد معمول روز.',
+    impactExplanationFa: 'افزایش یا کاهش، جریمهٔ روز ازدست‌رفته را بین کف و سقف تغییر می‌دهد.',
   },
   {
     key: 'globalBasePenaltyMinXp',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'حداقل (کف) جریمه پایه روزانه سطح کل',
     symbol: 'B_min',
-    descriptionFa:
-      'کمترین مقدار مجاز برای جریمه پایه روزانه سطح کل (B) حتی اگر میانگین XP روزهای فعال دانش‌آموز بسیار کم باشد.',
+    descriptionFa: 'کف جریمهٔ پایهٔ روز، پیش از ضریب تکرار.',
     unitLabelFa: 'واحد XP',
     defaultValue: 1.0,
     min: 0.1,
     max: 5.0,
     step: 0.1,
-    usedInFormulas: ['B = max(B_min, min(B_max, AvgActiveDailyXP × p_B,global))'],
+    usedInFormulas: ['B = max(B_min, min(B_max, AvgActiveDailyXP × p_B,global ÷ 100))'],
     relatedMetrics: ['جریمه پایه روزانه سطح کل (B)', 'جریمه روزانه سطح کل (P_d)'],
     relatedDefinitionIds: [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
     ],
-    impactExplanationFa:
-      'تضمین می‌کند جریمه پایه روزانه در سطح کل هرگز از این کف (پیش‌فرض ۱٫۰ XP) کمتر نشود.',
+    rationaleFa: 'یک سکه حد کوچکی برای سابقهٔ کم است.',
+    impactExplanationFa: 'افزایش کف، جریمهٔ روزهای کم‌امتیاز را بالا می‌برد. کاهش، فشار را کمتر می‌کند.',
   },
   {
     key: 'globalBasePenaltyMaxXp',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'حداکثر (سقف) جریمه پایه روزانه سطح کل',
     symbol: 'B_max',
-    descriptionFa:
-      'بیشترین مقدار مجاز برای جریمه پایه روزانه سطح کل (B) تا دانش‌آموزان بسیار پرکار در روزهای استراحت یا بیماری جریمه سنگین غیرمنطقی نخورند.',
+    descriptionFa: 'سقف جریمهٔ پایهٔ روز، پیش از ضریب تکرار.',
     unitLabelFa: 'واحد XP',
     defaultValue: 10.0,
     min: 2.0,
     max: 30.0,
     step: 0.5,
-    usedInFormulas: ['B = max(B_min, min(B_max, AvgActiveDailyXP × p_B,global))'],
+    usedInFormulas: ['B = max(B_min, min(B_max, AvgActiveDailyXP × p_B,global ÷ 100))'],
     relatedMetrics: ['جریمه پایه روزانه سطح کل (B)', 'جریمه روزانه سطح کل (P_d)'],
     relatedDefinitionIds: [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
     ],
-    impactExplanationFa:
-      'سقف ایمنی برای جریمه پایه روزانه ایجاد می‌کند (پیش‌فرض حداکثر ۱۰٫۰ XP).',
+    rationaleFa: '۱۰ سکه معادل دو کار کامل است.',
+    impactExplanationFa: 'افزایش، اجازهٔ کسر پایهٔ بیشتر در سابقهٔ قوی می‌دهد. کاهش، افت را محدود می‌کند.',
   },
   {
     key: 'globalFallbackAvgDailyXp',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'میانگین پیش‌فرض XP روزانه در صورت نبود سابقه روز فعال قبلی',
     symbol: 'XP_avg,init',
-    descriptionFa:
-      'اگر دانش‌آموز هنوز هیچ روز فعالی ثبت نکرده باشد و برنامه روز اول را رها کند، این عدد به عنوان میانگین مرجع برای محاسبه B به کار می‌رود.',
+    descriptionFa: 'میانگین فرضی روز فعال پیش از اولین سابقهٔ قابل استفاده.',
     unitLabelFa: 'واحد XP',
     defaultValue: 12.0,
     min: 2.0,
@@ -747,16 +727,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
     ],
-    impactExplanationFa:
-      'با پیش‌فرض ۱۲٫۰ XP و نرخ ۱۰٪، جریمه پایه اولیه پیش از ثبت اولین روز فعال برابر ۱٫۲۰ XP خواهد بود.',
+    rationaleFa: '۱۲ با نرخ اولیه، پایهٔ ۱٫۲ سکه می‌دهد.',
+    impactExplanationFa: 'افزایش یا کاهش فقط جریمهٔ آغاز کار را تغییر می‌دهد. این عدد به موجودی اضافه نمی‌شود.',
   },
   {
     key: 'globalStreakEscalationStep',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'گام افزایش ضریب تشدید به ازای هر روز غیبت متوالی سطح کل',
     symbol: 'Δr_global',
-    descriptionFa:
-      'مقداری که به ازای هر روز تداوم عدم فعالیت برنامه‌ریزی‌شده (k_d) به ضریب تشدید پایه ۱٫۰ اضافه می‌شود.',
+    descriptionFa: 'افزایش ضریب جریمه با هر روز برنامه‌دار ازدست‌رفتهٔ پیاپی.',
     unitLabelFa: 'گام ضریب',
     defaultValue: 0.5,
     min: 0.1,
@@ -771,16 +750,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و ضریب تشدید r_d', codeBadge: '-XP / Penalty' },
       { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
     ],
-    impactExplanationFa:
-      'با گام پیش‌فرض ۰٫۵۰، ضریب تشدید در روزهای ۱ تا ۷ متوالی به ترتیب برابر ۱٫۰، ۱٫۵، ۲٫۰، ۲٫۵، ۳٫۰، ۳٫۵ و ۴٫۰ خواهد بود.',
+    rationaleFa: '۰٫۵ یعنی بار دوم یک‌ونیم برابر پایه.',
+    impactExplanationFa: 'گام بزرگ‌تر افت پیاپی را سریع‌تر می‌کند. گام کوچک‌تر زمان بیشتری تا سقف می‌دهد.',
   },
   {
     key: 'globalStreakEscalationCap',
     groupId: 'global_fulfillment_penalty',
     titleFa: 'سقف نهایی ضریب تشدید روزهای متوالی عدم فعالیت کل',
     symbol: 'r_max,global',
-    descriptionFa:
-      'حداکثر مقداری که ضریب تشدید غیبت متوالی سطح کل (r_d) می‌تواند به آن برسد.',
+    descriptionFa: 'حد ضریب تکرار جریمهٔ روزانه.',
     unitLabelFa: 'ضریب (×)',
     defaultValue: 4.0,
     min: 1.0,
@@ -791,8 +769,8 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و ضریب تشدید r_d', codeBadge: '-XP / Penalty' },
     ],
-    impactExplanationFa:
-      'از رشد بی‌نهایت جریمه در وقفه‌های طولانی جلوگیری کرده و ضریب تشدید را روی سقف (پیش‌فرض ۴٫۰×) قفل می‌کند.',
+    rationaleFa: '۴ جلوی رشد نامحدود جریمه را می‌گیرد.',
+    impactExplanationFa: 'سقف بالاتر غیبت‌های طولانی را سنگین‌تر می‌کند. سقف یک یعنی همیشه جریمهٔ پایه.',
   },
 
   // =========================================================================
@@ -803,8 +781,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     groupId: 'subject_progression',
     titleFa: 'وزن کیفیت یادگیری نرمال‌شده در شاخص تسلط درس (Mastery)',
     symbol: 'w_M,qual',
-    descriptionFa:
-      'سهم درصدی کیفیت یادگیری وزنی درس (L_s / 10) در محاسبه شاخص ترکیبی تسلط درس (MasteryIndex_s) که ورودی مستقیم ضریب عمق یادگیری (M_depth) است.',
+    descriptionFa: 'وزن کیفیت ثبت‌شده در برآورد تسلط درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 45,
     min: 0,
@@ -822,16 +799,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
       { id: 'metric-3-learning-quality-l', labelFa: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)', codeBadge: 'L / Q_w' },
     ],
-    impactExplanationFa:
-      'با وزن ۴۵٪، کیفیت یادگیری مهم‌ترین عامل تعیین‌کننده ضریب عمق یادگیری (M_depth) در هر درس است.',
+    rationaleFa: '۴۵ بیشترین سهم مستقیم را به کیفیت می‌دهد. کیفیت در E درس هم نقش دارد.',
+    impactExplanationFa: 'افزایش، برآورد را به کیفیت نزدیک می‌کند. کاهش، اتکا به خودارزیابی را کمتر می‌کند.',
   },
   {
     key: 'subjectMasteryEduWeightPct',
     groupId: 'subject_progression',
     titleFa: 'وزن امتیاز آموزشی درس (E_s) در شاخص تسلط درس (Mastery)',
     symbol: 'w_M,edu',
-    descriptionFa:
-      'سهم درصدی امتیاز مستقیم آموزشی درس (E_s / 100) در شکل‌دهی به شاخص تسلط درس (MasteryIndex_s) و ضریب عمق یادگیری (M_depth).',
+    descriptionFa: 'وزن امتیاز آموزشی درس در برآورد تسلط.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 35,
     min: 0,
@@ -849,16 +825,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
       { id: 'metric-4-educational-score-e', labelFa: '۴. امتیاز مستقیم آموزشی (E)', codeBadge: 'E' },
     ],
-    impactExplanationFa:
-      'نسبت تحقق زمان و تست‌های هدف درس را با وزن ۳۵٪ وارد ضریب اثربخشی و عمق یادگیری درس می‌کند.',
+    rationaleFa: '۳۵ سهمی برای ترکیب زمان، تمرین و کیفیت است.',
+    impactExplanationFa: 'افزایش، تسلط را به E درس نزدیک‌تر می‌کند. کاهش، اثر مستقل تکمیل و استمرار را بیشتر می‌کند.',
   },
   {
     key: 'subjectMasteryTaskWeightPct',
     groupId: 'subject_progression',
     titleFa: 'وزن نرخ تکمیل جلسات درس در شاخص تسلط درس (Mastery)',
     symbol: 'w_M,task',
-    descriptionFa:
-      'سهم درصدی نرخ تکمیل جلسات برنامه‌ریزی‌شده درس (TaskCompletionRatio_s) در محاسبه شاخص تسلط و ضریب عمق یادگیری درس.',
+    descriptionFa: 'سهم نسبت تکمیل برنامه‌های درس در برآورد تسلط.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 10,
     min: 0,
@@ -871,16 +846,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'تکمیل منظم جلسات درس بدون رها کردن باکس‌ها، ۱۰٪ از شاخص تسلط درس را تأمین می‌کند.',
+    rationaleFa: '۱۰ اثر تعداد تکلیف‌ها را محدود می‌کند.',
+    impactExplanationFa: 'افزایش، کامل انجام دادن کار را مهم‌تر می‌کند. کاهش، اثر کارهای ناتمام را کم می‌کند.',
   },
   {
     key: 'subjectMasteryConsistencyWeightPct',
     groupId: 'subject_progression',
     titleFa: 'وزن استمرار روزهای فعال مطالعه در شاخص تسلط درس (Mastery)',
     symbol: 'w_M,cons',
-    descriptionFa:
-      'سهم درصدی شاخص تداوم روزهای فعال درس (ConsistencyNorm = min(1, D_active,s / Cap)) در محاسبه MasteryIndex_s و M_depth.',
+    descriptionFa: 'سهم روزهای فعال در برآورد تسلط درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 10,
     min: 0,
@@ -896,16 +870,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'تداوم مطالعه درس در طول روزهای مختلف، ۱۰٪ پایانی شاخص تسلط درس را تکمیل می‌کند.',
+    rationaleFa: '۱۰ برای تشویق مرور در روزهای مختلف است.',
+    impactExplanationFa: 'با وزن بیشتر، فاصله تا سقف روزها اثر بیشتری دارد. با وزن کمتر، شروع درس تازه آسان‌تر است.',
   },
   {
     key: 'subjectConsistencyMaxDaysCap',
     groupId: 'subject_progression',
     titleFa: 'سقف روزهای فعال برای رسیدن به استمرار کامل درس (۱۰۰٪)',
     symbol: 'D_cap,cons',
-    descriptionFa:
-      'تعداد روزهای متمایز مطالعه فعال یک درس که با رسیدن به آن، مؤلفه استمرار درس (ConsistencyNorm) به سقف ۱٫۰۰ (۱۰۰٪) می‌رسد.',
+    descriptionFa: 'تعداد روز لازم برای گرفتن سهم کامل استمرار.',
     unitLabelFa: 'روز فعال',
     defaultValue: 25,
     min: 5,
@@ -916,16 +889,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'با مقدار پیش‌فرض ۲۵ روز، هر روز مطالعه فعال معادل ۴٪ از سقف استمرار آن درس را پر می‌کند.',
+    rationaleFa: '۲۵ روز، رشد تدریجی طی چند هفته را ممکن می‌کند.',
+    impactExplanationFa: 'افزایش، رسیدن به سهم کامل را کند می‌کند. کاهش، آن را جلو می‌اندازد. روزهای بیشتر از سقف امتیاز اضافی استمرار ندارند.',
   },
   {
     key: 'subjectDepthBaseIntercept',
     groupId: 'subject_progression',
     titleFa: 'عرض از مبدأ (پایه حداقل) فرمول ضریب عمق یادگیری درس',
     symbol: 'α_depth',
-    descriptionFa:
-      'مقدار پایه اولیه در فرمول خطی ضریب عمق یادگیری درس (M_depth = α_depth + β_depth × Mastery_s) پیش از اعمال تسلط.',
+    descriptionFa: 'بخش ثابت ضریب عمق برای تبدیل تلاش به سکهٔ درس.',
     unitLabelFa: 'ضریب پایه',
     defaultValue: 0.28,
     min: 0.1,
@@ -939,16 +911,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'در کنار شیب β_depth=0.97، بازه استاندارد ضریب عمق یادگیری را تا سقف ۱٫۲۵ (0.28 + 0.97 = 1.25) تنظیم می‌کند.',
+    rationaleFa: '۰٫۲۸ حتی در تسلط صفر بخشی از تلاش را حفظ می‌کند.',
+    impactExplanationFa: 'افزایش یا کاهش، پاداش همهٔ سطوح تسلط را به یک اندازه به ازای هر سکهٔ خام جابه‌جا می‌کند.',
   },
   {
     key: 'subjectDepthSlope',
     groupId: 'subject_progression',
     titleFa: 'شیب اثر شاخص تسلط بر ضریب عمق یادگیری درس',
     symbol: 'β_depth',
-    descriptionFa:
-      'ضریبی که در شاخص تسلط درس (Mastery_s بین ۰ تا ۱) ضرب شده و به پایه α_depth اضافه می‌شود تا ضریب عمق یادگیری (M_depth) به دست آید.',
+    descriptionFa: 'میزان تغییر ضریب عمق با تسلط درس.',
     unitLabelFa: 'ضریب شیب',
     defaultValue: 0.97,
     min: 0.1,
@@ -962,43 +933,41 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'هرچه این شیب بزرگ‌تر باشد، تفاوت بین مطالعه با تسلط بالا و مطالعه کم‌کیفیت در XP نهایی درس بیشتر خواهد بود.',
+    rationaleFa: '۰٫۹۷ با پایهٔ اولیه، در تسلط کامل ضریب ۱٫۲۵ می‌دهد.',
+    impactExplanationFa: 'شیب بالاتر تفاوت پاداش بین تسلط کم و زیاد را بیشتر می‌کند. شیب کمتر آن را کاهش می‌دهد.',
   },
   {
     key: 'subjectShallowQualityPenaltyFactor',
     groupId: 'subject_progression',
     titleFa: 'ضریب تعدیل (کاهش) عمق یادگیری در صورت کیفیت سطحی درس',
     symbol: 'k_shallow',
-    descriptionFa:
-      'اگر میانگین کیفیت یادگیری وزنی یک درس کمتر از آستانه مجاز (پیش‌فرض ۴ از ۱۰) باشد، ضریب عمق یادگیری M_depth در این عدد ضرب می‌شود.',
+    descriptionFa: 'سهم باقی‌مانده از سکهٔ درس در روز کم‌کیفیت.',
     unitLabelFa: 'ضریب (۰ تا ۱)',
     defaultValue: 0.65,
     min: 0.2,
     max: 1.0,
     step: 0.05,
-    usedInFormulas: ['اگر q̄_w,s < q_min,eff آنگاه M_depth = round2(M_depth × k_shallow)'],
+    usedInFormulas: ['اگر q̄_w,s < q_min,eff آنگاه XP_day,s = round2(raw_day,s × M_depth × k_shallow)'],
     relatedMetrics: ['ضریب عمق یادگیری درس (M_depth)', 'XP ناخالص درس (XP_gross,s)'],
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری (M_depth) و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'مانع از صعود کاذب سطح درس با ساعت مطالعه بالا اما بدون تمرکز و کیفیت واقعی (کاهش ۳۵٪ با ضریب ۰٫۶۵) می‌شود.',
+    rationaleFa: '۰٫۶۵ یعنی ۶۵٪ باقی می‌ماند و ۳۵٪ کم می‌شود.',
+    impactExplanationFa: 'افزایش به سمت یک، کسر را کم می‌کند. کاهش، سکهٔ کمتری باقی می‌گذارد. فقط همان روز اثر می‌گیرد.',
   },
   {
     key: 'subjectEffectiveMinStudyMinutes',
     groupId: 'subject_progression',
     titleFa: 'حداقل دقیقه مطالعه واقعی برای جلسه مؤثر تک‌درس',
     symbol: 'M_min,subj',
-    descriptionFa:
-      'اگر تحقق نوبت مطالعه یک درس زیر آستانه ۵۰٪ باشد، ثبت حداقل این تعداد دقیقه مطالعه واقعی همراه با انجام فعالیت، آن نوبت را برای آن درس مؤثر به شمار می‌آورد.',
+    descriptionFa: 'حداقل دقیقهٔ مطالعهٔ یک درس در مسیر جایگزین تحقق.',
     unitLabelFa: 'دقیقه',
     defaultValue: 25,
     min: 5,
     max: 90,
     step: 5,
     usedInFormulas: [
-      'isEffectiveStudySession = (F_{s,d} ≥ θ_F,eff) OR (M_actual,s,d ≥ M_min,subj AND N_done,s,d ≥ 1)',
+      '(q missing OR q ≥ q_min) AND (F_s ≥ θ_F ÷ 100 OR (minutes ≥ M_min,s AND done ≥ 1))',
     ],
     relatedMetrics: [
       'تعداد نوبت‌های متوالی ازدست‌رفته درس (k_s)',
@@ -1008,16 +977,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار درس', codeBadge: 'XP_subj,net' },
     ],
-    impactExplanationFa:
-      'مشخص می‌کند چه حداقل زمانی از مطالعه یک درس زنجیره غیبت متوالی آن درس را صفر می‌کند.',
+    rationaleFa: '۲۵ از حد روز کوتاه‌تر است چون ممکن است چند درس داشته باشی.',
+    impactExplanationFa: 'افزایش، مؤثر شمردن جلسهٔ کوتاه را سخت‌تر می‌کند. کاهش، مرورهای کوتاه را هم می‌پذیرد. شرط کیفیت برقرار است.',
   },
   {
     key: 'subjectBasePenaltyRatePct',
     groupId: 'subject_progression',
     titleFa: 'درصد جریمه پایه هر نوبت ازدست‌رفته درس از میانگین XP جلسه',
     symbol: 'p_B,subj',
-    descriptionFa:
-      'جریمه پایه هر نوبت برنامه‌ریزی‌شده ازدست‌رفته در یک درس (B_s) برابر این درصد از میانگین XP جلسات فعال قبلی همان درس است.',
+    descriptionFa: 'درصد میانگین پاداش جلسه‌های مؤثر برای جریمهٔ پایهٔ درس.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 12,
     min: 1,
@@ -1033,56 +1001,53 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و جریمه درس (B_s)', codeBadge: 'Subject XP' },
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار درس', codeBadge: 'XP_subj,net' },
     ],
-    impactExplanationFa:
-      'نرخ پایه کسر XP اختصاصی هر درس را در صورت رها کردن نوبت‌های برنامه‌ریزی‌شده همان درس تعیین می‌کند.',
+    rationaleFa: '۱۲٪ یعنی حدود یک هشتم پاداش معمول آن درس.',
+    impactExplanationFa: 'در محدودهٔ کف و سقف، نرخ بالاتر یا پایین‌تر به همان نسبت جریمهٔ درس را تغییر می‌دهد.',
   },
   {
     key: 'subjectBasePenaltyMinXp',
     groupId: 'subject_progression',
     titleFa: 'حداقل (کف) جریمه پایه هر نوبت ازدست‌رفته درس',
     symbol: 'B_s,min',
-    descriptionFa:
-      'کمترین مقدار مجاز برای جریمه پایه هر نوبت ازدست‌رفته در یک درس (B_s).',
+    descriptionFa: 'کف جریمهٔ پایهٔ یک نوبت درس.',
     unitLabelFa: 'واحد XP',
     defaultValue: 0.6,
     min: 0.1,
     max: 3.0,
     step: 0.1,
-    usedInFormulas: ['B_s = max(B_s,min, min(B_s,max, AvgSessionXP_s × p_B,subj))'],
+    usedInFormulas: ['B_s = max(B_s,min, min(B_s,max, AvgSessionXP_s × p_B,subj ÷ 100))'],
     relatedMetrics: ['جریمه پایه درس (B_s)', 'XP خالص درس (subjectXp)'],
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و جریمه درس (B_s)', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'حتی اگر میانگین XP جلسات درس کم باشد، جریمه پایه هر نوبت غیبت کامل از این کف (پیش‌فرض ۰٫۶۰ XP) کمتر نخواهد بود.',
+    rationaleFa: '۰٫۶ کمتر از کف روز است تا افت یک درس کوچک بماند.',
+    impactExplanationFa: 'کف بالاتر برای درس کم‌سکه سخت‌تر است. کف کمتر افت را محدود می‌کند.',
   },
   {
     key: 'subjectBasePenaltyMaxXp',
     groupId: 'subject_progression',
     titleFa: 'حداکثر (سقف) جریمه پایه هر نوبت ازدست‌رفته درس',
     symbol: 'B_s,max',
-    descriptionFa:
-      'بیشترین مقدار مجاز برای جریمه پایه هر نوبت ازدست‌رفته در یک درس (B_s).',
+    descriptionFa: 'سقف جریمهٔ پایهٔ یک نوبت درس.',
     unitLabelFa: 'واحد XP',
     defaultValue: 4.5,
     min: 1.0,
     max: 15.0,
     step: 0.25,
-    usedInFormulas: ['B_s = max(B_s,min, min(B_s,max, AvgSessionXP_s × p_B,subj))'],
+    usedInFormulas: ['B_s = max(B_s,min, min(B_s,max, AvgSessionXP_s × p_B,subj ÷ 100))'],
     relatedMetrics: ['جریمه پایه درس (B_s)', 'XP خالص درس (subjectXp)'],
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و جریمه درس (B_s)', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'سقف ایمنی برای جریمه پایه هر جلسه ازدست‌رفته درس ایجاد می‌کند (پیش‌فرض ۴٫۵۰ XP).',
+    rationaleFa: '۴٫۵ کمی کمتر از پاداش خام یک کار کامل است.',
+    impactExplanationFa: 'افزایش، کسر پایهٔ بیشتری را مجاز می‌کند. کاهش، از افت زیاد در درس‌های پرامتیاز جلوگیری می‌کند.',
   },
   {
     key: 'subjectStreakEscalationStep',
     groupId: 'subject_progression',
     titleFa: 'گام افزایش ضریب تشدید به ازای هر نوبت متوالی ازدست‌رفته درس',
     symbol: 'Δr_subj',
-    descriptionFa:
-      'مقداری که به ازای هر نوبت متوالی غیبت در یک درس مشخص (k_s) به ضریب پایه ۱٫۰۰ افزوده می‌شود.',
+    descriptionFa: 'گام افزایش جریمه برای نوبت‌های پیاپی ازدست‌رفتهٔ درس.',
     unitLabelFa: 'گام ضریب',
     defaultValue: 0.35,
     min: 0.05,
@@ -1098,16 +1063,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و ضرایب تشدید r_s', codeBadge: 'Subject XP' },
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار درس', codeBadge: 'XP_subj,net' },
     ],
-    impactExplanationFa:
-      'با گام پیش‌فرض ۰٫۳۵، ضرایب نوبت‌های ۱ تا ۵ متوالی غیبت یک درس به ترتیب ۱٫۰۰، ۱٫۳۵، ۱٫۷۰، ۲٫۰۵ و ۲٫۵۰ (سقف) خواهند بود.',
+    rationaleFa: '۰٫۳۵ یعنی بار دوم ۳۵٪ بیشتر از پایه.',
+    impactExplanationFa: 'گام بزرگ‌تر جریمه را سریع‌تر به سقف می‌رساند. گام کمتر فرصت جبران بیشتری می‌دهد.',
   },
   {
     key: 'subjectStreakEscalationCap',
     groupId: 'subject_progression',
     titleFa: 'سقف نهایی ضریب تشدید نوبت‌های متوالی ازدست‌رفته درس',
     symbol: 'r_max,subj',
-    descriptionFa:
-      'حداکثر مقداری که ضریب تشدید نوبت‌های متوالی ازدست‌رفته یک درس (r_s) می‌تواند به آن برسد.',
+    descriptionFa: 'بیشترین ضریب تکرار جریمهٔ درس.',
     unitLabelFa: 'ضریب (×)',
     defaultValue: 2.5,
     min: 1.0,
@@ -1118,8 +1082,8 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     relatedDefinitionIds: [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و ضرایب تشدید r_s', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'ضریب تشدید غیبت متوالی درس را حداکثر روی سقف (پیش‌فرض ۲٫۵۰×) محدود نگه می‌دارد.',
+    rationaleFa: '۲٫۵ رشد جریمه را زودتر از جریمهٔ روز متوقف می‌کند.',
+    impactExplanationFa: 'سقف بالاتر افت طولانی را سنگین‌تر می‌کند. سقف یک اثر تکرار را حذف می‌کند.',
   },
 
   // =========================================================================
@@ -1130,8 +1094,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     groupId: 'velocity_continuity',
     titleFa: 'وزن نرخ تقویمی ۷ روزه در سرعت مؤثر روزانه کسب XP',
     symbol: 'w_V,cal',
-    descriptionFa:
-      'سهم درصدی میانگین تقویمی ۷ روز اخیر (NetXP_7d ÷ 7) در محاسبه نرخ مؤثر روزانه کسب XP (dailyRate7dEffective) و پیش‌بینی صعود سطح.',
+    descriptionFa: 'وزن میانگین خالص هفت روز در سرعت مؤثر رشد.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 45,
     min: 0,
@@ -1148,16 +1111,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-15-xp-daily-velocity', labelFa: '۱۵. سرعت روزانه کسب XP (۷، ۱۴ و ۳۰ روزه)', codeBadge: 'Velocity' },
       { id: 'metric-17-next-level-prediction', labelFa: '۱۷. پیش‌بینی هوشمند زمان صعود به سطح / پله بعد', codeBadge: 'ETA' },
     ],
-    impactExplanationFa:
-      'تداوم واقعی در تمام ۷ روز هفته تقویمی را در سرعت پیشرفت دانش‌آموز لحاظ می‌کند.',
+    rationaleFa: '۴۵ بیشترین سهم را به هفتهٔ کامل می‌دهد.',
+    impactExplanationFa: 'افزایش، پیش‌بینی را به میانگین تقویمی نزدیک‌تر می‌کند. کاهش، اثر روزهای بدون برنامه را کم می‌کند.',
   },
   {
     key: 'velocityAccountableWeightPct',
     groupId: 'velocity_continuity',
     titleFa: 'وزن نرخ روزهای تعهددار در سرعت مؤثر روزانه کسب XP',
     symbol: 'w_V,acc',
-    descriptionFa:
-      'سهم درصدی میانگین XP در روزهای دارای برنامه درسی (NetXP_7d ÷ AccountableDays_7d) در محاسبه سرعت مؤثر ۷ روزه.',
+    descriptionFa: 'وزن میانگین روزهای فعال و برنامه‌های ازدست‌رفته در سرعت رشد.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 35,
     min: 0,
@@ -1174,16 +1136,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-15-xp-daily-velocity', labelFa: '۱۵. سرعت روزانه کسب XP (۷، ۱۴ و ۳۰ روزه)', codeBadge: 'Velocity' },
       { id: 'metric-17-next-level-prediction', labelFa: '۱۷. پیش‌بینی هوشمند زمان صعود به سطح / پله بعد', codeBadge: 'ETA' },
     ],
-    impactExplanationFa:
-      'باعث می‌شود روزهای استراحت بدون برنامه، سرعت واقعی روزهای کاری دانش‌آموز را به طور کاذب پایین نیاورند.',
+    rationaleFa: '۳۵ برای دیدن ریتم روزهای دارای مسئولیت است.',
+    impactExplanationFa: 'افزایش، روزهای بدون برنامه را کم‌اثرتر می‌کند. کاهش، پیش‌بینی را به کل هفته نزدیک می‌کند.',
   },
   {
     key: 'velocityTrimmedWeightPct',
     groupId: 'velocity_continuity',
     titleFa: 'وزن میانگین پیراسته (حذف کمینه و بیشینه) در سرعت مؤثر کسب XP',
     symbol: 'w_V,trim',
-    descriptionFa:
-      'سهم درصدی میانگین ۵ روز میانی هفته (پس از حذف پُرامتیازترین و کم‌امتیازترین روز) در محاسبه سرعت مؤثر ۷ روزه کسب XP.',
+    descriptionFa: 'وزن میانگین پنج روز میانی پس از کنار گذاشتن دو سر هفته از نظر سکه.',
     unitLabelFa: 'درصد (٪)',
     defaultValue: 20,
     min: 0,
@@ -1200,16 +1161,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-15-xp-daily-velocity', labelFa: '۱۵. سرعت روزانه کسب XP (۷، ۱۴ و ۳۰ روزه)', codeBadge: 'Velocity' },
       { id: 'metric-16-xp-weekly-trend-alignment', labelFa: '۱۶. روند سرعت پیشرفت هفتگی و هم‌سنجی با E', codeBadge: 'Trend & E' },
     ],
-    impactExplanationFa:
-      'اثر نوسانات شدید تک‌روزه را ملایم کرده و پایداری سرعت هفتگی را می‌سنجد.',
+    rationaleFa: '۲۰ اثر یک جهش یا افت استثنایی را محدود می‌کند.',
+    impactExplanationFa: 'افزایش، پیش‌بینی را کمتر به یک روز خاص وابسته می‌کند. کاهش، اثر روزهای غیرمعمول را بیشتر می‌کند.',
   },
   {
     key: 'subjectAttentionDaysThreshold',
     groupId: 'velocity_continuity',
     titleFa: 'آستانه روزهای فاصله از آخرین مطالعه درس برای وضعیت «نیازمند توجه»',
     symbol: 'D_att,subj',
-    descriptionFa:
-      'اگر بیش از این تعداد روز از آخرین مطالعه مؤثر یک درس بگذرد، وضعیت پیوستگی آن درس از «وضعیت عادی» به «نیازمند توجه» تغییر می‌کند.',
+    descriptionFa: 'فاصله از آخرین مطالعهٔ مؤثر برای یادآوری مرور.',
     unitLabelFa: 'روز',
     defaultValue: 6,
     min: 2,
@@ -1226,16 +1186,15 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار هر درس', codeBadge: 'XP_subj,net' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'هشدار زودهنگام برای درس‌هایی که بیش از یک هفته (۶ روز) از آخرین مطالعه آن‌ها گذشته است ایجاد می‌کند.',
+    rationaleFa: 'بیش از ۶ روز یعنی حدود یک هفته فاصله.',
+    impactExplanationFa: 'حد بیشتر یادآوری را دیرتر و حد کمتر زودتر نشان می‌دهد. یک نوبت ازدست‌رفته هم می‌تواند هشدار بدهد.',
   },
   {
     key: 'subjectCriticalDaysThreshold',
     groupId: 'velocity_continuity',
     titleFa: 'آستانه روزهای فاصله از آخرین مطالعه درس برای وضعیت «استمرار ضعیف»',
     symbol: 'D_crit,subj',
-    descriptionFa:
-      'اگر بیش از این تعداد روز از آخرین مطالعه مؤثر یک درس (با حداقل ۲ روز سابقه برنامه‌ریزی) بگذرد، وضعیت پیوستگی آن به «استمرار ضعیف» (بحرانی) تغییر می‌کند.',
+    descriptionFa: 'فاصله برای هشدار جدی استمرار در درس دارای دست‌کم دو روز برنامه.',
     unitLabelFa: 'روز',
     defaultValue: 12,
     min: 4,
@@ -1252,8 +1211,8 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار هر درس', codeBadge: 'XP_subj,net' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
     ],
-    impactExplanationFa:
-      'مشخص می‌کند پس از چند روز رها شدن کامل یک درس، هشدار قرمز «استمرار ضعیف» در کارنامه درس نمایش داده شود.',
+    rationaleFa: 'بیش از ۱۲ روز نزدیک به دو چرخهٔ هفتگی است.',
+    impactExplanationFa: 'حد بیشتر هشدار را عقب می‌اندازد و حد کمتر جلو می‌آورد. سه نوبت پیاپی ازدست‌رفته هم کافی است.',
   },
 ];
 
@@ -1297,6 +1256,23 @@ const METADATA_BY_KEY = new Map<keyof AnalyticsCoefficientsConfig, CoefficientMe
 
 let cachedCoefficients: AnalyticsCoefficientsConfig | null = null;
 
+export const weightGroups: (keyof AnalyticsCoefficientsConfig)[][] = [
+  ['studyTimeWeightPct', 'exercisesWeightPct', 'learningQualityWeightPct'],
+  ['educationalCompositeWeightPct', 'restrictedControlWeightPct'],
+  ['dailyFulfillmentTimeWeightPct', 'dailyFulfillmentTaskWeightPct'],
+  ['subjectMasteryQualityWeightPct', 'subjectMasteryEduWeightPct', 'subjectMasteryTaskWeightPct', 'subjectMasteryConsistencyWeightPct'],
+  ['velocityCalendarWeightPct', 'velocityAccountableWeightPct', 'velocityTrimmedWeightPct'],
+];
+
+export function coefficientConflict(c: AnalyticsCoefficientsConfig): string | undefined {
+  const empty = weightGroups.find(keys => keys.every(key => c[key] === 0));
+  if (empty) return 'حداقل یک وزن باید مثبت باشد در گروه ' + empty.map(key => METADATA_BY_KEY.get(key)?.symbol).join('، ');
+  if (c.globalBasePenaltyMinXp > c.globalBasePenaltyMaxXp) return 'کف جریمهٔ روز از سقف بالاتر است.';
+  if (c.subjectBasePenaltyMinXp > c.subjectBasePenaltyMaxXp) return 'کف جریمهٔ درس از سقف بالاتر است.';
+  if (c.subjectAttentionDaysThreshold >= c.subjectCriticalDaysThreshold) return 'حد یادآوری باید کمتر از حد هشدار جدی باشد.';
+  if (c.xpPartialActivity > c.xpCompletedActivity) return 'پاداش کار ناقص نباید بیشتر از کار کامل باشد.';
+}
+
 function sanitizeSingleValue(
   key: keyof AnalyticsCoefficientsConfig,
   rawVal: unknown
@@ -1321,7 +1297,7 @@ export function validateCoefficientValue(
     return { valid: false, numericValue: 0, errorFa: 'ضریب نامعتبر است.' };
   }
 
-  if (rawVal === '' || rawVal === null || rawVal === undefined) {
+  if (String(rawVal).trim() === '' || rawVal === null || rawVal === undefined) {
     return {
       valid: false,
       numericValue: meta.defaultValue,
@@ -1338,6 +1314,9 @@ export function validateCoefficientValue(
     };
   }
 
+  if (['subjectAttentionDaysThreshold','subjectCriticalDaysThreshold','subjectConsistencyMaxDaysCap'].includes(key) && !Number.isInteger(num)) {
+    return { valid: false, numericValue: num, errorFa: 'تعداد روز باید عدد صحیح باشد.' };
+  }
   if (num < meta.min || num > meta.max) {
     return {
       valid: false,
@@ -1376,6 +1355,16 @@ export function getAnalyticsCoefficients(): AnalyticsCoefficientsConfig {
     }
   }
 
+  // Repair only invalid legacy combinations in memory.
+  for (const keys of weightGroups) {
+    if (keys.every(key => merged[key] === 0)) {
+      for (const key of keys) merged[key] = DEFAULT_ANALYTICS_COEFFICIENTS[key];
+    }
+  }
+  merged.globalBasePenaltyMinXp = Math.min(merged.globalBasePenaltyMinXp, merged.globalBasePenaltyMaxXp);
+  merged.subjectBasePenaltyMinXp = Math.min(merged.subjectBasePenaltyMinXp, merged.subjectBasePenaltyMaxXp);
+  merged.subjectCriticalDaysThreshold = Math.max(merged.subjectCriticalDaysThreshold, merged.subjectAttentionDaysThreshold + 1);
+  merged.xpPartialActivity = Math.min(merged.xpPartialActivity, merged.xpCompletedActivity);
   cachedCoefficients = merged;
   return merged;
 }
@@ -1398,30 +1387,13 @@ export function saveAnalyticsCoefficients(
     }
   }
 
-  // Enforce logical ordering between min/max pairs
-  if (next.globalBasePenaltyMinXp > next.globalBasePenaltyMaxXp) {
-    next.globalBasePenaltyMinXp = next.globalBasePenaltyMaxXp;
-  }
-  if (next.subjectBasePenaltyMinXp > next.subjectBasePenaltyMaxXp) {
-    next.subjectBasePenaltyMinXp = next.subjectBasePenaltyMaxXp;
-  }
-  if (next.subjectAttentionDaysThreshold >= next.subjectCriticalDaysThreshold) {
-    next.subjectCriticalDaysThreshold = Math.min(
-      45,
-      next.subjectAttentionDaysThreshold + 1
-    );
-  }
-
-  cachedCoefficients = next;
+  const conflict = coefficientConflict(next);
+  if (conflict) throw new RangeError(conflict);
 
   if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      window.localStorage.setItem(ANALYTICS_COEFFICIENTS_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // Ignore storage quota errors
-    }
+    window.localStorage.setItem(ANALYTICS_COEFFICIENTS_STORAGE_KEY, JSON.stringify(next));
   }
-
+  cachedCoefficients = next;
   notifyCoefficientsChanged();
   return next;
 }
@@ -1435,14 +1407,10 @@ export function resetSingleAnalyticsCoefficient(
 }
 
 export function resetAllAnalyticsCoefficients(): AnalyticsCoefficientsConfig {
-  cachedCoefficients = { ...DEFAULT_ANALYTICS_COEFFICIENTS };
   if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      window.localStorage.removeItem(ANALYTICS_COEFFICIENTS_STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
+    window.localStorage.removeItem(ANALYTICS_COEFFICIENTS_STORAGE_KEY);
   }
+  cachedCoefficients = { ...DEFAULT_ANALYTICS_COEFFICIENTS };
   notifyCoefficientsChanged();
   return cachedCoefficients;
 }

@@ -1,3 +1,9 @@
+import { getAnalyticsCoefficients, ANALYTICS_COEFFICIENTS_CHANGED_EVENT } from '../utils/analyticsCoefficients';
+const EMPTY: never[] = [];
+function subscribeCoefficients(refresh: () => void) {
+  window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, refresh);
+  return () => window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, refresh);
+}
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
@@ -228,7 +234,8 @@ const MetricBreakdownBlock: React.FC<MetricBreakdownBlockProps> = ({
 
 export const WeeklySampleCalculationsReport: React.FC<
   WeeklySampleCalculationsReportProps
-> = ({ allTimePlans = [], subjects = [], categories = [], studyTypes = [] }) => {
+> = ({ allTimePlans = EMPTY, subjects = EMPTY, categories = EMPTY, studyTypes = EMPTY }) => {
+  const c = React.useSyncExternalStore(subscribeCoefficients, getAnalyticsCoefficients);
   const [selectedDayIso, setSelectedDayIso] = useState<string>('2026-11-07');
   const [activeSectionTab, setActiveSectionTab] = useState<
     'all' | 'sec1' | 'sec2' | 'sec3' | 'sec4' | 'sec5'
@@ -411,7 +418,7 @@ export const WeeklySampleCalculationsReport: React.FC<
       subjectProgressions,
       velocityAnalysis,
     };
-  }, [allTimePlans, fetchedRangePlans, subjects, categories, studyTypes]);
+  }, [allTimePlans, fetchedRangePlans, subjects, categories, studyTypes, c]);
 
   const selectedDayEval =
     weeklyComputation.dailyEvalsMap.get(selectedDayIso) ||
@@ -454,6 +461,21 @@ export const WeeklySampleCalculationsReport: React.FC<
         )
       : 0;
 
+  const d = selectedDayEval;
+  const days = periodSummary.dailyEvaluations;
+  const validScores = days.flatMap(day => day.finalDailyScoreS === null ? [] : [day.finalDailyScoreS]);
+  const qualityTime = days.reduce((sum, day) => sum + day.learningQualityEvaluatedMinutes, 0);
+  const numerator = days.reduce((sum, day) => sum + day.learningQualityWeightedNumerator, 0);
+  const xp = overallXpBreakdown;
+  const v = velocityAnalysis;
+  const fa = (value: number | null) => value == null ? '—' : toPersianDigits(Math.round(value * 1000) / 1000);
+  function weighted(parts: [string, number | null, number][]) {
+    const active = parts.filter(([, value, w]) => value !== null && w > 0);
+    const total = active.reduce((sum, row) => sum + row[2], 0);
+    return total ? ['(' + active.map(([label, value, w]) => label + ' ' + fa(value) + ' × ' + fa(w)).join(' + ') + ') ÷ ' + fa(total),
+      'نتیجه به نزدیک‌ترین عدد صحیح گرد می‌شود.'] : ['برای این ترکیب داده‌ای با وزن مثبت نداریم.'];
+  }
+
   return (
     <div className="space-y-6 text-right" dir="rtl">
       {/* Top Banner: Overview of the 1-Week Sample Dataset */}
@@ -482,15 +504,10 @@ export const WeeklySampleCalculationsReport: React.FC<
         </div>
 
         <h3 className="text-lg sm:text-xl font-black mb-2">
-          گزارش کالبدشکافی و راستی‌آزمایی گام‌به‌گام شاخص‌ها روی داده‌های نمونه یک‌هفته‌ای
+          یک هفته مطالعه، قدم به قدم
         </h3>
         <p className="text-xs sm:text-sm text-indigo-100/90 leading-7">
-          تمامی اعداد، فرمول‌ها و مراحل زیر مستقیماً توسط توابع واقعی موتور محاسباتی برنامه (
-          <code dir="ltr" className="font-mono text-emerald-300 px-1">
-            analyticsEngine.ts
-          </code>
-          ) روی داده‌های هفته نمونه (۱۶ تا ۲۲ آبان ۱۴۰۵) اجرا شده‌اند و ۱۰۰٪ با اعداد نمایش‌داده‌شده در صفحات{' '}
-          <strong>«عملکرد»</strong>، <strong>«دروس»</strong> و <strong>«برنامه روزانه»</strong> یکسان هستند.
+          روز را انتخاب کن تا محاسبه با ضرایب فعلی برنامه نمایش داده شود. خط تیره یعنی دادهٔ کافی نداریم.
         </p>
 
         {/* Quick Summary KPI Strip */}
@@ -508,7 +525,7 @@ export const WeeklySampleCalculationsReport: React.FC<
           <div className="bg-white/10 rounded-xl p-2.5">
             <div className="text-[11px] text-indigo-200">زمان مطالعه واقعی / پیش‌بینی</div>
             <div className="text-base font-black mt-0.5">
-              {toPersianDigits(periodSummary.totalStudyMinutes)} از{' '}
+              {formatDurationPrimePersian(periodSummary.totalStudyMinutes)} از{' '}
               {formatDurationPrimePersian(periodSummary.totalPredictedStudyMinutes)}
             </div>
           </div>
@@ -522,13 +539,13 @@ export const WeeklySampleCalculationsReport: React.FC<
           <div className="bg-white/10 rounded-xl p-2.5">
             <div className="text-[11px] text-indigo-200">میانگین وزنی کیفیت هفته</div>
             <div className="text-base font-black mt-0.5 text-emerald-300">
-              {toPersianDigits(periodSummary.weightedLearningQuality0To10 ?? 0)} از ۱۰
+              {toPersianDigits(periodSummary.weightedLearningQuality0To10 ?? '—')} از ۱۰
             </div>
           </div>
           <div className="bg-white/10 rounded-xl p-2.5">
             <div className="text-[11px] text-indigo-200">میانگین امتیاز نهایی روزانه (DS)</div>
             <div className="text-base font-black mt-0.5 text-amber-300">
-              {toPersianDigits(periodSummary.averageFinalScoreS ?? 0)}٪
+              {toPersianDigits(periodSummary.averageFinalScoreS ?? '—')}٪
             </div>
           </div>
           <div className="bg-white/10 rounded-xl p-2.5">
@@ -648,11 +665,11 @@ export const WeeklySampleCalculationsReport: React.FC<
                           <span className="text-rose-600">{toPersianDigits(d.pendingCount)} مانده</span>
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          {toPersianDigits(d.actualStudyMinutes)} از{' '}
+                          {formatDurationPrimePersian(d.actualStudyMinutes)} از{' '}
                           {formatDurationPrimePersian(d.targetStudyMinutes)}
                         </td>
                         <td className="py-2.5 px-2 font-black text-indigo-600 dark:text-indigo-400">
-                          {toPersianDigits(d.studyTimeIndexT ?? 0)}٪
+                          {fa(d.studyTimeIndexT)}٪
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
                           {d.targetExercisesCount !== null && d.targetExercisesCount > 0
@@ -667,32 +684,32 @@ export const WeeklySampleCalculationsReport: React.FC<
                             : 'حذف از وزن'}
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          {toPersianDigits(d.learningQuality0To10 ?? 0)} از ۱۰ (
-                          {toPersianDigits(d.learningQualityIndexL ?? 0)}٪)
+                          {fa(d.learningQuality0To10)} از ۱۰ (
+                          {fa(d.learningQualityIndexL)}٪)
                         </td>
                         <td className="py-2.5 px-2 font-black text-emerald-600 dark:text-emerald-400">
-                          {toPersianDigits(d.educationalCompositeE ?? 0)}٪
+                          {fa(d.educationalCompositeE)}٪
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          {toPersianDigits(d.restrictedActualMinutes)} از{' '}
+                          {formatDurationPrimePersian(d.restrictedActualMinutes)} از{' '}
                           {formatDurationPrimePersian(d.restrictedAllowedLoggedMinutes)} (C=
-                          {toPersianDigits(d.restrictedControlIndexC ?? 100)}٪)
+                          {fa(d.restrictedControlIndexC)}٪)
                         </td>
                         <td className="py-2.5 px-2.5">
                           <span
                             className={`px-2 py-0.5 rounded-md font-black ${
- (d.finalDailyScoreS ?? 0) >= 85
+ d.finalDailyScoreS === null ? 'text-slate-500' : d.finalDailyScoreS >= 85
  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
  : (d.finalDailyScoreS ?? 0) >= 60
  ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300'
  : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
  }`}
                           >
-                            {toPersianDigits(d.finalDailyScoreS ?? 0)}٪
+                            {toPersianDigits(d.finalDailyScoreS ?? '—')}٪
                           </span>
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
-                          {toPersianDigits(d.studyShareOfBudgetPct ?? 0)}٪ (از{' '}
+                          {fa(d.studyShareOfBudgetPct)}٪ (از{' '}
                           {formatDurationPrimePersian(d.budgetMinutes ?? 0)})
                         </td>
                       </tr>
@@ -720,7 +737,7 @@ export const WeeklySampleCalculationsReport: React.FC<
  }`}
               >
                 {d.weekdayName} {toPersianDigits(d.jalaliCompact.slice(5))} (DS:{' '}
-                {toPersianDigits(d.finalDailyScoreS ?? 0)}٪)
+                {toPersianDigits(d.finalDailyScoreS ?? '—')}٪)
               </button>
             ))}
           </div>
@@ -813,66 +830,10 @@ export const WeeklySampleCalculationsReport: React.FC<
           <div className="grid grid-cols-1 gap-4">
             {/* 1.1 Study Time Fulfillment T */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۱"
-              title={`شاخص تحقق زمان مطالعه روز (${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )})`}
-              symbol="T = min(100, round((actualStudyMinutes / targetStudyMinutes) * 100))"
-              concept="نشان می‌دهد چه درصدی از زمان مطالعه برنامه‌ریزی‌شده (پیش‌بینی اولیه فعالیت‌های درسی) در عمل محقق شده است. سقف این شاخص در امتیازدهی روزانه ۱۰۰٪ است."
-              formulaCode={`// analyticsEngine.ts -> calculateStudyTimeIndexT
-const predictedStudyMinutes = educationalPlans.reduce((sum, p) => sum + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0), 0);
-const actualStudyMinutes = loggedEducationalPlans.reduce((sum, p) => sum + Number(p.performance?.actual_minutes || 0), 0);
-const T = Math.min(100, Math.round((actualStudyMinutes / targetStudyMinutes) * 100));`}
-              inputsText={`مجموع زمان پیش‌بینی اولیه دروس روز: ${selectedDayStudyPlans
-                .map(
-                  (p) =>
-                    `${p.subject_name_snapshot} (${formatDurationPrimePersian(p.initial_predicted_minutes)})`
-                )
-                .join(' + ')} = ${formatDurationPrimePersian(
-                selectedDayEval.targetStudyMinutes
-              )} | مجموع زمان واقعی مطالعه: ${selectedDayStudyPlans
-                .map(
-                  (p) =>
-                    `${p.subject_name_snapshot} (${formatDurationPrimePersian(
-                      p.performance?.actual_minutes ?? 0
-                    )})`
-                )
-                .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.actualStudyMinutes)}`}
-              steps={[
-                `گام اول (محاسبه مخرج - زمان هدف مطالعه): ${selectedDayStudyPlans
-                  .map((p) => toPersianDigits(p.initial_predicted_minutes))
-                  .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.targetStudyMinutes)}`,
-                `گام دوم (محاسبه صورت - زمان واقعی مطالعه): ${selectedDayStudyPlans
-                  .map((p) => toPersianDigits(p.performance?.actual_minutes ?? 0))
-                  .join(' + ')} = ${formatDurationPrimePersian(selectedDayEval.actualStudyMinutes)}`,
-                `گام سوم (تقسیم و ضرب در ۱۰۰): (${toPersianDigits(
-                  selectedDayEval.actualStudyMinutes
-                )} ÷ ${toPersianDigits(selectedDayEval.targetStudyMinutes)}) × ۱۰۰ = ${toPersianDigits(
-                  Math.round(
-                    (selectedDayEval.actualStudyMinutes /
-                      Math.max(1, selectedDayEval.targetStudyMinutes)) *
-                      1000
-                  ) / 10
-                )}٪`,
-                `گام چهارم (گرد کردن و اعمال سقف ۱۰۰): min(100, ${toPersianDigits(
-                  Math.round(
-                    (selectedDayEval.actualStudyMinutes /
-                      Math.max(1, selectedDayEval.targetStudyMinutes)) *
-                      100
-                  )
-                )}) = ${toPersianDigits(selectedDayEval.studyTimeIndexT ?? 0)}٪`,
-              ]}
-              finalResult={`T = ${toPersianDigits(selectedDayEval.studyTimeIndexT ?? 0)}٪ (اختلاف زمانی روز: ${
-                selectedDayEval.studyVarianceMinutes >= 0 ? '+' : ''
-              }${formatDurationPrimePersian(selectedDayEval.studyVarianceMinutes)})`}
-              interpretation={
-                (selectedDayEval.studyTimeIndexT ?? 0) >= 95
-                  ? 'تحقق کامل زمان مطالعه برنامه‌ریزی‌شده در این روز'
-                  : (selectedDayEval.studyTimeIndexT ?? 0) >= 70
-                  ? 'بخش عمده زمان مطالعه هدف محقق شده است'
-                  : 'کمبود محسوس زمان مطالعه واقعی نسبت به برنامه روزانه'
-              }
-              tone="indigo"
+              badgeNumber="۱-۱" title="تحقق زمان" concept="زمان را با هدف اولیه مقایسه کن."
+              formulaCode="T = min(100, round(actual / target × 100))" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={['دقیقهٔ مطالعه ' + fa(d.actualStudyMinutes) + ' از ' + fa(d.targetStudyMinutes)]}
+              finalResult={'تحقق زمان · ' + fa(d.studyTimeIndexT)} interpretation="زمان بیشتر از هدف در این شاخص بالاتر از صد نمی‌رود."
             />
 
             {/* 1.2 Card-Level Actual to Predicted Time Ratio */}
@@ -925,358 +886,50 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
 
             {/* 1.3 Exercises / Tests Fulfillment Index Q */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۳"
-              title={`شاخص تحقق تست و تمرین روز (${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )})`}
-              symbol="Q = targetExercises > 0 ? min(100, round((actualExercises / targetExercises) * 100)) : null"
-              concept="میزان دستیابی به هدف تست/تمرین روزانه را می‌سنجد. اگر در روزی هیچ هدف تستی تعریف نشده باشد (مانند چهارشنبه ۲۰ آبان)، مقدار Q برابر null برمی‌گردد تا روز بدون تست به‌غلط نمره صفر نگیرد."
-              formulaCode={`// analyticsEngine.ts -> calculateExercisesIndexQ
-export function calculateExercisesIndexQ(actualExercisesCount, targetExercisesCount) {
-  const target = Number(targetExercisesCount || 0);
-  if (target <= 0) return null; // Excluded from E weights automatically
-  return Math.min(100, Math.round((actualExercisesCount / target) * 100));
-}`}
-              inputsText={
-                selectedDayEval.targetExercisesCount && selectedDayEval.targetExercisesCount > 0
-                  ? `مجموع تست هدف روز: ${toPersianDigits(
-                      selectedDayEval.targetExercisesCount
-                    )} تست | مجموع تست واقعی حل‌شده: ${toPersianDigits(
-                      selectedDayEval.actualExercisesCount
-                    )} تست`
-                  : 'در این روز هیچ هدف تستی (target_exercises) برای دروس تعریف نشده است (روز مطالعه تشریحی).'
-              }
-              steps={
-                selectedDayEval.targetExercisesCount && selectedDayEval.targetExercisesCount > 0
-                  ? [
-                      `گام اول (جمع تست‌های هدف): ${selectedDayStudyPlans
-                        .map((p) => toPersianDigits(p.target_exercises ?? 0))
-                        .join(' + ')} = ${toPersianDigits(selectedDayEval.targetExercisesCount)} تست`,
-                      `گام دوم (جمع تست‌های واقعی): ${selectedDayStudyPlans
-                        .map((p) => toPersianDigits(p.performance?.exercises_count ?? 0))
-                        .join(' + ')} = ${toPersianDigits(selectedDayEval.actualExercisesCount)} تست`,
-                      `گام سوم (محاسبه درصد و اعمال سقف ۱۰۰): min(100, round((${toPersianDigits(
-                        selectedDayEval.actualExercisesCount
-                      )} ÷ ${toPersianDigits(selectedDayEval.targetExercisesCount)}) × ۱۰۰)) = ${toPersianDigits(
-                        selectedDayEval.exercisesIndexQ ?? 0
-                      )}٪`,
-                    ]
-                  : [
-                      'گام اول: بررسی مجموع target_exercises فعالیت‌های درسی روز -> ۰ تست',
-                      'گام دوم: چون target <= 0 است، تابع مقدار Q = null برمی‌گرداند.',
-                      'گام سوم: در فرمول امتیاز آموزشی E، وزن ۳۰٪ تست به‌صورت خودکار بین زمان مطالعه (T) و کیفیت یادگیری (L) سرشکن می‌شود.',
-                    ]
-              }
-              finalResult={
-                selectedDayEval.exercisesIndexQ !== null
-                  ? `Q = ${toPersianDigits(selectedDayEval.exercisesIndexQ)}٪`
-                  : 'Q = null (روز بدون هدف تست — حذف خودکار از مخرج وزن‌های E)'
-              }
-              interpretation={
-                selectedDayEval.exercisesIndexQ === null
-                  ? 'عدم تعریف تست در برنامه روزانه باعث جریمه کاذب دانش‌آموز نمی‌شود.'
-                  : selectedDayEval.exercisesIndexQ >= 90
-                  ? 'عملکرد عالی در حل تمرین‌ها و تست‌های هدف‌گذاری‌شده'
-                  : 'تعداد تست‌های حل‌شده کمتر از هدف برنامه‌ریزی‌شده روز است'
-              }
-              tone="purple"
+              badgeNumber="۱-۳" title="تحقق تمرین" concept="هدف از جمع هدف‌های تمرین کارت‌های درسی می‌آید."
+              formulaCode="Q = min(100, round(done / target × 100))" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={['تعداد تمرین ' + fa(d.actualExercisesCount) + ' از ' + fa(d.targetExercisesCount)]}
+              finalResult={'تحقق تمرین · ' + fa(d.exercisesIndexQ)} interpretation="بدون هدف، سهم Q از میانگین حذف می‌شود."
             />
 
             {/* 1.4 Weighted Learning Quality L */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۴"
-              title={`میانگین وزنی کیفیت یادگیری روز (${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )})`}
-              symbol="Q_w = Σ(q_i × t_i) / Σ(t_i)  ,  L = round(Q_w × 10)"
-              concept="کیفیت یادگیری هر درس (از ۰ تا ۱۰) به نسبت زمان واقعی مطالعه همان درس وزن‌دهی می‌شود تا یک مطالعه ۱۰ دقیقه‌ای به اندازه یک مطالعه ۱۰۰ دقیقه‌ای روی میانگین کیفیت اثر نگذارد."
-              formulaCode={`// analyticsEngine.ts -> calculateWeightedLearningQualityL
-weightedNumerator += q * actMins;
-evaluatedMinutes += actMins;
-const rawAvg = weightedNumerator / evaluatedMinutes;
-const weightedAverage0To10 = Math.round(rawAvg * 10) / 10;
-const scoreL0To100 = Math.min(100, Math.max(0, Math.round(rawAvg * 10)));`}
-              inputsText={
-                selectedDayStudyPlans
-                  .filter((p) => p.performance && Number(p.performance.actual_minutes) > 0)
-                  .map(
-                    (p) =>
-                      `${p.subject_name_snapshot}: زمان واقعی t=${formatDurationPrimePersian(
-                        p.performance?.actual_minutes ?? 0
-                      )} × کیفیت q=${toPersianDigits(p.performance?.learning_quality ?? 0)}`
-                  )
-                  .join(' | ') || 'بدون فعالیت ثبت‌شده'
-              }
-              steps={[
-                `گام اول (محاسبه صورت Σ(q_i × t_i)): ${selectedDayStudyPlans
-                  .filter((p) => p.performance && Number(p.performance.actual_minutes) > 0)
-                  .map(
-                    (p) =>
-                      `(${toPersianDigits(p.performance?.learning_quality ?? 0)} × ${toPersianDigits(
-                        p.performance?.actual_minutes ?? 0
-                      )})`
-                  )
-                  .join(' + ')} = ${toPersianDigits(
-                  selectedDayEval.learningQualityWeightedNumerator
-                )}`,
-                `گام دوم (محاسبه مخرج Σ(t_i)): ${selectedDayStudyPlans
-                  .filter((p) => p.performance && Number(p.performance.actual_minutes) > 0)
-                  .map((p) => toPersianDigits(p.performance?.actual_minutes ?? 0))
-                  .join(' + ')} = ${formatDurationPrimePersian(
-                  selectedDayEval.learningQualityEvaluatedMinutes
-                )}`,
-                `گام سوم (تقسیم صورت بر مخرج): ${toPersianDigits(
-                  selectedDayEval.learningQualityWeightedNumerator
-                )} ÷ ${toPersianDigits(
-                  selectedDayEval.learningQualityEvaluatedMinutes
-                )} = ${toPersianDigits(
-                  Math.round(
-                    (selectedDayEval.learningQualityWeightedNumerator /
-                      Math.max(1, selectedDayEval.learningQualityEvaluatedMinutes)) *
-                      100
-                  ) / 100
-                )} (گرد شده به یک رقم اعشار: ${toPersianDigits(
-                  selectedDayEval.learningQuality0To10 ?? 0
-                )} از ۱۰)`,
-                `گام چهارم (تبدیل به مقیاس ۰ تا ۱۰۰ برای شاخص L): round(${toPersianDigits(
-                  Math.round(
-                    (selectedDayEval.learningQualityWeightedNumerator /
-                      Math.max(1, selectedDayEval.learningQualityEvaluatedMinutes)) *
-                      100
-                  ) / 100
-                )} × 10) = ${toPersianDigits(selectedDayEval.learningQualityIndexL ?? 0)}٪`,
-              ]}
-              finalResult={`کیفیت وزنی روز = ${toPersianDigits(
-                selectedDayEval.learningQuality0To10 ?? 0
-              )} از ۱۰  |  شاخص L = ${toPersianDigits(selectedDayEval.learningQualityIndexL ?? 0)}٪`}
-              interpretation="وزن‌دهی بر اساس زمان واقعی مطالعه باعث دقت کامل شاخص کیفیت در برابر نوسان طول جلسات می‌شود."
-              tone="emerald"
+              badgeNumber="۱-۴" title="کیفیت یادگیری" concept="فقط زمان جلسه‌های دارای نمره را جمع می‌کنیم."
+              formulaCode="L = round(10 × Σ(q × t) / Σt)" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={['جمع وزنی ' + fa(d.learningQualityWeightedNumerator) + ' · زمان ' + fa(d.learningQualityEvaluatedMinutes), 'کیفیت از ده ' + fa(d.learningQuality0To10)]}
+              finalResult={'کیفیت یادگیری · ' + fa(d.learningQualityIndexL)} interpretation="نمرهٔ صدتایی از میانگین قبل از گرد کردن محاسبه می‌شود."
             />
 
             {/* 1.5 Direct Educational Score E */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۵"
-              title={`امتیاز عملکرد مستقیم آموزشی روز (E) — ${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )}`}
-              symbol="E = round(((T × 0.40) + (Q × 0.30) + (L × 0.30)) / totalWeight)"
-              concept="ترکیب موزون سه بُعد اصلی مطالعه: تحقق زمان مطالعه (وزن ۴۰٪)، تحقق تست و تمرین (وزن ۳۰٪) و کیفیت یادگیری وزنی (وزن ۳۰٪). در روزهای بدون هدف تست، مجموع وزن فعال برابر ۰.۷۰ (۰.۴۰ + ۰.۳۰) می‌شود."
-              formulaCode={`// analyticsEngine.ts -> calculateEducationalCompositeScoreE
-// DEFAULT_ANALYTICS_WEIGHTS: studyTimeWeight = 0.4, exercisesWeight = 0.3, learningQualityWeight = 0.3
-const weightedSum = (T * 0.4) + (Q !== null ? Q * 0.3 : 0) + (L * 0.3);
-const totalWeight = 0.4 + (Q !== null ? 0.3 : 0) + 0.3;
-const E = Math.round(weightedSum / totalWeight);`}
-              inputsText={`T = ${toPersianDigits(selectedDayEval.studyTimeIndexT ?? 0)}٪ (وزن ۰.۴۰) | Q = ${
-                selectedDayEval.exercisesIndexQ !== null
-                  ? `${toPersianDigits(selectedDayEval.exercisesIndexQ)}٪ (وزن ۰.۳۰)`
-                  : 'null (وزن ۰)'
-              } | L = ${toPersianDigits(selectedDayEval.learningQualityIndexL ?? 0)}٪ (وزن ۰.۳۰)`}
-              steps={
-                selectedDayEval.exercisesIndexQ !== null
-                  ? [
-                      `گام اول (ضرب هر شاخص در وزن استاندارد آن): (${toPersianDigits(
-                        selectedDayEval.studyTimeIndexT ?? 0
-                      )} × ۰.۴۰) + (${toPersianDigits(
-                        selectedDayEval.exercisesIndexQ
-                      )} × ۰.۳۰) + (${toPersianDigits(
-                        selectedDayEval.learningQualityIndexL ?? 0
-                      )} × ۰.۳۰)`,
-                      `گام دوم (جمع حاصل‌ضرب‌ها): ${toPersianDigits(
-                        Math.round((selectedDayEval.studyTimeIndexT ?? 0) * 0.4 * 100) / 100
-                      )} + ${toPersianDigits(
-                        Math.round(selectedDayEval.exercisesIndexQ * 0.3 * 100) / 100
-                      )} + ${toPersianDigits(
-                        Math.round((selectedDayEval.learningQualityIndexL ?? 0) * 0.3 * 100) / 100
-                      )} = ${toPersianDigits(
-                        Math.round(
-                          ((selectedDayEval.studyTimeIndexT ?? 0) * 0.4 +
-                            selectedDayEval.exercisesIndexQ * 0.3 +
-                            (selectedDayEval.learningQualityIndexL ?? 0) * 0.3) *
-                            100
-                        ) / 100
-                      )}`,
-                      `گام سوم (تقسیم بر مجموع وزن‌ها ۱.۰۰ و گرد کردن): round(${toPersianDigits(
-                        Math.round(
-                          ((selectedDayEval.studyTimeIndexT ?? 0) * 0.4 +
-                            selectedDayEval.exercisesIndexQ * 0.3 +
-                            (selectedDayEval.learningQualityIndexL ?? 0) * 0.3) *
-                            100
-                        ) / 100
-                      )} ÷ ۱.۰۰) = ${toPersianDigits(selectedDayEval.educationalCompositeE ?? 0)}٪`,
-                    ]
-                  : [
-                      `گام اول (روز بدون هدف تست — وزن‌های فعال: ۰.۴۰ برای T و ۰.۳۰ برای L، جمع وزن = ۰.۷۰):`,
-                      `گام دوم (جمع موزون صورت): (${toPersianDigits(
-                        selectedDayEval.studyTimeIndexT ?? 0
-                      )} × ۰.۴۰) + (${toPersianDigits(
-                        selectedDayEval.learningQualityIndexL ?? 0
-                      )} × ۰.۳۰) = ${toPersianDigits(
-                        Math.round(
-                          ((selectedDayEval.studyTimeIndexT ?? 0) * 0.4 +
-                            (selectedDayEval.learningQualityIndexL ?? 0) * 0.3) *
-                            100
-                        ) / 100
-                      )}`,
-                      `گام سوم (نرمال‌سازی بر مخرج ۰.۷۰): round(${toPersianDigits(
-                        Math.round(
-                          ((selectedDayEval.studyTimeIndexT ?? 0) * 0.4 +
-                            (selectedDayEval.learningQualityIndexL ?? 0) * 0.3) *
-                            100
-                        ) / 100
-                      )} ÷ ۰.۷۰) = ${toPersianDigits(selectedDayEval.educationalCompositeE ?? 0)}٪`,
-                    ]
-              }
-              finalResult={`E = ${toPersianDigits(selectedDayEval.educationalCompositeE ?? 0)}٪`}
-              interpretation="امتیاز E کیفیت و کمیت خالص مطالعه درسی روز را پیش از اعمال ضریب کنترل سرگرمی نشان می‌دهد."
-              tone="indigo"
+              badgeNumber="۱-۵" title="امتیاز آموزشی" concept="فقط شاخص‌های دارای داده را وارد میانگین می‌کنیم."
+              formulaCode="E = round(Σ(score × weight) / Σweight)" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={weighted([['T',d.studyTimeIndexT,c.studyTimeWeightPct],['Q',d.exercisesIndexQ,c.exercisesWeightPct],['L',d.learningQualityIndexL,c.learningQualityWeightPct]])}
+              finalResult={'امتیاز آموزشی · ' + fa(d.educationalCompositeE)} interpretation="ضعیف‌ترین مؤلفه را برای برنامهٔ فردا بررسی کن."
             />
 
             {/* 1.6 Restricted Activities Control Index C */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۶"
-              title={`شاخص کنترل فعالیت‌های محدودشونده / سرگرمی (C) — ${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )}`}
-              symbol="C_i = min(100, round((allowedMinutes / actualMinutes) * 100)) , C = round(Σ(C_i × w_i) / Σ(w_i))"
-              concept="سنجش خودکنترلی دانش‌آموز در رعایت سقف مجاز فعالیت‌های سرگرمی و محدودشونده. اگر زمان واقعی سرگرمی کمتر یا مساوی سقف مجاز باشد، امتیاز ۱۰۰٪ است؛ در صورت تخطی از سقف مجاز، امتیاز به نسبت تخطی کاهش می‌یابد."
-              formulaCode={`// analyticsEngine.ts -> calculateSingleRestrictedAdherenceCi & calculateRestrictedControlIndexC
-const Ci = Math.min(100, Math.round((allowed / actual) * 100));
-const w = Math.max(1, allowed > 0 ? allowed : actual) * impactWeight;
-scoreC = Math.round(weightedSum / weightTotal);`}
-              inputsText={
-                selectedDayEval.restrictedItems
-                  .map(
-                    (it) =>
-                      `${it.title}: سقف مجاز ${formatDurationPrimePersian(
-                        it.allowedMinutes
-                      )}، مصرف واقعی ${formatDurationPrimePersian(
-                        it.actualMinutes
-                      )} (اضافه‌مصرف: ${formatDurationPrimePersian(it.overuseMinutes)})`
-                  )
-                  .join(' | ') || 'بدون فعالیت سرگرمی'
-              }
-              steps={[
-                ...selectedDayEval.restrictedItems.map(
-                  (it, i) =>
-                    `فعالیت محدودشونده ${toPersianDigits(i + 1)} (${it.title}): C_${toPersianDigits(
-                      i + 1
-                    )} = min(100, round((${toPersianDigits(it.allowedMinutes)} ÷ ${toPersianDigits(
-                      it.actualMinutes
-                    )}) × ۱۰۰)) = ${toPersianDigits(it.adherenceScoreCi)}٪ (وزن زمانی w = ${toPersianDigits(
-                      it.allowedMinutes
-                    )})`
-                ),
-                `محاسبه میانگین وزنی کل روز (C): ${
-                  selectedDayEval.restrictedItems.length > 1
-                    ? `round((${selectedDayEval.restrictedItems
-                        .map(
-                          (it) =>
-                            `(${toPersianDigits(it.adherenceScoreCi)} × ${toPersianDigits(
-                              it.allowedMinutes
-                            )})`
-                        )
-                        .join(' + ')}) ÷ (${selectedDayEval.restrictedItems
-                        .map((it) => toPersianDigits(it.allowedMinutes))
-                        .join(' + ')})) = ${toPersianDigits(
-                        selectedDayEval.restrictedControlIndexC ?? 100
-                      )}٪`
-                    : `C = ${toPersianDigits(selectedDayEval.restrictedControlIndexC ?? 100)}٪`
-                }`,
-              ]}
-              finalResult={`C = ${toPersianDigits(
-                selectedDayEval.restrictedControlIndexC ?? 100
-              )}٪ (مجموع اضافه‌مصرف سرگرمی روز: ${formatDurationPrimePersian(
-                selectedDayEval.restrictedOveruseMinutes
-              )})`}
-              interpretation={
-                (selectedDayEval.restrictedControlIndexC ?? 100) === 100
-                  ? 'رعایت ۱۰۰٪ سقف مجاز سرگرمی بدون هیچ‌گونه تخطی زمانی'
-                  : 'عبور زمان سرگرمی از سقف مجاز روزانه باعث کاهش شاخص C شده است'
-              }
-              tone="amber"
+              badgeNumber="۱-۶" title="کنترل سرگرمی" concept="وزن هر فعالیت از زمان مجاز یا در نبود آن از مصرف واقعی و ضریب اثر به دست می‌آید."
+              formulaCode="C = round(Σ(Ci × wi) / Σwi)" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={d.restrictedItems.map(r => r.title + ' · مجاز ' + fa(r.allowedMinutes) + ' · مصرف ' + fa(r.actualMinutes) + ' · نمره ' + fa(r.adherenceScoreCi) + ' · وزن ' + fa(Math.max(1,r.allowedMinutes || r.actualMinutes) * r.impactWeight))}
+              finalResult={'کنترل سرگرمی · ' + fa(d.restrictedControlIndexC)} interpretation="مصرف کمتر از سقف امتیاز کامل دارد. بدون داده، C کنار می‌رود."
             />
 
             {/* 1.7 Final Daily Score DS / S */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۷"
-              title={`امتیاز نهایی عملکرد روزانه (DS / S) — ${selectedDayEval.weekdayName} ${toPersianDigits(
-                selectedDayEval.jalaliCompact
-              )}`}
-              symbol="DS = round((E × 0.80) + (C × 0.20))"
-              concept="امتیاز جامع عملکرد روزانه که ۸۰٪ وزن را به عملکرد مستقیم آموزشی (E) و ۲۰٪ وزن را به شاخص کنترل فعالیت‌های محدودشونده/سرگرمی (C) اختصاص می‌دهد."
-              formulaCode={`// analyticsEngine.ts -> calculateFinalDailyScoreS
-// educationalCompositeWeight = 0.80 , restrictedControlWeight = 0.20
-export function calculateFinalDailyScoreS(E, C, weights = DEFAULT_ANALYTICS_WEIGHTS) {
-  if (E == null) return null;
-  if (C == null) return E;
-  return Math.min(100, Math.max(0, Math.round((E * 0.8 + C * 0.2) / 1.0)));
-}`}
-              inputsText={`E = ${toPersianDigits(selectedDayEval.educationalCompositeE ?? '—')} | C = ${toPersianDigits(selectedDayEval.restrictedControlIndexC ?? '—')}`}
-              steps={selectedDayEval.educationalCompositeE === null ? ['امتیاز آموزشی در دسترس نیست.']
-                : selectedDayEval.restrictedControlIndexC === null ? ['بدون C، امتیاز روز برابر E است.']
-                : ['در تنظیمات پیش‌فرض، وزن آموزش ۸۰٪ و وزن کنترل سرگرمی ۲۰٪ است.', 'مجموع سهم‌های وزنی به نزدیک‌ترین عدد صحیح گرد می‌شود.']}
-              finalResult={`امتیاز نهایی روز (DS) = ${toPersianDigits(selectedDayEval.finalDailyScoreS ?? '—')}`}
-              interpretation="امتیاز روز میزان تحقق برنامه را نشان می‌دهد. برای بررسی یادگیری هر فصل، خودارزیابی‌ها و پاسخ‌هایت را جداگانه مرور کن."
-              tone="emerald"
+              badgeNumber="۱-۷" title="امتیاز نهایی روز" concept="نمرهٔ آموزشی شرط محاسبه است."
+              formulaCode="DS = round(Σ(score × weight) / Σweight)" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={d.educationalCompositeE === null ? ['نمرهٔ آموزشی نداریم.'] : weighted([['E',d.educationalCompositeE,c.educationalCompositeWeightPct],['C',d.restrictedControlIndexC,c.restrictedControlWeightPct]])}
+              finalResult={'امتیاز نهایی روز · ' + fa(d.finalDailyScoreS)} interpretation="در نبود کنترل سرگرمی، نتیجه همان E است."
             />
 
             {/* 1.8 Daily Time Budget Shares & Task Status Counts */}
             <MetricBreakdownBlock
-              badgeNumber="۱-۸"
-              title={`سهم از ظرف زمانی روز (B_day) و نرخ تکمیل فعالیت‌ها — ${selectedDayEval.weekdayName}`}
-              symbol="StudyShare = round((actualStudyMinutes / budgetMinutes) * 1000) / 10"
-              concept="نشان می‌دهد از کل ظرف زمانی در دسترس روز (B_day)، چه درصدی صرف مطالعه درسی، چه درصدی صرف سرگرمی و چه درصدی صرف فعالیت‌های ضروری شده و چه مقدار زمان آزاد باقی مانده است."
-              formulaCode={`// analyticsEngine.ts -> evaluateDayPerformance (Section 9)
-const studyShareOfBudgetPct = Math.round((actualStudyMinutes / budgetMinutes) * 1000) / 10;
-const restrictedShareOfBudgetPct = Math.round((restrictedActualMinutes / budgetMinutes) * 1000) / 10;
-const essentialShareOfBudgetPct = Math.round((essentialActualMinutes / budgetMinutes) * 1000) / 10;
-const remainingActualBudgetMinutes = Math.max(0, budgetMinutes - totalActualAllMinutes);`}
-              inputsText={`ظرف زمانی کل روز (B_day): ${formatDurationPrimePersian(
-                selectedDayEval.budgetMinutes ?? 0
-              )} | مطالعه واقعی: ${formatDurationPrimePersian(
-                selectedDayEval.actualStudyMinutes
-              )} | سرگرمی واقعی: ${formatDurationPrimePersian(
-                selectedDayEval.restrictedActualMinutes
-              )} | فعالیت ضروری واقعی: ${formatDurationPrimePersian(
-                selectedDayEval.essentialActualMinutes
-              )}`}
-              steps={[
-                `سهم مطالعه از ظرف روز: (${toPersianDigits(
-                  selectedDayEval.actualStudyMinutes
-                )} ÷ ${toPersianDigits(selectedDayEval.budgetMinutes ?? 1)}) × ۱۰۰ = ${toPersianDigits(
-                  selectedDayEval.studyShareOfBudgetPct ?? 0
-                )}٪`,
-                `سهم سرگرمی از ظرف روز: (${toPersianDigits(
-                  selectedDayEval.restrictedActualMinutes
-                )} ÷ ${toPersianDigits(selectedDayEval.budgetMinutes ?? 1)}) × ۱۰۰ = ${toPersianDigits(
-                  selectedDayEval.restrictedShareOfBudgetPct ?? 0
-                )}٪`,
-                `سهم فعالیت‌های ضروری از ظرف روز: (${toPersianDigits(
-                  selectedDayEval.essentialActualMinutes
-                )} ÷ ${toPersianDigits(selectedDayEval.budgetMinutes ?? 1)}) × ۱۰۰ = ${toPersianDigits(
-                  selectedDayEval.essentialShareOfBudgetPct ?? 0
-                )}٪`,
-                `مجموع زمان مصرف‌شده واقعی روز: ${toPersianDigits(
-                  selectedDayEval.actualStudyMinutes
-                )} + ${toPersianDigits(selectedDayEval.restrictedActualMinutes)} + ${toPersianDigits(
-                  selectedDayEval.essentialActualMinutes
-                )} = ${formatDurationPrimePersian(
-                  selectedDayEval.totalActualAllMinutes
-                )} (زمان باقی‌مانده از ظرف روز: ${formatDurationPrimePersian(
-                  selectedDayEval.remainingActualBudgetMinutes ?? 0
-                )})`,
-              ]}
-              finalResult={`سهم مطالعه: ${toPersianDigits(
-                selectedDayEval.studyShareOfBudgetPct ?? 0
-              )}٪ | سرگرمی: ${toPersianDigits(
-                selectedDayEval.restrictedShareOfBudgetPct ?? 0
-              )}٪ | ضروری: ${toPersianDigits(
-                selectedDayEval.essentialShareOfBudgetPct ?? 0
-              )}٪ | آزاد: ${formatDurationPrimePersian(
-                selectedDayEval.remainingActualBudgetMinutes ?? 0
-              )}`}
-              interpretation="تخصیص متوازن ظرف زمانی روز از خستگی مفرط و از اتلاف وقت جلوگیری می‌کند."
-              tone="cyan"
+              badgeNumber="۱-۸" title="سهم مطالعه از زمان روز" concept="ظرفیت روز را مبنا می‌گیریم."
+              formulaCode="share = round(1000 × study / budget) / 10" inputsText={d.weekdayName + ' · ' + d.jalaliCompact}
+              steps={['دقیقهٔ مطالعه ' + fa(d.actualStudyMinutes) + ' از ' + fa(d.budgetMinutes)]}
+              finalResult={'سهم مطالعه از زمان روز · ' + fa(d.studyShareOfBudgetPct)} interpretation="بدون ظرفیت روز، سهم محاسبه نمی‌شود."
             />
           </div>
         </section>
@@ -1439,7 +1092,7 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
                 );
                 const diff = sp.totalStudyMinutes - predMins;
                 const sharePct =
-                  Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10;
+                    periodSummary.totalStudyMinutes ? Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10 : 0;
                 return `درس «${sp.subjectName}»: زمان واقعی ${formatDurationPrimePersian(
                   sp.totalStudyMinutes
                 )} از ${formatDurationPrimePersian(predMins)} پیش‌بینی -> پایبندی: (${toPersianDigits(
@@ -1458,26 +1111,23 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
                 .map(
                   (sp) =>
                     `${sp.subjectName}: ${formatDurationPrimePersian(sp.totalStudyMinutes)} (${toPersianDigits(
-                      Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) /
-                        10
+                      periodSummary.totalStudyMinutes ? Math.round((sp.totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10 : '—'
                     )}٪ کل هفته)`
                 )
                 .join(' | ')}
-              interpretation="ریاضی و علوم بیشترین سهم مطالعه هفته را دارند و مطالعات اجتماعی به دلیل ۲ نوبت انجام‌نشده کمترین پایبندی زمانی (۶۷٪) را ثبت کرده است."
+              interpretation="سهم زمان هر درس را کنار کیفیت همان درس بررسی کن."
               tone="emerald"
             />
 
             <MetricBreakdownBlock
               badgeNumber="۲-۲"
               title="فرمول XP اختصاصی هر درس (Subject XP)، ضریب اثربخشی و سطح ۳۹ پله‌ای درس"
-              symbol="GrossSubjectXP = RawEffortXP × EffectivenessMultiplier , NetSubjectXP = GrossSubjectXP - SubjectPenaltyXP"
-              concept="هر درس یک سیستم XP و سطح ۳۹ پله‌ای کاملاً مستقل از سایر دروس دارد. تلاش خام درس (از تکمیل کارت، زمان مطالعه، تست، کیفیت و روزهای فعال) در ضریب اثربخشی (مبتنی بر کیفیت و پایبندی) ضرب شده و جریمه نوبت‌های ازدست‌رفته همان درس از آن کسر می‌شود."
-              formulaCode={`// analyticsEngine.ts -> calculateSubjectProgression
-const rawEffortXp = completedCount * 5 + partialCount * 2.5 + totalStudyMinutes / 50 + totalExercises * 0.2 + rawQualityXp + distinctActiveDays * 1.0;
-const masteryIndex = 0.45 * (weightedQuality / 10) + 0.35 * (educationalScoreE / 100) + 0.10 * taskCompletionRatio + 0.10 * Math.min(1, distinctActiveDays / 25);
-const effectivenessMultiplier = roundXp2(0.28 + 0.97 * masteryIndex);
-const grossSubjectXp = roundXp2(rawEffortXp * effectivenessMultiplier);
-const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));`}
+              symbol="XP_day = round2(raw_day × depth × qualityFactor)"
+              concept="ضریب عمق برای درس محاسبه می‌شود و ضریب کیفیت روی هر روز جدا اعمال می‌شود."
+              formulaCode={`depth = round2(${c.subjectDepthBaseIntercept} + ${c.subjectDepthSlope} × mastery)
+mastery = weightedMean(quality, E_s, completion, consistency)
+weights = [${c.subjectMasteryQualityWeightPct}, ${c.subjectMasteryEduWeightPct}, ${c.subjectMasteryTaskWeightPct}, ${c.subjectMasteryConsistencyWeightPct}]
+qualityFactor = q < ${c.effectiveDayMinQualityScore} (when rated) ? ${c.subjectShallowQualityPenaltyFactor} : 1`}
               inputsText={subjectProgressions
                 .map(
                   (sp) =>
@@ -1488,22 +1138,7 @@ const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));`}
                     )}`
                 )
                 .join(' | ')}
-              steps={subjectProgressions.map(
-                (sp) =>
-                  `درس «${sp.subjectName}»: تلاش خام (${toPersianDigits(
-                    sp.rawEffortXp
-                  )}) × ضریب اثربخشی (${toPersianDigits(
-                    sp.effectivenessMultiplier
-                  )}) = XP ناخالص +${toPersianDigits(
-                    sp.grossSubjectXp
-                  )} | کسر جریمه نوبت‌های معوقه (-${toPersianDigits(
-                    sp.subjectPenaltyXp
-                  )}) = XP خالص درس: ${toPersianDigits(sp.subjectXp)} XP -> جایگاه در جدول ۳۹ پله‌ای دروس: ${
-                    sp.stageProgress.stageNameEn
-                  } (پله ${toPersianDigits(sp.stageProgress.stageNumber)} از ۳۹، آستانه پله فعلی: ${toPersianDigits(
-                    sp.stageProgress.currentLevelStartXp
-                  )} تا ${toPersianDigits(sp.stageProgress.nextLevelTargetXp)} XP)`
-              )}
+              steps={subjectProgressions.map(sp => sp.subjectName + ' · عمق ' + fa(sp.effectivenessMultiplier) + ' · مجموع پاداش روزها ' + fa(sp.grossSubjectXp) + ' منهای جریمه ' + fa(sp.subjectPenaltyXp) + ' برابر ' + fa(sp.subjectXp))}
               finalResult={subjectProgressions
                 .map(
                   (sp) =>
@@ -1512,7 +1147,7 @@ const subjectXp = roundXp2(Math.max(0, grossSubjectXp - subjectPenaltyXp));`}
                     })`
                 )
                 .join(' | ')}
-              interpretation="دروسی که با کیفیت بالا و بدون نوبت معوقه مطالعه شده‌اند (مانند علوم و ریاضی) ضریب اثربخشی بالاتر از ۱.۰ گرفته و به سطح نقره‌ای/برنزی صعود کرده‌اند."
+              interpretation="با تغییر کیفیت یا تعداد روزهای فعال، سکهٔ دو درس هم‌زمان ممکن است متفاوت باشد."
               tone="indigo"
             />
           </div>
@@ -1554,57 +1189,24 @@ for (const d of dailyEvaluations) {
     validScoreDaysCount += 1;
   }
 }
-const averageFinalScoreS = Math.round(scoreSSum / validScoreDaysCount);`}
+const averageFinalScoreS = validScoreDaysCount ? Math.round(scoreSSum / validScoreDaysCount) : null;`}
               inputsText={`امتیاز نهایی ۷ روز هفته نمونه: ${periodSummary.dailyEvaluations
                 .map(
                   (d) =>
                     `${d.weekdayName} (${toPersianDigits(d.jalaliCompact.slice(5))}): ${toPersianDigits(
-                      d.finalDailyScoreS ?? 0
+                      d.finalDailyScoreS ?? '—'
                     )}٪`
                 )
                 .join(' ، ')}`}
-              steps={[
-                `گام اول (جمع امتیاز نهایی هر ۷ روز معتبر هفته): ${periodSummary.dailyEvaluations
-                  .map((d) => toPersianDigits(d.finalDailyScoreS ?? 0))
-                  .join(' + ')} = ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + (d.finalDailyScoreS ?? 0),
-                    0
-                  )
-                )}`,
-                `گام دوم (تقسیم بر تعداد روزهای معتبر = ${toPersianDigits(
-                  periodSummary.validScoreDaysCount
-                )} روز): ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + (d.finalDailyScoreS ?? 0),
-                    0
-                  )
-                )} ÷ ${toPersianDigits(periodSummary.validScoreDaysCount)} = ${toPersianDigits(
-                  Math.round(
-                    (periodSummary.dailyEvaluations.reduce(
-                      (s, d) => s + (d.finalDailyScoreS ?? 0),
-                      0
-                    ) /
-                      Math.max(1, periodSummary.validScoreDaysCount)) *
-                      100
-                  ) / 100
-                )}`,
-                `گام سوم (گرد کردن به عدد صحیح): ${toPersianDigits(
-                  periodSummary.averageFinalScoreS ?? 0
-                )}٪ (بهترین روز: ${periodSummary.bestScoreDay?.weekdayName} با ${toPersianDigits(
-                  periodSummary.bestScoreDay?.finalDailyScoreS ?? 0
-                )}٪ | ضعیف‌ترین روز: ${periodSummary.weakestScoreDay?.weekdayName} با ${toPersianDigits(
-                  periodSummary.weakestScoreDay?.finalDailyScoreS ?? 0
-                )}٪)`,
-              ]}
+              steps={validScores.length ? [validScores.map(fa).join(' + ') + ' = ' + fa(validScores.reduce((a,b) => a+b,0)), 'تقسیم بر تعداد روزهای دارای نمره · ' + fa(validScores.length)] : ['هنوز نمره‌ای ثبت نشده است.']}
               finalResult={`امتیاز عملکرد کلی هفته = ${toPersianDigits(
-                periodSummary.averageFinalScoreS ?? 0
+                periodSummary.averageFinalScoreS ?? '—'
               )}٪ (میانگین E هفته = ${toPersianDigits(
                 periodAverageE
               )}٪ | میانگین C هفته = ${toPersianDigits(
-                periodSummary.averageRestrictedControlIndexC ?? 0
+                periodSummary.averageRestrictedControlIndexC ?? '—'
               )}٪)`}
-              interpretation="با وجود افت روز سه‌شنبه (۳۳٪)، عملکرد بسیار قوی در ۶ روز دیگر باعث شده میانگین کل هفته در سطح بسیار خوب (۸۵٪) قرار بگیرد."
+              interpretation="هر روز دارای نمره یک سهم برابر دارد."
               tone="purple"
             />
 
@@ -1631,35 +1233,11 @@ const weightedLearningQuality0To10 = Math.round((qualityWeightedNum / qualityEva
                   0
                 )
               )} دقیقه`}
-              steps={[
-                `گام اول (جمع صورت وزنی تمام ۷ روز): ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + d.learningQualityWeightedNumerator,
-                    0
-                  )
-                )}`,
-                `گام دوم (جمع دقایق مطالعه ارزیابی‌شده تمام ۷ روز): ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + d.learningQualityEvaluatedMinutes,
-                    0
-                  )
-                )} دقیقه`,
-                `گام سوم (تقسیم و گرد کردن به یک رقم اعشار): ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + d.learningQualityWeightedNumerator,
-                    0
-                  )
-                )} ÷ ${toPersianDigits(
-                  periodSummary.dailyEvaluations.reduce(
-                    (s, d) => s + d.learningQualityEvaluatedMinutes,
-                    0
-                  )
-                )} = ${toPersianDigits(periodSummary.weightedLearningQuality0To10 ?? 0)} از ۱۰`,
-              ]}
+              steps={qualityTime ? [fa(numerator) + ' ÷ ' + fa(qualityTime)] : ['هنوز زمان دارای نمره نداریم.']}
               finalResult={`میانگین وزنی کیفیت هفته = ${toPersianDigits(
-                periodSummary.weightedLearningQuality0To10 ?? 0
+                periodSummary.weightedLearningQuality0To10 ?? '—'
               )} از ۱۰`}
-              interpretation="چون در روز سه‌شنبه فقط ۲۵ دقیقه با کیفیت ۵.۵ مطالعه شده، اثر منفی آن بر میانگین وزنی کل هفته (۱,۱۹۵ دقیقه) بسیار محدود و منصفانه بوده است."
+              interpretation="جلسه‌های طولانی‌تر سهم بیشتری در میانگین دارند."
               tone="emerald"
             />
 
@@ -1682,40 +1260,13 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
               )} | ضروری کل: ${formatDurationPrimePersian(
                 periodSummary.totalEssentialMinutesOnBudgetedDays
               )}`}
-              steps={[
-                `گام اول (مجموع ظرف زمانی ۷ روز): ${formatDurationPrimePersian(
-                  periodSummary.totalBudgetMinutesOnValidDays
-              )}`,
-                `گام دوم (سهم مطالعه درسی از ظرف هفته): (${toPersianDigits(
-                  periodSummary.totalStudyMinutesOnBudgetedDays
-                )} ÷ ${toPersianDigits(periodSummary.totalBudgetMinutesOnValidDays)}) × ۱۰۰ = ${toPersianDigits(
-                  periodSummary.studyShareOfBudgetPct ?? 0
-                )}٪`,
-                `گام سوم (سهم سرگرمی از ظرف هفته): (${toPersianDigits(
-                  periodSummary.totalRestrictedMinutesOnBudgetedDays
-                )} ÷ ${toPersianDigits(periodSummary.totalBudgetMinutesOnValidDays)}) × ۱۰۰ = ${toPersianDigits(
-                  Math.round(
-                    (periodSummary.totalRestrictedMinutesOnBudgetedDays /
-                      Math.max(1, periodSummary.totalBudgetMinutesOnValidDays)) *
-                      1000
-                  ) / 10
-                )}٪`,
-                `گام چهارم (سهم فعالیت‌های ضروری از ظرف هفته): (${toPersianDigits(
-                  periodSummary.totalEssentialMinutesOnBudgetedDays
-                )} ÷ ${toPersianDigits(periodSummary.totalBudgetMinutesOnValidDays)}) × ۱۰۰ = ${toPersianDigits(
-                  Math.round(
-                    (periodSummary.totalEssentialMinutesOnBudgetedDays /
-                      Math.max(1, periodSummary.totalBudgetMinutesOnValidDays)) *
-                      1000
-                  ) / 10
-                )}٪`,
-              ]}
+              steps={periodSummary.totalBudgetMinutesOnValidDays ? [fa(periodSummary.totalStudyMinutesOnBudgetedDays) + ' ÷ ' + fa(periodSummary.totalBudgetMinutesOnValidDays) + ' × ۱۰۰'] : ['ظرف زمانی ثبت نشده است.']}
               finalResult={`سهم مطالعه از ظرف کل هفته = ${toPersianDigits(
-                periodSummary.studyShareOfBudgetPct ?? 0
+                periodSummary.studyShareOfBudgetPct ?? '—'
               )}٪ (${formatDurationPrimePersian(
-                periodSummary.totalStudyMinutes
+                periodSummary.totalStudyMinutesOnBudgetedDays
               )} از ${formatDurationPrimePersian(periodSummary.totalBudgetMinutesOnValidDays)})`}
-              interpretation="بیش از یک‌سوم کل زمان در دسترس هفته به مطالعه خالص اختصاص یافته است."
+              interpretation="فقط روزهایی را حساب می‌کنیم که ظرفیت مشخص دارند."
               tone="cyan"
             />
           </div>
@@ -1755,11 +1306,11 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
                 <thead>
                   <tr className="bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                     <th className="py-2.5 px-3 font-black">روز و تاریخ</th>
-                    <th className="py-2.5 px-2 font-black">XP تکمیل (×۵)</th>
-                    <th className="py-2.5 px-2 font-black">XP ناقص (×۲.۵)</th>
-                    <th className="py-2.5 px-2 font-black">XP زمان مطالعه (÷۵۰)</th>
-                    <th className="py-2.5 px-2 font-black">XP تست (×۰.۲)</th>
-                    <th className="py-2.5 px-2 font-black">XP کیفیت (×۰.۲)</th>
+                    <th className="py-2.5 px-2 font-black">XP تکمیل (×{fa(c.xpCompletedActivity)})</th>
+                    <th className="py-2.5 px-2 font-black">XP ناقص (×{fa(c.xpPartialActivity)})</th>
+                    <th className="py-2.5 px-2 font-black">XP زمان مطالعه (÷{fa(c.xpStudyMinutesDivisor)})</th>
+                    <th className="py-2.5 px-2 font-black">XP تست (×{fa(c.xpExerciseUnit)})</th>
+                    <th className="py-2.5 px-2 font-black">XP کیفیت (×{fa(c.xpQualityPointMultiplier)})</th>
                     <th className="py-2.5 px-2.5 font-black text-emerald-700 dark:text-emerald-400">
                       پاداش روز (+XP)
                     </th>
@@ -1777,7 +1328,7 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
                       const dPlans = weeklyComputation.activeWeekPlans.filter(
                         (p) => p.plan_date === dateIso
                       );
-                      const xp = calculateXpFromPlans(dPlans);
+                      const xp = xpLedger.dailyRewards.get(dateIso) ?? calculateXpFromPlans(dPlans);
                       const pen = xpLedger.dailyPenalties.find((p) => p.dateIso === dateIso);
                       const penVal = pen ? pen.deductedXp : 0;
                       const netDay = Math.round((xp.totalXp - penVal) * 100) / 100;
@@ -1792,16 +1343,16 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
                             {getPersianWeekdayName(dateIso)} ({toPersianDigits(formatJalaliCompact(dateIso))})
                           </td>
                           <td className="py-2.5 px-2">
-                            {toPersianDigits(xp.completedActivitiesXp)} ({toPersianDigits(xp.completedCount)}×۵)
+                            {toPersianDigits(xp.completedActivitiesXp)} ({toPersianDigits(xp.completedCount)}×{fa(c.xpCompletedActivity)})
                           </td>
                           <td className="py-2.5 px-2">
-                            {toPersianDigits(xp.partialActivitiesXp)} ({toPersianDigits(xp.partialCount)}×۲.۵)
+                            {toPersianDigits(xp.partialActivitiesXp)} ({toPersianDigits(xp.partialCount)}×{fa(c.xpPartialActivity)})
                           </td>
                           <td className="py-2.5 px-2">
-                            {toPersianDigits(xp.studyMinutesXp)} ({toPersianDigits(xp.actualStudyMinutes)}÷۵۰)
+                            {toPersianDigits(xp.studyMinutesXp)} ({toPersianDigits(xp.actualStudyMinutes)}÷{fa(c.xpStudyMinutesDivisor)})
                           </td>
                           <td className="py-2.5 px-2">
-                            {toPersianDigits(xp.exercisesXp)} ({toPersianDigits(xp.exercisesCount)}×۰.۲)
+                            {toPersianDigits(xp.exercisesXp)} ({toPersianDigits(xp.exercisesCount)}×{fa(c.xpExerciseUnit)})
                           </td>
                           <td className="py-2.5 px-2">{toPersianDigits(xp.qualityBonusXp)}</td>
                           <td className="py-2.5 px-2.5 font-black text-emerald-600 dark:text-emerald-400">
@@ -1831,14 +1382,8 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
               badgeNumber="۴-۱"
               title="فرمول ۵ منبع کسب XP مثبت (Gross XP) در کل هفته نمونه"
               symbol="TotalPositiveXP = CompletedXP + PartialXP + StudyTimeXP + ExercisesXP + QualityBonusXP"
-              concept="در مقیاس استاندارد ۱/۱۰ برنامه، هر فعالیت تکمیل‌شده ۵ امتیاز، هر فعالیت ناقص ۲.۵ امتیاز، هر ۵۰ دقیقه مطالعه واقعی ۱ امتیاز (۰.۰۲ به ازای هر دقیقه)، هر تست حل‌شده ۰.۲ امتیاز و کیفیت هر جلسه مطالعه (کیفیت × ۰.۲) امتیاز پاداش تولید می‌کند."
-              formulaCode={`// analyticsEngine.ts -> calculateXpFromPlans
-completedActivitiesXp = roundXp2(completedCount * 5);
-partialActivitiesXp   = roundXp2(partialCount * 2.5);
-studyMinutesXp        = roundXp2(actualStudyMinutes / 50);
-exercisesXp           = roundXp2(exercisesCount * 0.2);
-qualityBonusXp        = roundXp2(Σ(quality_i * 0.2));
-totalXp               = roundXp2(completedActivitiesXp + partialActivitiesXp + studyMinutesXp + exercisesXp + qualityBonusXp);`}
+              concept="پاداش‌ها هر روز جداگانه به دو رقم اعشار گرد و سپس جمع می‌شوند."
+              formulaCode="Gross = Σ dailyRewards"
               inputsText={`در کل ۷ روز هفته نمونه: ${toPersianDigits(
                 overallXpBreakdown.completedCount
               )} فعالیت تکمیل‌شده | ${toPersianDigits(
@@ -1850,90 +1395,24 @@ totalXp               = roundXp2(completedActivitiesXp + partialActivitiesXp + s
               )} تست حل‌شده | ${toPersianDigits(
                 overallXpBreakdown.qualityEvaluatedCount
               )} جلسه مطالعه دارای نمره کیفیت`}
-              steps={[
-                `۱. پاداش تکمیل فعالیت‌ها: ${toPersianDigits(
-                  overallXpBreakdown.completedCount
-                )} × ۵ = +${toPersianDigits(overallXpBreakdown.completedActivitiesXp)} XP`,
-                `۲. پاداش فعالیت‌های ناقص: ${toPersianDigits(
-                  overallXpBreakdown.partialCount
-                )} × ۲.۵ = +${toPersianDigits(overallXpBreakdown.partialActivitiesXp)} XP`,
-                `۳. پاداش زمان مطالعه واقعی: ${toPersianDigits(
-                  overallXpBreakdown.actualStudyMinutes
-                )} ÷ ۵۰ = +${toPersianDigits(overallXpBreakdown.studyMinutesXp)} XP`,
-                `۴. پاداش حل تست و تمرین: ${toPersianDigits(
-                  overallXpBreakdown.exercisesCount
-                )} × ۰.۲ = +${toPersianDigits(overallXpBreakdown.exercisesXp)} XP`,
-                `۵. پاداش کیفیت یادگیری جلسات: Σ(q_i × ۰.۲) در ${toPersianDigits(
-                  overallXpBreakdown.qualityEvaluatedCount
-                )} جلسه = +${toPersianDigits(overallXpBreakdown.qualityBonusXp)} XP`,
-                `جمع کل XP ناخالص کسب‌شده در هفته (Gross XP): ${toPersianDigits(
-                  overallXpBreakdown.completedActivitiesXp
-                )} + ${toPersianDigits(overallXpBreakdown.partialActivitiesXp)} + ${toPersianDigits(
-                  overallXpBreakdown.studyMinutesXp
-                )} + ${toPersianDigits(overallXpBreakdown.exercisesXp)} + ${toPersianDigits(
-                  overallXpBreakdown.qualityBonusXp
-                )} = +${toPersianDigits(xpLedger.grossTotalXp)} XP`,
-              ]}
-              finalResult={`Gross Total XP = +${toPersianDigits(xpLedger.grossTotalXp)} XP`}
-              interpretation="هر ۵ منبع کسب XP به‌صورت شفاف و با دقت دو رقم اعشار محاسبه و تجمیع شده‌اند."
-              tone="amber"
+              steps={['هر کار کامل × ' + fa(c.xpCompletedActivity) + ' و هر کار ناقص × ' + fa(c.xpPartialActivity),
+                'دقیقهٔ مطالعه ÷ ' + fa(c.xpStudyMinutesDivisor) + ' و تعداد تمرین × ' + fa(c.xpExerciseUnit),
+                'مجموع کیفیت جلسه‌های دارای زمان ' + fa(xp.qualityPointSum) + ' × ' + fa(c.xpQualityPointMultiplier),
+                Array.from(xpLedger.dailyRewards.values(), reward => fa(reward.totalXp)).join(' + ')]}
+              finalResult={'پاداش هفته · ' + fa(xpLedger.grossTotalXp)}
+              interpretation="این مقدار پیش از کسر جریمه‌هاست." tone="emerald"
             />
-
-            {/* 4.2 Inactivity Penalty (-XP) Breakdown on Tuesday 19 Aban */}
             <MetricBreakdownBlock
               badgeNumber="۴-۲"
-              title="فرمول جریمه عدم فعالیت مؤثر (-XP) در روز سه‌شنبه ۱۹ آبان ۱۴۰۵"
-              symbol="PenaltyXP = roundXp2(B × r_d × M_d) , where FulfillmentRatio < 0.50"
-              concept="اگر در یک روز گذشته که دارای تعهد درسی است، نرخ تحقق کل برنامه درسی کمتر از ۵۰٪ باشد و حداقل ۳۰ دقیقه مطالعه باکیفیت نیز ثبت نشده باشد، جریمه عدم فعالیت متناسب با درصد انجام‌نشده (M_d) و ضریب روزهای متوالی وقفه (r_d) کسر می‌شود."
-              formulaCode={`// analyticsEngine.ts -> evaluateGlobalXpLedger
-const timeFulfillment = Math.min(1, actualStudyMins / plannedStudyMins);
-const taskFulfillment = (completedStudyCount + partialStudyCount * 0.5) / studyPlans.length;
-const fulfillmentRatio = roundXp2(0.6 * timeFulfillment + 0.4 * taskFulfillment);
-const basePenaltyB = roundXp2(Math.max(1.0, Math.min(10.0, avgActiveDailyXp * 0.1)));
-const multiplierR = getGlobalInactivityMultiplierR(consecutiveInactiveDays); // Day 1 -> 1.0
-const unfulfilledRatioM = roundXp2(1 - fulfillmentRatio);
-const rawPenaltyXp = roundXp2(basePenaltyB * multiplierR * unfulfilledRatioM);`}
-              inputsText={
-                xpLedger.dailyPenalties.length > 0
-                  ? `روز مشمول جریمه: سه‌شنبه ${toPersianDigits(
-                      xpLedger.dailyPenalties[0].jalaliDate
-                    )} | مطالعه واقعی: ۲۵ دقیقه از ۱۸۰ دقیقه پیش‌بینی | وضعیت ۳ درس: ۰ کامل، ۱ ناقص، ۲ انجام‌نشده`
-                  : 'بدون جریمه'
-              }
-              steps={
-                xpLedger.dailyPenalties.length > 0
-                  ? (() => {
-                      const pen = xpLedger.dailyPenalties[0];
-                      return [
-                        `گام اول (محاسبه نرخ تحقق روز سه‌شنبه ۱۹ آبان): تحقق زمانی = ۲۵ ÷ ۱۸۰ = ۰.۱۳۸۹ | تحقق تسک‌ها = (۰ + ۱×۰.۵) ÷ ۳ = ۰.۱۶۶۷`,
-                        `گام دوم (نرخ تحقق ترکیبی FulfillmentRatio): roundXp2((۰.۶ × ۰.۱۳۸۹) + (۰.۴ × ۰.۱۶۶۷)) = ${toPersianDigits(
-                          pen.fulfillmentRatio
-                        )} (یعنی ${toPersianDigits(
-                          Math.round(pen.fulfillmentRatio * 100)
-                        )}٪ که کمتر از آستانه ۵۰٪ است و مطالعه واقعی هم کمتر از ۳۰ دقیقه است)`,
-                        `گام سوم (نسبت انجام‌نشده برنامه M_d): 1 - ${toPersianDigits(
-                          pen.fulfillmentRatio
-                        )} = ${toPersianDigits(pen.unfulfilledRatioM)}`,
-                        `گام چهارم (پایه جریمه B برابر ۱۰٪ میانگین XP روزهای فعال قبلی): B = ${toPersianDigits(
-                          pen.basePenaltyB
-                        )} | ضریب روز اول وقفه r_1 = ${toPersianDigits(pen.multiplierR)}`,
-                        `گام پنجم (محاسبه جریمه کسرشده): ${toPersianDigits(
-                          pen.basePenaltyB
-                        )} × ${toPersianDigits(pen.multiplierR)} × ${toPersianDigits(
-                          pen.unfulfilledRatioM
-                        )} = -${toPersianDigits(pen.deductedXp)} XP`,
-                      ];
-                    })()
-                  : ['هیچ روز جریمه‌ای یافت نشد.']
-              }
-              finalResult={`مجموع جریمه کسرشده هفته = -${toPersianDigits(
-                xpLedger.totalPenaltyXp
-              )} XP | XP خالص نهایی (Net Total XP) = ${toPersianDigits(
-                xpLedger.grossTotalXp
-              )} - ${toPersianDigits(xpLedger.totalPenaltyXp)} = ${toPersianDigits(
-                xpLedger.netTotalXp
-              )} XP`}
-              interpretation="ثبت ۲۵ دقیقه مطالعه ناقص در روز سه‌شنبه باعث شد ۱۵٪ از برنامه محقق شود و جریمه به جای ۱۰۰٪ فقط روی ۸۵٪ انجام‌نشده (M_d = 0.85) اعمال گردد."
+              title="کسر سکهٔ روزهای گذشته"
+              concept="پایه به سابقه بستگی دارد. تکرار وقفه آن را افزایش می‌دهد و انجام بخشی از برنامه آن را کم می‌کند."
+              symbol="Penalty = min(balance, round2(B × r × (1 − F)))"
+              formulaCode={`F = weightedMean(time, tasks; ${c.dailyFulfillmentTimeWeightPct}, ${c.dailyFulfillmentTaskWeightPct})
+B = round2(clamp(avg × ${c.globalBasePenaltyRatePct} / 100, ${c.globalBasePenaltyMinXp}, ${c.globalBasePenaltyMaxXp}))`}
+              inputsText={'حد تحقق ' + fa(c.effectiveDayFulfillmentThresholdPct) + '٪ یا دست‌کم ' + fa(c.effectiveDayMinStudyMinutes) + ' دقیقه با کار انجام‌شده و کیفیت ثبت‌نشده یا حداقل ' + fa(c.effectiveDayMinQualityScore)}
+              steps={xpLedger.dailyPenalties.length ? xpLedger.dailyPenalties.map(p => p.jalaliDate + ' · ' + [p.basePenaltyB,p.multiplierR,p.unfulfilledRatioM].map(fa).join(' × ') + ' · کسر تا سقف موجودی ' + fa(p.deductedXp)) : ['در این هفته جریمه‌ای ثبت نشده است.']}
+              finalResult={'خالص هفته · ' + fa(xpLedger.grossTotalXp) + ' − ' + fa(xpLedger.totalPenaltyXp) + ' = ' + fa(xpLedger.netTotalXp)}
+              interpretation="روز بدون برنامهٔ درسی جریمه ندارد."
               tone="rose"
             />
 
@@ -1942,49 +1421,14 @@ const rawPenaltyXp = roundXp2(basePenaltyB * multiplierR * unfulfilledRatioM);`}
               badgeNumber="۴-۳"
               title="تعیین سطح کل (Global Level) و درصد پیشرفت در جدول ۳۹ پله‌ای"
               symbol="ProgressPct = round(((allTimeXp - currentStageMinXp) / (nextStageMinXp - currentStageMinXp)) * 100)"
-              concept="سیستم ارتقای کلی دارای ۱۳ سطح اصلی و ۳ پله در هر سطح (مجموعاً ۳۹ پله از Stone تا Black Diamond Star) است. جایگاه دانش‌آموز بر اساس XP خالص تجمعی در آستانه‌های جدول GLOBAL_STAGE_THRESHOLDS تعیین می‌شود."
-              formulaCode={`// analyticsEngine.ts -> GLOBAL_STAGE_THRESHOLDS & resolve39StageProgress
-// [0, 20, 45, 80, 125, 180, 250, 335, ...]
-const xpInCurrentLevel = roundXp2(allTimeXp - currentLevelStartXp);
-const xpRequiredForCurrentStep = roundXp2(nextLevelTargetXp - currentLevelStartXp);
-const progressPercentage = Math.round((xpInCurrentLevel / xpRequiredForCurrentStep) * 100);`}
-              inputsText={`XP خالص تجمعی پایان هفته: ${toPersianDigits(
-                levelProgress.allTimeXp
-              )} XP | آستانه‌های اطراف در جدول GLOBAL_STAGE_THRESHOLDS: پله ۶ (Iron Star = ۱۸۰ XP) و پله ۷ (Bronze = ۲۵۰ XP)`}
-              steps={[
-                `گام اول (مقایسه ${toPersianDigits(
-                  levelProgress.allTimeXp
-                )} XP با جدول آستانه‌ها): چون ${toPersianDigits(
-                  levelProgress.currentLevelStartXp
-                )} ≤ ${toPersianDigits(levelProgress.allTimeXp)} < ${toPersianDigits(
-                  levelProgress.nextLevelTargetXp
-                )} است، دانش‌آموز در پله ${toPersianDigits(
-                  levelProgress.stageNumber
-                )} از ۳۹ (${levelProgress.stageNameEn} — سطح ${toPersianDigits(
-                  levelProgress.level
-                )} ) قرار می‌گیرد.`,
-                `گام دوم (XP کسب‌شده در پله فعلی): ${toPersianDigits(
-                  levelProgress.allTimeXp
-                )} - ${toPersianDigits(levelProgress.currentLevelStartXp)} = ${toPersianDigits(
-                  levelProgress.xpInCurrentLevel
-                )} XP`,
-                `گام سوم (ظرفیت کل پله فعلی تا پله بعدی): ${toPersianDigits(
-                  levelProgress.nextLevelTargetXp
-                )} - ${toPersianDigits(levelProgress.currentLevelStartXp)} = ${toPersianDigits(
-                  levelProgress.xpRequiredForCurrentStep
-                )} XP`,
-                `گام چهارم (درصد پیشرفت در پله فعلی): round((${toPersianDigits(
-                  levelProgress.xpInCurrentLevel
-                )} ÷ ${toPersianDigits(levelProgress.xpRequiredForCurrentStep)}) × ۱۰۰) = ${toPersianDigits(
-                  levelProgress.progressPercentage
-                )}٪ (XP باقی‌مانده تا پله بعدی «${levelProgress.nextStageNameFa}»: ${toPersianDigits(
-                  levelProgress.xpRemainingToNextLevel
-                )} XP)`,
-              ]}
+              concept="موجودی خالص، پله را تعیین می‌کند."
+              formulaCode="progress = round(100 × (balance − start) / width)"
+              inputsText={'موجودی ' + fa(xpLedger.netTotalXp) + ' · شروع پله ' + fa(levelProgress.currentLevelStartXp)}
+              steps={['سکهٔ مانده تا پلهٔ بعد · ' + fa(levelProgress.xpRemainingToNextLevel)]}
               finalResult={`سطح فعلی: ${levelProgress.stageNameEn} — پله ${toPersianDigits(levelProgress.stageNumber)} از ۳۹ (${toPersianDigits(
                 levelProgress.progressPercentage
               )}٪ تکمیل پله)`}
-              interpretation="در طول تنها یک هفته نمونه، دانش‌آموز از پله ۱ (سنگ) به پله ۶ (آهن استار) صعود کرده است."
+              interpretation="در آخرین پله، پیشرفت کامل است."
               tone="indigo"
             />
           </div>
@@ -2017,43 +1461,12 @@ const progressPercentage = Math.round((xpInCurrentLevel / xpRequiredForCurrentSt
             <MetricBreakdownBlock
               badgeNumber="۵-۱"
               title="نرخ روزانه کسب XP (XP Velocity) و تخمین روزهای باقی‌مانده تا پله بعدی"
-              symbol="DailyRate7dCalendar = roundXp2(net7dTotal / 7) , EstDays = ceil(xpRemainingToNextLevel / DailyRate7dCalendar)"
-              concept="سرعت واقعی پیشروی دانش‌آموز را بر اساس XP خالص ۷ روز اخیر می‌سنجد و مشخص می‌کند با حفظ همین ضرباهنگ، چند روز طول می‌کشد تا به پله بعدی صعود کند."
-              formulaCode={`// analyticsEngine.ts -> analyzeXpVelocityAndProgress
-const dailyRate7dCalendar = roundXp2(Math.max(0, net7dTotal) / 7);
-const dailyRate7dEffective = activeDays7d > 0 ? roundXp2(Math.max(0, net7dTotal) / activeDays7d) : 0;
-const estimatedDaysToNextLevel = Math.max(1, Math.ceil(levelProgress.xpRemainingToNextLevel / dailyRate7dCalendar));`}
-              inputsText={`XP خالص ۷ روز هفته نمونه (net7dTotal): ${toPersianDigits(
-                velocityAnalysis.net7dTotal
-              )} XP | تعداد روزهای فعال مؤثر در هفته: ${toPersianDigits(
-                velocityAnalysis.activeDays7d
-              )} روز از ۷ روز | XP باقی‌مانده تا پله ۷ (برنز): ${toPersianDigits(
-                levelProgress.xpRemainingToNextLevel
-              )} XP`}
-              steps={[
-                `گام اول (نرخ روزانه تقویمی در ۷ روز): ${toPersianDigits(
-                  velocityAnalysis.net7dTotal
-                )} ÷ ۷ = ${toPersianDigits(velocityAnalysis.dailyRate7dCalendar)} XP در روز`,
-                `گام دوم (نرخ روزانه در روزهای فعال مؤثر): ${toPersianDigits(
-                  velocityAnalysis.net7dTotal
-                )} ÷ ${toPersianDigits(velocityAnalysis.activeDays7d)} = ${toPersianDigits(
-                  velocityAnalysis.dailyRate7dEffective
-                )} XP در هر روز فعال`,
-                `گام سوم (تخمین روزهای باقی‌مانده تا پله بعدی «${
-                  levelProgress.nextStageNameFa
-                }»): ceil(${toPersianDigits(
-                  levelProgress.xpRemainingToNextLevel
-                )} ÷ ${toPersianDigits(velocityAnalysis.dailyRate7dCalendar)}) = ${toPersianDigits(
-                  velocityAnalysis.estimatedDaysToNextLevel ?? 1
-                )} روز`,
-              ]}
-              finalResult={`نرخ تقویمی: ${toPersianDigits(
-                velocityAnalysis.dailyRate7dCalendar
-              )} XP/روز | نرخ روز فعال: ${toPersianDigits(
-                velocityAnalysis.dailyRate7dEffective
-              )} XP/روز | زمان تخمینی تا پله بعد: ${toPersianDigits(
-                velocityAnalysis.estimatedDaysToNextLevel ?? 1
-              )} روز`}
+              symbol="days = ceil(remaining / pace)"
+              concept="برای تخمین، سریع‌ترین آهنگ بین سرعت مؤثر هفته، میانگین دو هفته و سه‌چهارم سکهٔ امروز در نظر گرفته می‌شود."
+              formulaCode={`weekly = weightedMean(calendar, accountable, trimmed; ${c.velocityCalendarWeightPct}, ${c.velocityAccountableWeightPct}, ${c.velocityTrimmedWeightPct})`}
+              inputsText={'خالص هفته ' + fa(v.net7dTotal) + ' · مانده ' + fa(levelProgress.xpRemainingToNextLevel)}
+              steps={['تقویمی ' + fa(v.dailyRate7dCalendar) + ' · مؤثر ' + fa(v.dailyRate7dEffective), 'میانگین ۱۴ روز ' + fa(v.dailyRate14dCalendar)]}
+              finalResult={'روزهای تخمینی · ' + fa(v.estimatedDaysToNextLevel)}
               interpretation={velocityAnalysis.estimatedNextLevelTextPersian}
               tone="cyan"
             />
@@ -2061,29 +1474,11 @@ const estimatedDaysToNextLevel = Math.max(1, Math.ceil(levelProgress.xpRemaining
             {/* 5.2 Educational Alignment & Initial Predicted Time Protection */}
             <MetricBreakdownBlock
               badgeNumber="۵-۲"
-              title="شاخص هم‌راستایی XP با رشد آموزشی واقعی و حفاظت از زمان پیش‌بینی اولیه (initial_predicted_minutes)"
-              symbol="TargetStudyMinutes = Σ(initial_predicted_minutes) , Alignment = f(net7dTotal, avgEducationalScore7d, avgLearningQuality7d)"
-              concept="برنامه از دو مکانیسم ضدتقلب استفاده می‌کند: ۱) اگر کاربر بعد از ثبت اولیه کارت، زمان پیش‌بینی (predicted_minutes) را تغییر دهد، در تمام فرمول‌های تحقق زمان (T) و پایبندی، مقدار اولیه (initial_predicted_minutes) ملاک باقی می‌ماند؛ ۲) هم‌راستایی XP با امتیاز آموزشی (E) و کیفیت (L) بررسی می‌شود تا XP صوری بدون کیفیت شناسایی شود."
-              formulaCode={`// 1. Initial Predicted Minutes Protection (analyticsEngine.ts line 772)
-const predictedStudyMinutes = educationalPlans.reduce(
-  (sum, p) => sum + Math.max(0, Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0)), 0
-);
-// 2. Educational Alignment Check
-if (avgEducationalScore7d >= 70 && (avgLearningQuality7d ?? 7) >= 6.5) -> 'synergistic_growth'`}
-              inputsText={`نمونه حفاظت از پیش‌بینی اولیه در روز یکشنبه ۱۷ آبان (درس ریاضی): initial_predicted_minutes = ۷۵ دقیقه، predicted_minutes ویرایش‌شده = ۹۰ دقیقه، زمان واقعی = ۷۵ دقیقه | میانگین E هفته = ${toPersianDigits(
-                velocityAnalysis.avgEducationalScore7d ?? 0
-              )}٪ | میانگین کیفیت هفته = ${toPersianDigits(
-                velocityAnalysis.avgLearningQuality7d ?? 0
-              )} از ۱۰`}
-              steps={[
-                `بررسی کارت ریاضی یکشنبه ۱۷ آبان: با اینکه predicted_minutes به ۹۰ دقیقه تغییر یافته، در محاسبه هدف مطالعه روز یکشنبه عدد initial_predicted_minutes = ۷۵ دقیقه ملاک قرار گرفته است (۷۵ + ۶۰ + ۴۵ + ۴۵ = ۲۲۵ دقیقه).`,
-                `بررسی هم‌راستایی XP و کیفیت آموزشی در پایان هفته: میانگین امتیاز آموزشی ۷ روز اخیر برابر ${toPersianDigits(
-                  velocityAnalysis.avgEducationalScore7d ?? 0
-                )}٪ (≥ ۷۰٪) و میانگین کیفیت یادگیری برابر ${toPersianDigits(
-                  velocityAnalysis.avgLearningQuality7d ?? 0
-                )} از ۱۰ (≥ ۶.۵) است.`,
-                `نتیجه تشخیص موتور هم‌راستایی: وضعیت «${velocityAnalysis.alignmentTitlePersian}» ثبت می‌شود.`,
-              ]}
+              title="رشد سکه کنار یادگیری"
+              concept="برای تفسیر سرعت، نمرهٔ آموزشی و کیفیت را کنار سکه ببین."
+              formulaCode="net = rewards − penalties"
+              inputsText={'خالص هفت روز ' + fa(v.net7dTotal)}
+              steps={['میانگین آموزش ' + fa(v.avgEducationalScore7d), 'میانگین کیفیت ' + fa(v.avgLearningQuality7d)]}
               finalResult={`وضعیت هم‌راستایی: ${velocityAnalysis.alignmentTitlePersian} | روند کلی هفته: ${velocityAnalysis.trendLabelPersian}`}
               interpretation={velocityAnalysis.alignmentDescriptionPersian}
               tone="emerald"

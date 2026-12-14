@@ -141,9 +141,9 @@ export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
   NAV_ITEMS_BY_ID['other-activities'],
-  NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.guide,
 ];
 

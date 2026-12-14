@@ -1,3 +1,4 @@
+import { localManagerEnabled, loadUserAccount } from '../utils/userAccount';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import type { MartiaIcon3DId, PastelCardTone } from '../config/icons3d.ts';
 import React, { useState, useEffect, useRef } from 'react';
@@ -91,8 +92,6 @@ export type SettingsTabId =
   | 'backup'
   | 'sampleData'
   | 'categories'
-  | 'studyTypes'
-  | 'priorities'
   | 'coefficients'
   | 'github';
 
@@ -196,24 +195,9 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
   },
   {
     id: 'categories',
-    label: 'عنوان فعالیت‌ها',
-    mobileLabel: 'عنوان فعالیت‌ها',
+    label: 'تعاریف', mobileLabel: 'تعاریف',
     icon: ListChecks,
     tone: 'rose', illustration: 'bookmark',
-  },
-  {
-    id: 'studyTypes',
-    label: 'انواع فعالیت درسی',
-    mobileLabel: 'انواع مطالعه',
-    icon: BookOpenCheck,
-    tone: 'sky', illustration: 'study',
-  },
-  {
-    id: 'priorities',
-    label: 'سطوح',
-    mobileLabel: 'سطوح',
-    icon: Award,
-    tone: 'cream', illustration: 'priority',
   },
   {
     id: 'coefficients',
@@ -994,6 +978,7 @@ git push -u origin main`;
     }, 2500);
   };
 
+  const isLocalAdmin = localManagerEnabled() && loadUserAccount()?.userType === 'manager';
   const activeTabMeta =
     activeSubTab === 'github'
       ? GITHUB_ADMIN_TAB_META
@@ -1054,12 +1039,6 @@ git push -u origin main`;
             >
               <IconComp className="w-3.5 h-3.5 shrink-0" />
               <span>{tab.label}</span>
-              {tab.id === 'categories' && (
-                <span className="opacity-80 tabular-nums">({toPersianDigits(categories.length)})</span>
-              )}
-              {tab.id === 'studyTypes' && (
-                <span className="opacity-80 tabular-nums">({toPersianDigits(studyTypes.length)})</span>
-              )}
             </button>
           );
         })}
@@ -1782,7 +1761,7 @@ git push -u origin main`;
       )}
 
       {/* =====================================================================
-          TAB 2: ACTIVITY CATEGORIES (مدیریت عنوان فعالیت‌ها)
+          TAB 2: ACTIVITY CATEGORIES (عنوان فعالیت‌ها)
       ===================================================================== */}
       {activeSubTab === 'categories' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
@@ -1939,16 +1918,8 @@ git push -u origin main`;
       {/* =====================================================================
           TAB 3: STUDY ACTIVITY TYPES (مدیریت انواع فعالیت درسی)
       ===================================================================== */}
-      {activeSubTab === 'studyTypes' && (
+      {activeSubTab === 'categories' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          {!cloudPermissions.canManageWorkspaceSettings && (
-            <div className="m-4 mb-0 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                این بخش مربوط به تنظیمات مدیریتی است و فقط برای نقش «مدیر فضای کاری» فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
-              </span>
-            </div>
-          )}
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               مدیریت انواع فعالیت درسی
@@ -2066,19 +2037,11 @@ git push -u origin main`;
       {/* =====================================================================
           TAB 4: PRIORITIES (مدیریت اولویت‌ها A1 تا C3)
       ===================================================================== */}
-      {activeSubTab === 'priorities' && (
+      {activeSubTab === 'categories' && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-          {!cloudPermissions.canManageWorkspaceSettings && (
-            <div className="m-4 mb-0 rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                این بخش مربوط به تنظیمات مدیریتی است و فقط برای نقش «مدیر فضای کاری» فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
-              </span>
-            </div>
-          )}
           <div className="p-6 border-b border-slate-200 dark:border-slate-800">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              مدیریت ماتریس اولویت‌بندی (A1 تا C3)
+              سطوح اولویت (A1 تا C3)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               ترتیب استاندارد اجرای فعالیت‌ها: A1 ← A2 ← A3 ← B1 ← B2 ← B3 ← C1 ← C2 ← C3. می‌توانید برچسب راهنمای هر اولویت را سفارشی کنید.
@@ -2157,7 +2120,7 @@ git push -u origin main`;
           TECHNICAL ADMIN SECTION: GITHUB PUSH & STANDALONE EXPORT
           (Hidden from public Settings menu; all logic and features preserved)
       ===================================================================== */}
-      {activeSubTab === 'github' && (
+      {isLocalAdmin && activeSubTab === 'github' && (
         <div className="space-y-4">
           <div className="hidden md:flex items-center justify-between gap-3 mp-card rounded-2xl px-4 py-2.5">
             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
@@ -2470,7 +2433,7 @@ git push -u origin main`;
       </div>
 
       {/* Discreet Technical Admin Access for GitHub & Release Export (Hidden from regular menu) */}
-      {activeSubTab !== 'github' && (mobileSubPage === null || activeSubTab === 'general') && (
+      {isLocalAdmin && activeSubTab !== 'github' && (mobileSubPage === null || activeSubTab === 'general') && (
         <div className="flex items-center justify-center sm:justify-end border-t border-slate-200/70 dark:border-slate-800/70 pt-3 mt-4 pb-2">
           <button
             type="button"

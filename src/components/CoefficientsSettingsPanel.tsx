@@ -18,12 +18,11 @@ import {
 } from 'lucide-react';
 import { toPersianDigits } from '../utils/jalali.ts';
 import {
-  COEFFICIENT_GROUPS_META,
+  COEFFICIENT_GROUPS_META, coefficientConflict, weightGroups,
   COEFFICIENT_METADATA_CATALOG,
   DEFAULT_ANALYTICS_COEFFICIENTS,
   getAnalyticsCoefficients,
   saveAnalyticsCoefficients,
-  resetSingleAnalyticsCoefficient,
   resetAllAnalyticsCoefficients,
   validateCoefficientValue,
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT,
@@ -61,7 +60,18 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   const [errorsMap, setErrorsMap] = useState<
     Partial<Record<keyof AnalyticsCoefficientsConfig, string>>
   >({});
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [groups, setGroups] = useState<Set<string>>(() => new Set([COEFFICIENT_GROUPS_META[0].id]));
+  const savingKey = React.useRef<keyof AnalyticsCoefficientsConfig | null>(null);
+  function saveChecked(updates: Partial<AnalyticsCoefficientsConfig>, key?: keyof AnalyticsCoefficientsConfig) {
+    const error = coefficientConflict({ ...getAnalyticsCoefficients(), ...updates });
+    if (error) { showTempBanner('error', error); return false; }
+    savingKey.current = key ?? null;
+    try { saveAnalyticsCoefficients(updates); }
+    catch { showTempBanner('error', 'ذخیره نشد. فضای ذخیره‌سازی مرورگر را بررسی کن.'); return false; }
+    finally { savingKey.current = null; }
+    return true;
+  }
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
   const [confirmResetAllOpen, setConfirmResetAllOpen] = useState<boolean>(false);
   const [statusBanner, setStatusBanner] = useState<{
@@ -88,8 +98,9 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       for (const item of COEFFICIENT_METADATA_CATALOG) {
         nextDrafts[item.key] = String(latest[item.key]);
       }
-      setDraftValues(nextDrafts);
-      setErrorsMap({});
+      const key = savingKey.current;
+      setDraftValues(prev => key ? { ...prev, [key]: nextDrafts[key] } : nextDrafts);
+      setErrorsMap(prev => key ? { ...prev, [key]: undefined } : {});
     };
     window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, syncFromStorage);
     return () => {
@@ -100,6 +111,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
   useEffect(() => {
     if (!highlightedCoeffKey) return;
     setSearchQuery('');
+    const target = COEFFICIENT_METADATA_CATALOG.find(item => item.key === highlightedCoeffKey);
+    if (target) setGroups(prev => new Set(prev).add(target.groupId));
     setExpandedKeys((prev) => {
       const next = new Set(prev);
       next.add(highlightedCoeffKey);
@@ -151,7 +164,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       return;
     }
     const meta = COEFFICIENT_METADATA_CATALOG.find((m) => m.key === key);
-    saveAnalyticsCoefficients({ [key]: validation.numericValue });
+    if (!saveChecked({ [key]: validation.numericValue }, key)) return;
     onCoefficientsUpdated?.();
     showTempBanner(
       'success',
@@ -167,7 +180,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       return;
     }
     const meta = COEFFICIENT_METADATA_CATALOG.find((m) => m.key === key);
-    resetSingleAnalyticsCoefficient(key);
+    if (!saveChecked({ [key]: DEFAULT_ANALYTICS_COEFFICIENTS[key] }, key)) return;
     onCoefficientsUpdated?.();
     showTempBanner(
       'success',
@@ -205,7 +218,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       return;
     }
 
-    saveAnalyticsCoefficients(updates);
+    if (!saveChecked(updates)) return;
     onCoefficientsUpdated?.();
     showTempBanner(
       'success',
@@ -219,12 +232,17 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
       showTempBanner('error', 'تغییر یا بازگردانی ضرایب محاسباتی فقط برای مدیر فضای کاری مجاز است.');
       return;
     }
-    resetAllAnalyticsCoefficients();
+    try { resetAllAnalyticsCoefficients(); }
+    catch {
+      setConfirmResetAllOpen(false);
+      showTempBanner('error', 'بازنشانی نشد. فضای ذخیره‌سازی مرورگر را بررسی کن.');
+      return;
+    }
     setConfirmResetAllOpen(false);
     onCoefficientsUpdated?.();
     showTempBanner(
       'success',
-      'تمامی ۴۱ ضریب و آستانه محاسباتی به مقادیر استاندارد اولیه بازگردانی شدند.'
+      'تمامی ۴۲ ضریب و آستانه محاسباتی به مقادیر استاندارد اولیه بازگردانی شدند.'
     );
   };
 
@@ -245,11 +263,16 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         item.titleFa.toLowerCase().includes(q) ||
         item.symbol.toLowerCase().includes(q) ||
         item.descriptionFa.toLowerCase().includes(q) ||
+        item.rationaleFa.includes(q) || item.impactExplanationFa.includes(q) ||
         item.relatedMetrics.some((r) => r.toLowerCase().includes(q)) ||
         item.usedInFormulas.some((f) => f.toLowerCase().includes(q))
       );
     });
   }, [searchQuery]);
+
+  useEffect(() => {
+    if (searchQuery.trim()) setGroups(new Set(filteredItems.map(item => item.groupId)));
+  }, [filteredItems, searchQuery]);
 
   const modifiedCount = useMemo(() => {
     return COEFFICIENT_METADATA_CATALOG.filter(
@@ -389,7 +412,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
             </div>
 
             <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              با تأیید این گزینه، تمامی ۴۱ ضریب و آستانه محاسباتی به مقادیر پیش‌فرض استاندارد سامانه بازگردانده می‌شوند و تمام شاخص‌ها بر اساس مقادیر استاندارد بازمحاسبه خواهند شد.
+              با تأیید این گزینه، تمامی ۴۲ ضریب و آستانه محاسباتی به مقادیر پیش‌فرض استاندارد سامانه بازگردانده می‌شوند و تمام شاخص‌ها بر اساس مقادیر استاندارد بازمحاسبه خواهند شد.
             </p>
 
             <div className="flex items-center justify-end gap-2.5 pt-2">
@@ -435,18 +458,27 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
         </div>
       </div>
 
-      {/* Grouped Coefficients Cards */}
+      <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">اعداد اولیه پیشنهاد طراحی‌اند و برای همهٔ دانش‌آموزان معیار قطعی نیستند. سهم هر وزن از تقسیم آن بر جمع وزن‌های دارای داده به دست می‌آید. برای مقایسهٔ دو هفته، هر دو را با تنظیم یکسان ببین.</p>
+      {!filteredItems.length && <p className="py-4 text-center text-sm">ضریبی با این عبارت پیدا نشد.</p>}
       {COEFFICIENT_GROUPS_META.map((group) => {
         const groupItems = filteredItems.filter((item) => item.groupId === group.id);
         if (groupItems.length === 0) return null;
-
+        const open = groups.has(group.id);
         return (
           <div
             key={group.id}
             className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
           >
             {/* Group Header */}
-            <div className="px-5 py-4 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <button type="button" aria-expanded={open} onClick={() => {
+              setGroups(prev => {
+                const next = new Set(prev);
+                if (open) next.delete(group.id);
+                else next.add(group.id);
+                return next;
+              });
+            }} className="w-full text-right px-4 py-4 bg-slate-50 dark:bg-slate-800 flex items-center gap-3">
+              <ChevronDown className={open ? 'rotate-180 shrink-0' : 'shrink-0'} size={18}/>
               <div>
                 <h4 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                   {toPersianDigits(group.titleFa)}
@@ -458,10 +490,10 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
               <span className="self-start sm:self-center px-2.5 py-1 rounded-xl bg-indigo-100/80 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-200 text-xs font-extrabold shrink-0">
                 {toPersianDigits(groupItems.length)} ضریب
               </span>
-            </div>
+            </button>
 
             {/* Coefficients List in this Group */}
-            <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
+            {open && <div className="divide-y divide-slate-200 dark:divide-slate-800">
               {groupItems.map((item) => {
                 const currentSaved = savedConfig[item.key];
                 const draftStr = draftValues[item.key] ?? String(currentSaved);
@@ -512,40 +544,18 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                           {toPersianDigits(item.descriptionFa)}
                         </p>
 
-                        {/* Always-visible Related Metrics Pills */}
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 ml-1">
-                            ارتباط با:
-                          </span>
-                          {item.relatedMetrics.map((rel, rIdx) => (
-                            <span
-                              key={rIdx}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200/70 dark:border-indigo-800/70 text-[11px] font-bold text-indigo-800 dark:text-indigo-200"
-                            >
-                              <GitBranch className="w-3 h-3 text-indigo-500 shrink-0" />
-                              <span>{toPersianDigits(rel)}</span>
-                            </span>
-                          ))}
-                        </div>
-
-                        {/* Smart Cross-Links to Detailed Definitions & Comprehensive Table */}
-                        {(onNavigateToDefinition || onNavigateToTableRow) && (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
-                            {onNavigateToDefinition &&
-                              item.relatedDefinitionIds?.map((defLink) => (
-                                <button
-                                  key={defLink.id}
-                                  type="button"
-                                  onClick={() => onNavigateToDefinition(defLink.id)}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-indigo-100/90 hover:bg-indigo-200/80 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 text-indigo-800 dark:text-indigo-200 border border-indigo-300/80 dark:border-indigo-800 text-[11px] font-extrabold transition-colors duration-150 cursor-pointer"
-                                  title="مشاهده توضیح کامل و مثال‌های این شاخص در منوی راهنما ← تب تعاریف"
-                                >
-                                  <BookOpen className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                                  <span>مشاهده در تعاریف: {toPersianDigits(defLink.labelFa)}</span>
-                                  <ArrowLeft className="w-3 h-3 shrink-0" />
-                                </button>
-                              ))}
-
+                      <p className="text-xs leading-6"><b>منطق مقدار اولیه · </b>{item.rationaleFa}</p>
+                      {weightGroups.filter(keys => keys.includes(item.key)).map(keys => {
+                        const total = keys.reduce((sum, key) => sum + savedConfig[key], 0);
+                        return <p key={item.key} className="text-xs font-bold text-teal-700 dark:text-teal-300">سهم فعلی با دادهٔ کامل {toPersianDigits(Math.round(currentSaved * 1000 / total) / 10)}٪</p>;
+                      })}
+                      <div className="grid sm:grid-cols-2 gap-3 text-xs leading-6 rounded-xl bg-slate-50 dark:bg-slate-800 p-3">
+                        <div><b>ارتباط با</b><ul className="divide-y divide-slate-400/20">{item.relatedMetrics.map(rel => <li className="py-1" key={rel}>{rel}</li>)}</ul></div>
+                        <div><b>مشاهده در تعاریف</b><ul className="divide-y divide-slate-400/20">
+                          {item.relatedDefinitionIds.map(link => <li key={link.id}><button type="button" className="text-right py-1 text-indigo-700 dark:text-indigo-300 hover:underline" onClick={() => onNavigateToDefinition?.(link.id)}>{link.labelFa}</button></li>)}
+                        </ul></div>
+                      </div>
+                      <div>
                             {onNavigateToTableRow && (
                               <button
                                 type="button"
@@ -559,12 +569,11 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                               </button>
                             )}
                           </div>
-                        )}
 
                         {/* Expandable Formula & Impact Details */}
                         <button
                           type="button"
-                          onClick={() => toggleDetails(item.key)}
+                          aria-expanded={isExpanded} onClick={() => toggleDetails(item.key)}
                           className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline pt-1 cursor-pointer"
                         >
                           <Info className="w-3.5 h-3.5" />
@@ -588,9 +597,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                                 <span className="font-extrabold text-slate-800 dark:text-slate-200">
                                   فرمول‌های استفاده‌کننده:{' '}
                                 </span>
-                                <span className="font-mono text-indigo-700 dark:text-indigo-300 font-bold">
-                                  {toPersianDigits(item.usedInFormulas.join(' | '))}
-                                </span>
+                                  {item.usedInFormulas.map(formula => <code key={formula} dir="ltr" className="block text-left text-indigo-700 dark:text-indigo-300 [overflow-wrap:anywhere]">{formula}</code>)}
                               </div>
                             </div>
                             <div className="flex items-start gap-2">
@@ -639,8 +646,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                         </div>
 
                         {/* Input + Save + Reset Row */}
-                        <div className="flex items-center gap-2">
-                          <div className="relative flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="relative min-w-0 flex-1">
                             <input
                               type="number"
                               step={item.step}
@@ -699,7 +706,7 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
                   </div>
                 );
               })}
-            </div>
+            </div>}
           </div>
         );
       })}

@@ -1,4 +1,4 @@
-import { safeGetItem, safeSetItem, safeRemoveItem } from './safeStorage.ts';
+import { safeGetItem, safeSetItem } from './safeStorage.ts';
 
 export const STUDENT_PROFILE_STORAGE_KEY = 'martia_student_profile_v1';
 export const STUDENT_PROFILE_EVENT_NAME = 'martia:student-profile-updated';
@@ -156,13 +156,34 @@ export function getDefaultStudentProfile(): StudentProfile {
   };
 }
 
+// Scope personal details separately from the shared study records.
+function profileOwner(): { key: string; name?: string; grade?: string; school?: string } {
+  try {
+    const account = JSON.parse(safeGetItem('martia_user_account_v1') || 'null');
+    if (account?.accountId) return {
+      key: STUDENT_PROFILE_STORAGE_KEY + ':' + account.accountId + ':' + (account.userType || 'student'),
+      name: account.fullName?.trim(), grade: account.gradeLevel, school: account.schoolName
+    };
+  } catch { /* legacy installation */ }
+  return { key: STUDENT_PROFILE_STORAGE_KEY };
+}
+
 export function loadStudentProfile(): StudentProfile {
+  const owner = profileOwner();
   const defaults = getDefaultStudentProfile();
-  const raw = safeGetItem(STUDENT_PROFILE_STORAGE_KEY);
+  if (owner.name) {
+    defaults.fullName = owner.name;
+    defaults.gradeLevel = owner.grade || defaults.gradeLevel;
+    defaults.schoolName = owner.school || '';
+  }
+  const scoped = safeGetItem(owner.key);
+  const raw = scoped || safeGetItem(STUDENT_PROFILE_STORAGE_KEY);
   if (!raw) return defaults;
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return defaults;
+    if (!scoped && owner.name && parsed.fullName !== owner.name) return defaults;
+    if (owner.name) parsed.fullName = owner.name;
     const validPreset = AVATAR_PRESET_OPTIONS.some((p) => p.id === parsed.avatarPresetId)
       ? parsed.avatarPresetId
       : defaults.avatarPresetId;
@@ -216,7 +237,7 @@ export function saveStudentProfile(profile: StudentProfile): StudentProfile {
     updatedAt: new Date().toISOString(),
   };
 
-  safeSetItem(STUDENT_PROFILE_STORAGE_KEY, JSON.stringify(sanitized));
+  safeSetItem(profileOwner().key, JSON.stringify(sanitized));
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(STUDENT_PROFILE_EVENT_NAME, { detail: sanitized }));
   }
@@ -224,8 +245,10 @@ export function saveStudentProfile(profile: StudentProfile): StudentProfile {
 }
 
 export function resetStudentProfile(): StudentProfile {
-  safeRemoveItem(STUDENT_PROFILE_STORAGE_KEY);
+  const owner = profileOwner();
   const fresh = getDefaultStudentProfile();
+  if (owner.name) fresh.fullName = owner.name;
+  safeSetItem(owner.key, JSON.stringify(fresh));
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(STUDENT_PROFILE_EVENT_NAME, { detail: fresh }));
   }
