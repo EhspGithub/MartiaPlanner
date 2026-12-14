@@ -381,7 +381,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    rationaleFa: '۵ واحد مبناست تا یک کار کامل دو برابر کار ناقص پاداش بگیرد.',
+    rationaleFa: 'پاداش پایان کار کمک می‌کند کارهای باز را ببندی. در درس، تنها با ثبت دقیقه یا تمرین مثبت پرداخت می‌شود. فعالیت محدود پاداش ندارد.',
     impactExplanationFa: 'افزایش یا کاهش، سکهٔ هر کار کامل و سرعت عبور از سطح را به همان سمت تغییر می‌دهد.',
   },
   {
@@ -407,7 +407,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    rationaleFa: '۲٫۵ نصف پاداش کامل است تا تلاش ناقص هم دیده شود.',
+    rationaleFa: 'برای دیده شدن پیشرفت جزئی، کار ناقص هم سهم دارد. این مقدار تعداد سکه است و از سهم کار ناقص در محاسبهٔ تحقق برنامه (CR) جداست.',
     impactExplanationFa: 'افزایش، فاصله با کار کامل را کم می‌کند. کاهش، تمام کردن کار را ارزشمندتر می‌کند.',
   },
   {
@@ -434,7 +434,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    rationaleFa: '۵۰ دقیقه یک سکه می‌دهد تا زمان به‌تنهایی غالب نشود.',
+    rationaleFa: 'به ازای این تعداد دقیقه یک سکه می‌گیری. بخش کسری هم حساب می‌شود تا جلسه‌های کوتاه سهم داشته باشند.',
     impactExplanationFa: 'مقسوم‌علیه بزرگ‌تر سکهٔ کمتری می‌دهد. با نصف شدن آن، پاداش زمانی دو برابر می‌شود.',
   },
   {
@@ -461,7 +461,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    rationaleFa: '۰٫۲ یعنی هر پنج تمرین یک سکه.',
+    rationaleFa: 'برای تشویق تمرین فعال، هر تمرین ثبت‌شده به این اندازه سکه دارد. کاهش ضریب، سهم تعداد را در برابر زمان و کیفیت کم می‌کند.',
     impactExplanationFa: 'افزایش، تعداد تمرین را پررنگ‌تر می‌کند. صفر پاداش تعداد را حذف می‌کند. درستی پاسخ جداگانه سنجیده نمی‌شود.',
   },
   {
@@ -489,7 +489,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-3-learning-quality-l', labelFa: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)', codeBadge: 'L / Q_w' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
-    rationaleFa: '۰٫۲ یعنی کیفیت ۱۰ حداکثر دو سکه برای هر جلسه دارد.',
+    rationaleFa: 'این ضریب در مجموع نمرات کیفیت جلسه‌های دارای زمان ضرب می‌شود تا توجه به یادگیری هم پاداش بگیرد. برخلاف کیفیت وزنی (Q_w)، طول جلسه وزن نمره نیست.',
     impactExplanationFa: 'افزایش یا کاهش مستقیماً پاداش کیفیت جلسه را تغییر می‌دهد. تعداد جلسه‌ها هم مؤثر است.',
   },
   {
@@ -513,7 +513,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی درس', codeBadge: 'Subject XP' },
       { id: 'metric-19-subject-net-xp-and-continuity-status', labelFa: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار درس', codeBadge: 'XP_subj,net' },
     ],
-    rationaleFa: 'یک سکه پاداش کوچک تداوم است.',
+    rationaleFa: 'برای تشویق مرور در چند روز، هر درس با زمان یا تمرین مثبت روزی یک بار این پاداش را پیش از اعمال عمق می‌گیرد. در حساب کل سکه‌ای اضافه نمی‌شود.',
     impactExplanationFa: 'افزایش، مطالعه در روزهای جدا را بیشتر تشویق می‌کند. کاهش، تفاوت با یک روز فشرده را کم می‌کند.',
   },
 

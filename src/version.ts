@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.41.0';
+export const APP_VERSION = '1.42.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.42.0',
+    tag: 'v1.42.0',
+    title: 'نقشهٔ تعاملی شاخص‌ها و راهنمای امتیازدهی',
+    changes: [
+      'افزودن نقشهٔ تعاملی روابط شاخص‌ها با نمایش ضرایب فعلی، بزرگ‌نمایی و مرور مسیرها',
+      'بازنویسی راهنمای ۱۹ شاخص و توضیح پاداش‌ها، وقفه‌ها و عمق یادگیری',
+      'اصلاح نمایش میانگین هفتگی، اختلاف زمان، پیش‌بینی اولیه و داده‌های ناموجود در محاسبات نمونه',
+      'افزودن آزمون‌های تغییر ضرایب و زنجیرهٔ وقفه بدون تغییر منطق امتیازدهی',
+    ],
+  },
   {
     version: '1.41.0',
     tag: 'v1.41.0',

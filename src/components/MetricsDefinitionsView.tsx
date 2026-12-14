@@ -1,3 +1,4 @@
+import { MetricMap, PenaltyRule } from './MetricMap';
 import React, { useState, useMemo, useEffect } from 'react';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import {
@@ -87,8 +88,8 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     categoryTone: 'indigo',
     title: '۱. شاخص تحقق زمان مطالعه (T)',
     shortSummary: 'چقدر از زمان برنامه‌ات را خواندی؟',
-    formula: 'زمان واقعی ÷ زمان هدف × ۱۰۰، حداکثر ۱۰۰',
-    meaning: 'در امتیاز آموزشی روز و درس اثر دارد. اگر مدام پایین است، یک هدف کوتاه‌تر و شدنی انتخاب کن.',
+    formula: 'زمان واقعی ÷ زمان هدف × ۱۰۰، حداکثر ۱۰۰.',
+    meaning: 'دو ساعت از سه ساعت یعنی ۶۷٪. این نسبت نشان می‌دهد هدف زمانی چقدر شدنی بوده است. زمان اضافه نمره را بالاتر از صد نمی‌برد. برای بهبود امتیاز آموزشی روز (E) یا درس (E_s) تمرین و کیفیت را هم ببین.',
   },
   {
     id: 'metric-2-exercises-q',
@@ -97,8 +98,8 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     categoryTone: 'indigo',
     title: '۲. شاخص تحقق تست و تمرین (Q)',
     shortSummary: 'چند درصد تمرین‌های هدف را انجام دادی؟',
-    formula: 'تعداد انجام‌شده ÷ هدف × ۱۰۰، حداکثر ۱۰۰',
-    meaning: 'در امتیاز آموزشی اثر دارد. تعداد پاسخ درست را جدا بررسی کن. بدون هدف، وزن تمرین حذف می‌شود.',
+    formula: 'تعداد انجام‌شده ÷ هدف × ۱۰۰، حداکثر ۱۰۰. بدون هدف، وزن تمرین حذف می‌شود.',
+    meaning: 'تمرین فرصت بازیابی آموخته‌هاست. اگر تحقق زمان (T) بالا و تحقق تمرین (Q) پایین است، بخشی از جلسه را به حل مستقل اختصاص بده. در امتیاز آموزشی (E) حجم تمرین سنجیده می‌شود. دقت پاسخ‌ها را جدا بررسی کن.',
   },
   {
     id: 'metric-3-learning-quality-l',
@@ -108,7 +109,7 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)',
     shortSummary: 'به یادگیری‌ات در جلسه‌ها چه نمره‌ای دادی؟',
     formula: 'جمع حاصل‌ضرب کیفیت در زمان ÷ مجموع زمان جلسه‌های دارای نمره. برای L نتیجه در ۱۰ ضرب و گرد می‌شود.',
-    meaning: 'جلسهٔ طولانی‌تر اثر بیشتری روی E و عمق درس دارد. این نمره خودارزیابی است. با چند سؤال تازه آن را بررسی کن.',
+    meaning: 'کیفیت وزنی (Q_w) برداشت تو از یادگیری را متناسب با طول جلسه نشان می‌دهد. ۳۰ دقیقه با نمرهٔ ۸ و ۹۰ دقیقه با نمرهٔ ۴ میانگین ۵ و امتیاز کیفیت (L) برابر ۵۰ می‌دهد. شمار تست این تفاوت را نشان نمی‌دهد. این خودارزیابی در امتیاز آموزشی (E) و برآورد تسلط (Mastery) اثر دارد. فردا با چند سؤال تازه آن را محک بزن.',
   },
   {
     id: 'metric-4-educational-score-e',
@@ -118,7 +119,7 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۴. امتیاز مستقیم آموزشی (E)',
     shortSummary: 'زمان، تمرین و کیفیت کنار هم چطور بوده‌اند؟',
     formula: 'جمع نمره‌های وزن‌دار T، Q و L ÷ مجموع وزن‌های دارای داده',
-    meaning: 'E روز در DS و E درس در برآورد تسلط به کار می‌رود. برای بهبود، مؤلفهٔ ضعیف‌تر را پیدا کن. بدون دادهٔ معتبر نمره خالی می‌ماند.',
+    meaning: 'زمان (T) فرصت یادگیری، تمرین (Q) میزان تمرین عملی و کیفیت (L) برداشت تو از نتیجه را نشان می‌دهد. وزن‌ها اهمیت نسبی هر بخش را تعیین می‌کنند. با زمان کامل و تمرین کم، حل مسئله می‌تواند مفیدتر از طولانی‌تر کردن مطالعه باشد. امتیاز روز در نمرهٔ نهایی (DS) و همین ترکیب برای هر درس (E_s) در برآورد تسلط (Mastery) اثر دارد.',
   },
   {
     id: 'metric-5-restricted-control-c',
@@ -128,7 +129,7 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۵. شاخص کنترل فعالیت‌های محدودشونده / سرگرمی (C)',
     shortSummary: 'زمان سرگرمی را چقدر در حد برنامه نگه داشتی؟',
     formula: 'تا سقف مجاز ۱۰۰، بالاتر از آن سقف ÷ مصرف × ۱۰۰. میانگین با وزن زمان و ضریب فعالیت محاسبه می‌شود.',
-    meaning: 'در DS اثر دارد. اگر افت کرد، زمان مصرف هر سرگرمی را با سقف خودش مقایسه کن.',
+    meaning: 'این شاخص پایبندی به حد انتخابی خودت را می‌سنجد. ۴۵ دقیقه بازی با سقف ۳۰ دقیقه برای آن فعالیت حدود ۶۷ می‌گیرد. اگر نمرهٔ روز (DS) افت کرد و امتیاز آموزشی (E) ثابت ماند، اول سرگرمی‌های با وزن بیشتر را بررسی کن.',
   },
   {
     id: 'metric-6-final-daily-score-ds',
@@ -138,17 +139,17 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۶. امتیاز نهایی روز (DS)',
     shortSummary: 'مطالعه و کنترل سرگرمی در کنار هم چطور بوده‌اند؟',
     formula: 'میانگین وزنی E و C. در نبود C همان E و در نبود E بدون نمره است.',
-    meaning: 'برای مقایسهٔ روزهاست. برای پیدا کردن علت افت، E و C را جدا ببین. سکهٔ XP حساب جداگانه‌ای دارد.',
+    meaning: 'دو نفر هر دو چهار ساعت خوانده‌اند. اولی تمرین‌ها را کامل کرده، کیفیت بالایی گزارش داده و در محدودهٔ سرگرمی مانده است. دومی تمرین کمی داشته و از سقف بازی گذشته است. ترکیب امتیاز آموزشی (E) و کنترل سرگرمی (C) این تفاوت را آشکار می‌کند. برای اصلاح فردا هر بخش را جدا ببین. استمرار را با مقایسهٔ چند روز بسنج، چون در نمرهٔ یک روز وزن مستقلی ندارد.',
   },
   {
     id: 'metric-7-daily-time-budget',
     codeBadge: 'Budget',
     categoryBadge: 'ظرف زمانی و توازن',
     categoryTone: 'emerald',
-    title: '۷. ظرف زمانی روز و سهم‌بندی فعالیت‌ها',
+    title: '۷. ظرف زمانی روز و سهم‌بندی فعالیت‌ها (B_day)',
     shortSummary: 'زمان در دسترس روزت چطور تقسیم شد؟',
     formula: 'زمان واقعی هر گروه ÷ ظرفیت روز × ۱۰۰',
-    meaning: 'برای برنامهٔ فردا به گروهی نگاه کن که بیشتر از بودجه‌اش زمان برد. سهم مطالعه با تحقق هدف زمانی فرق دارد.',
+    meaning: 'ظرفیت روز (B_day) کمک می‌کند بین کمبود وقت و هدف سنگین فرق بگذاری. دو ساعت مطالعه از چهار ساعت آزاد یعنی نصف ظرفیت، حتی اگر هدف زمانی (T) کاملاً محقق شده باشد. برای استراحت هم وقت کنار بگذار.',
   },
   {
     id: 'metric-8-plan-adherence-variance',
@@ -158,27 +159,27 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۸. شاخص انطباق برنامه‌ریزی و انحراف زمانی (Variance)',
     shortSummary: 'کدام کار بیشتر از پیش‌بینی طول کشید؟',
     formula: 'زمان واقعی منهای پیش‌بینی. نسبت زمان واقعی به پیش‌بینی می‌تواند از ۱۰۰٪ بگذرد.',
-    meaning: 'عدد مثبت یعنی وقت بیشتری لازم داشتی. برای برنامهٔ بعدی زمان واقع‌بینانه‌تری در نظر بگیر.',
+    meaning: 'انحراف مثبت تکراری می‌تواند نشانهٔ کم‌برآورد کردن زمان باشد. برای جریمه، نسبت زمانی (TR) حداکثر یک است و با نسبت تکمیل کارها (CR) تحقق روز (F_d) را می‌سازد. پس طولانی شدن یک کار لزوماً کارهای عقب‌افتاده را جبران نمی‌کند.',
   },
   {
     id: 'metric-9-period-aggregation',
     codeBadge: 'Period',
     categoryBadge: 'گزارش‌های بازه‌ای و روند',
     categoryTone: 'purple',
-    title: '۹. شاخص‌های تجمیعی و مقایسه‌ای بازه‌ای (هفتگی، ماهانه و دلخواه)',
+    title: '۹. شاخص‌های تجمیعی و مقایسه‌ای بازه‌ای (هفتگی، ماهانه و دلخواه) (S_period)',
     shortSummary: 'در بازهٔ انتخابی چه تغییری کرده‌ای؟',
     formula: 'زمان و تمرین جمع می‌شوند. میانگین نمرهٔ روز فقط روزهای دارای نمره را در بر می‌گیرد.',
-    meaning: 'بازه‌های هم‌اندازه با تعداد روز ثبت مشابه را مقایسه کن. نبود داده نشانهٔ افت نیست.',
+    meaning: 'میانگین امتیاز روز (DS) در بازه (S_period) اثر نوسان یک روز را کمتر می‌کند. هر روز معتبر یک رأی دارد، ولی در کیفیت وزنی (Q_w) هر دقیقهٔ نمره‌دار سهم دارد. بازه‌های هم‌اندازه با تعداد روز ثبت مشابه را مقایسه کن.',
   },
   {
     id: 'metric-10-subject-share-comparison',
     codeBadge: 'Share %',
     categoryBadge: 'گزارش‌های بازه‌ای و روند',
     categoryTone: 'purple',
-    title: '۱۰. سهم درس از کل مطالعه و شاخص‌های مقایسه بین دروس',
+    title: '۱۰. سهم درس از کل مطالعه و شاخص‌های مقایسه بین دروس (Share)',
     shortSummary: 'کدام درس بیشتر وقت گرفته؟',
     formula: 'زمان درس ÷ کل زمان مطالعهٔ بازه × ۱۰۰',
-    meaning: 'کنار سهم زمان، کیفیت و تعداد تمرین را ببین. سهم بیشتر لزوماً نشانهٔ تسلط بیشتر نیست.',
+    meaning: 'سهم زمان (Share) اولویت عملی درس را نشان می‌دهد. با افزایش زمان درس‌های دیگر سهم ریاضی ممکن است کم شود حتی اگر زمانش ثابت بماند. پیش از تغییر ساعت‌ها امتیاز آموزشی درس (E_s) را هم ببین.',
   },
   {
     id: 'metric-11-positive-xp-formula',
@@ -188,17 +189,17 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)',
     shortSummary: 'برای تلاش امروز چند سکه گرفتی؟',
     formula: 'پاداش کارهای کامل و ناقص مجاز + پاداش زمان، تمرین و کیفیت مطالعه',
-    meaning: 'به موجودی کل اضافه می‌شود. سرگرمی محدود پاداش تکمیل ندارد. برای بررسی یادگیری، کیفیت و پاسخ‌ها را هم ببین.',
+    meaning: 'امتیاز تجربه (XP) تلاش‌های کوچک را بلافاصله قابل مشاهده می‌کند تا بازگشت به برنامه به عادت تبدیل شود. کار کامل یا ناقص به‌جز سرگرمی محدود پاداش دارد. برای کار درسی باید زمان یا تمرین ثبت شود. دقایق، تعداد تمرین و مجموع نمره‌های کیفیت جلسه‌های زمان‌دار هم سکه می‌آورند. پاداش روز فعال فقط به حساب درس می‌رود. اگر سکه بیشتر شد ولی امتیاز آموزشی (E) یا نمرهٔ روز (DS) افت کرد، کیفیت و هدف‌ها را بررسی کن. XP معیار تسلط نیست.',
   },
   {
     id: 'metric-12-negative-xp-penalty-demotion',
     codeBadge: '-XP / Penalty',
     categoryBadge: 'سیستم XP و سطح‌بندی ۳۹ مرحله‌ای',
     categoryTone: 'amber',
-    title: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله',
+    title: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله (P_d)',
     shortSummary: 'کدام برنامهٔ درسی عقب افتاده؟',
     formula: 'جریمهٔ روز = پایه × ضریب تکرار × سهم انجام‌نشده',
-    meaning: 'فقط روز برنامه‌دارِ گذشته که مؤثر نبوده جریمه دارد. تحقق برنامه یا حد زمان همراه با فعالیت و شرط کیفیت می‌تواند جلوی کسر را بگیرد.',
+    meaning: 'هدف، بازخورد دربارهٔ تعهدهای انجام‌نشده است. امروز و آینده جریمه ندارند. روز بدون برنامهٔ درسی زنجیره را ثابت نگه می‌دارد. از اولین روز برنامه‌دار گذشته با فعالیت ناکافی وقفه شمرده می‌شود، حتی اگر بخشی از کار انجام شده باشد. روز مؤثر زنجیره را صفر می‌کند. با تکرار، ضریب (r_d) تا سقف بالا می‌رود. کسر محدود به موجودی است. پله ممکن است پایین بیاید ولی در پلهٔ اول بدهی ایجاد نمی‌شود.',
   },
   {
     id: 'metric-13-global-39-stages',
@@ -208,27 +209,27 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۱۳. سیستم سطح‌بندی کل ۱۳ سطحی و ۳۹ مرحله‌ای (Global Level)',
     shortSummary: 'تا پلهٔ بعد چقدر فاصله داری؟',
     formula: '۱۳ سطح با سه پله در هر سطح. پیشرفت از فاصلهٔ موجودی تا مرزهای پله به دست می‌آید.',
-    meaning: 'هر پله بازهٔ خودش را دارد. برای مقایسهٔ هفته‌ها تغییر سکه را ببین.',
+    meaning: 'پله‌ها پیشرفت تدریجی را قابل مشاهده می‌کنند. موجودی خالص (XP_net) جای تو را بین آستانه‌های کل تعیین می‌کند. با عبور از مرز، درصد پلهٔ تازه از ابتدا محاسبه می‌شود. برای هدف کوتاه‌مدت سکهٔ باقی‌مانده را ببین.',
   },
   {
     id: 'metric-14-subject-xp-continuity',
     codeBadge: 'Subject XP',
     categoryBadge: 'سیستم XP و سطح‌بندی ۳۹ مرحله‌ای',
     categoryTone: 'indigo',
-    title: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی اختصاصی هر درس',
+    title: '۱۴. سیستم XP، ضریب عمق یادگیری و پیوستگی اختصاصی هر درس (M-Depth)',
     shortSummary: 'تلاش در یک درس چقدر به پیشرفت آن کمک کرده؟',
     formula: 'عمق = پایه + شیب × برآورد تسلط. تسلط از کیفیت، امتیاز آموزشی درس، تکمیل و استمرار ساخته می‌شود.',
-    meaning: 'عمق روی سکهٔ درس اثر دارد. در نبود کیفیت، مدل برای سهم کیفیت ۰٫۵۵ و در نبود E برای سهم آموزش ۰٫۵ در نظر می‌گیرد. این تقریب را با تمرین مستقل بسنج.',
+    meaning: 'برآورد تسلط درس (Mastery، Estimated Subject Mastery) کیفیت، امتیاز آموزشی درس (E_s)، تکمیل و استمرار را ترکیب می‌کند. ضریب عمق این برآورد را به ضریب پاداش روزهای درس تبدیل می‌کند. دو ساعت مطالعه در چند روز با تمرین کامل و کیفیت بالا می‌تواند از دو ساعت مطالعهٔ یک‌باره با تمرین ناقص ضریب بیشتری بگیرد. از این تفاوت برای انتخاب درس نیازمند مرور استفاده کن و تسلط بر مبحث را با آزمون مستقل بسنج.',
   },
   {
     id: 'metric-15-xp-daily-velocity',
     codeBadge: 'Velocity',
     categoryBadge: 'گزارش‌های بازه‌ای و روند',
     categoryTone: 'purple',
-    title: '۱۵. سرعت روزانه کسب XP (۷، ۱۴ و ۳۰ روزه)',
+    title: '۱۵. سرعت روزانه کسب XP (۷، ۱۴ و ۳۰ روزه) (Rate)',
     shortSummary: 'به طور متوسط روزی چند سکه می‌گیری؟',
     formula: 'سرعت تقویمی = خالص غیرمنفی هفته ÷ ۷. سرعت مؤثر، میانگین تقویمی، روزهای مسئولیت و میانگین بدون دو مقدار انتهایی را ترکیب می‌کند.',
-    meaning: 'سرعت مؤثر در تخمین پلهٔ بعد به کار می‌رود. یک روز پُرسکه را به کل هفته تعمیم نده.',
+    meaning: 'سرعت تقویمی (Rate) روزهای خالی را هم حساب می‌کند. سرعت مؤثر برای کاهش اثر جهش‌ها در یکی از اجزا کمترین و بیشترین مقدار روزانه را کنار می‌گذارد. هفته و ماه را مقایسه کن تا پایداری آهنگ اخیر را بسنجی.',
   },
   {
     id: 'metric-16-xp-weekly-trend-alignment',
@@ -238,37 +239,37 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     title: '۱۶. روند سرعت پیشرفت هفتگی و هم‌سنجی XP با رشد واقعی تحصیلی (E)',
     shortSummary: 'آیا هم‌زمان با رشد سکه، کیفیت هم بهتر شده؟',
     formula: 'روند سکهٔ هفت روز اخیر با هفت روز قبل مقایسه می‌شود و کنار اطلاعات مطالعه تفسیر می‌شود.',
-    meaning: 'اگر سکه بیشتر و کیفیت کمتر شده، یک فصل را بدون کمک کتاب مرور کن. این پیام برای بازخورد است.',
+    meaning: 'روند (Trend) تغییر سرعت قابل مقایسه را نشان می‌دهد. رشد سکه همراه افت امتیاز آموزشی (E) می‌تواند از زیاد شدن کارهای آسان باشد. قبل از افزودن زمان، کیفیت را بررسی کن. با سابقهٔ ناکافی درصد رشد نداریم.',
   },
   {
     id: 'metric-17-next-level-prediction',
     codeBadge: 'ETA',
     categoryBadge: 'گزارش‌های بازه‌ای و روند',
     categoryTone: 'purple',
-    title: '۱۷. پیش‌بینی هوشمند زمان صعود به سطح / پله بعد',
+    title: '۱۷. پیش‌بینی هوشمند زمان صعود به سطح / پله بعد (ETA)',
     shortSummary: 'با همین آهنگ چه زمانی به پلهٔ بعد می‌رسی؟',
     formula: 'سکهٔ مانده ÷ بیشترین مقدار بین سرعت مؤثر هفته، میانگین ۱۴ روز و ۷۵٪ سکهٔ امروز، گرد به بالا',
-    meaning: 'این برآورد می‌تواند خوش‌بینانه باشد. بدون سرعت مثبت، تاریخ قابل اتکا نداریم.',
+    meaning: 'زمان تخمینی (ETA) برای هدف‌گذاری کوتاه‌مدت است. چون سریع‌ترین آهنگ را می‌گیرد، یک روز پربار می‌تواند پیش‌بینی را خوش‌بینانه کند. زیر ۱٫۵ سکه در روز تخمین نداریم و در آخرین پله زمان باقی‌مانده صفر است.',
   },
   {
     id: 'metric-18-net-global-level-balance',
-    title: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی امتیاز تجربه',
+    title: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی امتیاز تجربه (XP_net)',
     codeBadge: 'XP_net = XP_gross - XP_penalty',
     categoryBadge: 'سطح‌بندی و تراز کل XP',
     categoryTone: 'emerald',
     shortSummary: 'بعد از جریمه‌ها چقدر سکه داری؟',
     formula: 'موجودی هر روز از موجودی قبلی به‌علاوهٔ پاداش و منهای جریمه، با حداقل صفر به دست می‌آید.',
-    meaning: 'موجودی سطح کل را تعیین می‌کند. برای علت تغییر، ریز پاداش و جریمه را ببین.',
+    meaning: 'ناخالص (XP_gross) همهٔ پاداش‌ها را نشان می‌دهد. خالص (XP_net) پس از کسرهای واقعی جایگاه کل را تعیین می‌کند. اگر تلاش زیاد بود و پله ثابت ماند، وقفه‌ها و فاصله تا مرز بعدی را بررسی کن.',
   },
   {
     id: 'metric-19-subject-net-xp-and-continuity-status',
-    title: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار هر درس',
+    title: '۱۹. تراز XP اختصاصی و وضعیت چهارگانه استمرار هر درس (XP_subj,net)',
     codeBadge: 'XP_subj,net & Continuity_Status',
     categoryBadge: 'گزارش تحلیلی و سطح دروس',
     categoryTone: 'purple',
     shortSummary: 'کدام درس به مرور نیاز دارد؟',
     formula: 'سکهٔ هر روز درس = تلاش خام با پاداش روز فعال × عمق × ضریب کیفیت همان روز. جریمهٔ درس جدا کسر می‌شود.',
-    meaning: 'هشدار از فاصله تا آخرین مطالعهٔ مؤثر، نوبت‌های ازدست‌رفته یا افت پله می‌آید. از یک مرور کوتاه شروع کن.',
+    meaning: 'حساب خالص درس (XP_subj,net) کمک می‌کند پیشرفت کل، عقب‌افتادگی یک درس را پنهان نکند. در حالت عادی روال را ادامه بده. یک نوبت ازدست‌رفته علامت توجه، دو نوبت یا تنزل علامت هشدار و سه نوبت متوالی نشانهٔ استمرار ضعیف است. فاصله از آخرین مطالعهٔ مؤثر هم می‌تواند بدون جریمه هشدار بدهد. با مرور کوتاه شروع کن.',
   },
 ];
 
@@ -452,8 +453,8 @@ const METRIC_ACRONYM_ETYMOLOGY_MAP: Record<string, MetricAcronymEtymologyItem[]>
     { symbol: 'Stage', englishPhrase: 'Progression Stage', persianMeaning: 'پلهٔ کنونی' },
   ],
   'metric-14-subject-xp-continuity': [
-    { symbol: 'E_s', englishPhrase: 'Subject Educational Score', persianMeaning: 'امتیاز آموزشی درس' },
     { symbol: 'M_depth', englishPhrase: 'Learning Depth Multiplier', persianMeaning: 'ضریب عمق درس' },
+    { symbol: 'E_s', englishPhrase: 'Subject Educational Score', persianMeaning: 'امتیاز آموزشی درس' },
     { symbol: 'Mastery', englishPhrase: 'Estimated Subject Mastery', persianMeaning: 'برآورد تسلط' },
   ],
   'metric-15-xp-daily-velocity': [
@@ -1095,12 +1096,6 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                             <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                               {metric.title}
                             </h2>
-                            <span
-                              dir="ltr"
-                              className="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 dark:bg-slate-800"
-                            >
-                              {metric.codeBadge}
-                            </span>
                             {etymologyList[0] && (
                               <span
                                 dir="ltr"
@@ -1112,10 +1107,10 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                             <span
                               className={`text-[10px] font-bold px-2.5 py-0.5 rounded-lg border ${badgeColorClass}`}
                             >
-                              {metric.categoryBadge}
+                              حوزهٔ کاربرد · {metric.categoryBadge}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 break-words">
                             {metric.shortSummary}
                           </p>
                         </div>
@@ -1137,10 +1132,9 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
 
                     {/* Accordion Body: Complete Reference Specification + Acronym Etymology */}
                     {isOpen && (
-                      <div className="px-4 sm:px-6 pb-5 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4 text-xs sm:text-sm leading-relaxed">
-                        <p className="font-bold text-indigo-700 dark:text-indigo-300">{metric.formula}</p>
-                        <p>{metric.meaning}</p>
-                        <ul className="text-xs space-y-1">{etymologyList.map(entry => <li key={entry.symbol}><bdi dir="ltr">{entry.symbol} ({entry.englishPhrase})</bdi> · {entry.persianMeaning}</li>)}</ul>
+                      <div className="px-4 sm:px-6 pb-3 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs sm:text-sm leading-7 text-justify lg:text-right">
+                        <p><span className="font-bold text-indigo-700 dark:text-indigo-300">{metric.formula}</span> · {metric.meaning}</p>
+                        {metric.id.startsWith('metric-12-') && <PenaltyRule />}
                         {(mappedTableRowId || (relatedCoeffs.length > 0 && onNavigateToCoefficient)) && (
                           <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 p-3.5 flex flex-wrap items-center justify-between gap-2.5">
                             <div className="flex items-center gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
@@ -1253,7 +1247,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                       ۷ ستون مرجع کامل + جست‌وجوی یکپارچه
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 break-words">
                     فهرست سلسله‌مراتبی تمام شاخص‌های اصلی، زیرشاخص‌ها، متغیرهای فرمولی، شمارنده‌ها و ضرایب قابل‌تنظیم به همراه نماد، فرمول، عوامل مؤثر، ارتباط با و مثال
                   </p>
                 </div>
@@ -1308,7 +1302,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
                       قابل دانلود (HTML)، چاپ (PDF) و نمایش اعداد نمونه یک‌هفته‌ای
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 break-words">
                     نقشه کامل ۴ مسیر محاسباتی به همراه عبارت‌های کامل انگلیسی، منشأ حروف اختصاری، فرمول‌ها و اعداد واقعی نمونه
                   </p>
                 </div>
@@ -1334,6 +1328,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
               </div>
             )}
           </div>
+          <MetricMap />
         </div>
       )}
     </div>

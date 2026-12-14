@@ -459,7 +459,7 @@ export const WeeklySampleCalculationsReport: React.FC<
           validEDays.reduce((sum, d) => sum + (d.educationalCompositeE || 0), 0) /
             validEDays.length
         )
-      : 0;
+      : '—';
 
   const d = selectedDayEval;
   const days = periodSummary.dailyEvaluations;
@@ -787,7 +787,7 @@ export const WeeklySampleCalculationsReport: React.FC<
                     <div className="text-slate-600 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-1">
                       <span>اولویت: {p.priority_code}</span>
                       <span>
-                        زمان پیش‌بینی اولیه: {formatDurationPrimePersian(p.initial_predicted_minutes)}
+                        زمان پیش‌بینی اولیه: {formatDurationPrimePersian(p.initial_predicted_minutes ?? p.predicted_minutes)}
                       </span>
                       {p.predicted_minutes !== p.initial_predicted_minutes && (
                         <span className="text-amber-600 font-bold">
@@ -851,7 +851,7 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
                 .map(
                   (p) =>
                     `${p.subject_name_snapshot}: پیش‌بینی ${formatDurationPrimePersian(
-                      p.predicted_minutes
+                      p.initial_predicted_minutes ?? p.predicted_minutes
                     )}، واقعی ${
                       p.performance ? toPersianDigits(p.performance.actual_minutes) : 'ثبت‌نشده'
                     } دقیقه`
@@ -859,21 +859,21 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
                 .join(' | ')}
               steps={selectedDayStudyPlans.map((p) => {
                 const act = p.performance?.actual_minutes ?? null;
-                const pred = p.predicted_minutes;
+                const pred = p.initial_predicted_minutes ?? p.predicted_minutes;
                 const pct = calculateActualToPredictedRatioPct(act, pred);
                 return `کارت «${p.subject_name_snapshot}»: ${
-                  act !== null
+                  pct !== null
                     ? `(${toPersianDigits(act)} ÷ ${toPersianDigits(pred)}) × ۱۰۰ = ${toPersianDigits(
                         pct ?? 0
                       )}٪`
-                    : 'عملکرد ثبت نشده (انجام‌نشده) -> بدون درصد زمان واقعی'
+                    : 'زمان واقعی یا پیش‌بینی معتبر نداریم'
                 }`;
               })}
               finalResult={selectedDayStudyPlans
                 .map((p) => {
                   const pct = calculateActualToPredictedRatioPct(
                     p.performance?.actual_minutes ?? null,
-                    p.predicted_minutes
+                    p.initial_predicted_minutes ?? p.predicted_minutes
                   );
                   return `${p.subject_name_snapshot}: ${
                     pct !== null ? `${toPersianDigits(pct)}٪` : '—'
@@ -968,14 +968,14 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
                 <thead>
                   <tr className="bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                     <th className="py-2.5 px-3 font-black">نام درس</th>
-                    <th className="py-2.5 px-2 font-black">نوبت‌ها (کامل/کل)</th>
+                    <th className="py-2.5 px-2 font-black">کامل از کل · درصد با سهم ناقص × {fa(c.partialTaskCreditFactor)}</th>
                     <th className="py-2.5 px-2.5 font-black">زمان واقعی / پیش‌بینی</th>
                     <th className="py-2.5 px-2 font-black">پایبندی زمانی</th>
                     <th className="py-2.5 px-2 font-black">سهم از کل مطالعه هفته</th>
                     <th className="py-2.5 px-2.5 font-black">تست واقعی</th>
                     <th className="py-2.5 px-2 font-black">کیفیت وزنی</th>
                     <th className="py-2.5 px-2 font-black">امتیاز آموزشی درس (E_s)</th>
-                    <th className="py-2.5 px-2 font-black">تلاش خام × ضریب اثربخشی</th>
+                    <th className="py-2.5 px-2 font-black">تلاش خام / ضریب عمق</th>
                     <th className="py-2.5 px-2.5 font-black">XP ناخالص / جریمه / خالص</th>
                     <th className="py-2.5 px-2.5 font-black">سطح و پله مستقل درس</th>
                     <th className="py-2.5 px-2.5 font-black">وضعیت استمرار درس</th>
@@ -1021,13 +1021,13 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
                           {toPersianDigits(sp.totalExercises)} تست
                         </td>
                         <td className="py-2.5 px-2 font-bold text-emerald-600 dark:text-emerald-400">
-                          {toPersianDigits(sp.weightedQuality0To10 ?? 0)} از ۱۰
+                          {toPersianDigits(sp.weightedQuality0To10 ?? '—')} از ۱۰
                         </td>
                         <td className="py-2.5 px-2 font-black">
-                          {toPersianDigits(sp.educationalScoreE ?? 0)}٪
+                          {toPersianDigits(sp.educationalScoreE ?? '—')}٪
                         </td>
                         <td className="py-2.5 px-2 whitespace-nowrap font-mono text-[11px]" dir="ltr">
-                          {sp.rawEffortXp} × {sp.effectivenessMultiplier}
+                          {sp.rawEffortXp} / {sp.effectivenessMultiplier}
                         </td>
                         <td className="py-2.5 px-2.5 whitespace-nowrap">
                           <span className="text-emerald-600 font-bold">
@@ -1073,7 +1073,7 @@ export function calculateActualToPredictedRatioPct(actualMinutes, predictedMinut
               badgeNumber="۲-۱"
               title="محاسبه سهم زمانی هر درس از کل مطالعه هفته و پایبندی زمانی درس"
               symbol="SubjectSharePct = (SubjectActualMinutes / TotalWeekStudyMinutes) * 100"
-              concept="مشخص می‌کند هر درس چه درصدی از کل زمان مطالعه واقعی هفته (۱,۱۹۵ دقیقه) را به خود اختصاص داده و چه میزان کمبود یا مازاد زمانی نسبت به پیش‌بینی اولیه همان درس داشته است."
+              concept={`سهم هر درس از ${fa(periodSummary.totalStudyMinutes)} دقیقه مطالعهٔ هفته و اختلاف با زمان پیش‌بینی اولیه را مقایسه کن.`}
               formulaCode={`// Subject Share & Adherence
 const timeAdherencePct = Math.round((totalStudyMinutes / predictedMinutes) * 100);
 const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudyMinutes) * 1000) / 10;`}
@@ -1099,8 +1099,8 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
                   sp.totalStudyMinutes
                 )} ÷ ${toPersianDigits(predMins)}) × ۱۰۰ = ${toPersianDigits(
                   sp.timeAdherencePct
-                )}٪ | اختلاف: ${diff >= 0 ? '+' : ''}${formatDurationPrimePersian(
-                  diff
+                )}٪ | اختلاف: ${diff >= 0 ? '+' : '−'}${formatDurationPrimePersian(
+                  Math.abs(diff)
                 )} | سهم از کل هفته: (${toPersianDigits(
                   sp.totalStudyMinutes
                 )} ÷ ${toPersianDigits(periodSummary.totalStudyMinutes)}) × ۱۰۰ = ${toPersianDigits(
@@ -1124,8 +1124,9 @@ const subjectSharePct = Math.round((totalStudyMinutes / periodSummary.totalStudy
               title="فرمول XP اختصاصی هر درس (Subject XP)، ضریب اثربخشی و سطح ۳۹ پله‌ای درس"
               symbol="XP_day = round2(raw_day × depth × qualityFactor)"
               concept="ضریب عمق برای درس محاسبه می‌شود و ضریب کیفیت روی هر روز جدا اعمال می‌شود."
-              formulaCode={`depth = round2(${c.subjectDepthBaseIntercept} + ${c.subjectDepthSlope} × mastery)
-mastery = weightedMean(quality, E_s, completion, consistency)
+              formulaCode={`raw_day = complete × ${c.xpCompletedActivity} + partial × ${c.xpPartialActivity} + minutes / ${c.xpStudyMinutesDivisor} + exercises × ${c.xpExerciseUnit} + sumQuality × ${c.xpQualityPointMultiplier} + active × ${c.xpSubjectActiveDayBonus}
+depth = round2(${c.subjectDepthBaseIntercept} + ${c.subjectDepthSlope} × mastery)
+mastery = weightedMean((Q_w ?? 5.5) / 10, (E_s ?? 50) / 100, completion, min(1, days / ${c.subjectConsistencyMaxDaysCap}))
 weights = [${c.subjectMasteryQualityWeightPct}, ${c.subjectMasteryEduWeightPct}, ${c.subjectMasteryTaskWeightPct}, ${c.subjectMasteryConsistencyWeightPct}]
 qualityFactor = q < ${c.effectiveDayMinQualityScore} (when rated) ? ${c.subjectShallowQualityPenaltyFactor} : 1`}
               inputsText={subjectProgressions
@@ -1180,7 +1181,7 @@ qualityFactor = q < ${c.effectiveDayMinQualityScore} (when rated) ? ${c.subjectS
             <MetricBreakdownBlock
               badgeNumber="۳-۱"
               title="میانگین امتیاز نهایی عملکرد دوره یک‌هفته‌ای (Average Final Score DS)"
-              symbol="PeriodDS = round(Σ(DS_day) / validScoreDaysCount)"
+              symbol="PeriodDS = round(10 × Σ(DS_day) / validScoreDaysCount) / 10"
               concept="امتیاز نهایی عملکرد در یک بازه زمانی (هفتگی یا ماهانه) برابر است با میانگین حسابی امتیاز نهایی روزانه (DS) در تمام روزهای دارای داده معتبر آن دوره."
               formulaCode={`// analyticsEngine.ts -> evaluatePeriodPerformance
 for (const d of dailyEvaluations) {
@@ -1189,7 +1190,7 @@ for (const d of dailyEvaluations) {
     validScoreDaysCount += 1;
   }
 }
-const averageFinalScoreS = validScoreDaysCount ? Math.round(scoreSSum / validScoreDaysCount) : null;`}
+const averageFinalScoreS = validScoreDaysCount ? Math.round((scoreSSum / validScoreDaysCount) * 10) / 10 : null;`}
               inputsText={`امتیاز نهایی ۷ روز هفته نمونه: ${periodSummary.dailyEvaluations
                 .map(
                   (d) =>
@@ -1407,7 +1408,10 @@ const studyShareOfBudgetPct = Math.round((totalStudyMinutesOnBudgetedDays / tota
               title="کسر سکهٔ روزهای گذشته"
               concept="پایه به سابقه بستگی دارد. تکرار وقفه آن را افزایش می‌دهد و انجام بخشی از برنامه آن را کم می‌کند."
               symbol="Penalty = min(balance, round2(B × r × (1 − F)))"
-              formulaCode={`F = weightedMean(time, tasks; ${c.dailyFulfillmentTimeWeightPct}, ${c.dailyFulfillmentTaskWeightPct})
+              formulaCode={`tasks = (completed + partial × ${c.partialTaskCreditFactor}) / planned
+F = round2(weightedMean(time, tasks; ${c.dailyFulfillmentTimeWeightPct}, ${c.dailyFulfillmentTaskWeightPct}))
+r = round2(min(${c.globalStreakEscalationCap}, 1 + ${c.globalStreakEscalationStep} × (k − 1)))
+avg = mean(previousPositiveActiveRewards) ?? ${c.globalFallbackAvgDailyXp}
 B = round2(clamp(avg × ${c.globalBasePenaltyRatePct} / 100, ${c.globalBasePenaltyMinXp}, ${c.globalBasePenaltyMaxXp}))`}
               inputsText={'حد تحقق ' + fa(c.effectiveDayFulfillmentThresholdPct) + '٪ یا دست‌کم ' + fa(c.effectiveDayMinStudyMinutes) + ' دقیقه با کار انجام‌شده و کیفیت ثبت‌نشده یا حداقل ' + fa(c.effectiveDayMinQualityScore)}
               steps={xpLedger.dailyPenalties.length ? xpLedger.dailyPenalties.map(p => p.jalaliDate + ' · ' + [p.basePenaltyB,p.multiplierR,p.unfulfilledRatioM].map(fa).join(' × ') + ' · کسر تا سقف موجودی ' + fa(p.deductedXp)) : ['در این هفته جریمه‌ای ثبت نشده است.']}
@@ -1461,9 +1465,10 @@ B = round2(clamp(avg × ${c.globalBasePenaltyRatePct} / 100, ${c.globalBasePenal
             <MetricBreakdownBlock
               badgeNumber="۵-۱"
               title="نرخ روزانه کسب XP (XP Velocity) و تخمین روزهای باقی‌مانده تا پله بعدی"
-              symbol="days = ceil(remaining / pace)"
+              symbol="pace ≥ 1.5 → days = ceil(remaining / pace)"
               concept="برای تخمین، سریع‌ترین آهنگ بین سرعت مؤثر هفته، میانگین دو هفته و سه‌چهارم سکهٔ امروز در نظر گرفته می‌شود."
-              formulaCode={`weekly = weightedMean(calendar, accountable, trimmed; ${c.velocityCalendarWeightPct}, ${c.velocityAccountableWeightPct}, ${c.velocityTrimmedWeightPct})`}
+              formulaCode={`weekly = net > 0 ? max(0.1, round1(weightedMean(calendar, accountable, trimmed; ${c.velocityCalendarWeightPct}, ${c.velocityAccountableWeightPct}, ${c.velocityTrimmedWeightPct}))) : 0
+pace = max(weekly, calendar14, round1(today × 0.75))`}
               inputsText={'خالص هفته ' + fa(v.net7dTotal) + ' · مانده ' + fa(levelProgress.xpRemainingToNextLevel)}
               steps={['تقویمی ' + fa(v.dailyRate7dCalendar) + ' · مؤثر ' + fa(v.dailyRate7dEffective), 'میانگین ۱۴ روز ' + fa(v.dailyRate14dCalendar)]}
               finalResult={'روزهای تخمینی · ' + fa(v.estimatedDaysToNextLevel)}
