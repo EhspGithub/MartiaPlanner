@@ -1,3 +1,5 @@
+import {ReviewList,DecisionDialog,MiniResults} from './PlanReview';
+import {closed,unresolved,type Decision} from '../utils/planDecision';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { MetricHelp } from './ui/MetricHelp';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -66,7 +68,6 @@ import {
   classifyCategoryActivityGroup,
   getActivityGroupLabel,
   calculateActualToPredictedRatioPct,
-  parseLearningQuality0To10,
   evaluateDayPerformance,
   classifyPlanActivityGroup,
 } from '../utils/analyticsEngine.ts';
@@ -104,6 +105,7 @@ interface PlannerViewProps {
   onNavigateToDefinitions?: () => void;
   onInspectSubject?: (subjectId: string) => void;
   refreshTrigger?: number;
+  reviewTick?:number;
 }
 
 const REMINDER_TIME_OPTIONS: string[] = [
@@ -165,6 +167,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   onDataMutated,
   onInspectSubject,
   refreshTrigger = 0,
+  reviewTick=0,
 }) => {
   const todayIso = getTodayISO();
 
@@ -297,7 +300,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [activePerformancePlan, setActivePerformancePlan] = useState<DailyPlanItem | null>(null);
   const [deletingPlan, setDeletingPlan] = useState<DailyPlanItem | null>(null);
   const [transferringPlan, setTransferringPlan] = useState<DailyPlanItem | null>(null);
-  const [transferSubmitting, setTransferSubmitting] = useState<boolean>(false);
+  useEffect(()=>{if(reviewTick){setSelectedDate(getTodayISO());setActiveTab('today');setActivePerformancePlan(null);setTransferringPlan(null)}},[reviewTick]);
   const [transferToastMessage, setTransferToastMessage] = useState<string | null>(null);
 
   useBackHandler(showPlanForm, 200, () => setShowPlanForm(false), true);
@@ -835,39 +838,16 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       });
   };
 
-  const handleTransferPlanToNextDay = async (planId: string) => {
-    const opKey = `transfer:${planId}`;
-    if (inFlightPlanOpsRef.current.has(opKey)) return;
-    inFlightPlanOpsRef.current.add(opKey);
-    // Optimistically remove from current day view and show instant toast
-    setDailyPlans((prev) => prev.filter((p) => p.id !== planId));
-    setTransferToastMessage('فعالیت با موفقیت به برنامه روز بعد منتقل شد.');
-    scheduleManagedTimeout(() => {
-      setTransferToastMessage((prev) =>
-        prev === 'فعالیت با موفقیت به برنامه روز بعد منتقل شد.' ? null : prev
-      );
-    }, 4500);
-
-    try {
-      await api.transferPlanToNextDay(planId);
-      if (activeTab === 'weekly') {
-        void loadWeeklyPlans();
-      }
-      onDataMutated();
-    } catch (err: any) {
-      setError(err.message || 'خطا در انتقال فعالیت به روز بعد');
-      void loadDailyData(selectedDate);
-    } finally {
-      inFlightPlanOpsRef.current.delete(opKey);
-    }
-  };
-
-  const handleConfirmCardTransfer = async () => {
-    if (!transferringPlan) return;
-    const targetId = transferringPlan.id;
+  async function saveDecision(d:Decision) {
+    if(!transferringPlan || isReadOnlyObserver)return;
+    await api.resolvePlan(transferringPlan.id,d);
     setTransferringPlan(null);
-    await handleTransferPlanToNextDay(targetId);
-  };
+    setTransferToastMessage(d.to?'منتقل شد به '+formatJalaliWeekdaySlash(d.to):'تصمیم ثبت شد.');
+    scheduleManagedTimeout(()=>setTransferToastMessage(null),4500);
+    onDataMutated();
+    await loadDailyData(selectedDate);
+    if(activeTab==='weekly') await loadWeeklyPlans();
+  }
 
   const sortedDailyPlans = useMemo(() => {
     const copy = [...dailyPlans];
@@ -965,10 +945,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           Order:
           1. Compact Hero Banner (DS & E rings)
           2. Complementary Date Filter Dock straddling Hero bottom border
-          3. Semantically Reordered 8 KPI Cards (Primary Fulfillment + Raw Stats)
-          4. Prominent High-Contrast Warm Orange CTA (+ ثبت فعالیت جدید)
+          3. New activity and pending review
+          4. Daily metrics
       ===================================================================== */}
-      <div className="mp-shell rounded-[24px] sm:rounded-[28px] p-3 sm:p-4 lg:p-5 space-y-3 sm:space-y-3.5">
+      <div className="space-y-3 sm:space-y-3.5">
         {/* 1 & 2. COMPACT HERO BANNER + STRADDLING DATE FILTER DOCK */}
         <div className="relative">
           <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-3.5 pt-3 pb-7 md:px-6 md:pt-3.5 md:pb-8">
@@ -1244,7 +1224,22 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             </div>
           </div>
         </div>
+        <button
+          type="button"
+          disabled={isReadOnlyObserver}
+          onClick={() => openCreateForm()}
+          title={
+            isReadOnlyObserver
+              ? 'در نقش ناظر (والدین/مشاور) ثبت فعالیت جدید غیرفعال است'
+              : 'ثبت فعالیت جدید'
+          }
+          className="mp-btn-cta-green w-full flex items-center justify-center gap-2 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 sm:py-3 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[44px] sm:min-h-[46px]"
+        >
+          <Plus className="w-5 h-5 stroke-[2.6] shrink-0" />
+          <span>{isReadOnlyObserver ? 'حالت مشاهده (فقط‌خواندنی)' : 'ثبت فعالیت جدید'}</span>
+        </button>
 
+        {activeTab==='today'&&<ReviewList date={selectedDate} plans={dailyPlans} open={setTransferringPlan} log={setActivePerformancePlan} readOnly={isReadOnlyObserver} focus={reviewTick}/>}
         {/* ===================================================================
             3. UNIFIED 8 PASTEL 3D KPI CARDS (2×4 Mobile, 4×2 Desktop)
                Row 1 (Primary Fulfillment): Q, T, L, C
@@ -1370,24 +1365,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
         </div>
 
-        {/* ===================================================================
-            4. PROMINENT GREEN GRADIENT PRIMARY CTA: "+ ثبت فعالیت جدید"
-               Positioned directly after the 8 KPI cards and visible above the fold
-        =================================================================== */}
-        <button
-          type="button"
-          disabled={isReadOnlyObserver}
-          onClick={() => openCreateForm()}
-          title={
-            isReadOnlyObserver
-              ? 'در نقش ناظر (والدین/مشاور) ثبت فعالیت جدید غیرفعال است'
-              : 'ثبت فعالیت جدید'
-          }
-          className="mp-btn-cta-green w-full flex items-center justify-center gap-2 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed px-5 py-2.5 sm:py-3 text-sm sm:text-[15px] font-black cursor-pointer whitespace-nowrap min-h-[44px] sm:min-h-[46px]"
-        >
-          <Plus className="w-5 h-5 stroke-[2.6] shrink-0" />
-          <span>{isReadOnlyObserver ? 'حالت مشاهده (فقط‌خواندنی)' : 'ثبت فعالیت جدید'}</span>
-        </button>
+
       </div>
 
       {/* =====================================================================
@@ -1400,7 +1378,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           ================================================================= */}
           {smartReminderEnabled && (
             <StudyReminderManager
-              plans={dailyPlans}
+              plans={dailyPlans.filter(p=>!closed(p))}
               selectedDate={selectedDate}
               onOpenPlan={(plan) => setActivePerformancePlan(plan)}
             />
@@ -1754,6 +1732,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 const predMins = plan.initial_predicted_minutes ?? plan.predicted_minutes;
                 const actualMins = plan.performance?.actual_minutes;
                 const hasPerf = Boolean(plan.performance);
+                const decision = closed(plan);
                 const diff = hasPerf && actualMins !== undefined ? actualMins - predMins : null;
 
                 const ThemeIcon = getSubjectIconComponent(
@@ -1767,10 +1746,6 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   hasPerf && actualMins !== undefined
                     ? calculateActualToPredictedRatioPct(actualMins, predMins) ?? 0
                     : 0;
-
-                const parsedQuality0To10 = hasPerf
-                  ? parseLearningQuality0To10(plan.performance?.learning_quality)
-                  : null;
 
                 const singleLineTitle = isStudy
                   ? `${plan.subject_name_snapshot || 'درس'}${
@@ -1948,7 +1923,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       {/* Section 9: Single-Line Progress Bar */}
                       <div className="flex items-center gap-2 text-[11px] font-bold tabular-nums">
                         <span className="text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
-                          زمان واقعی نسبت به پیش‌بینی:
+                          زمان {hasPerf?toPersianDigits(actualMins||0):'—'} از {toPersianDigits(predMins)} دقیقه
                         </span>
 
                         <div className="flex-1 h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden min-w-[50px]">
@@ -1985,12 +1960,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         </span>
                       </div>
 
-                      {/* Sections 10 & 11: Symmetrical Actual Performance + «تحلیل درس» (Bottom-Right) + «انتقال به روز بعد» (Bottom-Left) */}
+                      {/* Sections 10 & 11: Symmetrical Actual Performance + «تحلیل درس» (Bottom-Right) + «تعیین تکلیف» (Bottom-Left) */}
                       {!hasPerf ? (
                         <div className="space-y-2">
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium min-w-0 truncate">
                             <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                            <span className="truncate">آماده انجام (برای ثبت عملکرد کلیک کنید)</span>
+                            <span className="truncate">{decision?(decision.kind==='cancel'?'لغو شده':'انجام نشد')+' · '+decision.reason:'آماده انجام (برای ثبت عملکرد کلیک کنید)'}</span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             {isStudy && plan.subject_id && onInspectSubject ? (
@@ -2009,7 +1984,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             ) : (
                               <div />
                             )}
-                            {!isReadOnlyObserver && (
+                            {!isReadOnlyObserver && unresolved(plan) && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -2017,10 +1992,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                   setTransferringPlan(plan);
                                 }}
                                 className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/80 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                                title="انتقال این فعالیت به برنامه روز بعد"
+                                title="انتقال، لغو یا ثبت علت"
                               >
                                 <CalendarArrowUp className="w-3.5 h-3.5 shrink-0" />
-                                <span>انتقال به روز بعد</span>
+                                <span>تعیین تکلیف</span>
                               </button>
                             )}
                           </div>
@@ -2070,37 +2045,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             </span>
                           </div>
 
-                          {/* Row 2 for Study Activities: Exercises Completed + Learning Quality */}
-                          {isStudy && (
-                            <>
-                              <div className="flex items-center gap-1 min-w-0 truncate text-slate-700 dark:text-slate-300 font-semibold">
-                                <FileCheck2 className="w-3 h-3 text-blue-500 shrink-0" />
-                                <span className="truncate">
-                                  تست انجام‌شده:{' '}
-                                  {plan.performance?.exercises_count !== null &&
-                                  plan.performance?.exercises_count !== undefined
-                                    ? `${toPersianDigits(plan.performance.exercises_count)} تست`
-                                    : '—'}
-                                </span>
-                              </div>
+                          {isStudy&&<MiniResults plan={plan}/>}
 
-                              <div className="flex items-center justify-end gap-1 min-w-0 truncate text-left text-slate-700 dark:text-slate-300 font-semibold">
-                                <Award className="w-3 h-3 text-purple-500 shrink-0" />
-                                <span className="truncate">
-                                  کیفیت یادگیری:{' '}
-                                  {parsedQuality0To10 !== null
-                                    ? `${toPersianDigits(
-                                        String(parsedQuality0To10).replace('.', '/')
-                                      )} از ۱۰`
-                                    : '—'}
-                                </span>
-                              </div>
-                            </>
-                          )}
-
-                          {/* Bottom Action Row: «تحلیل درس» (Bottom-Right) & «انتقال به روز بعد» (Bottom-Left) */}
-                          {((isStudy && plan.subject_id && onInspectSubject) ||
-                            plan.status !== 'completed') && (
+                          {/* Bottom Action Row: «تحلیل درس» (Bottom-Right) */}
+                          {isStudy && plan.subject_id && onInspectSubject && (
                             <div className="col-span-2 pt-1 flex items-center justify-between gap-2">
                               {isStudy && plan.subject_id && onInspectSubject ? (
                                 <button
@@ -2119,19 +2067,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                 <div />
                               )}
 
-                              {plan.status !== 'completed' && !isReadOnlyObserver && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setTransferringPlan(plan);
-                                  }}
-                                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/80 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 px-2.5 py-1 text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                                >
-                                  <CalendarArrowUp className="w-3.5 h-3.5 shrink-0" />
-                                  <span>انتقال به روز بعد</span>
-                                </button>
-                              )}
+
                             </div>
                           )}
                         </div>
@@ -2309,7 +2245,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                       ? `واقعی: ${formatMinutesPersian(act)} (${toPersianDigits(
                                           calculateActualToPredictedRatioPct(act, pred) ?? 0
                                         )}٪)`
-                                      : 'در انتظار'}
+                                      : closed(plan)?.kind==='cancel'?'لغو شده':closed(plan)?'انجام نشد':'در انتظار'}
                                   </span>
                                 </div>
                               </div>
@@ -2360,7 +2296,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
             {/* Scrollable Form Body + Pinned Footer */}
             <form onSubmit={handlePlanFormSubmit} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
+<div className={isFormStudyActivity?'flex-1 overflow-y-auto p-3 space-y-2 [&_label]:!mb-1 [&_select]:!py-2 [&_input]:!py-2':'flex-1 overflow-y-auto p-5 space-y-3.5'}>
                 {formError && (
                   <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-700 dark:text-rose-300">
                     {formError}
@@ -2394,7 +2330,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
                 {/* فیلدهای شرطی مربوط به درس */}
                 {isFormStudyActivity && (
-                  <div className="space-y-3.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/50 p-3.5">
+                  <div className="space-y-2 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/50 p-2">
+
                     <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
                         ۲. نام درس
@@ -2444,7 +2381,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       )}
                     </div>
 
-                    <div>
+<div className="grid grid-cols-2 gap-2 [&_label]:!whitespace-normal [&_select]:!px-1 [&_select]:!text-xs [&>div]:min-w-0">                    <div>
                       <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
                         ۴. نوع فعالیت درسی
                       </label>
@@ -2471,6 +2408,23 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         ))}
                       </select>
                     </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
+                    {isFormStudyActivity ? '۵. اولویت فعالیت' : '۲. اولویت انجام فعالیت'}
+                  </label>
+                  <select
+                    value={formPriorityCode}
+                    onChange={(e) => setFormPriorityCode(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
+                  >
+                    {priorities.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.code} — {stripPriorityCodeSuffix(p.label)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+</div>
 
                     {/* فیلدهای اختصاصی فعالیت درسی «مرور» */}
                     {isFormRevisionActivity && (
@@ -2517,7 +2471,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 )}
 
                 {/* اولویت انجام فعالیت */}
-                <div>
+{!isFormStudyActivity && (                <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
                     {isFormStudyActivity ? '۵. اولویت انجام فعالیت' : '۲. اولویت انجام فعالیت'}
                   </label>
@@ -2533,9 +2487,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     ))}
                   </select>
                 </div>
+)}
 
                 {/* زمان پیش‌بینی‌شده + هدف تست اختیاری */}
-                <div className={`grid grid-cols-1 ${isFormStudyActivity ? 'sm:grid-cols-2' : ''} gap-3`}>
+<div className={isFormStudyActivity?'grid grid-cols-2 gap-2 [&_label]:!whitespace-normal [&_label]:!text-[11px]':'grid gap-3'}>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
                       {isFormStudyActivity
@@ -2677,66 +2632,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         onClose={() => setActivePerformancePlan(null)}
         onSave={handleSavePerformance}
         onResetPerformance={handleResetPerformance}
-        onTransferToNextDay={handleTransferPlanToNextDay}
+        onPlanDecision={async ()=>{if(activePerformancePlan)setTransferringPlan(activePerformancePlan)}}
       />
 
-      {transferringPlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/60 p-4">
-          <div className="mp-modal-surface w-full max-w-sm rounded-[28px] p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 flex items-center justify-center text-[var(--mp-brand-700)] dark:text-violet-300 shrink-0">
-                <CalendarArrowUp className="w-5 h-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white">
-                  انتقال فعالیت به روز بعد
-                </h3>
-                <p className="text-xs text-[var(--mp-ink-secondary)] dark:text-slate-300 mt-1.5 leading-relaxed">
-                  این فعالیت به برنامه روز بعد منتقل خواهد شد و اطلاعات ثبت‌شده آن حفظ می‌شوند. آیا ادامه می‌دهید؟
-                </p>
-              </div>
-            </div>
-
-            <div className="mp-card rounded-2xl px-3.5 py-2.5 text-xs space-y-1">
-              <div className="font-extrabold text-[var(--mp-ink-primary)] dark:text-white truncate">
-                {Number(transferringPlan.is_study) === 1
-                  ? `${transferringPlan.subject_name_snapshot || 'درس'}${
-                      transferringPlan.unit_title_snapshot
-                        ? ` · ${transferringPlan.unit_title_snapshot}`
-                        : ''
-                    }`
-                  : transferringPlan.category_title_snapshot}
-              </div>
-              <div className="flex items-center justify-between text-[11px] font-bold text-[var(--mp-ink-secondary)] dark:text-slate-400 tabular-nums">
-                <span>اولویت: {transferringPlan.priority_code}</span>
-                <span>
-                  مقصد: {formatJalaliWeekdaySlash(addDaysISO(transferringPlan.plan_date, 1))}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setTransferringPlan(null)}
-                disabled={transferSubmitting}
-                className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-bold cursor-pointer min-h-[40px]"
-              >
-                انصراف
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmCardTransfer}
-                disabled={transferSubmitting}
-                className="mp-btn-primary rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer min-h-[40px]"
-              >
-                {transferSubmitting ? 'در حال انتقال...' : 'تأیید و انتقال'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {transferringPlan&&<DecisionDialog plan={transferringPlan} onClose={()=>setTransferringPlan(null)} onSave={saveDecision}/>}
       {deletingPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#120B33]/60 p-4">
           <div className="mp-modal-surface w-full max-w-sm rounded-[28px] p-6">

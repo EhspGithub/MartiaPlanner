@@ -1,3 +1,5 @@
+import {closed,unresolved} from '../utils/planDecision';
+import {studyAdvice} from '../utils/studyAdvice';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { uniquePlans } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -63,8 +65,9 @@ function buildTimeframeAdvisory(
   timeframeLabel: string,
   prevRangePlans: DailyPlanItem[] = []
 ): TimeframeAdvisoryBundle {
-  rangePlans = uniquePlans(rangePlans);
-  prevRangePlans = uniquePlans(prevRangePlans);
+  const comparable=(p:DailyPlanItem)=>closed(p)?.kind!=='cancel'&&closed(p)?.reason!=='بیماری';
+  rangePlans = uniquePlans(rangePlans).filter(comparable);
+  prevRangePlans = uniquePlans(prevRangePlans).filter(comparable);
   const studyPlans = rangePlans.filter((p) => Number(p.is_study) === 1);
   const prevStudyPlans = prevRangePlans.filter((p) => Number(p.is_study) === 1);
   const restrictedPlans = rangePlans.filter(
@@ -94,7 +97,7 @@ function buildTimeframeAdvisory(
   );
   const completedCount = rangePlans.filter((p) => p.status === 'completed').length;
   const partialCount = rangePlans.filter((p) => p.status === 'partial').length;
-  const pendingCount = rangePlans.filter((p) => p.status === 'pending').length;
+  const pendingCount = rangePlans.filter(unresolved).length;
 
   if (rangePlans.length === 0 || (totalPredMins === 0 && totalActualMins === 0)) {
     return {
@@ -489,16 +492,16 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
       );
     }
     const weekStart = currentWeekDays[0].isoDate;
-    const weekEnd = currentWeekDays[6].isoDate;
+    const weekEnd = todayIso;
     const prevWeekStart = addDaysISO(weekStart, -7);
-    const prevWeekEnd = addDaysISO(weekStart, -1);
+    const prevWeekEnd = addDaysISO(todayIso, -7);
     const weeklyPlans = allTimePlans.filter(
       (p) => p.plan_date >= weekStart && p.plan_date <= weekEnd
     );
     const prevWeeklyPlans = allTimePlans.filter(
       (p) => p.plan_date >= prevWeekStart && p.plan_date <= prevWeekEnd
     );
-    return buildTimeframeAdvisory(weeklyPlans, 7, 'این هفته', prevWeeklyPlans);
+    return buildTimeframeAdvisory(weeklyPlans, currentWeekDays.findIndex(d=>d.isoDate===todayIso)+1, 'این هفته تا امروز', prevWeeklyPlans);
   }, [allTimePlans, todayIso, currentWeekDays, timeframe]);
 
   return (
@@ -675,9 +678,11 @@ export const SmartAdvisoryAccordionCard: React.FC<SmartAdvisoryAccordionCardProp
                     </div>
                   ))}
                 </div>
+
               </div>
             </div>
           )}
+            <AdviceParagraph plans={allTimePlans} start={timeframe==='daily'?todayIso:timeframe==='semi_weekly'?addDaysISO(todayIso,-2):timeframe==='monthly'?addDaysISO(todayIso,-29):currentWeekDays[0].isoDate} end={todayIso}/>
         </div>
       )}
     </div>
@@ -1281,3 +1286,14 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
     </div>
   );
 };
+
+function AdviceParagraph({plans,start,end}:{plans:DailyPlanItem[];start:string;end:string}){
+ const [budgets,setBudgets]=useState<import('../types').DailyTimeBudgetConfig[]>([]);
+ useEffect(()=>{
+   let live=true;
+   api.getTimeBudgetsByRange(start,end).then(b=>{if(live)setBudgets(b)}).catch(()=>{if(live)setBudgets([])});
+   return ()=>{live=false};
+ },[plans,start,end]);
+ const a=studyAdvice(plans,start,end,end,'',budgets);
+ return <section className="mt-3 rounded-2xl bg-teal-500/10 p-4 text-sm leading-7"><h4 className="font-black">برداشت از این بازه</h4><p>{a.summary}</p><p>{a.priority}</p><p>{a.causes}</p></section>
+}

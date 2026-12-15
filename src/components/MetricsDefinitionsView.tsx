@@ -186,10 +186,10 @@ const METRICS_DEFINITIONS_DATA: MetricDefinitionRecord[] = [
     codeBadge: '+XP',
     categoryBadge: 'سیستم XP و سطح‌بندی ۳۹ مرحله‌ای',
     categoryTone: 'indigo',
-    title: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)',
+    title: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)',
     shortSummary: 'برای تلاش امروز چند سکه گرفتی؟',
     formula: 'پاداش کارهای کامل و ناقص مجاز + پاداش زمان، تمرین و کیفیت مطالعه',
-    meaning: 'امتیاز تجربه (XP) تلاش‌های کوچک را بلافاصله قابل مشاهده می‌کند تا بازگشت به برنامه به عادت تبدیل شود. کار کامل یا ناقص به‌جز سرگرمی محدود پاداش دارد. برای کار درسی باید زمان یا تمرین ثبت شود. دقایق، تعداد تمرین و مجموع نمره‌های کیفیت جلسه‌های زمان‌دار هم سکه می‌آورند. پاداش روز فعال فقط به حساب درس می‌رود. اگر سکه بیشتر شد ولی امتیاز آموزشی (E) یا نمرهٔ روز (DS) افت کرد، کیفیت و هدف‌ها را بررسی کن. XP معیار تسلط نیست.',
+    meaning: 'سکه‌های پاداش XP تلاش‌های کوچک را بلافاصله قابل مشاهده می‌کند تا بازگشت به برنامه به عادت تبدیل شود. کار کامل یا ناقص به‌جز سرگرمی محدود پاداش دارد. برای کار درسی باید زمان یا تمرین ثبت شود. دقایق، تعداد تمرین و مجموع نمره‌های کیفیت جلسه‌های زمان‌دار هم سکه می‌آورند. پاداش روز فعال فقط به حساب درس می‌رود. اگر سکه بیشتر شد ولی امتیاز آموزشی (E) یا نمرهٔ روز (DS) افت کرد، کیفیت و هدف‌ها را بررسی کن. XP معیار تسلط نیست.',
   },
   {
     id: 'metric-12-negative-xp-penalty-demotion',
@@ -477,6 +477,7 @@ const METRIC_ACRONYM_ETYMOLOGY_MAP: Record<string, MetricAcronymEtymologyItem[]>
 };
 
 export type GuideTabKey =
+  | 'about'
   | 'user_guide'
   | 'design_philosophy'
   | 'definitions'
@@ -651,7 +652,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
         <div
           role="tablist"
           aria-label="تب‌های منوی راهنما"
-          className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-1.5 p-1.5 rounded-2xl lg:rounded-full bg-black/20 border border-white/20"
+          className="relative z-10 grid grid-cols-2 md:grid-cols-5 gap-1.5 p-1.5 rounded-2xl lg:rounded-full bg-black/20 border border-white/20"
         >
           {/* Tab 1: راهنما (Default) */}
           <button
@@ -715,12 +716,19 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>۴. تعریف شاخص‌ها</span>
           </button>
+          <button role="tab" aria-selected={activeGuideTab==='about'} onClick={()=>setActiveGuideTab('about')} className="rounded-full p-2 text-xs font-black text-white aria-selected:bg-white aria-selected:text-teal-800">۵. درباره برنامه</button>
         </div>
       </div>
 
       {/* =====================================================================
           TAB 1 (DEFAULT): «راهنما» — Practical Step-by-Step User Guide
       ===================================================================== */}
+      {activeGuideTab==='about'&&<section className="mp-card mx-auto rounded-3xl max-w-3xl p-5 space-y-4 text-sm leading-7">
+        <h2 className="text-xl font-black">مارتیا پلنر</h2>
+        <p>طراحی و توسعه: اسلام حسن پور (پزشک و مهندس نرم افزار)</p>
+        <p>با برنامه‌ای کوچک شروع کن، کار واقعی‌ات را ثبت کن و با بازخورد هر روز، زمان و انرژی‌ات را بهتر مدیریت کن. هدف مارتیا ساختن عادت‌های پایدار، نظم شخصی و پیشرفت تدریجی است.</p>
+        <dl className="space-y-2">{[['T','تحقق زمان؛ چقدر از زمان برنامه‌ریزی‌شده را مطالعه کردی؟'],['E','امتیاز آموزشی؛ زمان، تمرین و کیفیت یادگیری را کنار هم می‌سنجد.'],['DS','امتیاز نهایی روز؛ علاوه بر عملکرد آموزشی، مدیریت سرگرمی را هم می‌سنجد.'],['XP','سکه‌های پاداش برای تلاش و فعالیت ثبت‌شده؛ تعداد سکه نشان‌دهندهٔ تسلط علمی نیست.']].map(([key,value])=><div key={key} className="flex gap-3 bg-teal-500/10 p-3 rounded-xl"><dt className="font-black">{key}</dt><dd>{value}</dd></div>)}</dl>
+      </section>}
       {activeGuideTab === 'user_guide' && (
         <div className="space-y-6">
           {/* Quick Roadmap Strip: Operational vs Observational Sections */}

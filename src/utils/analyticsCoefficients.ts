@@ -142,7 +142,7 @@ export const COEFFICIENT_GROUPS_META: CoefficientGroupMeta[] = [
   },
   {
     id: 'positive_xp',
-    titleFa: '۲. ضرایب موتور کسب امتیاز تجربه مثبت (Positive XP)',
+    titleFa: '۲. ضرایب کسب سکه‌های پاداش XP (Positive XP)',
     subtitleFa:
       'پاداش فعالیت کامل و ناقص، مقسوم‌علیه دقایق مطالعه، ضریب هر تست، پاداش نمره کیفیت و پاداش روز فعال درس',
   },
@@ -378,7 +378,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       'سطح کل (Global Level) و سطح دروس',
     ],
     relatedDefinitionIds: [
-      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
+      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
     rationaleFa: 'پاداش پایان کار کمک می‌کند کارهای باز را ببندی. در درس، تنها با ثبت دقیقه یا تمرین مثبت پرداخت می‌شود. فعالیت محدود پاداش ندارد.',
@@ -404,7 +404,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       'تلاش خام درس (XP_raw,s)',
     ],
     relatedDefinitionIds: [
-      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
+      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
     rationaleFa: 'برای دیده شدن پیشرفت جزئی، کار ناقص هم سهم دارد. این مقدار تعداد سکه است و از سهم کار ناقص در محاسبهٔ تحقق برنامه (CR) جداست.',
@@ -431,7 +431,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       'تلاش خام درس (XP_raw,s)',
     ],
     relatedDefinitionIds: [
-      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
+      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
     rationaleFa: 'به ازای این تعداد دقیقه یک سکه می‌گیری. بخش کسری هم حساب می‌شود تا جلسه‌های کوتاه سهم داشته باشند.',
@@ -458,7 +458,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       'تلاش خام درس (XP_raw,s)',
     ],
     relatedDefinitionIds: [
-      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
+      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)', codeBadge: '+XP' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],
     rationaleFa: 'برای تشویق تمرین فعال، هر تمرین ثبت‌شده به این اندازه سکه دارد. کاهش ضریب، سهم تعداد را در برابر زمان و کیفیت کم می‌کند.',
@@ -485,7 +485,7 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
       'تلاش خام درس (XP_raw,s)',
     ],
     relatedDefinitionIds: [
-      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. امتیاز تجربه مثبت (XP پایه و پاداش عملکرد)', codeBadge: '+XP' },
+      { id: 'metric-11-positive-xp-formula', labelFa: '۱۱. سکه‌های پاداش XP (پایه و عملکرد)', codeBadge: '+XP' },
       { id: 'metric-3-learning-quality-l', labelFa: '۳. شاخص کیفیت یادگیری وزنی (L و Q_w)', codeBadge: 'L / Q_w' },
       { id: 'metric-14-subject-xp-continuity', labelFa: '۱۴. تلاش خام درس (XP_raw,s) و سطح دروس', codeBadge: 'Subject XP' },
     ],

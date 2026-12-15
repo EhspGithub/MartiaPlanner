@@ -97,7 +97,7 @@ export function metricGraph(c: ReturnType<typeof getAnalyticsCoefficients>): Rec
         Qw: 'حداقل ' + c.effectiveDayMinQualityScore + ' یا خالی',
       },
     ],
-    XP: ['پاداش روز (XP)', 'جمع پنج بخش پس از گرد کردن جداگانه تا صدم. فقط کارهای واجد شرایط.', reward],
+    XP: ['سکه‌های پاداش XP روز', 'جمع پنج بخش پس از گرد کردن جداگانه تا صدم. فقط کارهای واجد شرایط.', reward],
     base: [
       'پایهٔ کسر (B)',
       `میانگین پاداش مثبت روزهای مؤثر قبلی یا ${c.globalFallbackAvgDailyXp} در نبود سابقه. پایه بین ${c.globalBasePenaltyMinXp} و ${c.globalBasePenaltyMaxXp} با دو اعشار.`,

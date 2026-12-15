@@ -159,6 +159,7 @@ export interface HomeSectionVisualSpec {
  * Exact Home Hub & Global Menu Visual Mapping aligned with approved Laptop & Mobile references
  */
 export const SECTION_VISUAL_MAP: Record<CoreSectionMenu, HomeSectionVisualSpec> = {
+  smart: {icon3d:'stats',pastel:'sky',shortSubtitle:'گفت‌وگو دربارهٔ مطالعه'},
   dashboard: {
     icon3d: 'stats',
     pastel: 'mint',

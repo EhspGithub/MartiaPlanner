@@ -7,8 +7,8 @@ import type { XpLedgerHistoryEvent, DailyPerformanceEvaluation } from '../utils/
 import { XpCoinBadge } from './XpCoinBadge';
 
 const metrics = {
-  earned: 'سکه‌های دریافتی', net: 'تغییر خالص سکه‌ها', minutes: 'زمان مطالعه',
-  count: 'تست و تمرین', quality: 'کیفیت یادگیری', score: 'امتیاز درسی (E)',
+  earned: 'سکه‌های پاداش XP', net: 'تغییر خالص سکه‌ها', minutes: 'زمان مطالعه',
+  count: 'تست و تمرین', quality: 'کیفیت یادگیری', score: 'امتیاز آموزشی (E)',
 };
 export type TrendMetric = keyof typeof metrics;
 const empty: DailyPlanItem[] = [];

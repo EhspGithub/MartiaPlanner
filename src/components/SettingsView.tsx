@@ -1,3 +1,4 @@
+import {ReasonSettings} from './PlanReview';
 import { UpdatePanel } from './UpdatePanel';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import type { MartiaIcon3DId, PastelCardTone } from '../config/icons3d.ts';
@@ -1989,14 +1990,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
+      {activeSubTab==='categories'&&<ReasonSettings/>}
       {activeSubTab === 'analysis' && (
         <section className="mp-card max-w-2xl mx-auto rounded-[22px] p-5 sm:p-7 space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             <Sparkles className="size-5 text-teal-600 dark:text-teal-300" />
             <h3 className="font-black">تحلیل هوشمند</h3>
-            <span className="rounded-full bg-teal-500/10 text-teal-800 dark:text-teal-200 px-3 py-1 text-xs font-bold">به‌زودی</span>
+            <span className="rounded-full bg-teal-500/10 text-teal-800 dark:text-teal-200 px-3 py-1 text-xs font-bold">تحلیل محلی فعال است</span>
           </div>
-          <p className="text-sm leading-7">برای بررسی روند مطالعه و کیفیت یادگیری، در «عملکرد دانش‌آموز» بازهٔ دلخواهت را انتخاب کن. جمع‌بندی و توصیه‌های فعلی داخل برنامه محاسبه می‌شوند.</p>
+          <p className="text-sm leading-7">برای بررسی روند مطالعه و کیفیت یادگیری، در منوی اصلی «تحلیل هوشمند» بازه و درس را انتخاب کن. جمع‌بندی و توصیه‌های فعلی داخل برنامه محاسبه می‌شوند.</p>
           <p className="text-xs leading-6 text-[var(--mp-ink-secondary)]">اتصال اختیاری به هوش مصنوعی هنوز فعال نیست. در این بخش کلیدی دریافت نمی‌شود و اطلاعاتت به سرویس هوش مصنوعی فرستاده نمی‌شود.</p>
         </section>
       )}

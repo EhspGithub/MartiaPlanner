@@ -100,7 +100,7 @@ export const HomeHubView: React.FC<HomeHubViewProps> = ({ onSelectMenu, refreshT
         </div>
         <div className="col-span-2 md:col-span-1 md:col-start-1 md:row-start-2 flex items-center justify-between gap-1 rounded-2xl bg-black/20 border border-white/25 px-2 md:px-4 py-1.5 text-[11px] md:text-sm font-bold">
           <div className="flex items-center">
-            <XpCoinBadge size="md" /> بانک سکه
+            <XpCoinBadge size="md" /> بانک سکه‌های XP
             <MetricHelp topic="xp" label="XP چیست؟" />
           </div>
           <button type="button" aria-label="گزارش سکه‌ها" onClick={() => onSelectMenu('dashboard')}

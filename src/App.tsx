@@ -1,3 +1,4 @@
+import {ReviewReminder} from './components/PlanReview';
 import { UpdateNotice } from './components/UpdateNotice.tsx';
 /**
  * @license
@@ -67,6 +68,7 @@ import {
 import type { SettingsTabId } from './components/SettingsView.tsx';
 import martiaIconUrl from './assets/martia-icon.png?inline';
 
+const SmartStudy=lazy(()=>import('./components/SmartStudy'));
 const PlannerView = lazy(() =>
   import('./components/PlannerView.tsx').then(m => ({ default: m.PlannerView }))
 );
@@ -490,6 +492,7 @@ export default function App() {
     handleSelectCoreSection('guide');
   }, [handleSelectCoreSection]);
 
+  const [reviewTick,review]=useState(0);
   const handleNavigateToPlanner = useCallback(() => {
     handleSelectCoreSection('planner');
   }, [handleSelectCoreSection]);
@@ -776,6 +779,7 @@ export default function App() {
 
             {!loading && bootstrapData && (
               <Suspense fallback={<SectionPageSkeleton menu={activeMenu} />}>
+                <ReviewReminder account={userAccount.accountId} enabled={reminderEnabled && ['student','manager'].includes(userAccount.userType)} refresh={dataMutationTick} go={()=>{review(Date.now());handleNavigateToPlanner()}}/>
                 {/* Unified Responsive Home Hub (Available on BOTH Desktop and Mobile) */}
                 {visitedMenus.has('home') && (
                   <div className={activeMenu === 'home' ? 'block' : 'hidden'}>
@@ -783,6 +787,7 @@ export default function App() {
                   </div>
                 )}
 
+                {activeMenu==='smart' && <SmartStudy refresh={getTabRefreshTrigger('smart')}/>}
                 {visitedMenus.has('dashboard') && (
                   <div className={activeMenu === 'dashboard' ? 'block' : 'hidden'}>
                     <DashboardView refreshTrigger={getTabRefreshTrigger('dashboard')} />
@@ -791,7 +796,7 @@ export default function App() {
 
                 {visitedMenus.has('planner') && (
                   <div className={activeMenu === 'planner' ? 'block' : 'hidden'}>
-                    <PlannerView
+                    <PlannerView reviewTick={reviewTick}
                       categories={bootstrapData.categories}
                       studyTypes={bootstrapData.studyTypes}
                       priorities={bootstrapData.priorities}

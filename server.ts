@@ -1,3 +1,4 @@
+import {decide} from './src/utils/planDecision.ts';
 import { gatewayAccepted, SMS_UNCONFIRMED } from './src/utils/smsResponse.ts';
 import { backupHistoryError } from './src/utils/backupHistory.ts';
 /**
@@ -728,78 +729,26 @@ app.post('/api/plans/reorder', (req, res) => {
   }
 });
 
-app.post('/api/plans/:id/transfer-next-day', (req, res) => {
+app.post(['/api/plans/:id/decision','/api/plans/:id/transfer-next-day'], (req,res)=>{
+  const {id}=req.params;
   try {
-    const { id } = req.params;
-    const existing = db.prepare('SELECT * FROM daily_plans WHERE id = ?').get(id) as any;
-    if (!existing) {
-      return res.status(404).json({ error: 'فعالیت موردنظر یافت نشد.' });
-    }
-
-    const fromDate = String(existing.plan_date);
-    const toDate = addDaysISO(fromDate, 1);
-    const now = new Date().toISOString();
-
-    let historyList: Array<{ from_date: string; to_date: string; transferred_at: string }> = [];
-    try {
-      if (existing.transfer_history_json) {
-        const parsed = JSON.parse(existing.transfer_history_json);
-        if (Array.isArray(parsed)) historyList = parsed;
-      }
-    } catch {}
-    historyList.push({
-      from_date: fromDate,
-      to_date: toDate,
-      transferred_at: now,
+    const apply=db.transaction(()=>{
+      const plan=getHydratedPlanById(id);
+      if(!plan) throw Error('فعالیت پیدا نشد.');
+      const decision=req.path.endsWith('/transfer-next-day')
+        ? {kind:'move',from:plan.plan_date,to:addDaysISO(plan.plan_date,1),reason:'تغییر برنامه'} : req.body;
+      const order=db.prepare('SELECT COALESCE(MAX(custom_sort_order),0)+1 AS n FROM daily_plans WHERE plan_date=?').get(decision.to??null) as {n:number};
+      const update=decide(plan,decision,new Date().toISOString(),order.n);
+      db.prepare(`UPDATE daily_plans SET plan_date=@plan_date, transferred_from_date=@transferred_from_date,
+        transfer_count=@transfer_count, transfer_history_json=@transfer_history_json,
+        custom_sort_order=@custom_sort_order,updated_at=@updated_at WHERE id=@id`).run({...update,id});
+      if(decision.kind==='move') db.prepare('INSERT INTO plan_history_audit (id,plan_id,previous_predicted_minutes,new_predicted_minutes,changed_at,reason) VALUES (?,?,?,?,?,?)')
+        .run(crypto.randomUUID(),id,plan.predicted_minutes,plan.predicted_minutes,update.updated_at,
+          'انتقال از '+plan.plan_date+' به '+update.plan_date);
+      return getHydratedPlanById(id);
     });
-
-    const maxOrder =
-      (
-        db
-          .prepare('SELECT MAX(custom_sort_order) as m FROM daily_plans WHERE plan_date = ?')
-          .get(toDate) as any
-      )?.m || 0;
-
-    const newTransferCount = Number(existing.transfer_count || 0) + 1;
-
-    const transferTx = db.transaction(() => {
-      db.prepare(`
-        UPDATE daily_plans
-        SET plan_date = ?,
-            transferred_from_date = ?,
-            transfer_count = ?,
-            transfer_history_json = ?,
-            custom_sort_order = ?,
-            updated_at = ?
-        WHERE id = ?
-      `).run(
-        toDate,
-        fromDate,
-        newTransferCount,
-        JSON.stringify(historyList),
-        maxOrder + 1,
-        now,
-        id
-      );
-
-      db.prepare(`
-        INSERT INTO plan_history_audit (id, plan_id, previous_predicted_minutes, new_predicted_minutes, changed_at, reason)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).run(
-        crypto.randomUUID(),
-        id,
-        Number(existing.predicted_minutes || 0),
-        Number(existing.predicted_minutes || 0),
-        now,
-        `انتقال فعالیت از تاریخ ${fromDate} به برنامه روز بعد (${toDate})`
-      );
-    });
-
-    transferTx();
-    res.json(getHydratedPlanById(id));
-  } catch (err: any) {
-    res.status(500).json({ error: err.message || 'خطا در انتقال فعالیت به روز بعد' });
-  }
+    res.json(apply());
+  }catch(e:any){res.status(409).json({error:e.message})}
 });
 
 app.delete('/api/plans/:id', (req, res) => {
@@ -1478,7 +1427,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.44.0',
+      version: '1.45.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),

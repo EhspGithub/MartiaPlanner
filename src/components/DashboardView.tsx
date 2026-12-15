@@ -543,7 +543,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                           {xpVelocityAnalysis.trendLabelPersian.replace(' از هفتهٔ قبل', '')}
                         </span>
                       </ProgressMetric>
-                      <ProgressMetric title="امتیاز درسی در ۷ روز اخیر" short="امتیاز درسی هفته" topic="studyWeek"
+                      <ProgressMetric title="امتیاز آموزشی در ۷ روز اخیر" short="امتیاز آموزشی هفته" topic="studyWeek"
                         icon={<CheckCircle2 className="text-violet-500" />}
                         detail={`روزهای فعال در ۷ روز اخیر: ${toPersianDigits(xpVelocityAnalysis.activeDays7d)}`}>
                         {xpVelocityAnalysis.avgEducationalScore7d !== null

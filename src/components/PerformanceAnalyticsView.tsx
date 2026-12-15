@@ -317,7 +317,7 @@ export const PerformanceAnalyticsView: React.FC<{
     const comp = compareTwoPeriods(comparisonSummaryA, periodSummary);
     return [
       {
-        key: 'xp', label: 'سکه‌های دریافتی', unit: '', higherIsBetter: true,
+        key: 'xp', label: 'سکه‌های پاداش XP', unit: '', higherIsBetter: true,
         delta: computeSafeDelta(
           earnedInRange(events, baseStart, baseEnd),
           earnedInRange(events, activeDateRange.start, activeDateRange.end), 2),

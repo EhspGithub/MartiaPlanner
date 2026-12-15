@@ -1,3 +1,4 @@
+import {unresolved} from '../utils/planDecision';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -40,7 +41,7 @@ interface PerformanceModalProps {
     }
   ) => Promise<void>;
   onResetPerformance: (planId: string) => Promise<void>;
-  onTransferToNextDay?: (planId: string) => Promise<void>;
+  onPlanDecision?: (planId: string) => Promise<void>;
 }
 
 const SCORE_NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -70,7 +71,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   onClose,
   onSave,
   onResetPerformance,
-  onTransferToNextDay,
+  onPlanDecision,
 }) => {
   const [actualMinutes, setActualMinutes] = useState<string>('');
   const [exercisesCount, setExercisesCount] = useState<string>('0');
@@ -80,7 +81,6 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPriorityWarning, setShowPriorityWarning] = useState(false);
-  const [showTransferConfirm, setShowTransferConfirm] = useState(false);
   const [isReadOnlyObserver, setIsReadOnlyObserver] = useState<boolean>(() =>
     firebaseCloudSync.isReadOnlyObserver()
   );
@@ -97,7 +97,6 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   useEffect(() => {
     if (plan) {
       setShowPriorityWarning(false);
-      setShowTransferConfirm(false);
       if (plan.performance) {
         setActualMinutes(String(plan.performance.actual_minutes));
         setExercisesCount(
@@ -153,8 +152,7 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
       (p) =>
         p.id !== plan.id &&
         p.plan_date === plan.plan_date &&
-        p.status === 'pending' &&
-        !p.performance
+        unresolved(p)
     );
 
     const pendingItems = sameDayPending
@@ -182,10 +180,6 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
     Boolean(plan),
     205,
     () => {
-      if (showTransferConfirm) {
-        setShowTransferConfirm(false);
-        return;
-      }
       if (showPriorityWarning) {
         setShowPriorityWarning(false);
         return;
@@ -301,19 +295,19 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
     }
   };
 
-  const handleConfirmTransfer = async () => {
+  const openDecision = async () => {
     if (isReadOnlyObserver) {
       setError('حالت فقط‌خواندنی (والدین / مشاور) فعال است؛ امکان انتقال فعالیت وجود ندارد.');
       return;
     }
-    if (!onTransferToNextDay) return;
+    if (!onPlanDecision) return;
     try {
       setSubmitting(true);
       setError(null);
-      await onTransferToNextDay(plan.id);
+      await onPlanDecision(plan.id);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'خطا در انتقال فعالیت به روز بعد');
+      setError(err.message || 'خطا در باز کردن تصمیم فعالیت');
     } finally {
       setSubmitting(false);
     }
@@ -329,8 +323,6 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               <h2 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap truncate">
                 {showPriorityWarning
                   ? 'هشدار ترتیب اولویت فعالیت‌ها'
-                  : showTransferConfirm
-                  ? 'انتقال به برنامه روز بعد'
                   : 'ثبت عملکرد'}
               </h2>
               {plan.transferred_from_date && (
@@ -451,73 +443,6 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 className="mp-btn-primary rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
               >
                 {submitting ? 'در حال ثبت...' : 'تأیید و ادامه ثبت'}
-              </button>
-            </div>
-          </div>
-        ) : showTransferConfirm ? (
-          /* Section 6: Transfer to Next Day Confirmation View */
-          <div className="flex flex-col flex-1 min-h-0">
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5">
-              <div className="rounded-2xl bg-indigo-50/95 dark:bg-indigo-950/40 border-2 border-indigo-200 dark:border-indigo-800/70 p-3.5 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                    <CalendarArrowUp className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-xs sm:text-sm font-black text-indigo-950 dark:text-indigo-200">
-                      انتقال فعالیت به برنامه روز بعد
-                    </h3>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-6 mt-1 text-justify">
-                      این فعالیت به برنامه روز بعد منتقل خواهد شد و اطلاعات ثبت‌شده آن حفظ می‌شوند. آیا ادامه می‌دهید؟
-                    </p>
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800/60 p-3 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-500 dark:text-slate-400">عنوان فعالیت:</span>
-                    <span className="font-black text-slate-800 dark:text-slate-100 truncate">
-                      {selectedActivityTitle}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-500 dark:text-slate-400">از تاریخ:</span>
-                    <span className="font-bold text-slate-700 dark:text-slate-300">
-                      {formatJalaliCompact(plan.plan_date)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-slate-500 dark:text-slate-400">به تاریخ (روز بعد):</span>
-                    <span className="font-black text-emerald-700 dark:text-emerald-400">
-                      {formatJalaliCompact(addDaysISO(plan.plan_date, 1))}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {error && (
-                <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-2.5 text-xs text-rose-700 dark:text-rose-300">
-                  {error}
-                </div>
-              )}
-            </div>
-
-            <div className="shrink-0 grid grid-cols-2 gap-2 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => setShowTransferConfirm(false)}
-                className="mp-btn-surface rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
-              >
-                انصراف
-              </button>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleConfirmTransfer}
-                className="mp-btn-primary rounded-xl px-3 py-2.5 text-xs font-extrabold cursor-pointer"
-              >
-                {submitting ? 'در حال انتقال...' : 'تأیید و انتقال'}
               </button>
             </div>
           </div>
@@ -754,14 +679,14 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
               </div>
 
               {/* Section 6: Transfer to Next Day Button */}
-              {onTransferToNextDay && plan.status !== 'completed' && !isReadOnlyObserver && (
+              {onPlanDecision && unresolved(plan) && !isReadOnlyObserver && (
                 <button
                   type="button"
-                  onClick={() => setShowTransferConfirm(true)}
+                  onClick={openDecision}
                   className="w-full flex items-center justify-center gap-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/75 dark:bg-indigo-950/35 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 py-2.5 px-3 text-xs font-extrabold text-indigo-700 dark:text-indigo-300 transition-colors cursor-pointer"
                 >
                   <CalendarArrowUp className="w-4 h-4 shrink-0" />
-                  <span>انتقال این فعالیت به برنامه روز بعد</span>
+                  <span>تعیین تکلیف یا انتقال</span>
                 </button>
               )}
             </div>

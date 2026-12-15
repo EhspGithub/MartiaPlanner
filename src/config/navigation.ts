@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  Sparkles,
   Home,
   BarChart3,
   BookOpen,
@@ -13,6 +14,7 @@ import {
 
 export type ActiveMenu =
   | 'home'
+  | 'smart'
   | 'dashboard'
   | 'reports'
   | 'planner'
@@ -48,6 +50,16 @@ export const HOME_NAV_ITEM: NavItemConfig<'home'> = {
 };
 
 export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionMenu>> = {
+  smart: {
+    id: 'smart',
+    label: 'تحلیل هوشمند',
+    shortLabel: 'تحلیل هوشمند',
+    description: 'بررسی مطالعه و پاسخ به پرسش‌های تو',
+    icon: Sparkles,
+    circleBgClass: 'bg-teal-50 dark:bg-teal-950',
+    iconColorClass: 'text-teal-700 dark:text-teal-300',
+    ringClass: 'ring-teal-200',
+  },
   dashboard: {
     id: 'dashboard',
     label: 'عملکرد دانش‌آموز',
@@ -130,11 +142,6 @@ export const NAV_ITEMS_BY_ID: Record<CoreSectionMenu, NavItemConfig<CoreSectionM
   },
 };
 
-/**
- * Exact Desktop & Laptop Right Sidebar Order (خانه + exact 8 primary options):
- * ۰. خانه | ۱. عملکرد دانش‌آموز | ۲. کارنامه دروس | ۳. برنامه‌ریزی | ۴. گزارش سایر فعالیت‌ها
- * ۵. تنظیمات | ۶. ایجاد درس | ۷. پروفایل کاربری | ۸. راهنما
- */
 export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
   HOME_NAV_ITEM,
   NAV_ITEMS_BY_ID.dashboard,
@@ -143,32 +150,26 @@ export const DESKTOP_SIDEBAR_ITEMS: NavItemConfig<ActiveMenu>[] = [
   NAV_ITEMS_BY_ID['other-activities'],
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
+  NAV_ITEMS_BY_ID.smart,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.guide,
 ];
 
-/**
- * Exact Mobile "سایر" Submenu Order (items 4..8):
- * ۱. گزارش سایر فعالیت‌ها | ۲. تنظیمات | ۳. ایجاد درس | ۴. پروفایل کاربری | ۵. راهنما
- */
 export const MOBILE_MORE_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID['other-activities'],
+  NAV_ITEMS_BY_ID.smart,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
   NAV_ITEMS_BY_ID.guide,
 ];
 
-/**
- * Exact Home Hub Grid Order (8 equal cards matching Desktop Sidebar & Mobile Home):
- * Row 1 (Desktop 4 cols): ۱. عملکرد دانش‌آموز | ۲. کارنامه دروس | ۳. برنامه‌ریزی | ۴. گزارش سایر فعالیت‌ها
- * Row 2 (Desktop 4 cols): ۵. تنظیمات | ۶. ایجاد درس | ۷. پروفایل کاربری | ۸. راهنما
- */
 export const HOME_HUB_ITEMS: NavItemConfig<CoreSectionMenu>[] = [
   NAV_ITEMS_BY_ID.dashboard,
   NAV_ITEMS_BY_ID.reports,
   NAV_ITEMS_BY_ID.planner,
   NAV_ITEMS_BY_ID['other-activities'],
+  NAV_ITEMS_BY_ID.smart,
   NAV_ITEMS_BY_ID.settings,
   NAV_ITEMS_BY_ID.subjects,
   NAV_ITEMS_BY_ID.profile,
@@ -191,6 +192,7 @@ export function isMobileMoreSection(activeMenu: ActiveMenu): boolean {
     activeMenu === 'other-activities' ||
     activeMenu === 'guide' ||
     activeMenu === 'profile' ||
+    activeMenu === 'smart' ||
     activeMenu === 'settings' ||
     activeMenu === 'subjects'
   );

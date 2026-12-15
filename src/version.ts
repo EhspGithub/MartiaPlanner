@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.44.0';
+export const APP_VERSION = '1.45.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.45.0',
+    tag: 'v1.45.0',
+    title: 'تحلیل هوشمند و مرور فعالیت‌های روز',
+    changes: [
+      'تحلیل محلی و گفت‌وگوی موضوعی با انتخاب بازه و درس، همراه با بررسی اولویت‌ها و جمع‌بندی مشاوره‌ای',
+      'یادآوری پایان روز، ثبت علت انجام نشدن، لغو و انتقال به تاریخ دلخواه با حفظ سابقه',
+      'فرم فشرده‌تر و نمایش زمان، تمرین، کیفیت و سکه‌های پاداش XP در کارت فعالیت',
+      'افزودن تب درباره برنامه و هماهنگی اصطلاحات آموزشی',
+    ],
+  },
   {
     version: '1.44.0',
     tag: 'v1.44.0',

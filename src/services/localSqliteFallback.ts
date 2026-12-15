@@ -1,3 +1,4 @@
+import {decide,type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
 import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
 /**
@@ -1019,45 +1020,22 @@ export const localSQLiteFallback = {
     return { success: true };
   },
 
-  transferPlanToNextDay(id: string): DailyPlanItem {
-    const db = loadDB();
-    const idx = db.plans.findIndex((p) => p.id === id);
-    if (idx === -1) throw new Error('فعالیت موردنظر یافت نشد.');
-
-    const existing = db.plans[idx];
-    const fromDate = String(existing.plan_date);
-    const toDate = addDaysISO(fromDate, 1);
-    const now = new Date().toISOString();
-
-    let historyList: Array<{ from_date: string; to_date: string; transferred_at: string }> = [];
-    try {
-      if (existing.transfer_history_json) {
-        const parsed = JSON.parse(existing.transfer_history_json);
-        if (Array.isArray(parsed)) historyList = parsed;
-      }
-    } catch {}
-    historyList.push({
-      from_date: fromDate,
-      to_date: toDate,
-      transferred_at: now,
-    });
-
-    const targetDayPlans = db.plans.filter((p) => p.plan_date === toDate);
-    const maxOrder = targetDayPlans.reduce((m, p) => Math.max(m, p.custom_sort_order), 0);
-
-    const updated = {
-      ...existing,
-      plan_date: toDate,
-      transferred_from_date: fromDate,
-      transfer_count: Number(existing.transfer_count || 0) + 1,
-      transfer_history_json: JSON.stringify(historyList),
-      custom_sort_order: maxOrder + 1,
-      updated_at: now,
-    };
-
-    db.plans[idx] = updated;
-    saveDB(db);
-    return hydratePlans(db, [updated])[0];
+  resolvePlan(id:string,decision:Decision):DailyPlanItem {
+    const db=loadDB();
+    const existing=db.plans.find(p=>p.id===id);
+    if(!existing) throw Error('فعالیت پیدا نشد.');
+    const order=db.plans.reduce((n,p)=>p.plan_date===decision.to?Math.max(n,p.custom_sort_order):n,0)+1;
+    const now=new Date().toISOString();
+    const updated={...existing,...decide(hydratePlans(db,[existing])[0],decision,now,order)};
+    const next={...db,plans:db.plans.map(p=>p.id===id?updated:p)};
+    if(decision.kind==='move') next.planHistory=[...(db.planHistory??[]),{
+      id:crypto.randomUUID(),plan_id:id,previous_predicted_minutes:existing.predicted_minutes,
+      new_predicted_minutes:existing.predicted_minutes,changed_at:now,reason:'انتقال از '+decision.from+' به '+decision.to
+    }];
+    replaceStoredValues(new Map([[STORAGE_KEY,JSON.stringify(next)]]));
+    cachedDb=next;
+    invalidateLocalIndexMaps();
+    return hydratePlans(next,[updated])[0];
   },
 
   deletePlan(id: string) {

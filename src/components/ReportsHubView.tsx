@@ -996,7 +996,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
                       <div className="text-xs font-black text-slate-900 dark:text-white truncate">
-                        <span>بهترین امتیاز درسی <MetricHelp topic="e" label="امتیاز درسی (E)" /></span>
+                        <span>بهترین امتیاز آموزشی <MetricHelp topic="e" label="امتیاز آموزشی (E)" /></span>
                         <span className="text-emerald-700 dark:text-emerald-300">
                           {comparativeHighlights.topScore
                             ? comparativeHighlights.topScore.subjectName
@@ -1071,7 +1071,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                   {/* Chart B */}
                   <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 space-y-4 min-w-0">
                     <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                      مقایسه امتیاز درسی (E) و تعداد تست در هر درس
+                      مقایسه امتیاز آموزشی (E) و تعداد تست در هر درس
                     </h3>
 
                     <div className="h-72 w-full min-w-0" dir="ltr">
@@ -1100,7 +1100,7 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                           <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                           <Bar
                             dataKey="performanceScore0To100"
-                            name="امتیاز درسی (E) (از ۱۰۰)"
+                            name="امتیاز آموزشی (E) (از ۱۰۰)"
                             fill="#10b981"
                             radius={[6, 6, 0, 0]}
                             maxBarSize={36}
@@ -1484,11 +1484,11 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Card 4: امتیاز درسی (E) */}
+                  {/* Card 4: امتیاز آموزشی (E) */}
                   <div className="h-full rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-gradient-to-br from-emerald-50/85 via-white to-emerald-50/40 dark:from-emerald-950/35 dark:via-slate-900 dark:to-emerald-950/20 px-3.5 py-3 flex flex-col justify-between gap-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white tabular-nums truncate">
-                        <span>امتیاز درسی (E) <MetricHelp topic="e" label="امتیاز درسی (E)" /></span>
+                        <span>امتیاز آموزشی (E) <MetricHelp topic="e" label="امتیاز آموزشی (E)" /></span>
                         <span className="text-emerald-700 dark:text-emerald-300">
                           {singleSubjectSummary.performanceScore0To100 !== null
                             ? `${toPersianDigits(singleSubjectSummary.performanceScore0To100)} از ۱۰۰`

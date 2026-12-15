@@ -1,3 +1,4 @@
+import {type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError } from '../utils/backupHistory.ts';
 /**
  * Unified Data Access Layer for MartiaPlanner
@@ -429,13 +430,13 @@ export const api = {
     return res;
   },
 
-  async transferPlanToNextDay(id: string): Promise<DailyPlanItem> {
+  async resolvePlan(id: string,decision:Decision): Promise<DailyPlanItem> {
     assertPermission('canEditPlans');
     return deduplicateMutation(`plan:transfer:${id}`, async () => {
       const res = await request(
-        `/api/plans/${encodeURIComponent(id)}/transfer-next-day`,
-        { method: 'POST' },
-        () => localSQLiteFallback.transferPlanToNextDay(id)
+        `/api/plans/${encodeURIComponent(id)}/decision`,
+        { method: 'POST', body:JSON.stringify(decision) },
+        () => localSQLiteFallback.resolvePlan(id,decision)
       );
       invalidateApiCache('plans');
       return res;

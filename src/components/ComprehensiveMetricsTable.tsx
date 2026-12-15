@@ -749,7 +749,7 @@ function buildMasterRows(coeffs: AnalyticsCoefficientsConfig): ComprehensiveTabl
       titleFa: 'امتیاز تجربه خالص سطح کل و مرحله ۳۹گانه کل (Global Net XP & Stage)',
       symbol: 'XP_net , Stage_global (1..39)',
       definitionAndPurposeFa:
-        'مانده خالص امتیاز تجربه دانش‌آموز پس از اعمال хронологический (روزبه‌روز) تمام پاداش‌های XP مثبت و کسر جریمه‌های عدم فعالیت. این عدد روی جدول ۳۹ مرحله‌ای سطح کل (از ۰ در سنگ تا ۱۵٬۰۰۰ در کربونادو استار) نگاشت شده و سطح (۱ تا ۱۳)، پله (۱ تا ۳) و درصد پیشرفت پله فعلی را تعیین می‌کند.',
+        'موجودی خالص سکه‌های XP دانش‌آموز پس از اعمال хронологический (روزبه‌روز) تمام پاداش‌های XP مثبت و کسر جریمه‌های عدم فعالیت. این عدد روی جدول ۳۹ مرحله‌ای سطح کل (از ۰ در سنگ تا ۱۵٬۰۰۰ در کربونادو استار) نگاشت شده و سطح (۱ تا ۱۳)، پله (۱ تا ۳) و درصد پیشرفت پله فعلی را تعیین می‌کند.',
       formulaFa:
         'XP_net = max(0, XP_gross - XP_penalty_total)  |  Progress% = round(((XP_net - MinXP_stage) ÷ (NextMinXP - MinXP_stage)) × 100)',
       influencingFactorsFa: [
