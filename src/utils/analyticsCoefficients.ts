@@ -48,6 +48,9 @@ export interface AnalyticsCoefficientsConfig {
   globalFallbackAvgDailyXp: number; // default 12.0 XP
   globalStreakEscalationStep: number; // default 0.50
   globalStreakEscalationCap: number; // default 4.0
+  restrictedOveruseGraceMinutes: number; // default 15 (minutes grace before coin deduction)
+  restrictedOverusePenaltyPer30Min: number; // default 1.0 (XP coins per 30 min excess; 0 disables)
+  restrictedOveruseDailyPenaltyCap: number; // default 5.0 (max daily XP deduction for entertainment overuse)
 
   // Group 4: Subject Progression, M_depth & Subject Penalty (13 items)
   subjectMasteryQualityWeightPct: number; // default 45 (%)
@@ -102,6 +105,9 @@ export const DEFAULT_ANALYTICS_COEFFICIENTS: AnalyticsCoefficientsConfig = {
   globalFallbackAvgDailyXp: 12.0,
   globalStreakEscalationStep: 0.5,
   globalStreakEscalationCap: 4.0,
+  restrictedOveruseGraceMinutes: 15,
+  restrictedOverusePenaltyPer30Min: 1.0,
+  restrictedOveruseDailyPenaltyCap: 5.0,
 
   // Group 4
   subjectMasteryQualityWeightPct: 45,
@@ -148,9 +154,9 @@ export const COEFFICIENT_GROUPS_META: CoefficientGroupMeta[] = [
   },
   {
     id: 'global_fulfillment_penalty',
-    titleFa: '۳. ضرایب تحقق برنامه روزانه (F_d)، روز مؤثر و جریمه وقفه کل',
+    titleFa: '۳. ضرایب تحقق برنامه روزانه (F_d)، روز مؤثر و جریمه‌های کل (وقفه و تخطی سرگرمی)',
     subtitleFa:
-      'سهم زمان و تکمیل فعالیت در F_d، شروط روز فعال درسی، نرخ و سقف/کف جریمه پایه (B) و گام تشدید وقفه (r_d)',
+      'سهم زمان و تکمیل فعالیت در F_d، شروط روز فعال درسی، نرخ و سقف/کف جریمه وقفه (B, r_d) و جریمه ملایم و سقف‌دار اضافه‌روی در سرگرمی',
   },
   {
     id: 'subject_progression',
@@ -771,6 +777,79 @@ export const COEFFICIENT_METADATA_CATALOG: CoefficientMetadataItem[] = [
     ],
     rationaleFa: '۴ جلوی رشد نامحدود جریمه را می‌گیرد.',
     impactExplanationFa: 'سقف بالاتر غیبت‌های طولانی را سنگین‌تر می‌کند. سقف یک یعنی همیشه جریمهٔ پایه.',
+  },
+  {
+    key: 'restrictedOveruseGraceMinutes',
+    groupId: 'global_fulfillment_penalty',
+    titleFa: 'آستانهٔ ارفاق تخطی زمان سرگرمی پیش از کسر سکه',
+    symbol: 'G_ent',
+    descriptionFa: 'مقدار دقیقهٔ مازاد بر زمان مجاز سرگرمی که بدون کسر سکه بخشیده می‌شود (فقط روی C و DS اثر دارد).',
+    unitLabelFa: 'دقیقه',
+    defaultValue: 15,
+    min: 0,
+    max: 120,
+    step: 5,
+    usedInFormulas: ['Excess_billable = max(0, OveruseMinutes - G_ent)'],
+    relatedMetrics: [
+      'کسر سکه بابت تخطی سرگرمی (P_ent)',
+      'کنترل سرگرمی (C)',
+      'موجودی خالص سکه‌ها (XP_net)',
+    ],
+    relatedDefinitionIds: [
+      { id: 'metric-5-restricted-control-c', labelFa: '۵. شاخص کنترل فعالیت‌های محدودشونده / سرگرمی (C)', codeBadge: 'C' },
+      { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
+      { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
+    ],
+    rationaleFa: '۱۵ دقیقه ارفاق باعث می‌شود تخطی‌های جزئی انگیزهٔ ثبت صادقانهٔ سرگرمی را از بین نبرد.',
+    impactExplanationFa: 'افزایش این مقدار کسر سکه را فقط به تخطی‌های بزرگ‌تر محدود می‌کند. مقدار صفر یعنی از همان دقیقهٔ اول تخطی حساب می‌شود.',
+  },
+  {
+    key: 'restrictedOverusePenaltyPer30Min',
+    groupId: 'global_fulfillment_penalty',
+    titleFa: 'نرخ کسر سکه به ازای هر ۳۰ دقیقه تخطی مازاد سرگرمی',
+    symbol: 'p_ent',
+    descriptionFa: 'تعداد سکهٔ XP که بابت هر ۳۰ دقیقه اضافه‌روی بالای آستانهٔ ارفاق در فعالیت‌های سرگرمی کسر می‌شود (مقدار ۰ = غیرفعال).',
+    unitLabelFa: 'سکه XP / ۳۰ دقیقه',
+    defaultValue: 1.0,
+    min: 0,
+    max: 5.0,
+    step: 0.5,
+    usedInFormulas: ['P_ent = min(P_ent,max , round2((max(0, Overuse - G_ent) ÷ 30) × p_ent))'],
+    relatedMetrics: [
+      'کسر سکه بابت تخطی سرگرمی (P_ent)',
+      'تغییر خالص سکه‌های روز',
+      'موجودی خالص سکه‌ها (XP_net)',
+    ],
+    relatedDefinitionIds: [
+      { id: 'metric-5-restricted-control-c', labelFa: '۵. شاخص کنترل فعالیت‌های محدودشونده / سرگرمی (C)', codeBadge: 'C' },
+      { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
+      { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
+    ],
+    rationaleFa: '۱ سکه به ازای هر ۳۰ دقیقه تخطی مازاد، پیامد ملموس اما غیرتنبیهی ایجاد می‌کند.',
+    impactExplanationFa: 'با مقدار ۰ این جریمه کاملاً غیرفعال می‌شود. افزایش آن حساسیت سکه‌ها به اضافه‌روی در گوشی و بازی را بیشتر می‌کند.',
+  },
+  {
+    key: 'restrictedOveruseDailyPenaltyCap',
+    groupId: 'global_fulfillment_penalty',
+    titleFa: 'سقف روزانهٔ کسر سکه بابت تخطی سرگرمی',
+    symbol: 'P_ent,max',
+    descriptionFa: 'حداکثر تعداد سکهٔ XP که در یک روز بابت اضافه‌روی در فعالیت‌های سرگرمی کسر می‌شود.',
+    unitLabelFa: 'واحد XP',
+    defaultValue: 5.0,
+    min: 0,
+    max: 20.0,
+    step: 0.5,
+    usedInFormulas: ['P_ent = min(P_ent,max , round2((max(0, Overuse - G_ent) ÷ 30) × p_ent))'],
+    relatedMetrics: [
+      'کسر سکه بابت تخطی سرگرمی (P_ent)',
+      'موجودی خالص سکه‌ها (XP_net)',
+    ],
+    relatedDefinitionIds: [
+      { id: 'metric-12-negative-xp-penalty-demotion', labelFa: '۱۲. مکانیسم هوشمند کسر امتیاز (XP منفی) و تنزل سطح/پله', codeBadge: '-XP / Penalty' },
+      { id: 'metric-18-net-global-level-balance', labelFa: '۱۸. تراز خالص سطح کل و دفتر کل تجمعی XP', codeBadge: 'XP_net' },
+    ],
+    rationaleFa: 'سقف ۵ سکه در روز از افت شدید و دلسردکنندهٔ موجودی جلوگیری می‌کند و صداقت دانش‌آموز را حفظ می‌کند.',
+    impactExplanationFa: 'کاهش سقف یا صفر کردن آن اثر جریمهٔ سرگرمی را محدود یا غیرفعال می‌کند.',
   },
 
   // =========================================================================

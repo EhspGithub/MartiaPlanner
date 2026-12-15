@@ -14,7 +14,7 @@ test('every adjustable coefficient has a default, a rationale, a formula and rea
   const read = name => readFileSync(new URL('../src/components/' + name + '.tsx', import.meta.url), 'utf8');
   const guide = read('MetricsDefinitionsView');
   const table = read('ComprehensiveMetricsTable');
-  assert.equal(catalog.length, 42);
+  assert.equal(catalog.length, 45);
   assert.deepEqual(catalog.map(m => m.key).sort(), Object.keys(defaults).sort());
   for (const item of catalog) {
     assert.equal(item.defaultValue, defaults[item.key]);

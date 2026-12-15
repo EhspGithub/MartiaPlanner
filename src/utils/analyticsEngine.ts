@@ -2006,7 +2006,7 @@ export interface XpLedgerHistoryEvent {
   dateIso: string;
   jalaliDate: string;
   eventType: XpLedgerEventType;
-  eventBadgeFa: 'ارتقای سطح' | 'ارتقای پله' | 'تنزل سطح' | 'تنزل پله' | 'پاداش XP' | 'جریمه عدم فعالیت';
+  eventBadgeFa: 'ارتقای سطح' | 'ارتقای پله' | 'تنزل سطح' | 'تنزل پله' | 'پاداش XP' | 'جریمه عدم فعالیت' | 'جریمه سرگرمی';
   categoryType: 'ارتقا' | 'پسرفت' | 'پاداش' | 'جریمه';
   xpBefore: number;
   xpAfter: number;
@@ -2148,6 +2148,51 @@ export function summarizeRewards(ledger: GlobalXpLedgerResult, start: string, en
   return { ...rewards, penalty, net: roundXp2(rewards.totalXp - penalty) };
 }
 
+export function calculateRestrictedOverusePenaltyXp(dayPlans: DailyPlanItem[]): {
+  rawPenaltyXp: number;
+  overuseMinutes: number;
+  billableMinutes: number;
+  graceMinutes: number;
+  totalAllowedMinutes: number;
+  totalActualMinutes: number;
+  hitCap: boolean;
+} {
+  const coeffs = getAnalyticsCoefficients();
+  const graceMinutes = Math.max(0, Number(coeffs.restrictedOveruseGraceMinutes || 0));
+  const ratePer30 = Math.max(0, Number(coeffs.restrictedOverusePenaltyPer30Min || 0));
+  const dailyCap = Math.max(0, Number(coeffs.restrictedOveruseDailyPenaltyCap || 0));
+
+  const restrictedEval = calculateRestrictedControlIndexC(dayPlans);
+  const overuseMinutes = Math.max(0, Math.round(restrictedEval.totalOveruseMinutes || 0));
+  const billableMinutes = Math.max(0, overuseMinutes - graceMinutes);
+
+  if (billableMinutes <= 0 || ratePer30 <= 0 || dailyCap <= 0) {
+    return {
+      rawPenaltyXp: 0,
+      overuseMinutes,
+      billableMinutes,
+      graceMinutes,
+      totalAllowedMinutes: restrictedEval.totalAllowedMinutes,
+      totalActualMinutes: restrictedEval.totalActualMinutes,
+      hitCap: false,
+    };
+  }
+
+  const uncapped = roundXp2((billableMinutes / 30) * ratePer30);
+  const hitCap = uncapped > dailyCap;
+  const rawPenaltyXp = roundXp2(Math.min(dailyCap, uncapped));
+
+  return {
+    rawPenaltyXp,
+    overuseMinutes,
+    billableMinutes,
+    graceMinutes,
+    totalAllowedMinutes: restrictedEval.totalAllowedMinutes,
+    totalActualMinutes: restrictedEval.totalActualMinutes,
+    hitCap,
+  };
+}
+
 export function evaluateGlobalXpLedger(
   allTimePlans: DailyPlanItem[],
   todayIsoInput?: string
@@ -2259,6 +2304,76 @@ export function evaluateGlobalXpLedger(
         stepAfterLabelFa: stageAfter.stepLabelFa,
         reasonFa,
       });
+    }
+
+    // 1b. Apply Mild, Capped Entertainment Overuse Penalty (if logged restricted time exceeds grace threshold)
+    const entPenalty = calculateRestrictedOverusePenaltyXp(dayPlans);
+    if (entPenalty.rawPenaltyXp > 0 && runningNetXp > 0) {
+      const xpBeforeEnt = runningNetXp;
+      const stageBeforeEnt = resolve39StageProgress(xpBeforeEnt, GLOBAL_STAGES_CATALOG);
+      const deductedEntXp = roundXp2(Math.min(xpBeforeEnt, entPenalty.rawPenaltyXp));
+
+      if (deductedEntXp > 0) {
+        runningNetXp = roundXp2(Math.max(0, xpBeforeEnt - deductedEntXp));
+        totalPenaltyXp = roundXp2(totalPenaltyXp + deductedEntXp);
+
+        if (dateIso >= date7dStart && dateIso <= todayIso) {
+          penalty7dXp = roundXp2(penalty7dXp + deductedEntXp);
+        }
+        if (dateIso >= date30dStart && dateIso <= todayIso) {
+          penalty30dXp = roundXp2(penalty30dXp + deductedEntXp);
+        }
+
+        const stageAfterEnt = resolve39StageProgress(runningNetXp, GLOBAL_STAGES_CATALOG);
+        const demotedLevelEnt = stageAfterEnt.level < stageBeforeEnt.level;
+        const demotedStageEnt = stageAfterEnt.stageNumber < stageBeforeEnt.stageNumber;
+
+        let entEventType: XpLedgerEventType = 'xp_penalty';
+        let entEventBadgeFa: XpLedgerHistoryEvent['eventBadgeFa'] = 'جریمه سرگرمی';
+        let entCategoryType: XpLedgerHistoryEvent['categoryType'] = 'جریمه';
+
+        if (demotedLevelEnt) {
+          entEventType = 'level_demotion';
+          entEventBadgeFa = 'تنزل سطح';
+          entCategoryType = 'پسرفت';
+        } else if (demotedStageEnt) {
+          entEventType = 'step_demotion';
+          entEventBadgeFa = 'تنزل پله';
+          entCategoryType = 'پسرفت';
+        }
+
+        const graceNote =
+          entPenalty.graceMinutes > 0
+            ? ` (با ${toPersianDigits(entPenalty.graceMinutes)} دقیقه ارفاق${entPenalty.hitCap ? ' و اعمال سقف روزانه' : ''})`
+            : entPenalty.hitCap
+            ? ' (با اعمال سقف روزانه)'
+            : '';
+
+        const entReasonFa = `تخطی ${formatDurationPrimePersian(entPenalty.overuseMinutes)} از سقف مجاز سرگرمی (${formatDurationPrimePersian(entPenalty.totalActualMinutes)} واقعی در برابر ${formatDurationPrimePersian(entPenalty.totalAllowedMinutes)} مجاز)${graceNote}.`;
+
+        historyEvents.push({
+          id: `ev-ent-pen-${dateIso}`,
+          dateIso,
+          jalaliDate,
+          eventType: entEventType,
+          eventBadgeFa: entEventBadgeFa,
+          categoryType: entCategoryType,
+          xpBefore: xpBeforeEnt,
+          xpAfter: runningNetXp,
+          xpDelta: -deductedEntXp,
+          stageBeforeNumber: stageBeforeEnt.stageNumber,
+          stageAfterNumber: stageAfterEnt.stageNumber,
+          levelBefore: stageBeforeEnt.level,
+          levelAfter: stageAfterEnt.level,
+          stageBeforeNameFa: stageBeforeEnt.stageNameFa,
+          stageBeforeNameEn: stageBeforeEnt.stageNameEn,
+          stepBeforeLabelFa: stageBeforeEnt.stepLabelFa,
+          stageAfterNameFa: stageAfterEnt.stageNameFa,
+          stageAfterNameEn: stageAfterEnt.stageNameEn,
+          stepAfterLabelFa: stageAfterEnt.stepLabelFa,
+          reasonFa: entReasonFa,
+        });
+      }
     }
 
     // 2. Evaluate Educational Commitment & Inactivity Penalty (Strictly for completed calendar days before todayIso)

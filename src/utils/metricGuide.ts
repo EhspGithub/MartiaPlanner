@@ -33,7 +33,8 @@ export const interpretation: Record<string,string> = {
   "base": "نقطهٔ شروع محاسبهٔ کسر است. وقتی پاداش معمولت بیشتر شود، وقفه هم ممکن است هزینهٔ بیشتری داشته باشد.",
   "streak": "وقفه‌های پشت سر هم اثر بیشتری دارند. یک روز مؤثر زنجیره را قطع می‌کند.",
   "penalty": "نشان می‌دهد بابت برنامهٔ انجام‌نشده چند سکه کم شد. پیش بردن بخشی از برنامه می‌تواند کسر را کمتر کند.",
-  "delta": "تغییر موجودی امروز است. عدد منفی یعنی کسر از پاداش بیشتر بوده.",
+  "entPenalty": "نشان می‌دهد بابت اضافه‌روی بیش از حد ارفاق در سرگرمی چند سکه کسر شده است. این جریمه ملایم، سقف‌دار و قابل تنظیم است.",
+  "delta": "تغییر موجودی امروز است. عدد منفی یعنی کسرها از پاداش بیشتر بوده‌اند.",
   "net": "سکه‌هایی که بعد از کسرها داری. با رشد موجودی به پلهٔ بعد نزدیک می‌شوی.",
   "stage": "جای فعلی تو در مسیر پیشرفت است. فاصله تا پلهٔ بعد را برای هدف کوتاه‌مدت ببین.",
   "days": "نشان می‌دهد چند روز سراغ این درس رفتی. افزایش آن یعنی تمرین در روزهای بیشتری پخش شده.",
@@ -99,6 +100,11 @@ export const relatedSettings: Record<string,CoefficientMetadataItem['key'][]> = 
   "streak": [
     "globalStreakEscalationStep",
     "globalStreakEscalationCap"
+  ],
+  "entPenalty": [
+    "restrictedOveruseGraceMinutes",
+    "restrictedOverusePenaltyPer30Min",
+    "restrictedOveruseDailyPenaltyCap"
   ],
   "mastery": [
     "subjectMasteryQualityWeightPct",

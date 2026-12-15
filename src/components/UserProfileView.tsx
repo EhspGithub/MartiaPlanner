@@ -21,7 +21,8 @@ import {
 } from 'lucide-react';
 import type { Subject, DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
-import { getTodayISO, toPersianDigits, formatHoursAndMinutesPersian } from '../utils/jalali.ts';
+import { getTodayISO, toPersianDigits, formatHoursAndMinutesPersian, formatJalaliFull } from '../utils/jalali.ts';
+import { ShamsiDateField } from './ShamsiDateField.tsx';
 import { evaluateGlobalXpLedger } from '../utils/analyticsEngine.ts';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import {
@@ -229,6 +230,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     profile.fieldOfStudy,
     profile.schoolName ? `مدرسه ${profile.schoolName}` : null,
     profile.academicYear ? `سال تحصیلی ${toPersianDigits(profile.academicYear)}` : null,
+    profile.startDateIso ? `شروع از ${formatJalaliFull(profile.startDateIso)}` : null,
   ].filter(Boolean) as string[];
 
   return (
@@ -546,6 +548,16 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
             <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                <span>تاریخ شروع به کار</span>
+              </span>
+              <span className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
+                {profile.startDateIso ? formatJalaliFull(profile.startDateIso) : 'ثبت نشده'}
+              </span>
+            </div>
+
+            <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <Target className="w-4 h-4 text-slate-400 shrink-0" />
                 <span>هدف یا شعار مطالعاتی</span>
               </span>
@@ -778,6 +790,39 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
               </div>
 
               <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                    تاریخ شروع به کار (اختیاری)
+                  </span>
+                  {draft.startDateIso && (
+                    <button
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, startDateIso: '' }))}
+                      className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                    >
+                      پاک کردن
+                    </button>
+                  )}
+                </div>
+                {draft.startDateIso ? (
+                  <ShamsiDateField
+                    selectedIso={draft.startDateIso}
+                    onSelectIso={(iso) => setDraft((prev) => ({ ...prev, startDateIso: iso }))}
+                    hideTodaySuffix
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, startDateIso: getTodayISO() }))}
+                    className="w-full flex items-center justify-between rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-indigo-400 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 min-h-[44px] cursor-pointer transition-colors"
+                  >
+                    <span>انتخاب تاریخ شروع به کار</span>
+                    <Calendar className="w-4 h-4 shrink-0" />
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-1.5 sm:col-span-2">
                 <label
                   htmlFor="student-goal-note"
                   className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"

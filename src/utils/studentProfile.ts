@@ -9,6 +9,7 @@ export interface StudentProfile {
   fieldOfStudy: string;
   schoolName: string;
   academicYear: string;
+  startDateIso: string;
   studyGoalNote: string;
   avatarType: 'preset' | 'custom';
   avatarPresetId: string;
@@ -148,6 +149,7 @@ export function getDefaultStudentProfile(): StudentProfile {
     fieldOfStudy: 'عمومی (متوسطه اول / ابتدایی)',
     schoolName: '',
     academicYear: '۱۴۰۵-۱۴۰۶',
+    startDateIso: '',
     studyGoalNote: 'پیشرفت مستمر روزانه با تمرکز بر عمق یادگیری',
     avatarType: 'preset',
     avatarPresetId: AVATAR_PRESET_OPTIONS[0].id,
@@ -210,6 +212,10 @@ export function loadStudentProfile(): StudentProfile {
         typeof parsed.academicYear === 'string' && parsed.academicYear.trim()
           ? parsed.academicYear.trim()
           : defaults.academicYear,
+      startDateIso:
+        typeof parsed.startDateIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.startDateIso.trim())
+          ? parsed.startDateIso.trim()
+          : '',
       studyGoalNote:
         typeof parsed.studyGoalNote === 'string' ? parsed.studyGoalNote.trim() : '',
       avatarType: parsed.avatarType === 'custom' && customUrl ? 'custom' : 'preset',
@@ -231,6 +237,10 @@ export function saveStudentProfile(profile: StudentProfile): StudentProfile {
     fieldOfStudy: profile.fieldOfStudy.trim() || FIELD_OF_STUDY_OPTIONS[0],
     schoolName: profile.schoolName.trim(),
     academicYear: profile.academicYear.trim() || '۱۴۰۵-۱۴۰۶',
+    startDateIso:
+      typeof profile.startDateIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(profile.startDateIso.trim())
+        ? profile.startDateIso.trim()
+        : '',
     studyGoalNote: profile.studyGoalNote.trim(),
     avatarType:
       profile.avatarType === 'custom' && profile.customAvatarDataUrl ? 'custom' : 'preset',
