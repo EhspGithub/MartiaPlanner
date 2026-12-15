@@ -162,3 +162,30 @@ export function getStorageDiagnostics(): {
     isLocalStoragePersistent: isLocalStorageAvailable(),
   };
 }
+
+// Backup restore is a replacement, so an in-memory fallback would report a false success.
+export function replaceStoredValues(writes: Map<string, string | null>) {
+  const store = window.localStorage;
+  const previous = new Map<string, string | null>();
+  for (const key of writes.keys()) previous.set(key, store.getItem(key));
+  const changed: string[] = [];
+  const apply = (key: string, value: string | null) => {
+    if (value === null) store.removeItem(key);
+    else store.setItem(key, value);
+  };
+  try {
+    for (const [key, value] of writes) {
+      if (value === previous.get(key)) continue;
+      apply(key, value);
+      changed.push(key);
+    }
+  } catch {
+    for (const key of changed.reverse()) apply(key, previous.get(key)!);
+    throw new Error('ذخیرهٔ پشتیبان ممکن نشد. فضای خالی و دسترسی ذخیره‌سازی را بررسی کنید.');
+  }
+  for (const [key, value] of writes) {
+    if (value === null) memoryStorageFallback.delete(key);
+    else memoryStorageFallback.set(key, value);
+    unsaved.delete(key);
+  }
+}

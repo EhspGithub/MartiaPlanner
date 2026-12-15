@@ -1,4 +1,4 @@
-import { safeGetItem, safeSetItem, safeRemoveItem } from './safeStorage.ts';
+import { safeGetItem, safeSetItem } from './safeStorage.ts';
 
 export const APPEARANCE_PREFS_STORAGE_KEY = 'martia_appearance_prefs_v1';
 export const APPEARANCE_CHANGED_EVENT = 'martia:appearance-changed';
@@ -30,8 +30,24 @@ export interface ThemePresetDefinition {
 
 export const THEME_PRESETS: ThemePresetDefinition[] = [
   {
+    id: 'calm-mint',
+    name: 'آرام',
+    modeLabel: 'روشن · پیش‌فرض',
+    isDarkPreset: false,
+    colors: {
+      bg: '#F1F9F7',
+      soft: '#D6F1EC',
+      primary: '#0F766E',
+      accent: '#F97316',
+      muted: '#4B6561',
+      ink: '#10302D',
+      card: '#FFFFFF',
+      headerPreview: 'linear-gradient(118deg, #115E59 0%, #0F766E 55%, #0D9488 100%)',
+    },
+  },
+  {
     id: 'default',
-    name: 'پیش‌فرض',
+    name: 'بنفش کلاسیک',
     modeLabel: 'روشن',
     isDarkPreset: false,
     colors: {
@@ -75,22 +91,6 @@ export const THEME_PRESETS: ThemePresetDefinition[] = [
       ink: '#0F1B3D',
       card: '#FFFFFF',
       headerPreview: 'linear-gradient(118deg, #1E40AF 0%, #1D4ED8 55%, #2563EB 100%)',
-    },
-  },
-  {
-    id: 'calm-mint',
-    name: 'نعنایی آرام',
-    modeLabel: 'روشن',
-    isDarkPreset: false,
-    colors: {
-      bg: '#F1F9F7',
-      soft: '#D6F1EC',
-      primary: '#0F766E',
-      accent: '#F97316',
-      muted: '#4B6561',
-      ink: '#10302D',
-      card: '#FFFFFF',
-      headerPreview: 'linear-gradient(118deg, #115E59 0%, #0F766E 55%, #0D9488 100%)',
     },
   },
   {
@@ -149,7 +149,7 @@ export const DEFAULT_BANNER_STYLE: ColorGradientPreference = {
 };
 
 export const DEFAULT_APPEARANCE_PREFERENCES: AppearancePreferences = {
-  themePresetId: 'default',
+  themePresetId: 'calm-mint',
   header: { ...DEFAULT_HEADER_STYLE },
   banner: { ...DEFAULT_BANNER_STYLE },
 };
@@ -273,7 +273,7 @@ export function normalizeAppearancePreferences(raw: unknown): AppearancePreferen
   const rawBanner = obj.banner && typeof obj.banner === 'object' ? obj.banner : {};
   const themePresetId: ThemePresetId = isValidThemePresetId(obj.themePresetId)
     ? obj.themePresetId
-    : 'default';
+    : DEFAULT_APPEARANCE_PREFERENCES.themePresetId;
 
   return {
     themePresetId,
@@ -357,15 +357,8 @@ export function applyAppearancePreferencesToDom(prefs: AppearancePreferences): v
 
 export function saveAppearancePreferences(next: AppearancePreferences): AppearancePreferences {
   const normalized = normalizeAppearancePreferences(next);
-  if (
-    normalized.themePresetId === 'default' &&
-    !normalized.header.enabled &&
-    !normalized.banner.enabled
-  ) {
-    safeRemoveItem(APPEARANCE_PREFS_STORAGE_KEY);
-  } else {
-    safeSetItem(APPEARANCE_PREFS_STORAGE_KEY, JSON.stringify(normalized));
-  }
+  // Keep explicit choices, including the original violet preset with id "default".
+  safeSetItem(APPEARANCE_PREFS_STORAGE_KEY, JSON.stringify(normalized));
   applyAppearancePreferencesToDom(normalized);
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(APPEARANCE_CHANGED_EVENT, { detail: normalized }));

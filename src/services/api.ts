@@ -1,3 +1,4 @@
+import { backupHistoryError } from '../utils/backupHistory.ts';
 /**
  * Unified Data Access Layer for MartiaPlanner
  * Automatically connects to the SQLite backend server when running in Web/Full-Stack mode,
@@ -159,6 +160,20 @@ function slicePlansByRange(
       (a, b) =>
         a.plan_date.localeCompare(b.plan_date) || a.custom_sort_order - b.custom_sort_order
     );
+}
+
+// In offline mode request() already performed the restore. Avoid repeating all writes.
+async function restoreData(payload: any) {
+  let local = false;
+  const result = await request('/api/backup/import', {method: 'POST', body: JSON.stringify(payload)}, () => {
+    local = true;
+    return localSQLiteFallback.importBackup(payload);
+  });
+  if (!local) {
+    try { localSQLiteFallback.importBackup(payload); }
+    catch { console.warn('Local backup mirror could not be refreshed'); }
+  }
+  return result;
 }
 
 async function request<T>(
@@ -799,24 +814,8 @@ export const api = {
       }
     }
 
-    for (const p of dataRoot.daily_plans) {
-      if (!p || typeof p !== 'object' || !p.id || !p.plan_date) {
-        return {
-          valid: false,
-          error: 'اطلاعات جدول برنامه‌های مطالعاتی در فایل پشتیبان مخدوش است.',
-        };
-      }
-    }
-
-    const perfLogs = Array.isArray(dataRoot.performance_logs) ? dataRoot.performance_logs : [];
-    for (const pf of perfLogs) {
-      if (!pf || typeof pf !== 'object' || !pf.id || !pf.plan_id) {
-        return {
-          valid: false,
-          error: 'اطلاعات سوابق عملکرد در فایل پشتیبان مخدوش است.',
-        };
-      }
-    }
+    const historyError = backupHistoryError(dataRoot);
+    if (historyError) return {valid: false, error: historyError};
 
     const budgetsList = Array.isArray(dataRoot.daily_time_budgets)
       ? dataRoot.daily_time_budgets
@@ -835,7 +834,8 @@ export const api = {
       subjects: dataRoot.subjects,
       subject_units: Array.isArray(dataRoot.subject_units) ? dataRoot.subject_units : [],
       daily_plans: dataRoot.daily_plans,
-      performance_logs: perfLogs,
+      performance_logs: dataRoot.performance_logs ?? [],
+      plan_history_audit: dataRoot.plan_history_audit ?? [],
       activity_categories: Array.isArray(dataRoot.activity_categories)
         ? dataRoot.activity_categories
         : [],
@@ -883,16 +883,7 @@ export const api = {
     }
 
     const cleanPayload = validation.normalizedPayload;
-    const res = await request(
-      '/api/backup/import',
-      { method: 'POST', body: JSON.stringify(cleanPayload) },
-      () => localSQLiteFallback.importBackup(cleanPayload)
-    );
-
-    // Sync local fallback storage as well so offline mode stays in sync
-    try {
-      localSQLiteFallback.importBackup(cleanPayload);
-    } catch {}
+    const res = await restoreData(cleanPayload);
 
     // Restore client-side preferences if present
     try {
@@ -934,33 +925,18 @@ export const api = {
       throw new Error(validation.error || 'ساختار بازنشانی محلی معتبر نیست.');
     }
     const cleanPayload = validation.normalizedPayload;
-    await request(
-      '/api/backup/import',
-      { method: 'POST', body: JSON.stringify(cleanPayload) },
-      () => localSQLiteFallback.importBackup(cleanPayload)
-    );
-    try {
-      localSQLiteFallback.importBackup(cleanPayload);
-    } catch {}
+    await restoreData(cleanPayload);
     invalidateApiCache('all', true);
   },
 
   async importBackupFromCloud(payload: any): Promise<void> {
     const validation = this.validateBackupPayload(payload);
     if (!validation.valid || !validation.normalizedPayload) {
-      return;
+      throw new Error(validation.error || 'پشتیبان ابری معتبر نیست.');
     }
 
     const cleanPayload = validation.normalizedPayload;
-    await request(
-      '/api/backup/import',
-      { method: 'POST', body: JSON.stringify(cleanPayload) },
-      () => localSQLiteFallback.importBackup(cleanPayload)
-    );
-
-    try {
-      localSQLiteFallback.importBackup(cleanPayload);
-    } catch {}
+    await restoreData(cleanPayload);
 
     try {
       const prefs = cleanPayload.client_preferences;

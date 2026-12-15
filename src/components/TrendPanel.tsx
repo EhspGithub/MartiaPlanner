@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { addDaysISO, formatDurationPrimePersian, formatJalaliCompact, formatJalaliShortMonthDay, toPersianDigits } from '../utils/jalali';
-import { buildTrend, reportTrend } from '../utils/xpTrend';
+import { buildTrend, reportTrend, trendTotals, openingBalance } from '../utils/xpTrend';
 import type { DailyPlanItem } from '../types';
 import type { XpLedgerHistoryEvent, DailyPerformanceEvaluation } from '../utils/analyticsEngine';
 import { XpCoinBadge } from './XpCoinBadge';
@@ -24,6 +24,8 @@ export function TrendPanel({events, plans = empty, start, end, subject, days, se
   const interval = days || end <= addDaysISO(start, 44) ? 'day' : end <= addDaysISO(start, 179) ? 'week' : 'month';
   const data = useMemo(() => days ? reportTrend(events, days) : buildTrend(events, plans, start, end, interval),
     [events, days, plans, start, end, interval]);
+  const totals = useMemo(() => trendTotals(data), [data]);
+  const opening = useMemo(() => subject ? null : openingBalance(events, start), [events, subject, start]);
   const color = metric === 'earned' ? '#d97706' : metric === 'net' ? '#0d9488' : '#8860ed';
   const format = (v:number) => metric === 'minutes' ? formatDurationPrimePersian(v) : toPersianDigits(String(v).replace('.', '٫'));
   const unit = metric === 'score' ? ' از ۱۰۰' : metric === 'quality' ? ' از ۱۰' : '';
@@ -39,7 +41,7 @@ export function TrendPanel({events, plans = empty, start, end, subject, days, se
         <h3 className="flex items-center gap-2 font-black text-sm sm:text-base">
           {xp && <XpCoinBadge size="lg" />}{subject ? 'روند پیشرفت ' + subject : '۱. روند ' + metrics[metric]}
         </h3>
-        <select className="rounded-xl px-2 py-2 border border-violet-400/40 bg-transparent text-xs font-bold"
+        <select className="max-w-full rounded-xl px-2 py-2 border border-violet-400/40 bg-transparent text-xs font-bold"
           aria-label="شاخص نمودار" value={metric} onChange={e=>(onSelect ?? setLocalMetric)(e.target.value as TrendMetric)}>
           {Object.entries(metrics).map(([k,title])=><option className="bg-white text-slate-900" key={k} value={k}>{title}</option>)}
         </select>
@@ -47,12 +49,39 @@ export function TrendPanel({events, plans = empty, start, end, subject, days, se
       <div className="flex flex-wrap gap-2 items-center text-xs text-[var(--mp-ink-secondary)]">
         <span>{start === end ? formatJalaliCompact(start) : formatJalaliCompact(start) + ' تا ' + formatJalaliCompact(end)}</span>
         {interval !== 'day' && <span>{interval === 'week' ? 'هفتگی' : 'ماهانه'} در محدودهٔ انتخابی</span>}
-        {xp && <span>{metric === 'earned' ? 'پیش از کسر جریمه‌ها' : 'پس از کسر جریمه‌ها'}</span>}
+
         {showTarget && <span className="font-bold">خط پیوسته برای عملکرد واقعی و خط‌چین برای برنامه است.</span>}
       </div>
+      {xp && last && (
+        <div className="space-y-2 text-xs leading-6">
+          <p className="text-[var(--mp-ink-secondary)]">
+            {metric === 'earned'
+              ? 'هر نقطه نشان می‌دهد چقدر پاداش گرفته‌ای. کسرها از این عدد کم نمی‌شوند.'
+              : 'هر نقطه نشان می‌دهد موجودی چقدر تغییر کرده است. بالای صفر یعنی افزایش و پایین صفر یعنی کاهش. این عدد با موجودی کل فرق دارد.'}
+          </p>
+          <dl className="grid grid-cols-3 gap-1.5 text-center" aria-label="حساب سکه‌های بازه">
+            {([['earned','پاداش'],['deducted','کسر'],['net','تغییر خالص']] as const).map(([key,title]) => (
+              <div key={key} className={'rounded-xl px-1 py-2 min-w-0 ' + (key === metric
+                ? metric === 'net' ? 'bg-teal-500/15 ring-1 ring-teal-600' : 'bg-amber-400/15 ring-1 ring-amber-500'
+                : 'bg-slate-400/10')}>
+                <dt>{title}</dt>
+                <dd dir="ltr" className="text-sm font-black tabular-nums break-words">
+                  {key === 'net' && totals.net > 0 ? '+' : ''}{format(totals[key])}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {metric === 'net' && opening !== null && (
+            <p>موجودی ابتدای بازه <b>{format(opening)}</b> · پایان بازه <b>{format(Math.round((opening + totals.net) * 100) / 100)}</b></p>
+          )}
+          <p className="text-[var(--mp-ink-secondary)]">{totals.deducted === 0
+            ? 'در این بازه کسری نداشتی، پس پاداش و تغییر خالص برابرند.'
+            : 'تغییر خالص از کم کردن کسرها از مجموع پاداش‌های همین بازه به دست می‌آید.'}</p>
+        </div>
+      )}
       {!last || !data.some(p=>p[metric] != null) ? <p className="text-sm">برای این شاخص در این بازه اطلاعاتی ثبت نشده.</p> : <>
-        {data.length === 1 && <p className="flex items-center gap-1 text-sm font-bold">
-          {metrics[metric]} <bdi dir="ltr">{format(value!)}</bdi>{unit}{xp && <XpCoinBadge size="xs" />}
+        {!xp && data.length === 1 && <p className="flex items-center gap-1 text-sm font-bold">
+          {metrics[metric]} <bdi dir="ltr">{format(value!)}</bdi>{unit}
           {target && showTarget && <span>از {format(last[target]!)}</span>}
         </p>}
         <div dir="ltr" className="h-48 sm:h-56 text-[11px]">
@@ -66,7 +95,8 @@ export function TrendPanel({events, plans = empty, start, end, subject, days, se
                 const p: typeof data[number] | undefined = payload?.[0]?.payload;
                 return active && p ? <div dir="rtl" className="rounded-xl bg-slate-900 text-white p-3 font-bold">
                   {label(p)}
-                  <div>{metrics[metric]} · <bdi dir="ltr">{p[metric] == null ? '—' : format(p[metric])}</bdi>{unit} {xp && <XpCoinBadge size="xs" />}</div>
+                  {!xp && <div>{metrics[metric]} · <bdi dir="ltr">{p[metric] == null ? '—' : format(p[metric])}</bdi>{unit}</div>}
+                  {xp && <div>پاداش {format(p.earned)} · کسر {format(Math.round((p.earned - p.net) * 100) / 100)} · خالص <bdi dir="ltr">{format(p.net)}</bdi></div>}
                   {target && showTarget && <div>برنامه · {p[target] == null ? '—' : format(p[target])}</div>}
                 </div> : null;
               }}/>

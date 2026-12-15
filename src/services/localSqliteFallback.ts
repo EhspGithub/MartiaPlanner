@@ -1,3 +1,4 @@
+import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
 import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
 /**
  * MartiaPlanner — Local SQLite Engine for Standalone Native Apps (Tauri 2 Windows .exe & Android .apk)
@@ -49,7 +50,7 @@ import {
   safeSetItem,
   safeRemoveItem,
   safeGetKeysWithPrefix,
-  safeRemoveKeysWithPrefix,
+  replaceStoredValues,
   getEmbeddedBackupSnapshot,
 } from '../utils/safeStorage.ts';
 
@@ -62,6 +63,7 @@ interface LocalSQLiteDatabaseDump {
   units: SubjectUnit[];
   plans: Omit<DailyPlanItem, 'performance' | 'priority_rank'>[];
   performances: PerformanceLog[];
+  planHistory?: PlanHistory[];
   timeBudgets?: Record<string, DailyTimeBudgetConfig>;
   tombstones?: Array<{
     entity_type: string;
@@ -713,6 +715,7 @@ function loadDB(): LocalSQLiteDatabaseDump {
         }),
         units: Array.isArray(embedded.subject_units) ? embedded.subject_units : [],
         plans: embedded.daily_plans,
+        planHistory: Array.isArray(embedded.plan_history_audit) ? embedded.plan_history_audit : [],
         performances: Array.isArray(embedded.performance_logs) ? embedded.performance_logs : [],
         timeBudgets: normalizedBudgets,
       };
@@ -994,6 +997,13 @@ export const localSQLiteFallback = {
       updated_at: new Date().toISOString(),
     };
 
+    if (hasPerf && payload.predicted_minutes != null && Number(payload.predicted_minutes) !== existing.predicted_minutes) {
+      (db.planHistory ??= []).push({
+        id: uuid('audit'), plan_id: id, previous_predicted_minutes: existing.predicted_minutes,
+        new_predicted_minutes: Number(payload.predicted_minutes), changed_at: updated.updated_at,
+        reason: 'زمان اولیه پس از ثبت عملکرد ثابت ماند.',
+      });
+    }
     db.plans[idx] = updated;
     saveDB(db);
     return hydratePlans(db, [updated])[0];
@@ -1053,6 +1063,7 @@ export const localSQLiteFallback = {
   deletePlan(id: string) {
     const db = loadDB();
     db.plans = db.plans.filter((p) => p.id !== id);
+    db.planHistory = db.planHistory?.filter(row => row.plan_id !== id);
     db.performances = db.performances.filter((pf) => pf.plan_id !== id);
     const tombstones = Array.isArray(db.tombstones) ? db.tombstones : [];
     const filtered = tombstones.filter((t) => !(t.entity_type === 'daily_plan' && t.entity_id === id));
@@ -1501,6 +1512,7 @@ export const localSQLiteFallback = {
 
   exportBackup() {
     const db = loadDB();
+    const planIds = db.planHistory?.length ? new Set(db.plans.map(p => p.id)) : null;
     const dailyStudyGoals: any[] = [];
     try {
       const entries = safeGetKeysWithPrefix('martia_daily_goal_');
@@ -1526,6 +1538,7 @@ export const localSQLiteFallback = {
       subject_units: db.units,
       daily_plans: db.plans,
       performance_logs: db.performances,
+      plan_history_audit: db.planHistory?.filter(row => planIds?.has(row.plan_id)) ?? [],
       daily_study_goals: dailyStudyGoals,
       daily_time_budgets: Object.values(db.timeBudgets || {}),
       sync_tombstones: Array.isArray(db.tombstones) ? db.tombstones : [],
@@ -1546,7 +1559,9 @@ export const localSQLiteFallback = {
       throw new Error('ساختار فایل پشتیبان ناقص یا خراب است.');
     }
 
-    const previousSnapshot = JSON.parse(JSON.stringify(loadDB())) as LocalSQLiteDatabaseDump;
+    const error = backupHistoryError(payload);
+    if (error) throw new Error(error);
+    const previousSnapshot = loadDB();
 
     try {
       let normalizedBudgets: Record<string, DailyTimeBudgetConfig> = {};
@@ -1578,39 +1593,40 @@ export const localSQLiteFallback = {
         units: payload.subject_units || [],
         plans: payload.daily_plans || [],
         performances: payload.performance_logs || [],
+        planHistory: payload.plan_history_audit ?? [],
         timeBudgets: normalizedBudgets,
         tombstones: Array.isArray(payload.sync_tombstones)
           ? payload.sync_tombstones
           : previousSnapshot.tombstones || [],
       };
-      saveDB(db);
-
+      // Stage every value first. Keep celebration flags and unrelated preferences intact.
+      const writes = new Map<string, string | null>();
       if (Array.isArray(payload.daily_study_goals)) {
-        safeRemoveKeysWithPrefix('martia_daily_goal_');
-
+        for (const {key} of safeGetKeysWithPrefix('martia_daily_goal_')) {
+          if (/^martia_daily_goal_\d{4}-\d{2}-\d{2}$/.test(key)) writes.set(key, null);
+        }
         for (const g of payload.daily_study_goals) {
-          if (g && g.goal_date) {
-            let customGoals = g.custom_goals;
-            if (!Array.isArray(customGoals) && typeof g.custom_goals_json === 'string') {
-              try {
-                customGoals = JSON.parse(g.custom_goals_json);
-              } catch {
-                customGoals = [];
-              }
-            }
-            this.saveDailyGoal({
-              goal_date: g.goal_date,
-              target_study_minutes: Number(g.target_study_minutes ?? 210),
-              target_exercises_count: Number(g.target_exercises_count ?? 50),
-              target_completed_tasks: Number(g.target_completed_tasks ?? 3),
-              custom_goals: Array.isArray(customGoals) ? customGoals : [],
-            });
-          }
+          if (!g?.goal_date) throw new Error('تاریخ هدف در پشتیبان موجود نیست.');
+          const custom = Array.isArray(g.custom_goals) ? g.custom_goals : JSON.parse(g.custom_goals_json || '[]');
+          if (!Array.isArray(custom)) throw new Error('ساختار هدف روزانه معتبر نیست.');
+          writes.set('martia_daily_goal_' + g.goal_date, JSON.stringify({
+            ...g,
+            target_study_minutes: Number(g.target_study_minutes ?? 210),
+            target_exercises_count: Number(g.target_exercises_count ?? 50),
+            target_completed_tasks: Number(g.target_completed_tasks ?? 3),
+            custom_goals: custom,
+            updated_at: g.updated_at || new Date().toISOString(),
+          }));
         }
       }
+      const raw = JSON.stringify(db);
+      parseLocalData(raw);
+      writes.set(STORAGE_KEY, raw);
+      replaceStoredValues(writes);
+      cachedDb = db;
+      invalidateLocalIndexMaps();
       return { success: true };
     } catch (err: any) {
-      saveDB(previousSnapshot);
       throw new Error(err?.message || 'خطا در بازیابی اطلاعات؛ وضعیت قبلی حفظ شد.');
     }
   },
@@ -1644,7 +1660,7 @@ export const localSQLiteFallback = {
     const result = [];
     let cur = startDate;
     let guard = 0;
-    while (cur <= endDate && guard < 366) {
+    while (cur <= endDate && guard < 3660) {
       result.push(this.getDailyGoal(cur));
       cur = addDaysISO(cur, 1);
       guard++;

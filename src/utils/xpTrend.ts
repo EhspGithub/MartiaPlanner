@@ -71,3 +71,20 @@ export function reportTrend(events: Entry[], days: DailyPerformanceEvaluation[])
   }
   return rows;
 }
+
+// Sum in hundredths so the figures reconcile with the ledger even for fractional XP.
+export function trendTotals(points: readonly { earned: number; net: number }[]) {
+  let earned = 0;
+  let net = 0;
+  for (const point of points) {
+    earned += cents(point.earned);
+    net += cents(point.net);
+  }
+  return { earned: earned / 100, deducted: (earned - net) / 100, net: net / 100 };
+}
+
+export function openingBalance(events: Entry[], start: string) {
+  let total = 0;
+  for (const e of events) if (e.dateIso < start) total += cents(e.xpDelta);
+  return total / 100;
+}

@@ -1,3 +1,5 @@
+import { gatewayAccepted, SMS_UNCONFIRMED } from './src/utils/smsResponse.ts';
+import { backupHistoryError } from './src/utils/backupHistory.ts';
 /**
  * MartiaPlanner — Full-Stack Express + SQLite Server & GitHub OAuth/Sync Gateway
  * Runs on Port 3000 with Vite middleware in development and static serving in production.
@@ -1079,9 +1081,9 @@ function mapGoalRow(row: any) {
   }
   return {
     goal_date: row.goal_date,
-    target_study_minutes: Number(row.target_study_minutes || 210),
-    target_exercises_count: Number(row.target_exercises_count || 50),
-    target_completed_tasks: Number(row.target_completed_tasks || 3),
+    target_study_minutes: Number(row.target_study_minutes ?? 210),
+    target_exercises_count: Number(row.target_exercises_count ?? 50),
+    target_completed_tasks: Number(row.target_completed_tasks ?? 3),
     custom_goals: customGoals,
     updated_at: row.updated_at,
   };
@@ -1100,7 +1102,7 @@ app.get('/api/goals', (req, res) => {
       const result: any[] = [];
       let cur = startStr;
       let guard = 0;
-      while (cur <= endStr && guard < 366) {
+      while (cur <= endStr && guard < 3660) {
         result.push(rowMap.get(cur) || buildDefaultDailyGoal(cur));
         cur = addDaysISO(cur, 1);
         guard++;
@@ -1476,7 +1478,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.43.0',
+      version: '1.44.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
@@ -1516,6 +1518,9 @@ app.post('/api/backup/import', (req, res) => {
         error: 'ساختار فایل پشتیبان ناقص یا خراب است (جداول دروس یا برنامه‌های روزانه یافت نشد).',
       });
     }
+
+    const error = backupHistoryError(payload);
+    if (error) return res.status(400).json({error});
 
     const restoreTx = db.transaction(() => {
       db.prepare('DELETE FROM performance_logs').run();
@@ -1638,7 +1643,7 @@ app.post('/api/backup/import', (req, res) => {
           p.category_id || 'cat-study',
           p.category_title_snapshot || 'درس',
           Number(p.is_study ? 1 : 0),
-          p.activity_group_snapshot || (p.is_study ? 'educational' : 'essential'),
+          p.activity_group_snapshot ?? null,
           p.subject_id ?? null,
           p.subject_name_snapshot ?? null,
           p.unit_id ?? null,
@@ -2451,9 +2456,12 @@ app.post('/api/sms/send', async (req, res) => {
           error: `سرویس‌دهنده پیامک خطای ${upstream.status} برگرداند: ${responseText.slice(0, 180)}`,
         });
       }
+      if (!gatewayAccepted(provider, responseText)) {
+        return res.status(502).json({ success: false, error: SMS_UNCONFIRMED });
+      }
       return res.json({
         success: true,
-        message: `پیامک با موفقیت به ${cleanRecipients.join('، ')} ارسال شد.`,
+        message: 'درخواست ارسال در سرویس پیامک پذیرفته شد.',
       });
     } finally {
       clearTimeout(timer);

@@ -1,3 +1,4 @@
+import { gatewayAccepted, SMS_UNCONFIRMED } from '../utils/smsResponse.ts';
 /**
  * MartiaPlanner — Daily SMS Performance Report Service & Scheduler
  *
@@ -627,7 +628,8 @@ async function dispatchDirectFromClient(
       });
       const text = await res.text();
       if (!res.ok) return { success: false, detail: `خطای کاوه‌نگار (${res.status}): ${text.slice(0, 160)}` };
-      return { success: true, detail: 'پیامک از طریق کاوه‌نگار ارسال شد.' };
+      if (!gatewayAccepted(settings.provider, text)) return {success: false, detail: SMS_UNCONFIRMED};
+      return { success: true, detail: 'درخواست ارسال در کاوه‌نگار پذیرفته شد.' };
     } else if (settings.provider === 'melipayamak') {
       url = 'https://rest.payamak-panel.com/api/SendSMS/SendSMS';
       body = {
@@ -674,7 +676,8 @@ async function dispatchDirectFromClient(
         detail: `خطای سرویس‌دهنده (${res.status}): ${text.slice(0, 180)}`,
       };
     }
-    return { success: true, detail: 'پیامک با موفقیت تحویل سرویس‌دهنده شد.' };
+    if (!gatewayAccepted(settings.provider, text)) return {success: false, detail: SMS_UNCONFIRMED};
+    return { success: true, detail: 'درخواست ارسال در سرویس پیامک پذیرفته شد.' };
   } catch (err: any) {
     const raw = String(err?.message || err || '');
     if (err?.name === 'AbortError') {
@@ -712,6 +715,8 @@ export async function sendSmsMessage(
     typeof window !== 'undefined' &&
     window.location.protocol !== 'file:' &&
     window.location.protocol !== 'content:' &&
+    !window.location.hostname.endsWith('.github.io') &&
+    !('__TAURI_INTERNALS__' in window) &&
     !(window as any).__MARTIA_SINGLEFILE_MODE__;
 
   if (canTryLocalServer) {
@@ -738,9 +743,11 @@ export async function sendSmsMessage(
           success: Boolean(res.ok && data.success),
           detail: String(data.message || data.error || (res.ok ? 'پیامک با موفقیت ارسال شد.' : 'خطا در ارسال پیامک')),
         };
+      } else if (res.status !== 404 && res.status !== 405) {
+        result = {success: false, detail: SMS_UNCONFIRMED};
       }
     } catch {
-      // Static/Tauri mode without Express server: fall back to direct fetch below
+      result = {success: false, detail: SMS_UNCONFIRMED};
     }
   }
 

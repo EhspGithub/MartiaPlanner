@@ -1,3 +1,4 @@
+import { XpExplanation } from './XpExplanation';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { MetricHelp, type HelpKey } from './ui/MetricHelp';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -424,6 +425,7 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                     <Trophy className="w-4 h-4 text-amber-500 shrink-0" />
                     <span>حساب سکه‌های {period.title}</span><XpCoinBadge size="sm" />
                   </div>
+                  <XpExplanation />
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 tabular-nums">
                     <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 px-3 py-2 flex items-center justify-between">
                       <span className="text-slate-600 dark:text-slate-300">

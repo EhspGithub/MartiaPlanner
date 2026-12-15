@@ -1,3 +1,4 @@
+import type { PlanHistory } from '../utils/backupHistory.ts';
 /**
  * MartiaPlanner — Intelligent Conflict Detection, Tombstone-Aware & Per-Record Smart Merge Engine
  *
@@ -600,10 +601,18 @@ export function smartMergeBackupPayloads(
       : {}),
   };
 
+  // Audit entries are immutable. Retain both histories for surviving plans.
+  const audit = new Map<string, PlanHistory>();
+  for (const source of [remoteRoot, localRoot]) {
+    if (!Array.isArray(source.plan_history_audit)) continue;
+    for (const row of source.plan_history_audit) {
+      if (row?.id && validPlanIds.has(String(row.plan_id))) audit.set(String(row.id), row);
+    }
+  }
   const mergedPayload = {
     exportedAt: new Date().toISOString(),
     app: 'MartiaPlanner',
-    version: String(localRaw?.version || remoteRaw?.version || '1.43.0'),
+    version: String(localRaw?.version || remoteRaw?.version || '1.44.0'),
     schemaVersion: 2,
     activity_categories: activityCategories,
     study_activity_types: studyActivityTypes,
@@ -612,6 +621,7 @@ export function smartMergeBackupPayloads(
     subject_units: subjectUnits,
     daily_plans: dailyPlans,
     performance_logs: performanceLogs,
+    plan_history_audit: Array.from(audit.values()),
     daily_study_goals: dailyStudyGoals,
     daily_time_budgets: dailyTimeBudgets,
     sync_tombstones: mergedTombstones,

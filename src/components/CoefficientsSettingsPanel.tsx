@@ -1,3 +1,4 @@
+import { XpExplanation } from './XpExplanation';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Sliders,
@@ -434,6 +435,8 @@ export const CoefficientsSettingsPanel: React.FC<CoefficientsSettingsPanelProps>
           </div>
         </div>
       )}
+
+      <XpExplanation />
 
       {/* Search Bar Only (Group filter pills removed per UX simplification) */}
       <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">

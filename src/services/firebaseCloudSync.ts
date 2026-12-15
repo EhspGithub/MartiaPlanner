@@ -847,9 +847,15 @@ function parseSyncError(err: any): { userMessage: string; technicalDetail: strin
       technicalDetail,
     };
   }
-  if (code === 'auth/unauthorized-domain' || code === 'auth/operation-not-supported-in-this-environment') {
+  if (code === 'auth/unauthorized-domain') {
     return {
-      userMessage: 'ورود با پنجره گوگل در این محیط پشتیبانی نمی‌شود. اتصال خودکار فضای ابری بدون نیاز به گوگل فعال است و برای پشتیبان هویت می‌توانید از ایمیل استفاده کنید.',
+      userMessage: 'ورود با گوگل برای آدرس فعلی برنامه مجاز نیست. از نسخهٔ وب روی دامنهٔ مجاز یا روش ورود با ایمیل استفاده کنید.',
+      technicalDetail,
+    };
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment') {
+    return {
+      userMessage: 'ورود با پنجرهٔ گوگل در این محیط پشتیبانی نمی‌شود. می‌توانید از ورود با ایمیل استفاده کنید.',
       technicalDetail,
     };
   }
@@ -2347,7 +2353,7 @@ export const firebaseCloudSync = {
         options?.migrateLocalData === false
           ? {
               app: 'MartiaPlanner',
-              version: exportedLocal?.version || '1.43.0',
+              version: exportedLocal?.version || '1.44.0',
               schemaVersion: 2,
               activity_categories: Array.isArray(exportedLocal?.activity_categories) ? exportedLocal.activity_categories : [],
               study_activity_types: Array.isArray(exportedLocal?.study_activity_types) ? exportedLocal.study_activity_types : [],

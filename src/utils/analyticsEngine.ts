@@ -2187,7 +2187,8 @@ export function evaluateGlobalXpLedger(
   let totalMissedEducationalDays = 0;
   let totalActiveEducationalDays = 0;
 
-  const activeDayEarnedXps: number[] = [];
+  let activeXpSum = 0;
+  let activeXpCount = 0;
   const dailyPenalties: GlobalInactivityDayPenalty[] = [];
   const dailyRewards = new Map<string, XpBreakdown>();
   const historyEvents: XpLedgerHistoryEvent[] = [];
@@ -2319,7 +2320,8 @@ export function evaluateGlobalXpLedger(
       totalActiveEducationalDays += 1;
       consecutiveInactiveDays = 0;
       if (earnedToday > 0) {
-        activeDayEarnedXps.push(earnedToday);
+        activeXpSum += earnedToday;
+        activeXpCount += 1;
       }
       continue;
     }
@@ -2337,8 +2339,8 @@ export function evaluateGlobalXpLedger(
     }
 
     const avgActiveDailyXp =
-      activeDayEarnedXps.length > 0
-        ? activeDayEarnedXps.reduce((a, b) => a + b, 0) / activeDayEarnedXps.length
+      activeXpCount > 0
+        ? activeXpSum / activeXpCount
         : coeffs.globalFallbackAvgDailyXp;
     const basePenaltyB = roundXp2(
       Math.max(
@@ -2445,8 +2447,8 @@ export function evaluateGlobalXpLedger(
 
   const coeffsFinal = getAnalyticsCoefficients();
   const avgActiveDailyXpFinal =
-    activeDayEarnedXps.length > 0
-      ? activeDayEarnedXps.reduce((a, b) => a + b, 0) / activeDayEarnedXps.length
+    activeXpCount > 0
+      ? activeXpSum / activeXpCount
       : coeffsFinal.globalFallbackAvgDailyXp;
   const currentBasePenaltyB = roundXp2(
     Math.max(

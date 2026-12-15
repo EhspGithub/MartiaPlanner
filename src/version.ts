@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.43.0';
+export const APP_VERSION = '1.44.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.44.0',
+    tag: 'v1.44.0',
+    title: 'روند سکه‌ها، تم آرام و بازیابی امن‌تر',
+    changes: [
+      'انتخاب تم آرام به‌عنوان پیش‌فرض و حفظ انتخاب ذخیره‌شدهٔ کاربر',
+      'توضیح سکه‌های XP و نمایش پاداش، کسر، تغییر خالص و موجودی در نمودار روند',
+      'افزودن تب تحلیل هوشمند با وضعیت «به‌زودی» به تنظیمات',
+      'حفظ سوابق تغییر برنامه در پشتیبان و توقف بازیابی در صورت خطای تهیهٔ پشتیبان ایمنی',
+      'بهینه‌سازی محاسبهٔ سکه‌ها و اصلاح پیام‌های وضعیت اتصال ابری و پذیرش پیامک',
+    ],
+  },
   {
     version: '1.43.0',
     tag: 'v1.43.0',

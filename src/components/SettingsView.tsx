@@ -85,6 +85,7 @@ export type SettingsTabId =
   | 'sampleData'
   | 'categories'
   | 'coefficients'
+  | 'analysis'
   | 'updates';
 
 interface SettingsViewProps {
@@ -196,6 +197,13 @@ const SETTINGS_TABS: SettingsTabMeta[] = [
     label: 'تنظیم ضرایب',
     mobileLabel: 'تنظیم ضرایب',
     icon: Sliders,
+    tone: 'mint',
+  },
+  {
+    id: 'analysis',
+    label: 'تحلیل هوشمند',
+    mobileLabel: 'تحلیل هوشمند',
+    icon: Sparkles,
     tone: 'mint',
   },
   {
@@ -755,7 +763,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           plansCount
         )} برنامه مطالعاتی، ${toPersianDigits(
           perfCount
-        )} سابقه عملکرد و XP، ظرف زمانی و تنظیمات) با موفقیت روی دستگاه شما ذخیره شد.`
+        )} سابقه عملکرد و XP، ظرف زمانی و تنظیمات) آماده شد. برای اطمینان، فایل را در دانلودهای دستگاه بررسی کنید.`
       );
     } catch (err: any) {
       setBackupError(err.message || 'خطا در تهیه فایل پشتیبان');
@@ -819,7 +827,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           const currentBackup = await api.exportBackup();
           triggerBackupDownload(currentBackup, 'MartiaPlanner-SafetyBackup-BeforeRestore');
         } catch {
-          // Continue if safety download was blocked by browser
+          throw new Error('تهیهٔ پشتیبان ایمنی ممکن نشد. بازیابی پیش از تغییر اطلاعات متوقف شد.');
         }
       }
 
@@ -1981,6 +1989,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
 
+      {activeSubTab === 'analysis' && (
+        <section className="mp-card max-w-2xl mx-auto rounded-[22px] p-5 sm:p-7 space-y-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Sparkles className="size-5 text-teal-600 dark:text-teal-300" />
+            <h3 className="font-black">تحلیل هوشمند</h3>
+            <span className="rounded-full bg-teal-500/10 text-teal-800 dark:text-teal-200 px-3 py-1 text-xs font-bold">به‌زودی</span>
+          </div>
+          <p className="text-sm leading-7">برای بررسی روند مطالعه و کیفیت یادگیری، در «عملکرد دانش‌آموز» بازهٔ دلخواهت را انتخاب کن. جمع‌بندی و توصیه‌های فعلی داخل برنامه محاسبه می‌شوند.</p>
+          <p className="text-xs leading-6 text-[var(--mp-ink-secondary)]">اتصال اختیاری به هوش مصنوعی هنوز فعال نیست. در این بخش کلیدی دریافت نمی‌شود و اطلاعاتت به سرویس هوش مصنوعی فرستاده نمی‌شود.</p>
+        </section>
+      )}
       {activeSubTab === 'updates' && <UpdatePanel />}
       </div>
 
@@ -2099,6 +2118,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </label>
             </div>
 
+            {backupError && <p role="alert" className="text-xs font-bold leading-6 text-rose-700 dark:text-rose-300">{backupError}</p>}
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
