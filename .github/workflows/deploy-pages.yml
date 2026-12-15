@@ -47,11 +47,18 @@ jobs:
 
       - name: Upload Pages artifact
         if: github.event.repository.has_pages
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './dist'
+          name: pages-${{ github.run_attempt }}
+
+      - name: Wait for Pages artifact indexing
+        if: github.event.repository.has_pages
+        run: sleep 20
 
       - name: Deploy to GitHub Pages
         if: github.event.repository.has_pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: pages-${{ github.run_attempt }}
