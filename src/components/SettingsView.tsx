@@ -1,3 +1,4 @@
+import { OnlineSettings } from './OnlineStudy';
 import {ReasonSettings} from './PlanReview';
 import { UpdatePanel } from './UpdatePanel';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
@@ -111,7 +112,7 @@ const ACTIVITY_GROUP_LABELS: Record<ActivityGroupType, string> = {
 
 function buildFallbackChangelogMarkdown(): string {
   const lines: string[] = [
-    '# تاریخچه نسخه‌ها و تغییرات برنامه — مارتیا پلنر',
+    '# تاریخچه نسخه‌ها و تغییرات برنامه — M Planner',
     '',
     'فهرست کامل تغییرات، امکانات جدید و بهبودهای ارائه‌شده در نسخه‌های مختلف برنامه:',
     '',
@@ -1999,7 +2000,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <span className="rounded-full bg-teal-500/10 text-teal-800 dark:text-teal-200 px-3 py-1 text-xs font-bold">تحلیل محلی فعال است</span>
           </div>
           <p className="text-sm leading-7">برای بررسی روند مطالعه و کیفیت یادگیری، در منوی اصلی «تحلیل هوشمند» بازه و درس را انتخاب کن. جمع‌بندی و توصیه‌های فعلی داخل برنامه محاسبه می‌شوند.</p>
-          <p className="text-xs leading-6 text-[var(--mp-ink-secondary)]">اتصال اختیاری به هوش مصنوعی هنوز فعال نیست. در این بخش کلیدی دریافت نمی‌شود و اطلاعاتت به سرویس هوش مصنوعی فرستاده نمی‌شود.</p>
+              <OnlineSettings />
         </section>
       )}
       {activeSubTab === 'updates' && <UpdatePanel />}

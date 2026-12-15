@@ -981,11 +981,9 @@ export const localSQLiteFallback = {
           : null,
       priority_code: payload.priority_code ?? existing.priority_code,
       initial_predicted_minutes: hasPerf
-        ? existing.initial_predicted_minutes
+        ? existing.initial_predicted_minutes ?? existing.predicted_minutes
         : Number(payload.predicted_minutes ?? existing.predicted_minutes),
-      predicted_minutes: hasPerf
-        ? existing.predicted_minutes
-        : Number(payload.predicted_minutes ?? existing.predicted_minutes),
+      predicted_minutes: Number(payload.predicted_minutes ?? existing.predicted_minutes),
       target_exercises:
         isStudy === 0
           ? null

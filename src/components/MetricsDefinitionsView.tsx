@@ -635,7 +635,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="inline-flex items-center gap-2 text-[15px] sm:text-lg lg:text-xl font-black text-white tracking-tight">
                 <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
-                <span>مرجع رسمی مستندات آموزشی و راهنمای MartiaPlanner</span>
+                <span>مرجع رسمی مستندات آموزشی و راهنمای M Planner</span>
               </h1>
               <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/20 tabular-nums">
                 <span>نسخه {toPersianDigits(APP_VERSION)}</span>
@@ -724,7 +724,7 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
           TAB 1 (DEFAULT): «راهنما» — Practical Step-by-Step User Guide
       ===================================================================== */}
       {activeGuideTab==='about'&&<section className="mp-card mx-auto rounded-3xl max-w-3xl p-5 space-y-4 text-sm leading-7">
-        <h2 className="text-xl font-black">مارتیا پلنر</h2>
+        <h2 className="text-xl font-black">M Planner</h2>
         <p>طراحی و توسعه: اسلام حسن پور (پزشک و مهندس نرم افزار)</p>
         <p>با برنامه‌ای کوچک شروع کن، کار واقعی‌ات را ثبت کن و با بازخورد هر روز، زمان و انرژی‌ات را بهتر مدیریت کن. هدف مارتیا ساختن عادت‌های پایدار، نظم شخصی و پیشرفت تدریجی است.</p>
         <dl className="space-y-2">{[['T','تحقق زمان؛ چقدر از زمان برنامه‌ریزی‌شده را مطالعه کردی؟'],['E','امتیاز آموزشی؛ زمان، تمرین و کیفیت یادگیری را کنار هم می‌سنجد.'],['DS','امتیاز نهایی روز؛ علاوه بر عملکرد آموزشی، مدیریت سرگرمی را هم می‌سنجد.'],['XP','سکه‌های پاداش برای تلاش و فعالیت ثبت‌شده؛ تعداد سکه نشان‌دهندهٔ تسلط علمی نیست.']].map(([key,value])=><div key={key} className="flex gap-3 bg-teal-500/10 p-3 rounded-xl"><dt className="font-black">{key}</dt><dd>{value}</dd></div>)}</dl>

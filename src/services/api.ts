@@ -783,7 +783,7 @@ export const api = {
     if (raw.app !== 'MartiaPlanner') {
       return {
         valid: false,
-        error: 'این فایل متعلق به سامانه Martia Planner نیست و امکان بازیابی آن وجود ندارد.',
+        error: 'این فایل متعلق به سامانه M Planner نیست و امکان بازیابی آن وجود ندارد.',
       };
     }
 

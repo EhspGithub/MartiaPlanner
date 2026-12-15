@@ -208,7 +208,7 @@ export const DEFAULT_SMS_SETTINGS: SmsReportSettings = {
   sendTime: '21:30',
   skipIfNoPlansToday: true,
   metrics: { ...DEFAULT_SMS_METRICS },
-  customFooter: 'مارتیا پلنر',
+  customFooter: 'M Planner',
 };
 
 const VALID_PROVIDERS = new Set<SmsProviderId>([

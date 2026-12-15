@@ -620,14 +620,9 @@ app.put('/api/plans/:id', (req, res) => {
     const now = new Date().toISOString();
 
     const existingPerf = db.prepare('SELECT id FROM performance_logs WHERE plan_id = ?').get(id);
-    let newPredictedMinutes = predMins;
-    let newInitialPredictedMinutes = existing.initial_predicted_minutes;
-
-    if (existingPerf) {
-      newPredictedMinutes = existing.predicted_minutes;
-    } else {
-      newInitialPredictedMinutes = predMins;
-    }
+    const newPredictedMinutes = predMins;
+    const newInitialPredictedMinutes = existingPerf
+      ? existing.initial_predicted_minutes ?? existing.predicted_minutes : predMins;
 
     const finalTargetExercises =
       isStudy === 0
@@ -1427,7 +1422,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.45.0',
+      version: '1.46.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),

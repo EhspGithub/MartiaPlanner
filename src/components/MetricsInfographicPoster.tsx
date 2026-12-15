@@ -47,7 +47,7 @@ export const MetricsInfographicPoster: React.FC = () => {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>پوستر اینفوگرافیک جامع شاخص‌ها و فرمول‌های Martia Planner</title>
+  <title>پوستر اینفوگرافیک جامع شاخص‌ها و فرمول‌های M Planner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <style>
@@ -130,7 +130,7 @@ export const MetricsInfographicPoster: React.FC = () => {
               نقشه معماری محاسبات، وزن‌ها، ضرایب، آستانه‌های ۳۹ مرحله‌ای و ارتباط شاخص‌ها در یک نگاه
             </div>
             <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white">
-              پوستر اینفوگرافیک جامع شاخص‌ها و فرمول‌های Martia Planner
+              پوستر اینفوگرافیک جامع شاخص‌ها و فرمول‌های M Planner
             </h2>
             <p className="text-xs sm:text-sm text-slate-400">
               از لحظه ثبت یک فعالیت روزانه تا محاسبه امتیاز نهایی روز (DS)، شاخص F_d، تراز XP، ضریب عمق یادگیری (M_depth) و سطح ۳۹ پله‌ای کل و دروس

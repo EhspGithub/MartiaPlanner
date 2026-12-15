@@ -1,3 +1,4 @@
+import { clearStudySession } from './components/OnlineStudy';
 import {ReviewReminder} from './components/PlanReview';
 import { UpdateNotice } from './components/UpdateNotice.tsx';
 /**
@@ -476,6 +477,7 @@ export default function App() {
     ++bootstrapRequestSeqRef.current;
     setLoading(true);
     setBootstrapData(null);
+    clearStudySession();
     const signedOut = signOutLocalAccount();
     setUserAccount(signedOut);
   }, []);
@@ -565,12 +567,12 @@ export default function App() {
             >
               <img
                 src={martiaIconUrl}
-                alt="لوگوی رسمی مارتیا پلنر"
+                alt="لوگوی رسمی M Planner"
                 className="w-10 h-10 md:w-12 md:h-12 shrink-0 object-contain"
               />
               <div className="flex flex-col justify-center min-w-0">
                 <span className="mp-header-text-main text-[14.5px] sm:text-[16px] md:text-[17px] font-black tracking-tight text-white whitespace-nowrap leading-tight">
-                  مارتیا پلنر
+                  M Planner
                 </span>
                 <span className="mp-header-text-muted sm:hidden text-[10px] font-bold text-amber-100/95 mt-0.5 tabular-nums whitespace-nowrap leading-none">
                   {todayHeaderDate}

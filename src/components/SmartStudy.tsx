@@ -1,3 +1,5 @@
+import { useSession } from './OnlineStudy';
+import { providers, requestAdvice, StudyError, type Turn } from '../services/studyProviders';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, Send } from 'lucide-react';
 import type { DailyPlanItem, DailyTimeBudgetConfig } from '../types';
@@ -14,38 +16,91 @@ import {
 const input =
   'min-w-0 max-w-full rounded-xl border border-slate-400/40 bg-[var(--mp-surface)] p-2.5 text-sm';
 function Chat({ data }: { data: ReturnType<typeof studyAdvice> }) {
-  const [items, set] = useState<string[]>([]);
-  const [text, write] = useState('');
-  const send = (q: string) => {
-    if (q.trim()) {
-      set((old) => [...old.slice(-19), q.trim()]);
-      write('');
+  const s = useSession();
+  const [online,toggle] = useState(false);
+  const [local,setLocal] = useState<Turn[]>([]);
+  const [remote,setRemote] = useState<Turn[]>([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [text,write] = useState('');
+  const pending = React.useRef<AbortController|null>(null);
+  const items = online ? remote : local;
+  const disabled = busy || (online && !s.saved);
+  const stop = () => {
+    pending.current?.abort();
+    pending.current = null;
+  };
+  useEffect(() => stop, [s]);
+  const send = async (q: string) => {
+    const question = q.trim();
+    if (!question || pending.current || disabled) return;
+    const user: Turn = {role:'user',content:question};
+    setError('');
+    write('');
+    if (!online) {
+      setLocal([...local.slice(-38),user,{role:'assistant',content:answer(data,question)}]);
+      return;
+    }
+    if (!s.provider) return;
+    const ctrl = new AbortController();
+    pending.current = ctrl;
+    const timer = setTimeout(()=>ctrl.abort(),60000);
+    setBusy(true);
+    const context = [data.stats,data.learning,data.trend].join('\n');
+    try {
+      const content = await requestAdvice(s.provider,s.model,s.token,context,[...remote.slice(-12),user],ctrl.signal);
+      if (pending.current === ctrl) setRemote([...remote.slice(-38),user,{role:'assistant',content}]);
+    } catch (e) {
+      if (pending.current !== ctrl) return;
+      write(question);
+      setError(ctrl.signal.aborted ? 'زمان انتظار تمام شد. دوباره تلاش کن.' :
+        e instanceof StudyError ? e.message : 'اتصال برقرار نشد. اینترنت یا محدودیت اتصال مرورگر به سرویس را بررسی کن.');
+    } finally {
+      clearTimeout(timer);
+      if (pending.current === ctrl) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   };
   const bottom = React.useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (items.length) bottom.current?.scrollIntoView({ block: 'nearest' });
-  }, [items]);
+  }, [items,busy]);
   return (
     <section className="mp-card p-4 rounded-3xl space-y-3">
-      <h3 className="font-bold">دربارهٔ همین بازه بپرس</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-bold">دربارهٔ همین بازه بپرس</h3>
+        <div className="flex rounded-2xl bg-slate-400/10 p-1">
+          {[false,true].map(mode=><button key={String(mode)} type="button" aria-pressed={online===mode}
+            className={'rounded-xl px-4 py-2 text-sm '+(online===mode?'bg-teal-700 text-white':'')}
+            onClick={()=>{
+              if(online===mode) return;
+              stop(); setBusy(false); setError(''); write(''); toggle(mode);
+            }}>{mode?'آنلاین':'محلی'}</button>)}
+        </div>
+      </div>
+      {online && <p className="text-xs leading-6">{s.saved && s.provider ? <>
+        <bdi dir="ltr">{providers[s.provider].label} · {s.model}</bdi>
+        {' '}با هر پیام، خلاصهٔ مطالعه، کیفیت و روند این بازه و حداکثر ۶ پرسش و پاسخ آنلاین قبلی فرستاده می‌شود. اطلاعات شخصی ننویس.
+      </> : 'اول در تنظیمات ← تحلیل هوشمند، سرویس و مدل را انتخاب و کلید را ثبت کن.'}</p>}
       <div
         aria-live="polite"
         className="space-y-2 max-h-72 overflow-y-auto text-sm leading-7 break-words"
       >
-        {items.map((q, i) => (
-          <div key={i}>
-            <p className="w-fit max-w-[90%] bg-teal-700 text-white px-3 rounded-xl">{q}</p>
-            <p className="ms-5 p-2 bg-slate-400/10 rounded-xl">{answer(data, q)}</p>
-          </div>
-        ))}
+        {items.map((m,i)=><p key={i} dir="auto" className={'whitespace-pre-wrap '+(m.role==='user'
+          ? 'w-fit max-w-[90%] bg-teal-700 text-white px-3 rounded-xl'
+          : 'ms-5 p-2 bg-slate-400/10 rounded-xl')}>{m.content}</p>)}
+        {busy && <p>در انتظار پاسخ…</p>}
+        {error && <p role="alert" className="text-red-600 dark:text-red-300">{error}</p>}
         <div ref={bottom} />
       </div>
       <div className="flex flex-wrap gap-2">
-        {['اولویت‌ها چطور بود؟', 'روند مطالعه', 'علت‌ها', 'چه پیشنهادی داری؟'].map((q) => (
+        {['اولویت‌ها چطور بود؟', 'روند مطالعه', 'علت‌ها', online?'برای فردا برنامهٔ مطالعه بده':'چه پیشنهادی داری؟'].map((q) => (
           <button
             key={q}
-            onClick={() => send(q)}
+            disabled={disabled}
+            onClick={() => online ? write(q) : send(q)}
             className="bg-teal-500/10 rounded-full px-3 py-2 text-xs"
           >
             {q}
@@ -61,7 +116,8 @@ function Chat({ data }: { data: ReturnType<typeof studyAdvice> }) {
       >
         <input
           aria-label="پرسش"
-          maxLength={300}
+          disabled={disabled}
+          maxLength={online?1500:300}
           className={input + ' flex-1'}
           placeholder="مثلاً چقدر تمرین کردم؟"
           value={text}
@@ -69,7 +125,7 @@ function Chat({ data }: { data: ReturnType<typeof studyAdvice> }) {
         />
         <button
           aria-label="ارسال پرسش"
-          disabled={!text.trim()}
+          disabled={disabled || !text.trim()}
           className="rounded-xl p-3 bg-teal-700 text-white disabled:opacity-50"
         >
           <Send size={18} />
@@ -141,8 +197,7 @@ export default function SmartStudy({ refresh }: { refresh: number }) {
           تحلیل هوشمند
         </h2>
         <p className="text-xs leading-6">
-          تحلیل محلی بر اساس سوابق خودت • پاسخ‌ها بر پایهٔ قواعد برنامه‌اند و به موضوع‌های مطالعه
-          محدودند.
+          گزارش روی دستگاهت آماده می‌شود. برای گفت‌وگو می‌توانی حالت محلی یا آنلاین را انتخاب کنی.
         </p>
         <div className="flex gap-1 flex-wrap">
           {['امروز', 'هفتگی', 'ماهانه', 'دلخواه', 'کل دوره'].map((r) => (
@@ -205,6 +260,7 @@ export default function SmartStudy({ refresh }: { refresh: number }) {
         <p role="alert">بازهٔ معتبر تا امروز انتخاب کن.</p>
       ) : (
         <>
+          <Chat key={[range, a, b, subject].join(':')} data={data} />
           <section className="mp-card rounded-3xl p-4 md:p-6 space-y-3">
             <h3 className="font-black">
               {range === 'کل دوره'
@@ -237,7 +293,6 @@ export default function SmartStudy({ refresh }: { refresh: number }) {
             </p>
             <p>{data.causes}</p>
           </section>
-          <Chat key={[range, a, b, subject].join(':')} data={data} />
         </>
       )}
     </div>

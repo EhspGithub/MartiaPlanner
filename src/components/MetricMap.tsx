@@ -1,7 +1,8 @@
+import { interpretation, relatedSettings } from '../utils/metricGuide';
 import { metricGraph } from '../utils/metricGraph';
 import React, { useState, useSyncExternalStore } from 'react';
 import {
-  getAnalyticsCoefficients,
+  getAnalyticsCoefficients, COEFFICIENT_METADATA_CATALOG,
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT as event,
 } from '../utils/analyticsCoefficients';
 import { toPersianDigits as fa } from '../utils/jalali';
@@ -26,9 +27,11 @@ export function PenaltyRule() {
 }
 
 export function MetricMap() {
-  const graph = metricGraph(useSettings());
+  const settings = useSettings();
+  const graph = metricGraph(settings);
   const [overview, setOverview] = useState(false);
   const [id, select] = useState('E');
+  const related = COEFFICIENT_METADATA_CATALOG.filter(item=>relatedSettings[id]?.includes(item.key));
   const [zoom, setZoom] = useState(1);
   const view = React.useRef<HTMLDivElement>(null);
   const [title, rule, inputs] = graph[id];
@@ -151,7 +154,17 @@ export function MetricMap() {
         className="bg-indigo-50 dark:bg-indigo-950 rounded-xl px-4 py-2 text-sm leading-7"
         aria-live="polite"
       >
-        <b>{title}</b> · {fa(rule)}
+        <b>{title}</b>
+          <p className="my-1 text-sm leading-7">{interpretation[id]}</p>
+          <p><bdi dir="rtl">{fa(rule)}</bdi></p>
+          <Formula id={id} />
+          {related.length>0 && <details key={id} className="mt-2 text-start">
+            <summary className="cursor-pointer font-bold">ضرایب مؤثر ({fa(related.length)})</summary>
+            {related.map(item=><div className="mt-2 border-t border-slate-400/25 pt-2" key={item.key}>
+              <b>{item.titleFa} · <bdi>{fa(settings[item.key])}</bdi> {item.unitLabelFa}</b>
+              <p>{item.descriptionFa} {item.impactExplanationFa}</p>
+            </div>)}
+          </details>}
       </div>
       <div
         ref={view}
@@ -263,4 +276,31 @@ export function MetricMap() {
       </details>
     </section>
   );
+}
+
+function Formula({id}:{id:string}) {
+  const ratios: Record<string,string[]> = {
+    T:['T','۱۰۰ × زمان مطالعه','هدف زمان'],
+    Q:['Q','۱۰۰ × تمرین انجام‌شده','هدف تمرین'],
+    Qw:['Qw','جمع (زمان × کیفیت)','زمان نمره‌دار'],
+    share:['سهم مطالعه','۱۰۰ × زمان مطالعه','ظرفیت روز'],
+    subjectShare:['سهم درس','۱۰۰ × زمان درس','کل مطالعه'],
+    E:['E','Σ (wᵢ × xᵢ)','Σ wᵢ'], Es:['Eₛ','Σ (wᵢ × xᵢ)','Σ wᵢ'],
+    DS:['DS','Σ (wᵢ × xᵢ)','Σ wᵢ'], C:['C','Σ (wᵢ × xᵢ)','Σ wᵢ'],
+    F:['Fd','Σ (wᵢ × xᵢ)','Σ wᵢ'], mastery:['Mastery','Σ (wᵢ × xᵢ)','Σ wᵢ'],
+    period:['امتیاز بازه','جمع امتیاز روزها','تعداد روزهای معتبر'],
+  };
+  if(!ratios[id]) return null;
+  const [symbol,top,bottom]=ratios[id];
+  const capped=id==='T'||id==='Q';
+  return <div className="my-2 text-center">
+    <div dir="ltr" className="inline-flex max-w-full items-center gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm">
+      <bdi>{symbol==='Qw'?<>Q<sub>w</sub></>:symbol==='Fd'?<>F<sub>d</sub></>:symbol}</bdi>
+      <span>{capped?'= min(100,':'='}</span>
+      <span className="inline-grid text-center">
+        <bdi className="border-b border-current pb-1">{top}</bdi><bdi className="pt-1">{bottom}</bdi>
+      </span>{capped&&')'}
+    </div>
+    {top.includes('Σ')&&<p>هر x مقدار یک ورودی و w وزن آن است. فقط ورودی‌های معتبر را حساب کن.</p>}
+  </div>
 }

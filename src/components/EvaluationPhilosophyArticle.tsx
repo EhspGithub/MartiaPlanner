@@ -159,7 +159,7 @@ const CHAPTERS: ChapterMeta[] = [
   {
     id: 'chapter-10-conclusion-references',
     number: 'فصل دهم',
-    title: 'جمع‌بندی، فلسفه نهایی Martia Planner و منابع علمی',
+    title: 'جمع‌بندی، فلسفه نهایی M Planner و منابع علمی',
     subtitle: 'بیانیه معماری کلان برنامه و فهرست مراجع معتبر روان‌شناسی تربیتی و علوم شناختی',
     icon: <Library className="w-4 h-4 text-teal-400" />,
     badgeColor: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
@@ -209,7 +209,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>فلسفه علمی و روان‌شناختی نظام ارزیابی، انگیزش و سنجش پیشرفت تحصیلی در Martia Planner</title>
+  <title>فلسفه علمی و روان‌شناختی نظام ارزیابی، انگیزش و سنجش پیشرفت تحصیلی در M Planner</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
   <style>
@@ -245,7 +245,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
   <div class="max-w-6xl mx-auto space-y-6">
     <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-slate-900/95 border border-indigo-500/30 rounded-2xl px-4 py-3  sticky top-3 z-50 ">
       <div class="text-xs sm:text-sm font-black text-indigo-300">
-        نسخه مستقل رساله علمی ۱۰ فصلی — Martia Planner
+        نسخه مستقل رساله علمی ۱۰ فصلی — M Planner
       </div>
       <button
         onclick="window.print()"
@@ -462,7 +462,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
             </div>
 
           <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-snug">
-            فلسفه علمی و روان‌شناختی نظام ارزیابی، انگیزش و سنجش پیشرفت تحصیلی در Martia Planner
+            فلسفه علمی و روان‌شناختی نظام ارزیابی، انگیزش و سنجش پیشرفت تحصیلی در M Planner
           </h1>
           <p className="text-sm sm:text-base font-bold text-indigo-300/90 leading-relaxed">
             از اندازه‌گیری عملکرد روزانه تا ارزیابی استمرار، عمق یادگیری و رشد واقعی تحصیلی
@@ -609,7 +609,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
 
         <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-7 text-justify">
           <p>
-            معماری انگیزشی <strong className="text-white">Martia Planner</strong> بر چهار نظریه کلاسیک و معاصر در روان‌شناسی تربیتی و علوم شناختی استوار است:
+            معماری انگیزشی <strong className="text-white">M Planner</strong> بر چهار نظریه کلاسیک و معاصر در روان‌شناسی تربیتی و علوم شناختی استوار است:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -620,7 +620,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               <p className="text-xs text-slate-300 leading-6">
                 طبق نظریه SDT، انگیزش پایدار نیازمند ارضای سه نیاز بنیادین روان است:
                 <br />
-                • <strong className="text-white">خودمختاری (Autonomy):</strong> در Martia Planner، هدفِ زمانی (<MathFormula tex="M_{\text{predicted}}" inline />) و هدف تمرین توسط خودِ دانش‌آموز یا مشاور او متناسب با شرایط واقعی روز تعیین می‌شود، نه یک عدد دیکته‌شده یکسان برای همه.
+                • <strong className="text-white">خودمختاری (Autonomy):</strong> در M Planner، هدفِ زمانی (<MathFormula tex="M_{\text{predicted}}" inline />) و هدف تمرین توسط خودِ دانش‌آموز یا مشاور او متناسب با شرایط واقعی روز تعیین می‌شود، نه یک عدد دیکته‌شده یکسان برای همه.
                 <br />
                 • <strong className="text-white">شایستگی (Competence):</strong> بازخورد تفکیک‌شده در شاخص‌های <MathFormula tex="T, Q, L, E, C" inline /> و صعود پله‌به‌پله در ۳۹ مرحله، حس تسلط و پیشرفت ملموس ایجاد می‌کند.
               </p>
@@ -640,7 +640,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
                 ۳. سنجش درون‌فردی (Ipsative Assessment) به جای رقابت مخرب بیرونی
               </div>
               <p className="text-xs text-slate-300 leading-6">
-                مقایسه مداوم دانش‌آموزان با یکدیگر در جدول‌های رتبه‌بندی عمومی (Leaderboards)، در دانش‌آموزان مضطرب یا دارای پایه ضعیف‌تر ایجاد درماندگی آموخته‌شده می‌کند. در <strong className="text-white">Martia Planner</strong>، مبنای مقایسه <strong className="text-emerald-300">«خودِ قبلیِ دانش‌آموز»</strong> است: سرعت هفته جاری نسبت به هفته گذشته (<MathFormula tex="\Delta W\%" inline />)، و جریمه پایه متناسب با میانگین روزهای فعالِ خود فرد (<MathFormula tex="B" inline />).
+                مقایسه مداوم دانش‌آموزان با یکدیگر در جدول‌های رتبه‌بندی عمومی (Leaderboards)، در دانش‌آموزان مضطرب یا دارای پایه ضعیف‌تر ایجاد درماندگی آموخته‌شده می‌کند. در <strong className="text-white">M Planner</strong>، مبنای مقایسه <strong className="text-emerald-300">«خودِ قبلیِ دانش‌آموز»</strong> است: سرعت هفته جاری نسبت به هفته گذشته (<MathFormula tex="\Delta W\%" inline />)، و جریمه پایه متناسب با میانگین روزهای فعالِ خود فرد (<MathFormula tex="B" inline />).
               </p>
             </div>
 
@@ -836,7 +836,7 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
               فصل دهم
             </span>
             <h2 className="text-base sm:text-lg font-black text-white">
-              جمع‌بندی، فلسفه نهایی Martia Planner و فهرست منابع علمی
+              جمع‌بندی، فلسفه نهایی M Planner و فهرست منابع علمی
             </h2>
           </div>
           <button
@@ -852,10 +852,10 @@ export const EvaluationPhilosophyArticle: React.FC<EvaluationPhilosophyArticlePr
         <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-7 text-justify">
           <div className="bg-gradient-to-r from-teal-950/40 via-slate-900 to-indigo-950/40 border border-teal-500/30 rounded-2xl p-5 space-y-3">
             <h3 className="text-sm sm:text-base font-black text-teal-300">
-              بیانیه فلسفه نهایی سیستم ارزیابی Martia Planner
+              بیانیه فلسفه نهایی سیستم ارزیابی M Planner
             </h3>
             <p>
-              فلسفه بنیادین <strong className="text-white">Martia Planner</strong> بر این اصل استوار است که <strong className="text-teal-300">«موفقیت تحصیلی پایدار، حاصل ضربِ کمیتِ هدفمند، کیفیتِ متمرکز، تمرینِ فعال، خودتنظیمیِ دیجیتال و استمرارِ متوازن در همه دروس است.»</strong> در این معماری، هیچ تک‌شاخصی به تنهایی حاکم مطلق نیست: زمان مطالعه بدون تمرین و کیفیت، امتیاز آموزشی (<MathFormula tex="E" inline />) را بالا نمی‌برد؛ امتیاز آموزشی بدون مهار حواس‌پرتی دیجیتال (<MathFormula tex="C" inline />)، امتیاز نهایی روز (<MathFormula tex="DS" inline />) را کامل نمی‌کند؛ تلاش مقطعی بدون پیوستگی، در برابر ضریب وقفه (<MathFormula tex="r_d(k)" inline />) دوام نمی‌آورد؛ و پیشرفت در یک درس، عقب‌ماندگی در درس دیگر را پنهان نمی‌سازد. هدف نهایی این نظام عددی، مچ‌گیری یا ایجاد اضطراب نیست، بلکه تبدیل شدن به یک <strong className="text-white">«آینه فراشناختی صادق و منصف»</strong> است که به یادگیرنده نشان می‌دهد هر ساعت از عمر و انرژی ذهنی او با چه بازدهی به رشد واقعی تبدیل شده است.
+              فلسفه بنیادین <strong className="text-white">M Planner</strong> بر این اصل استوار است که <strong className="text-teal-300">«موفقیت تحصیلی پایدار، حاصل ضربِ کمیتِ هدفمند، کیفیتِ متمرکز، تمرینِ فعال، خودتنظیمیِ دیجیتال و استمرارِ متوازن در همه دروس است.»</strong> در این معماری، هیچ تک‌شاخصی به تنهایی حاکم مطلق نیست: زمان مطالعه بدون تمرین و کیفیت، امتیاز آموزشی (<MathFormula tex="E" inline />) را بالا نمی‌برد؛ امتیاز آموزشی بدون مهار حواس‌پرتی دیجیتال (<MathFormula tex="C" inline />)، امتیاز نهایی روز (<MathFormula tex="DS" inline />) را کامل نمی‌کند؛ تلاش مقطعی بدون پیوستگی، در برابر ضریب وقفه (<MathFormula tex="r_d(k)" inline />) دوام نمی‌آورد؛ و پیشرفت در یک درس، عقب‌ماندگی در درس دیگر را پنهان نمی‌سازد. هدف نهایی این نظام عددی، مچ‌گیری یا ایجاد اضطراب نیست، بلکه تبدیل شدن به یک <strong className="text-white">«آینه فراشناختی صادق و منصف»</strong> است که به یادگیرنده نشان می‌دهد هر ساعت از عمر و انرژی ذهنی او با چه بازدهی به رشد واقعی تبدیل شده است.
             </p>
           </div>
 

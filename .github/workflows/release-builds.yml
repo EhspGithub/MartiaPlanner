@@ -230,9 +230,9 @@ jobs:
         run: |
           npm install --legacy-peer-deps -D @tauri-apps/cli@^2.0.0
           npx tauri android init
-          npx tauri icon public/pwa-512x512.png
+          npx tauri icon src-tauri/icons/mobile.png
           if [ -f src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml ]; then
-            sed -i 's/#[0-9A-Fa-f]\{6,8\}/#000000/g' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
+            sed -i -E 's/#[0-9A-Fa-f]{6,8}/#F5F7FF/g' src-tauri/gen/android/app/src/main/res/values/ic_launcher_background.xml
           fi
           ls -la src-tauri/gen/android/app/src/main/res/mipmap-xxxhdpi/
           cat src-tauri/gen/android/app/tauri.properties || true

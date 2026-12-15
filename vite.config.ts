@@ -42,8 +42,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: './',
-          name: 'MartiaPlanner — سامانه مدیریت مطالعه دانش‌آموزی',
-          short_name: 'MartiaPlan',
+          name: 'M Planner',
+          short_name: 'M Planner',
           description: 'اپلیکیشن هوشمند برنامه‌ریزی درسی، ثبت عملکرد واقعی و تحلیل مطالعه دانش‌آموزان متوسطه اول',
           theme_color: '#312E81',
           background_color: '#f8fafc',

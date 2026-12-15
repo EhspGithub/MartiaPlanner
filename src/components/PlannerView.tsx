@@ -68,7 +68,7 @@ import {
   classifyCategoryActivityGroup,
   getActivityGroupLabel,
   calculateActualToPredictedRatioPct,
-  evaluateDayPerformance,
+  evaluateDayPerformance, calculateXpFromPlans,
   classifyPlanActivityGroup,
 } from '../utils/analyticsEngine.ts';
 import { PerformanceModal } from './PerformanceModal.tsx';
@@ -268,6 +268,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   };
 
   const [dailyPlans, setDailyPlans] = useState<DailyPlanItem[]>([]);
+  const [weeklyGoals, setWeeklyGoals] = useState<DailyStudyGoalConfig[]>([]);
   const [weeklyPlans, setWeeklyPlans] = useState<DailyPlanItem[]>([]);
   const [dailyGoal, setDailyGoal] = useState<DailyStudyGoalConfig | null>(null);
   const [timeBudget, setTimeBudget] = useState<DailyTimeBudgetConfig | null>(null);
@@ -379,8 +380,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setError(null);
       const start = weekDays[0].isoDate;
       const end = weekDays[6].isoDate;
-      const data = await api.getPlansByRange(start, end);
+      const [data, goals] = await Promise.all([
+        api.getPlansByRange(start, end),
+        api.getDailyGoalsByRange(start, end),
+      ]);
       if (seq !== weeklyRequestSeqRef.current) return;
+      setWeeklyGoals(goals);
       setWeeklyPlans(data);
       hasLoadedOnceRef.current = true;
     } catch (err: any) {
@@ -568,7 +573,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         priority_rank: prioObj?.sort_rank ?? editingPlan.priority_rank,
         predicted_minutes: mins,
         initial_predicted_minutes: editingPlan.performance
-          ? editingPlan.initial_predicted_minutes
+          ? editingPlan.initial_predicted_minutes ?? editingPlan.predicted_minutes
           : mins,
         target_exercises: parsedTargetEx,
         reminder_time: formReminderTime.trim() || null,
@@ -1729,7 +1734,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               {sortedDailyPlans.map((plan, index) => {
                 const isStudy = Number(plan.is_study) === 1;
                 const activityGroup = classifyPlanActivityGroup(plan, categoriesMap);
-                const predMins = plan.initial_predicted_minutes ?? plan.predicted_minutes;
+                const predMins = plan.predicted_minutes;
                 const actualMins = plan.performance?.actual_minutes;
                 const hasPerf = Boolean(plan.performance);
                 const decision = closed(plan);
@@ -1846,9 +1851,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       ========================================================= */}
                       <div className="px-4 py-2.5 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-                          <span className="font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                            پیش‌بینی: {formatMinutesPersian(predMins)}
-                          </span>
+                          <span>پیش‌بینی {formatMinutesPersian(plan.predicted_minutes)}</span>
+                          {isStudy && hasPerf && <span className={'rounded-full px-2 py-0.5 text-[11px] font-bold ' + (plan.status==='completed'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-900')}>{plan.status==='completed'?'تکمیل شده':plan.status==='partial'?'ناقص':'در انتظار'}</span>}
 
                           <div className="flex flex-wrap items-center gap-2">
                             {isStudy &&
@@ -1920,7 +1924,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         SECTIONS 9, 10 & 11: SINGLE-LINE PROGRESS BAR & ACTUAL PERFORMANCE
                     ========================================================= */}
                     <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800/80 space-y-2 bg-slate-50/40 dark:bg-slate-900/50">
-                      {/* Section 9: Single-Line Progress Bar */}
+                      {!(isStudy && hasPerf) && (
                       <div className="flex items-center gap-2 text-[11px] font-bold tabular-nums">
                         <span className="text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
                           زمان {hasPerf?toPersianDigits(actualMins||0):'—'} از {toPersianDigits(predMins)} دقیقه
@@ -1958,7 +1962,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         >
                           {hasPerf ? `${toPersianDigits(actualToPredRatioPct)}٪` : '۰٪'}
                         </span>
-                      </div>
+                      </div>)}
 
                       {/* Sections 10 & 11: Symmetrical Actual Performance + «تحلیل درس» (Bottom-Right) + «تعیین تکلیف» (Bottom-Left) */}
                       {!hasPerf ? (
@@ -2002,7 +2006,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         </div>
                       ) : (
                         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] tabular-nums pt-0.5">
-                          {/* Item 1 (Row 1 Right): Completion Status */}
+                          {!isStudy && <>
                           <div className="flex items-center gap-1 min-w-0 truncate">
                             {plan.status === 'completed' ? (
                               <span className="flex items-center gap-1 font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
@@ -2045,7 +2049,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                             </span>
                           </div>
 
-                          {isStudy&&<MiniResults plan={plan}/>}
+                          </>}
+                          {isStudy && <MiniResults plan={plan}/>}
 
                           {/* Bottom Action Row: «تحلیل درس» (Bottom-Right) */}
                           {isStudy && plan.subject_id && onInspectSubject && (
@@ -2125,14 +2130,20 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 .sort((a, b) => (a.priority_rank ?? 99) - (b.priority_rank ?? 99));
 
               const totalPred = dayPlans.reduce(
-                (acc, p) => acc + Number(p.initial_predicted_minutes ?? p.predicted_minutes ?? 0),
+                (acc, p) => acc + Number(p.predicted_minutes ?? 0),
                 0
               );
               const totalActual = dayPlans.reduce(
                 (acc, p) => acc + Number(p.performance?.actual_minutes || 0),
                 0
               );
-
+              const scores = evaluateDayPerformance({
+                dateIso: day.isoDate,
+                plans: dayPlans,
+                categoriesMap,
+                goalConfig: weeklyGoals.find(goal => goal.goal_date === day.isoDate),
+              });
+              const reward = calculateXpFromPlans(dayPlans).totalXp;
               return (
                 <div
                   key={day.isoDate}
@@ -2171,7 +2182,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         </button>
                       )}
                     </div>
-
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold mb-2">
+                      <span>پیش‌بینی {formatMinutesPersian(totalPred)}</span><span>واقعی {formatMinutesPersian(totalActual)}</span>
+                      <span dir="ltr" className="text-amber-700 dark:text-amber-300">🪙 {toPersianDigits(reward)} XP</span>
+                      <bdi dir="ltr">E {toPersianDigits(scores.educationalCompositeE ?? '—')}</bdi>
+                      <bdi dir="ltr">DS {toPersianDigits(scores.finalDailyScoreS ?? '—')}</bdi>
+                    </div>
                     {dayPlans.length === 0 ? (
                       <p className="text-xs text-slate-400 dark:text-slate-500 py-8 text-center">
                         برنامه‌ای ثبت نشده
@@ -2181,7 +2197,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         {dayPlans.map((plan) => {
                           const isStudy = Number(plan.is_study) === 1;
                           const actGroup = classifyPlanActivityGroup(plan, categoriesMap);
-                          const pred = plan.initial_predicted_minutes ?? plan.predicted_minutes;
+                          const pred = plan.predicted_minutes;
                           const act = plan.performance?.actual_minutes;
                           const MiniIcon = getSubjectIconComponent(
                             plan.subject_name_snapshot,
@@ -2256,12 +2272,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     )}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-400 tabular-nums">
-                    <span>پیش‌بینی: {formatMinutesPersian(totalPred)}</span>
-                    <span className="text-emerald-600 dark:text-emerald-400">
-                      واقعی: {formatMinutesPersian(totalActual)}
-                    </span>
-                  </div>
+
                 </div>
               );
             })}
@@ -2497,11 +2508,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         ? '۶. زمان پیش‌بینی‌شده (دقیقه)'
                         : '۳. زمان پیش‌بینی‌شده (دقیقه)'}
                     </label>
-                    {editingPlan && editingPlan.performance ? (
-                      <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-2.5 text-[11px] text-amber-800 dark:text-amber-300">
-                        ثابت در تحلیل اولیه: {formatMinutesPersian(editingPlan.initial_predicted_minutes)}
-                      </div>
-                    ) : (
+
                       <input
                         type="number"
                         min={1}
@@ -2512,7 +2519,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
                         placeholder="مثلاً 60"
                       />
-                    )}
+                    {editingPlan?.performance && <p className="mt-1 text-xs leading-5">مبنای گزارش قبلی {formatMinutesPersian(editingPlan.initial_predicted_minutes ?? editingPlan.predicted_minutes)} باقی می‌ماند.</p>}
                   </div>
 
                   {isFormStudyActivity && (

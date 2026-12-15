@@ -224,7 +224,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   };
 
   const handleShareInvite = async (code: string) => {
-    const shareText = `دعوت به فضای کاری «${status.workspaceName}» در مارتیا پلنر\nکد دعوت اختصاصی: ${code}\n\nدر برنامه مارتیا پلنر، وارد بخش «تنظیمات ← اتصال و فضای ابری» شوید، «استفاده مشترک» را انتخاب کنید و کد بالا را در قسمت «پیوستن با کد دعوت» وارد نمایید.`;
+    const shareText = `دعوت به فضای کاری «${status.workspaceName}» در M Planner\nکد دعوت اختصاصی: ${code}\n\nدر برنامه M Planner، وارد بخش «تنظیمات ← اتصال و فضای ابری» شوید، «استفاده مشترک» را انتخاب کنید و کد بالا را در قسمت «پیوستن با کد دعوت» وارد نمایید.`;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({

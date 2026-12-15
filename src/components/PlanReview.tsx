@@ -227,38 +227,23 @@ export function MiniResults({ plan: p }: { plan: Plan }) {
     q = parseLearningQuality0To10(perf.learning_quality);
   const count = perf.exercises_count || 0,
     goal = p.target_exercises || 0;
-  return (
-    <div className="col-span-2 flex items-center gap-2">
-      <div className="flex-1 min-w-0">
-        تمرین {fa(count)} {goal ? 'از ' + fa(goal) : '· بدون هدف'}
-        {goal > 0 && (
-          <div className="h-1.5 rounded-full mt-1 bg-slate-400/20">
-            <div
-              className="h-full rounded-full bg-sky-500"
-              style={{ width: Math.min(100, (100 * count) / goal) + '%' }}
-            />
-          </div>
-        )}
+  function bar(label:string, value:number, target:number, color:string) {
+    return <div className="space-y-1 text-xs font-bold">
+      <div>{label} {fa(value)} {target ? 'از ' + fa(target) : '· بدون هدف'} {label==='زمان' && 'دقیقه'}</div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-400/20">
+        <div className={'h-full rounded-full '+color} style={{width:(target ? Math.min(100,100*value/target):0)+'%'}}/>
       </div>
-      <div
-        title="کیفیت یادگیری"
-        aria-label="کیفیت یادگیری"
-        dir="rtl"
-        className="size-11 rounded-full p-1"
-        style={{ background: 'conic-gradient(#14b8a6 ' + (q ?? 0) * 10 + '%,#94a3b840 0)' }}
-      >
-        <div className="rounded-full h-full grid place-content-center text-[9px] font-black bg-[var(--mp-surface)]">
-          {q == null ? '—' : fa(q) + ' از ۱۰'}
-        </div>
-      </div>
-      <span
-        title="پاداش همین فعالیت پیش از گرد کردن مجموع روز و کسرهای روزانه"
-        className="bg-amber-400/15 rounded-xl px-2 py-1 font-bold"
-      >
-        🪙 {fa(calculateXpFromPlans([p]).totalXp)} XP
-      </span>
     </div>
-  );
+  }
+  return <div dir="rtl" className="col-span-full w-full grid grid-cols-[2fr_1fr] gap-2 items-center">
+    <div className="space-y-3">{bar('زمان',perf.actual_minutes||0,p.predicted_minutes,'bg-indigo-500')}{bar('تمرین',count,goal,'bg-sky-500')}</div>
+    <div className="grid justify-items-center gap-1">
+      <div title="کیفیت یادگیری از ۱۰" aria-label="کیفیت یادگیری" className="rounded-full p-1" style={{background:'conic-gradient(#14b8a6 '+(q??0)*10+'%,#94a3b840 0)'}}>
+        <div className="grid place-items-center rounded-full bg-white dark:bg-slate-900 size-10 font-black text-sm">{q==null?'—':fa(q)}</div>
+      </div>
+      <bdi dir="ltr" className="text-xs font-black text-amber-700 dark:text-amber-300" title="پاداش همین فعالیت">🪙 {fa(calculateXpFromPlans([p]).totalXp)} XP</bdi>
+    </div>
+  </div>;
 }
 export function ReviewList({
   date,
@@ -400,7 +385,7 @@ export function ReviewReminder({
       set(msg);
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
-          n = new Notification('مارتیا پلنر', { body: msg, tag: 'martia-review' });
+          n = new Notification('M Planner', { body: msg, tag: 'martia-review' });
           n.onclick = () => {
             window.focus();
             set('');

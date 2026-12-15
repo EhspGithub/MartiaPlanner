@@ -189,7 +189,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.45.0',
+          version: currentBackup?.version || '1.46.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -231,12 +231,12 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
           <div className="flex items-center gap-3">
             <img
               src={martiaIconUrl}
-              alt="لوگوی رسمی مارتیا پلنر"
+              alt="لوگوی رسمی M Planner"
               className="w-14 h-14 object-contain shrink-0"
             />
             <div>
               <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                خوش آمدید به مارتیا پلنر
+                خوش آمدید به M Planner
               </h1>
               <p className="text-xs font-bold text-amber-100/95 mt-0.5">
                 {modeView === 'relogin'
@@ -511,7 +511,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
             <div className="space-y-5">
               <div className="space-y-1">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">
-                  چگونه می‌خواهید از مارتیا پلنر استفاده کنید؟
+                  چگونه می‌خواهید از M Planner استفاده کنید؟
                 </h2>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed">
                   هر زمان بعداً می‌توانید از منوی «تنظیمات ← اتصال و فضای ابری» بدون حذف اطلاعات بین این دو حالت جابه‌جا شوید.

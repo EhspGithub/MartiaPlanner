@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.45.0';
+export const APP_VERSION = '1.46.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.46.0',
+    tag: 'v1.46.0',
+    title: 'گفت‌وگوی آنلاین و گزارش‌های مطالعه',
+    changes: [
+      'گفت‌وگوی آنلاین با OpenAI، Gemini و Claude در کنار تحلیل محلی، همراه با دریافت مدل‌ها و تست اتصال',
+      'ویرایش زمان فعالیت با حفظ مبنای گزارش، نمایش پاداش هر فعالیت و مقایسهٔ روزانهٔ XP، E و DS',
+      'توضیح کاربرد شاخص‌ها و ضرایب و نمایش هدف‌های روزانه پیش از تحلیل هفتگی',
+      'یکپارچه‌سازی نام M Planner و اصلاح حاشیهٔ آیکون نصب روی گوشی',
+    ],
+  },
   {
     version: '1.45.0',
     tag: 'v1.45.0',

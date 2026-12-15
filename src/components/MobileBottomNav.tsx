@@ -126,7 +126,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(({
         {/* Subtle Dynamic Version Footer at bottom of Mobile UI */}
         <div className="text-center pt-1.5 pb-0.5 leading-none">
           <span className="text-[10.5px] font-bold text-[var(--mp-ink-muted)] tabular-nums select-none">
-            مارتیا پلنر · نسخه {toPersianDigits(APP_VERSION)}
+            M Planner · نسخه {toPersianDigits(APP_VERSION)}
           </span>
         </div>
       </div>

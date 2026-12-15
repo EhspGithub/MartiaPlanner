@@ -864,6 +864,7 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
           : 0;
       return {
         ...d,
+        xp: calculateXpFromPlans(plans.filter(p => p.plan_date === d.isoDate)).totalXp,
         pred,
         actual,
         tests,
@@ -1010,6 +1011,89 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Section 6: هدف‌های هفته (Title, Subtitle, and Gradient Color Spectrum) */}
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
+                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span>هدف‌های هفته</span>
+              </div>
+              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 pr-5.5">
+                نوار هر روز نشان می‌دهد چند درصد از زمان مطالعهٔ هدف را انجام دادی.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+              {analysis.dayStats.map((day) => {
+                // Determine color spectrum gradient based on real daily achievement (Section 6)
+                let cardGradientClass =
+                  'border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-slate-50/90 via-white to-slate-100/70 dark:from-slate-800/40 dark:via-slate-900 dark:to-slate-800/20';
+                let badgeTextClass = 'text-slate-500 dark:text-slate-400';
+                let progressFillClass = 'bg-slate-300 dark:bg-slate-700';
+
+                if (day.hasAnyData) {
+                  if (day.ratio >= 95) {
+                    // Very Good / Excellent (Stronger Green Gradient)
+                    cardGradientClass =
+                      'border-emerald-300/90 dark:border-emerald-700/80 bg-gradient-to-br from-emerald-100/90 via-emerald-50/55 to-teal-100/80 dark:from-emerald-900/50 dark:via-slate-900 dark:to-teal-950/45';
+                    badgeTextClass = 'text-emerald-700 dark:text-emerald-300';
+                    progressFillClass = 'bg-gradient-to-l from-emerald-600 to-teal-500';
+                  } else if (day.ratio >= 75) {
+                    // Appropriate / Good (Soft Green Gradient)
+                    cardGradientClass =
+                      'border-emerald-200/85 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/65 dark:from-emerald-950/35 dark:via-slate-900 dark:to-teal-950/20';
+                    badgeTextClass = 'text-emerald-600 dark:text-emerald-400';
+                    progressFillClass = 'bg-emerald-500';
+                  } else if (day.ratio >= 45) {
+                    // Moderate (Soft Amber / Orange Gradient)
+                    cardGradientClass =
+                      'border-amber-200/90 dark:border-amber-800/70 bg-gradient-to-br from-amber-50/90 via-white to-orange-100/65 dark:from-amber-950/40 dark:via-slate-900 dark:to-orange-950/25';
+                    badgeTextClass = 'text-amber-700 dark:text-amber-300';
+                    progressFillClass = 'bg-amber-500';
+                  } else {
+                    // Weak / Very Low (Soft Red / Rose Gradient)
+                    cardGradientClass =
+                      'border-rose-200/90 dark:border-rose-800/70 bg-gradient-to-br from-rose-50/90 via-white to-red-100/65 dark:from-rose-950/45 dark:via-slate-900 dark:to-rose-900/25';
+                    badgeTextClass = 'text-rose-700 dark:text-rose-300';
+                    progressFillClass = 'bg-rose-500';
+                  }
+                }
+
+                return (
+                  <div
+                    key={day.isoDate}
+                    className={`rounded-2xl border p-3 space-y-1.5 transition-colors duration-150 tabular-nums ${cardGradientClass} ${
+ day.isToday ? 'ring-2 ring-indigo-500/40' : ''
+ }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                        {day.weekdayName}
+                      </span>
+                      <span className={`text-[11px] font-black whitespace-nowrap ${badgeTextClass}`}>
+                        {day.hasAnyData ? `زمان ${toPersianDigits(day.ratio)}٪` : 'ثبت‌نشده'}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                      {day.dayNumberPersian} {day.monthName} <bdi dir="ltr" className="float-left font-bold">🪙 {toPersianDigits(day.xp)} XP</bdi>
+                    </div>
+                    <div role="progressbar" aria-label="تحقق زمان مطالعه" aria-valuenow={day.ratio} className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-colors duration-150 duration-300 ${progressFillClass}`}
+                        style={{ width: `${day.hasAnyData ? day.ratio : 0}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      واقعی: {formatMinutesPersian(day.actual)}
+                    </div>
+                    <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                      هدف: {formatMinutesPersian(day.pred)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
           {/* Top Analytical Pillar Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
             {/* Pillar 1: مقایسه ساعت مطالعه هفتگی */}
@@ -1198,89 +1282,6 @@ export const WeeklyAnalyticalReport: React.FC<{ refreshTrigger?: number }> = ({
             </div>
           </div>
 
-          {/* Section 6: هدف‌های هفته (Title, Subtitle, and Gradient Color Spectrum) */}
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                <span>هدف‌های هفته</span>
-              </div>
-              <p className="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 pr-5.5">
-                از شنبه تا جمعه، ببین هر روز چقدر از برنامه‌ات را انجام دادی.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-              {analysis.dayStats.map((day) => {
-                // Determine color spectrum gradient based on real daily achievement (Section 6)
-                let cardGradientClass =
-                  'border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-slate-50/90 via-white to-slate-100/70 dark:from-slate-800/40 dark:via-slate-900 dark:to-slate-800/20';
-                let badgeTextClass = 'text-slate-500 dark:text-slate-400';
-                let progressFillClass = 'bg-slate-300 dark:bg-slate-700';
-
-                if (day.hasAnyData) {
-                  if (day.ratio >= 95) {
-                    // Very Good / Excellent (Stronger Green Gradient)
-                    cardGradientClass =
-                      'border-emerald-300/90 dark:border-emerald-700/80 bg-gradient-to-br from-emerald-100/90 via-emerald-50/55 to-teal-100/80 dark:from-emerald-900/50 dark:via-slate-900 dark:to-teal-950/45';
-                    badgeTextClass = 'text-emerald-700 dark:text-emerald-300';
-                    progressFillClass = 'bg-gradient-to-l from-emerald-600 to-teal-500';
-                  } else if (day.ratio >= 75) {
-                    // Appropriate / Good (Soft Green Gradient)
-                    cardGradientClass =
-                      'border-emerald-200/85 dark:border-emerald-800/60 bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/65 dark:from-emerald-950/35 dark:via-slate-900 dark:to-teal-950/20';
-                    badgeTextClass = 'text-emerald-600 dark:text-emerald-400';
-                    progressFillClass = 'bg-emerald-500';
-                  } else if (day.ratio >= 45) {
-                    // Moderate (Soft Amber / Orange Gradient)
-                    cardGradientClass =
-                      'border-amber-200/90 dark:border-amber-800/70 bg-gradient-to-br from-amber-50/90 via-white to-orange-100/65 dark:from-amber-950/40 dark:via-slate-900 dark:to-orange-950/25';
-                    badgeTextClass = 'text-amber-700 dark:text-amber-300';
-                    progressFillClass = 'bg-amber-500';
-                  } else {
-                    // Weak / Very Low (Soft Red / Rose Gradient)
-                    cardGradientClass =
-                      'border-rose-200/90 dark:border-rose-800/70 bg-gradient-to-br from-rose-50/90 via-white to-red-100/65 dark:from-rose-950/45 dark:via-slate-900 dark:to-rose-900/25';
-                    badgeTextClass = 'text-rose-700 dark:text-rose-300';
-                    progressFillClass = 'bg-rose-500';
-                  }
-                }
-
-                return (
-                  <div
-                    key={day.isoDate}
-                    className={`rounded-2xl border p-3.5 space-y-2 transition-colors duration-150 tabular-nums ${cardGradientClass} ${
- day.isToday ? 'ring-2 ring-indigo-500/40' : ''
- }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
-                        {day.weekdayName}
-                      </span>
-                      <span className={`text-[11px] font-black whitespace-nowrap ${badgeTextClass}`}>
-                        {day.hasAnyData ? `${toPersianDigits(day.ratio)}٪` : 'ثبت‌نشده'}
-                      </span>
-                    </div>
-                    <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                      {day.dayNumberPersian} {day.monthName}
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-700/80 overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-colors duration-150 duration-300 ${progressFillClass}`}
-                        style={{ width: `${day.hasAnyData ? Math.max(4, day.ratio) : 0}%` }}
-                      />
-                    </div>
-                    <div className="text-[11px] font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap">
-                      واقعی: {formatMinutesPersian(day.actual)}
-                    </div>
-                    <div className="text-[10px] font-semibold text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      هدف: {formatMinutesPersian(day.pred)}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
       )}
     </div>

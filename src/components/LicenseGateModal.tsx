@@ -160,12 +160,12 @@ export const LicenseGateModal: React.FC<LicenseGateModalProps> = ({
         <div className="flex items-center gap-3 min-w-0">
           <img
             src={martiaIconUrl}
-            alt="مارتیا پلنر"
+            alt="M Planner"
             className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
           />
           <div className="min-w-0">
             <h2 className="mp-header-text-main text-base sm:text-lg font-black text-white truncate">
-              {variant === 'fullscreen' ? 'خوش آمدید به مارتیا پلنر' : 'فعال‌سازی و خرید لایسنس'}
+              {variant === 'fullscreen' ? 'خوش آمدید به M Planner' : 'فعال‌سازی و خرید لایسنس'}
             </h2>
             <p className="mp-header-text-muted text-[11px] sm:text-xs font-bold text-white/85 truncate">
               سیستم لایسنس آفلاین اختصاصی دستگاه (بدون نیاز به اینترنت)

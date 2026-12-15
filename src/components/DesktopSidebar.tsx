@@ -95,7 +95,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = React.memo(({
       <div className="px-3 py-2.5 border-t border-[var(--mp-border)] text-center">
         <span
           className="text-[11px] font-bold text-[var(--mp-ink-muted)] tabular-nums whitespace-nowrap select-none"
-          title={`مارتیا پلنر — نسخه ${toPersianDigits(APP_VERSION)}`}
+          title={`M Planner — نسخه ${toPersianDigits(APP_VERSION)}`}
         >
           {collapsed
             ? `v${toPersianDigits(APP_VERSION)}`

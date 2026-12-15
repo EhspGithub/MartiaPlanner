@@ -117,7 +117,7 @@ export function UpdatePanel() {
         </span>
         <div>
           <h3 className="text-base font-black">به‌روزرسانی برنامه</h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">MartiaPlanner</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">M Planner</span>
         </div>
       </div>
       <dl className="grid grid-cols-2 rounded-2xl bg-slate-100/80 dark:bg-slate-800/70 py-4 text-center">

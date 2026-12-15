@@ -164,7 +164,7 @@ export interface LicensePurchaseInfo {
 }
 
 export const LICENSE_PURCHASE_INFO: LicensePurchaseInfo = {
-  supportTitle: 'پشتیبانی و صدور لایسنس رسمی مارتیا پلنر',
+  supportTitle: 'پشتیبانی و صدور لایسنس رسمی M Planner',
   contactChannels: [
     {
       label: 'آیدی تلگرام پشتیبانی',

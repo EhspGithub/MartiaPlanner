@@ -184,7 +184,7 @@ export const SmsSettingsPanel: React.FC = () => {
     setBusyAction('test');
     setFeedback(null);
     try {
-      const testText = `پیامک آزمایشی مارتیا پلنر\nاتصال به ${providerDef.name} با موفقیت برقرار است.\n${formatJalaliWeekdaySlash(getTodayISO())}`;
+      const testText = `پیامک آزمایشی M Planner\nاتصال به ${providerDef.name} با موفقیت برقرار است.\n${formatJalaliWeekdaySlash(getTodayISO())}`;
       const res = await sendSmsMessage(saved, testText, 'test');
       setHistory(loadSmsHistory());
       showFeedback(res.success ? 'success' : 'error', res.detail);
@@ -661,7 +661,7 @@ export const SmsSettingsPanel: React.FC = () => {
                 onChange={(e) =>
                   setSettings((prev) => ({ ...prev, customFooter: e.target.value }))
                 }
-                placeholder="مثلاً مارتیا پلنر"
+                placeholder="مثلاً M Planner"
                 className="mp-input w-full rounded-xl px-3.5 py-2 text-xs font-bold"
               />
             </div>

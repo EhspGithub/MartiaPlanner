@@ -123,11 +123,11 @@ const AppearanceSectionCard: React.FC<ColorSectionCardProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <img
                   src={martiaIconUrl}
-                  alt="لوگوی مارتیا پلنر"
+                  alt="لوگوی M Planner"
                   className="w-8 h-8 shrink-0 object-contain"
                 />
                 <span className="text-xs font-black truncate" style={{ color: contrast.fgHex }}>
-                  مارتیا پلنر
+                  M Planner
                 </span>
               </div>
 
