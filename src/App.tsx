@@ -106,6 +106,9 @@ const DARK_MODE_STORAGE_KEY = 'martia_theme_dark_v1';
 export default function App() {
   // Mandatory default screen on every new app launch: Home (خانه)
   const [activeMenu, setActiveMenu] = useState<ActiveMenu>('home');
+  const [menuVisitNonce, setMenuVisitNonce] = useState<number>(0);
+  const activeMenuRef = useRef<ActiveMenu>('home');
+  activeMenuRef.current = activeMenu;
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(
     () => safeGetItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1'
   );
@@ -190,6 +193,13 @@ export default function App() {
           setIsMorePopoverOpen(false);
           return true;
         }
+        // Only allow exiting from root ('home') — if somehow on another menu with 1-item stack, go to 'home' first
+        if (activeMenuRef.current !== 'home') {
+          menuHistoryRef.current = ['home'];
+          setActiveMenu('home');
+          setIsMorePopoverOpen(false);
+          return true;
+        }
         return false;
       },
       onExitToastChange: setExitToastVisible,
@@ -200,6 +210,13 @@ export default function App() {
     isMorePopoverOpen,
     310,
     () => setIsMorePopoverOpen(false),
+    true
+  );
+
+  useBackHandler(
+    licenseModalTab !== null,
+    450,
+    () => setLicenseModalTab(null),
     true
   );
 
@@ -317,6 +334,10 @@ export default function App() {
         setSettingsInitialSubTab('general');
         setHighlightedCoeffKey(null);
       }
+      if (target === 'guide') {
+        setGuideNavRequest(null);
+      }
+      setMenuVisitNonce((n) => n + 1);
       pushMenuHistory(target);
       setActiveMenu(target);
       setIsMorePopoverOpen(false);
@@ -333,6 +354,10 @@ export default function App() {
         setSettingsInitialSubTab('general');
         setHighlightedCoeffKey(null);
       }
+      if (target === 'guide') {
+        setGuideNavRequest(null);
+      }
+      setMenuVisitNonce((n) => n + 1);
       pushMenuHistory(target);
       setActiveMenu(target);
       setIsMorePopoverOpen(false);
@@ -792,13 +817,19 @@ export default function App() {
                 {activeMenu==='smart' && <SmartStudy refresh={getTabRefreshTrigger('smart')}/>}
                 {visitedMenus.has('dashboard') && (
                   <div className={activeMenu === 'dashboard' ? 'block' : 'hidden'}>
-                    <DashboardView refreshTrigger={getTabRefreshTrigger('dashboard')} />
+                    <DashboardView
+                      isActive={activeMenu === 'dashboard'}
+                      refreshTrigger={getTabRefreshTrigger('dashboard')}
+                    />
                   </div>
                 )}
 
                 {visitedMenus.has('planner') && (
                   <div className={activeMenu === 'planner' ? 'block' : 'hidden'}>
-                    <PlannerView reviewTick={reviewTick}
+                    <PlannerView
+                      isActive={activeMenu === 'planner'}
+                      resetNonce={menuVisitNonce}
+                      reviewTick={reviewTick}
                       categories={bootstrapData.categories}
                       studyTypes={bootstrapData.studyTypes}
                       priorities={bootstrapData.priorities}
@@ -814,6 +845,8 @@ export default function App() {
                 {visitedMenus.has('reports') && (
                   <div className={activeMenu === 'reports' ? 'block' : 'hidden'}>
                     <ReportsHubView
+                      isActive={activeMenu === 'reports'}
+                      resetNonce={menuVisitNonce}
                       subjects={bootstrapData.subjects}
                       categories={bootstrapData.categories}
                       onNavigateToPlanner={handleNavigateToPlanner}
@@ -835,6 +868,8 @@ export default function App() {
                 {visitedMenus.has('guide') && (
                   <div className={activeMenu === 'guide' ? 'block' : 'hidden'}>
                     <MetricsDefinitionsView
+                      isActive={activeMenu === 'guide'}
+                      resetNonce={menuVisitNonce}
                       externalNavRequest={guideNavRequest}
                       onNavigateToCoefficient={handleNavigateToCoefficient}
                     />
@@ -844,6 +879,7 @@ export default function App() {
                 {visitedMenus.has('subjects') && (
                   <div className={activeMenu === 'subjects' ? 'block' : 'hidden'}>
                     <SubjectsView
+                      isActive={activeMenu === 'subjects'}
                       studentGrade={studentProfile.gradeLevel}
                       subjects={bootstrapData.subjects}
                       onRefreshBootstrap={loadBootstrap}
@@ -856,6 +892,8 @@ export default function App() {
                 {visitedMenus.has('settings') && (
                   <div className={activeMenu === 'settings' ? 'block' : 'hidden'}>
                     <SettingsView
+                      isActive={activeMenu === 'settings'}
+                      resetNonce={menuVisitNonce}
                       categories={bootstrapData.categories}
                       studyTypes={bootstrapData.studyTypes}
                       priorities={bootstrapData.priorities}

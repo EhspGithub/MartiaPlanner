@@ -102,6 +102,8 @@ interface SettingsViewProps {
   onNavigateToProfile?: () => void;
   licenseState?: ActiveLicenseState;
   onOpenLicenseModal?: (tab: 'activate' | 'buy') => void;
+  isActive?: boolean;
+  resetNonce?: number;
 }
 
 const ACTIVITY_GROUP_LABELS: Record<ActivityGroupType, string> = {
@@ -229,6 +231,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onNavigateToProfile,
   licenseState,
   onOpenLicenseModal,
+  isActive = true,
+  resetNonce = 0,
 }) => {
   const activeLicenseState = licenseState || getLicenseStateSync();
   const handleOpenActivateLicense = () => {
@@ -261,6 +265,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   }, [initialSubTab, highlightedCoeffKey]);
 
+  // Reset sub-pages & transient modals whenever navigating away from Settings or explicitly re-entering root Settings
+  useEffect(() => {
+    if (!isActive) {
+      setMobileSubPage(null);
+      setActiveSubTab('general');
+      setPendingRestoreCandidate(null);
+      setIsChangelogModalOpen(false);
+      setDeletingCategory(null);
+      setDeletingStudyType(null);
+      setConfirmDeleteSampleModal(false);
+      setConfirmReplaceWeeklySampleModal(false);
+      setConfirmDeleteWeeklySampleModal(false);
+    }
+  }, [isActive]);
+
+  useEffect(() => {
+    if (isActive && resetNonce > 0 && (!initialSubTab || initialSubTab === 'general') && !highlightedCoeffKey) {
+      setMobileSubPage(null);
+      setActiveSubTab('general');
+    }
+  }, [isActive, resetNonce, initialSubTab, highlightedCoeffKey]);
+
   useEffect(() => {
     if (highlightedCoeffKey) {
       setActiveSubTab('coefficients');
@@ -269,15 +295,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, [highlightedCoeffKey]);
 
   useEffect(() => {
-    if (mobileSubPage === null) return;
-    return backNavigationManager.register(110, () => {
-      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+    if (!isActive) return;
+    if (mobileSubPage !== null) {
+      return backNavigationManager.register(110, () => {
         setMobileSubPage(null);
         return true;
-      }
-      return false;
-    });
-  }, [mobileSubPage]);
+      });
+    }
+    if (activeSubTab !== 'general') {
+      return backNavigationManager.register(110, () => {
+        setActiveSubTab('general');
+        return true;
+      });
+    }
+  }, [isActive, mobileSubPage, activeSubTab]);
 
   // Smart Study Reminder visibility setting
   const [smartReminderEnabledState, setSmartReminderEnabledState] = useState<boolean>(() =>
@@ -421,30 +452,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [confirmReplaceWeeklySampleModal, setConfirmReplaceWeeklySampleModal] =
     useState<boolean>(false);
 
-  // Back button hierarchical closing for all open Settings modals
+  // Back button hierarchical closing for all open Settings modals (only while Settings tab is active)
   useBackHandler(
-    Boolean(pendingRestoreCandidate),
+    isActive && Boolean(pendingRestoreCandidate),
     210,
     () => setPendingRestoreCandidate(null),
     true
   );
-  useBackHandler(isChangelogModalOpen, 210, () => setIsChangelogModalOpen(false), true);
-  useBackHandler(Boolean(deletingCategory), 210, () => setDeletingCategory(null), true);
-  useBackHandler(Boolean(deletingStudyType), 210, () => setDeletingStudyType(null), true);
+  useBackHandler(isActive && isChangelogModalOpen, 210, () => setIsChangelogModalOpen(false), true);
+  useBackHandler(isActive && Boolean(deletingCategory), 210, () => setDeletingCategory(null), true);
+  useBackHandler(isActive && Boolean(deletingStudyType), 210, () => setDeletingStudyType(null), true);
   useBackHandler(
-    confirmDeleteSampleModal,
+    isActive && confirmDeleteSampleModal,
     210,
     () => setConfirmDeleteSampleModal(false),
     true
   );
   useBackHandler(
-    confirmReplaceWeeklySampleModal,
+    isActive && confirmReplaceWeeklySampleModal,
     210,
     () => setConfirmReplaceWeeklySampleModal(false),
     true
   );
   useBackHandler(
-    confirmDeleteWeeklySampleModal,
+    isActive && confirmDeleteWeeklySampleModal,
     210,
     () => setConfirmDeleteWeeklySampleModal(false),
     true

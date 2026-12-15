@@ -36,6 +36,7 @@ import { DEMO_LIMITS } from '../config/licenseConfig.ts';
 import { DemoFeatureLockCard } from './DemoFeatureLockCard.tsx';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 interface SubjectsViewProps {
   studentGrade: string;
@@ -43,6 +44,7 @@ interface SubjectsViewProps {
   onRefreshBootstrap: () => Promise<void>;
   licenseState?: ActiveLicenseState;
   onOpenLicenseModal?: (tab: 'activate' | 'buy') => void;
+  isActive?: boolean;
 }
 
 const GRADE_OPTIONS = [...GRADE_LEVEL_OPTIONS];
@@ -165,6 +167,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   onRefreshBootstrap,
   licenseState,
   onOpenLicenseModal,
+  isActive = true,
 }) => {
   const activeLicenseState = licenseState || getLicenseStateSync();
   const activeSubjectsCount = useMemo(
@@ -261,6 +264,14 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   // New Subject Form State
   const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
+
+  useEffect(() => {
+    if (!isActive) {
+      setShowAddSubjectModal(false);
+    }
+  }, [isActive]);
+
+  useBackHandler(isActive && showAddSubjectModal, 210, () => setShowAddSubjectModal(false), true);
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectGrade, setNewSubjectGrade] = useState(studentGrade);
   const [newSubjectUnitType, setNewSubjectUnitType] = useState('درس');

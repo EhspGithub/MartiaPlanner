@@ -17,12 +17,19 @@ class BackNavigationManager {
   private exitToastTimer: number | null = null;
   private seq = 0;
   private allowingExit = false;
+  private sentinelNeedsUserActivation = true;
 
-  private ensureSentinelState(): void {
+  private ensureSentinelState(fromUserAction = false): void {
     if (typeof window === 'undefined' || this.allowingExit) return;
     try {
-      if (!window.history.state || !window.history.state.__mpBackGuard) {
-        window.history.pushState({ __mpBackGuard: true }, '', window.location.href);
+      const hasGuard = Boolean(window.history.state && window.history.state.__mpBackGuard);
+      if (!hasGuard || (fromUserAction && (this.sentinelNeedsUserActivation || this.handlers.length > 0))) {
+        window.history.pushState(
+          { __mpBackGuard: true, __mpSeq: ++this.seq },
+          '',
+          window.location.href
+        );
+        this.sentinelNeedsUserActivation = !fromUserAction;
       }
     } catch {
       // Ignore restricted history API environments (e.g., some sandboxed file/data contexts)
@@ -63,14 +70,14 @@ class BackNavigationManager {
 
   public notifyNavigatedAwayFromRoot(): void {
     this.clearExitConfirm();
-    this.ensureSentinelState();
+    this.ensureSentinelState(true);
   }
 
   public register(priority: number, onBack: () => boolean): () => void {
     const id = `mp-bh-${++this.seq}`;
     this.handlers.push({ id, priority, onBack });
     this.clearExitConfirm();
-    this.ensureSentinelState();
+    this.ensureSentinelState(true);
 
     return () => {
       this.handlers = this.handlers.filter((h) => h.id !== id);
@@ -114,7 +121,7 @@ class BackNavigationManager {
         const handled = entry.onBack();
         if (handled) {
           this.clearExitConfirm();
-          this.ensureSentinelState();
+          this.ensureSentinelState(false);
           return;
         }
       } catch {
@@ -128,7 +135,7 @@ class BackNavigationManager {
         const navigatedBack = this.rootResolver();
         if (navigatedBack) {
           this.clearExitConfirm();
-          this.ensureSentinelState();
+          this.ensureSentinelState(false);
           return;
         }
       } catch {

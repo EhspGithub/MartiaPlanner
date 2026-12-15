@@ -1,4 +1,5 @@
 import { MetricMap, PenaltyRule } from './MetricMap';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 import React, { useState, useMemo, useEffect } from 'react';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 import {
@@ -493,12 +494,16 @@ export interface MetricsDefinitionsViewProps {
   initialTab?: GuideTabKey;
   externalNavRequest?: GuideExternalNavRequest | null;
   onNavigateToCoefficient?: (coeffKey: keyof AnalyticsCoefficientsConfig) => void;
+  isActive?: boolean;
+  resetNonce?: number;
 }
 
 export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
   initialTab = 'user_guide',
   externalNavRequest,
   onNavigateToCoefficient,
+  isActive = true,
+  resetNonce = 0,
 }) => {
   const [activeGuideTab, setActiveGuideTab] = useState<GuideTabKey>(initialTab);
   // Single-select accordion state inside «تعریف شاخص‌ها» (metrics 1..19)
@@ -507,6 +512,30 @@ export const MetricsDefinitionsView: React.FC<MetricsDefinitionsViewProps> = ({
   const [isInfographicPosterOpen, setIsInfographicPosterOpen] = useState<boolean>(false);
   const [highlightedTableRowId, setHighlightedTableRowId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Reset Guide sub-tab & accordions when navigating away or re-entering cleanly from main nav
+  useEffect(() => {
+    if (!isActive) {
+      setActiveGuideTab(initialTab);
+      setOpenAccordionId(null);
+      setIsMasterTableOpen(false);
+      setIsInfographicPosterOpen(false);
+    }
+  }, [isActive, initialTab]);
+
+  useEffect(() => {
+    if (isActive && resetNonce > 0 && !externalNavRequest) {
+      setActiveGuideTab(initialTab);
+      setOpenAccordionId(null);
+    }
+  }, [isActive, resetNonce, externalNavRequest, initialTab]);
+
+  useBackHandler(
+    isActive && activeGuideTab !== 'user_guide',
+    110,
+    () => setActiveGuideTab('user_guide'),
+    true
+  );
 
   const jumpToDefinitionAccordion = (definitionId: string) => {
     setActiveGuideTab('definitions');

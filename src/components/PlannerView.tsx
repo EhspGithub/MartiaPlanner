@@ -91,6 +91,7 @@ import {
 } from './MicroCelebration.tsx';
 import { PlannerCardsSkeleton } from './SectionSkeleton.tsx';
 import { CircularScoreRing } from './CircularScoreRing.tsx';
+import { DailyCapacityDonutChart } from './DailyCapacityDonutChart.tsx';
 import { PlannerStudyIllustration } from './HeroIllustrations.tsx';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
 import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
@@ -106,6 +107,8 @@ interface PlannerViewProps {
   onInspectSubject?: (subjectId: string) => void;
   refreshTrigger?: number;
   reviewTick?:number;
+  isActive?: boolean;
+  resetNonce?: number;
 }
 
 const REMINDER_TIME_OPTIONS: string[] = [
@@ -168,6 +171,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   onInspectSubject,
   refreshTrigger = 0,
   reviewTick=0,
+  isActive = true,
+  resetNonce = 0,
 }) => {
   const todayIso = getTodayISO();
 
@@ -208,7 +213,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   );
   const [celebratingPlanIds, setCelebratingPlanIds] = useState<Record<string, boolean>>({});
   const [autoPopDailyGoalDate, setAutoPopDailyGoalDate] = useState<string | null>(null);
-  const [isBudgetAccordionOpen, setIsBudgetAccordionOpen] = useState<boolean>(false);
+  const [budgetJustSaved, setBudgetJustSaved] = useState<boolean>(false);
 
   useEffect(() => {
     const syncReminderSetting = () => {
@@ -304,17 +309,30 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   useEffect(()=>{if(reviewTick){setSelectedDate(getTodayISO());setActiveTab('today');setActivePerformancePlan(null);setTransferringPlan(null)}},[reviewTick]);
   const [transferToastMessage, setTransferToastMessage] = useState<string | null>(null);
 
-  useBackHandler(showPlanForm, 200, () => setShowPlanForm(false), true);
-  useBackHandler(Boolean(transferringPlan), 200, () => setTransferringPlan(null), true);
-  useBackHandler(Boolean(deletingPlan), 200, () => setDeletingPlan(null), true);
+  useBackHandler(isActive && showPlanForm, 200, () => setShowPlanForm(false), true);
+  useBackHandler(isActive && Boolean(transferringPlan), 200, () => setTransferringPlan(null), true);
+  useBackHandler(isActive && Boolean(deletingPlan), 200, () => setDeletingPlan(null), true);
 
   useEffect(() => {
-    if (activeTab !== 'weekly') return;
+    if (!isActive) {
+      setShowPlanForm(false);
+      setTransferringPlan(null);
+      setDeletingPlan(null);
+      setActivePerformancePlan(null);
+      return;
+    }
+    if (resetNonce > 0) {
+      setActiveTab('today');
+    }
+  }, [isActive, resetNonce]);
+
+  useEffect(() => {
+    if (!isActive || activeTab !== 'weekly') return;
     return backNavigationManager.register(105, () => {
       setActiveTab('today');
       return true;
     });
-  }, [activeTab]);
+  }, [isActive, activeTab]);
 
   const categoriesMap = useMemo(() => {
     const map = new Map<string, ActivityCategory>();
@@ -399,6 +417,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   };
 
   useEffect(() => {
+    setBudgetJustSaved(false);
+  }, [selectedDate]);
+
+  useEffect(() => {
     if (activeTab === 'weekly') {
       loadWeeklyPlans();
     } else {
@@ -423,6 +445,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         input_unit: budgetUnit,
       });
       setTimeBudget(saved);
+      setBudgetJustSaved(true);
       onDataMutated();
     } catch (err: any) {
       setError(err.message || 'خطا در ذخیره ظرف زمانی روز');
@@ -1251,122 +1274,154 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                Row 2 (Raw/Supplementary): تست و تمرین، مأموریت، زمان مطالعه، زمان پیش‌بینی
                Single responsive grid = half the DOM nodes, zero shadows, crisp 1px borders
         =================================================================== */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
           {/* 1. تحقق تست (Q) */}
-          <div className="mp-pastel-lavender rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                تحقق تست (Q)<MetricHelp topic="q" label="تحقق تست (Q)" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
+          <div className="mp-pastel-lavender rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="practice" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="q" label="تحقق تست (Q)" /></span>
+            </div>
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                تحقق تست (Q)
+                <span className="hidden lg:inline-flex"><MetricHelp topic="q" label="تحقق تست (Q)" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
                 {dayEval.exercisesIndexQ !== null
                   ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
                   : '—'}
-              </div>
+              </span>
             </div>
-            <MartiaIcon3D name="practice" size={32} />
           </div>
 
           {/* 2. تحقق زمان (T) */}
-          <div className="mp-pastel-mint rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                تحقق زمان (T)<MetricHelp topic="t" label="تحقق زمان (T)" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
+          <div className="mp-pastel-mint rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="goal" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="t" label="تحقق زمان (T)" /></span>
+            </div>
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                تحقق زمان (T)
+                <span className="hidden lg:inline-flex"><MetricHelp topic="t" label="تحقق زمان (T)" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
                 {dayEval.studyTimeIndexT !== null
                   ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
                   : '—'}
-              </div>
+              </span>
             </div>
-            <MartiaIcon3D name="goal" size={32} />
           </div>
 
           {/* 3. کیفیت یادگیری (L) */}
-          <div className="mp-pastel-lilac rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                کیفیت یادگیری (L)<MetricHelp topic="quality" label="کیفیت یادگیری (L)" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
+          <div className="mp-pastel-lilac rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="learning" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="quality" label="کیفیت یادگیری (L)" /></span>
+            </div>
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                کیفیت یادگیری (L)
+                <span className="hidden lg:inline-flex"><MetricHelp topic="quality" label="کیفیت یادگیری (L)" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
                 {dayEval.learningQuality0To10 !== null
                   ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
                   : '—'}
-              </div>
+              </span>
             </div>
-            <MartiaIcon3D name="learning" size={32} />
           </div>
 
           {/* 4. کنترل سرگرمی (C) */}
-          <div className="mp-pastel-peach rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                کنترل سرگرمی (C)<MetricHelp topic="control" label="کنترل سرگرمی (C)" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
+          <div className="mp-pastel-peach rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="gaming" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="control" label="کنترل سرگرمی (C)" /></span>
+            </div>
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                کنترل سرگرمی (C)
+                <span className="hidden lg:inline-flex"><MetricHelp topic="control" label="کنترل سرگرمی (C)" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
                 {dayEval.restrictedControlIndexC !== null
                   ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
                   : '—'}
-              </div>
+              </span>
             </div>
-            <MartiaIcon3D name="gaming" size={32} />
           </div>
 
           {/* 5. تست و تمرین */}
-          <div className="mp-pastel-cream rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                تست و تمرین<MetricHelp topic="practice" label="تست و تمرین" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate">
-                {toPersianDigits(daySummary.totalExercises)}
-              </div>
+          <div className="mp-pastel-cream rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="notes" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="practice" label="تست و تمرین" /></span>
             </div>
-            <MartiaIcon3D name="notes" size={32} />
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                تست و تمرین
+                <span className="hidden lg:inline-flex"><MetricHelp topic="practice" label="تست و تمرین" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+                {toPersianDigits(daySummary.totalExercises)}
+              </span>
+            </div>
           </div>
 
           {/* 6. مأموریت */}
-          <div className="mp-pastel-rose rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                مأموریت<MetricHelp topic="missions" label="مأموریت" />
-              </div>
-              <div className="text-[14px] sm:text-[15.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 inline-flex items-center gap-1">
+          <div className="mp-pastel-rose rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="completed" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="missions" label="مأموریت" /></span>
+            </div>
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                مأموریت
+                <span className="hidden lg:inline-flex"><MetricHelp topic="missions" label="مأموریت" /></span>
+              </span>
+              <span className="text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                 <span>
                   {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
                 </span>
                 {daySummary.totalCount > 0 && daySummary.completedCount === daySummary.totalCount && (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                 )}
-              </div>
+              </span>
             </div>
-            <MartiaIcon3D name="completed" size={32} />
           </div>
 
           {/* 7. زمان مطالعه */}
-          <div className="mp-pastel-sky rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                زمان مطالعه<MetricHelp topic="study" label="زمان مطالعه" />
-              </div>
-              <div className="text-[13.5px] sm:text-[15px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
-                {formatDurationPrimePersian(daySummary.actualStudyMinutes)}
-              </div>
+          <div className="mp-pastel-sky rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="study" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="study" label="زمان مطالعه" /></span>
             </div>
-            <MartiaIcon3D name="study" size={32} />
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                زمان مطالعه
+                <span className="hidden lg:inline-flex"><MetricHelp topic="study" label="زمان مطالعه" /></span>
+              </span>
+              <span className="text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+                {formatDurationPrimePersian(daySummary.actualStudyMinutes)}
+              </span>
+            </div>
           </div>
 
           {/* 8. زمان پیش‌بینی */}
-          <div className="mp-pastel-aqua rounded-[16px] px-2.5 sm:px-3 py-2 sm:py-2.5 flex items-center justify-between gap-2 min-w-0">
-            <div className="min-w-0 flex-1 text-right">
-              <div className="text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] flex items-center leading-tight">
-                زمان پیش‌بینی<MetricHelp topic="planned" label="زمان پیش‌بینی" />
-              </div>
-              <div className="text-[13.5px] sm:text-[15px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight mt-0.5 truncate whitespace-nowrap">
-                {formatDurationPrimePersian(daySummary.predStudyMinutes)}
-              </div>
+          <div className="mp-pastel-aqua rounded-[14px] px-2.5 py-1.5 lg:px-3 lg:py-2 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1 lg:gap-2 min-w-0">
+            <div className="flex items-center justify-between lg:order-2 lg:shrink-0">
+              <MartiaIcon3D name="clock" size={24} />
+              <span className="lg:hidden"><MetricHelp topic="planned" label="زمان پیش‌بینی" /></span>
             </div>
-            <MartiaIcon3D name="clock" size={32} />
+            <div className="flex items-baseline justify-between gap-1.5 min-w-0 lg:flex-1 lg:order-1">
+              <span className="text-[10.5px] lg:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight truncate">
+                زمان پیش‌بینی
+                <span className="hidden lg:inline-flex"><MetricHelp topic="planned" label="زمان پیش‌بینی" /></span>
+              </span>
+              <span className="text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+                {formatDurationPrimePersian(daySummary.predStudyMinutes)}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -1390,254 +1445,89 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           )}
 
           {/* =================================================================
-              SECTION 2: DAILY TIME BUDGET (ظرف زمانی روز)
-              - Upper part: Header with Registered Capacity + Always-visible Shares Bar
-              - Accordion body: Simplified 3-element capacity input form
-              - Outside accordion: Two side-by-side Progress Bar comparison cards
+              SECTION 2: DAILY TIME BUDGET (ظرفیت زمانی روز — Simple Inline Form)
+              + Unified Circular Dual-Ring Capacity Donut Chart
           ================================================================= */}
           <div className="space-y-3">
-            <div className="mp-card rounded-[24px] overflow-hidden transition-colors duration-150">
-              {/* Accordion Header with Registered Capacity in Title */}
-              <button
-                type="button"
-                onClick={() => setIsBudgetAccordionOpen((prev) => !prev)}
-                aria-expanded={isBudgetAccordionOpen}
-                className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-right hover:bg-[var(--mp-surface-soft)] dark:hover:bg-violet-950/30 transition-colors cursor-pointer"
+            <div className="mp-card rounded-[20px] px-3.5 py-2.5 sm:px-4">
+              <form
+                onSubmit={handleSaveTimeBudget}
+                className="flex flex-wrap items-center justify-between gap-2.5"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/70 text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center shrink-0">
                     <Timer className="w-4 h-4" />
                   </div>
-                  <h2 className="text-xs sm:text-sm font-extrabold text-[var(--mp-ink-primary)] dark:text-white truncate tabular-nums">
-                    {formattedRegisteredBudgetTitle
-                      ? `ظرف زمانی روز — ${formattedRegisteredBudgetTitle}`
-                      : 'ظرف زمانی روز'}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <h2 className="text-xs sm:text-sm font-extrabold text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap">
+                      ظرفیت زمانی روز
+                    </h2>
+                    {formattedRegisteredBudgetTitle && (
+                      <span className="text-[11px] font-bold text-[var(--mp-ink-muted)] tabular-nums whitespace-nowrap">
+                        ({formattedRegisteredBudgetTitle})
+                      </span>
+                    )}
+                    {budgetJustSaved && (
+                      <span
+                        role="status"
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300 whitespace-nowrap"
+                      >
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>ثبت شد</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="hidden sm:inline-block text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                    {isBudgetAccordionOpen ? 'بستن تنظیمات' : 'تنظیم ظرفیت'}
-                  </span>
-                  <div
-                    className={`w-7 h-7 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-indigo-600 dark:text-indigo-400 transition-transform duration-200 ${
- isBudgetAccordionOpen ? 'rotate-180' : ''
- }`}
+                <div className="flex items-center gap-1.5 shrink-0 mr-auto">
+                  <input
+                    type="number"
+                    min={0}
+                    max={budgetUnit === 'hours' ? 24 : 1440}
+                    step={budgetUnit === 'hours' ? '0.5' : '15'}
+                    value={budgetInputValue}
+                    onChange={(e) => {
+                      setBudgetInputValue(e.target.value);
+                      if (budgetJustSaved) setBudgetJustSaved(false);
+                    }}
+                    placeholder={budgetUnit === 'hours' ? 'مثلاً ۶' : 'مثلاً ۳۶۰'}
+                    aria-label="ظرفیت زمانی روز"
+                    className="mp-input w-20 sm:w-24 rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums text-center min-h-[36px]"
+                  />
+                  <select
+                    value={budgetUnit}
+                    aria-label="واحد ظرفیت زمانی روز"
+                    onChange={(e) => {
+                      const nextUnit = e.target.value as 'hours' | 'minutes';
+                      const num = Number(budgetInputValue) || 0;
+                      if (budgetUnit === 'hours' && nextUnit === 'minutes') {
+                        setBudgetInputValue(num > 0 ? String(Math.round(num * 60)) : '');
+                      } else if (budgetUnit === 'minutes' && nextUnit === 'hours') {
+                        setBudgetInputValue(
+                          num > 0 ? String(Math.round((num / 60) * 10) / 10) : ''
+                        );
+                      }
+                      setBudgetUnit(nextUnit);
+                      if (budgetJustSaved) setBudgetJustSaved(false);
+                    }}
+                    className="mp-input rounded-xl px-2.5 py-1 text-xs font-bold min-h-[36px]"
                   >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </button>
-
-              {/* Always-Visible Activity Shares Progress Bar in Upper Part of Daily Time Budget */}
-              {dayEval.budgetMinutes !== null && dayEval.budgetMinutes > 0 && (
-                <div className="px-4 sm:px-5 pb-3 pt-0.5 space-y-1.5">
-                  <div className="w-full h-2.5 rounded-full bg-slate-200/80 dark:bg-slate-700 overflow-hidden flex">
-                    <div
-                      className="bg-indigo-600 h-full transition-colors duration-150"
-                      style={{ width: `${Math.min(100, dayEval.studyShareOfBudgetPct ?? 0)}%` }}
-                      title="سهم مطالعه و آموزش"
-                    />
-                    <div
-                      className="bg-emerald-500 h-full transition-colors duration-150"
-                      style={{
-                        width: `${Math.min(100, dayEval.essentialShareOfBudgetPct ?? 0)}%`,
-                      }}
-                      title="سهم استراحت و فعالیت‌های ضروری"
-                    />
-                    <div
-                      className="bg-rose-500 h-full transition-colors duration-150"
-                      style={{
-                        width: `${Math.min(100, dayEval.restrictedShareOfBudgetPct ?? 0)}%`,
-                      }}
-                      title="سهم سرگرمی محدودشونده"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] font-bold tabular-nums">
-                    <span className="flex items-center gap-1 text-indigo-700 dark:text-indigo-300">
-                      <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />
-                      <span>مطالعه: {toPersianDigits(dayEval.studyShareOfBudgetPct ?? 0)}٪</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                      <span>استراحت و ضروری: {toPersianDigits(dayEval.essentialShareOfBudgetPct ?? 0)}٪</span>
-                    </span>
-                    <span className="flex items-center gap-1 text-rose-700 dark:text-rose-300">
-                      <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-                      <span>سرگرمی: {toPersianDigits(dayEval.restrictedShareOfBudgetPct ?? 0)}٪</span>
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Accordion Body: Only the 3 Essential Form Controls */}
-              {isBudgetAccordionOpen && (
-                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800">
-                  <form
-                    onSubmit={handleSaveTimeBudget}
-                    className="flex items-center justify-center gap-2"
+                    <option value="hours">ساعت</option>
+                    <option value="minutes">دقیقه</option>
+                  </select>
+                  <button
+                    type="submit"
+                    disabled={savingBudget || isReadOnlyObserver}
+                    className="mp-btn-primary rounded-xl disabled:opacity-50 px-3.5 py-1 text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[36px]"
                   >
-                    <input
-                      type="number"
-                      min={0}
-                      max={budgetUnit === 'hours' ? 24 : 1440}
-                      step={budgetUnit === 'hours' ? '0.5' : '15'}
-                      value={budgetInputValue}
-                      onChange={(e) => setBudgetInputValue(e.target.value)}
-                      placeholder={budgetUnit === 'hours' ? 'مثلاً 6' : 'مثلاً 360'}
-                      className="mp-input w-24 sm:w-28 rounded-xl px-3 py-1.5 text-xs font-extrabold tabular-nums text-center min-h-[40px]"
-                    />
-                    <select
-                      value={budgetUnit}
-                      onChange={(e) => {
-                        const nextUnit = e.target.value as 'hours' | 'minutes';
-                        const num = Number(budgetInputValue) || 0;
-                        if (budgetUnit === 'hours' && nextUnit === 'minutes') {
-                          setBudgetInputValue(num > 0 ? String(Math.round(num * 60)) : '');
-                        } else if (budgetUnit === 'minutes' && nextUnit === 'hours') {
-                          setBudgetInputValue(
-                            num > 0 ? String(Math.round((num / 60) * 10) / 10) : ''
-                          );
-                        }
-                        setBudgetUnit(nextUnit);
-                      }}
-                      className="mp-input rounded-xl px-3 py-1.5 text-xs font-bold min-h-[40px]"
-                    >
-                      <option value="hours">ساعت</option>
-                      <option value="minutes">دقیقه</option>
-                    </select>
-                    <button
-                      type="submit"
-                      disabled={savingBudget || isReadOnlyObserver}
-                      className="mp-btn-primary rounded-xl disabled:opacity-50 px-4 py-1.5 text-xs font-extrabold cursor-pointer whitespace-nowrap min-h-[40px]"
-                    >
-                      {savingBudget ? '...' : isReadOnlyObserver ? 'فقط‌خواندنی' : 'ثبت ظرفیت'}
-                    </button>
-                  </form>
+                    {savingBudget ? '...' : isReadOnlyObserver ? 'فقط‌خواندنی' : 'ثبت ظرفیت'}
+                  </button>
                 </div>
-              )}
+              </form>
             </div>
 
-            {/* Sections 3 & 4: Redesigned Horizontal Progress Bar Comparison Cards */}
-            {dayEval.budgetMinutes !== null && dayEval.budgetMinutes > 0 && (() => {
-              const budgetMins = dayEval.budgetMinutes;
-
-              // Card 1: Planned vs Capacity
-              const plannedMins = dayEval.totalPlannedAllMinutes;
-              const plannedRemainingMins = Math.max(0, budgetMins - plannedMins);
-              const plannedOverMins = Math.max(0, plannedMins - budgetMins);
-              const isPlannedOver = plannedOverMins > 0;
-              const plannedFillPct = isPlannedOver
-                ? Math.round((budgetMins / plannedMins) * 100)
-                : Math.min(100, Math.round((plannedMins / budgetMins) * 100));
-              const plannedOverPct = isPlannedOver ? Math.max(0, 100 - plannedFillPct) : 0;
-
-              // Card 2: Actual Study Performance vs Capacity
-              const actualStudyMins = daySummary.actualStudyMinutes;
-              const actualRemainingMins = Math.max(0, budgetMins - actualStudyMins);
-              const actualOverMins = Math.max(0, actualStudyMins - budgetMins);
-              const isActualOver = actualOverMins > 0;
-              const actualFillPct = isActualOver
-                ? Math.round((budgetMins / actualStudyMins) * 100)
-                : Math.min(100, Math.round((actualStudyMins / budgetMins) * 100));
-              const actualOverPct = isActualOver ? Math.max(0, 100 - actualFillPct) : 0;
-
-              return (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Card 1: برنامه‌ریزی در برابر ظرفیت (Blue Horizontal Progress Bar) */}
-                  <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
-                      برنامه‌ریزی در برابر ظرفیت <MetricHelp topic="capacityPlan" label="برنامه‌ریزی در برابر ظرفیت" />
-                    </div>
-
-                    <div className="space-y-1">
-                      {/* Values above filled (right) and empty/over (left) segments */}
-                      <div className="flex items-center justify-between text-xs font-extrabold tabular-nums px-0.5">
-                        <span className="text-[var(--mp-brand-700)] dark:text-violet-400">
-                          {formatClockPrime(plannedMins)}
-                        </span>
-                        <span
-                          className={
-                            isPlannedOver
-                              ? 'text-rose-600 dark:text-rose-400'
-                              : 'text-[var(--mp-ink-secondary)] dark:text-slate-400'
-                          }
-                        >
-                          {isPlannedOver
-                            ? `+${formatClockPrime(plannedOverMins)}`
-                            : formatClockPrime(plannedRemainingMins)}
-                        </span>
-                      </div>
-
-                      {/* Horizontal Progress Bar */}
-                      <div className="w-full h-3 rounded-full bg-[var(--mp-surface-tint)] dark:bg-slate-800 overflow-hidden flex">
-                        <div
-                          className="bg-gradient-to-l from-[#7C3AED] to-[#4F46E5] h-full transition-colors duration-150 duration-300"
-                          style={{ width: `${plannedFillPct}%` }}
-                        />
-                        {isPlannedOver && (
-                          <div
-                            className="bg-rose-500 h-full transition-colors duration-150 duration-300 border-r border-white/60 dark:border-slate-900/60"
-                            style={{ width: `${plannedOverPct}%` }}
-                          />
-                        )}
-                      </div>
-
-                      {/* Total capacity below bar */}
-                      <div className="text-[11px] font-bold text-[var(--mp-ink-secondary)] dark:text-slate-400 text-center tabular-nums pt-0.5">
-                        کل ظرفیت: {formatClockPrime(budgetMins)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 2: عملکرد واقعی در برابر ظرفیت (Green Horizontal Progress Bar + Over-Capacity Support) */}
-                  <div className="mp-card rounded-[22px] px-4 py-3.5 space-y-2">
-                    <div className="text-xs font-extrabold text-[var(--mp-ink-primary)] dark:text-slate-200 text-center">
-                      مطالعهٔ واقعی در برابر ظرفیت <MetricHelp topic="capacityStudy" label="مطالعهٔ واقعی در برابر ظرفیت" />
-                    </div>
-
-                    <div className="space-y-1">
-                      {/* Values above filled (right) and empty/surplus (left) segments */}
-                      <div className="flex items-center justify-between text-xs font-extrabold tabular-nums px-0.5">
-                        <span className="text-emerald-600 dark:text-emerald-400">
-                          {formatClockPrime(actualStudyMins)}
-                        </span>
-                        <span
-                          className={
-                            isActualOver
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-500 dark:text-slate-400'
-                          }
-                        >
-                          {isActualOver
-                            ? `+${formatClockPrime(actualOverMins)}`
-                            : formatClockPrime(actualRemainingMins)}
-                        </span>
-                      </div>
-
-                      {/* Horizontal Progress Bar */}
-                      <div className="w-full h-3 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden flex">
-                        <div
-                          className="bg-emerald-500 h-full transition-colors duration-150 duration-300"
-                          style={{ width: `${actualFillPct}%` }}
-                        />
-                        {isActualOver && (
-                          <div
-                            className="bg-amber-500 h-full transition-colors duration-150 duration-300 border-r border-white/60 dark:border-slate-900/60"
-                            style={{ width: `${actualOverPct}%` }}
-                          />
-                        )}
-                      </div>
-
-                      {/* Total capacity below bar */}
-                      <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 text-center tabular-nums pt-0.5">
-                        کل ظرفیت: {formatClockPrime(budgetMins)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
+            {/* Unified Dual-Ring Daily Capacity Donut Chart */}
+            <DailyCapacityDonutChart dayEval={dayEval} plans={dailyPlans} />
           </div>
 
           {/* =================================================================

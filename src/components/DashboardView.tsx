@@ -2,23 +2,21 @@ import { XpExplanation } from './XpExplanation';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import { MetricHelp, type HelpKey } from './ui/MetricHelp';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
-  TrendingUp,
   Trophy,
   Sparkles,
   Info,
   Crown,
-  Zap,
   ChevronDown,
-  Activity,
-  ShieldAlert,
   CheckCircle2,
-  Compass,
   TrendingDown,
   History,
   ArrowUpRight,
   ArrowDownRight,
+  X,
 } from 'lucide-react';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 import type { DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
 import {
@@ -44,18 +42,31 @@ import { StepSegmentDots } from './LevelIdentityCard.tsx';
 import { LeagueLevelBadge3D } from './league/LeagueLevelBadge3D.tsx';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
 
-export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
+export const DashboardView: React.FC<{ refreshTrigger?: number; isActive?: boolean }> = ({
   refreshTrigger = 0,
+  isActive = true,
 }) => {
   const [allTimePlans, setAllTimePlans] = useState<DailyPlanItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const hasLoadedOnceRef = useRef<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showXpFormulaGuide, setShowXpFormulaGuide] = useState<boolean>(false);
-  const [isXpVelocityOpen, setIsXpVelocityOpen] = useState<boolean>(false);
   const [historyLimit, setHistoryLimit] = useState(40);
   const [isXpHistoryOpen, setIsXpHistoryOpen] = useState<boolean>(false);
   const [quoteRevision, setQuoteRevision] = useState<number>(0);
+
+  useEffect(() => {
+    if (!isActive) {
+      setIsXpHistoryOpen(false);
+    }
+  }, [isActive]);
+
+  useBackHandler(
+    isActive && isXpHistoryOpen,
+    420,
+    () => setIsXpHistoryOpen(false),
+    true
+  );
 
   const todayIso = getTodayISO();
   const liveCoeffs = useMemo(() => getAnalyticsCoefficients(), [quoteRevision]);
@@ -120,8 +131,6 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
   );
 
 
-  const ProgressIcon = xpVelocityAnalysis.hasPerformanceDropWarning ? ShieldAlert : Activity;
-
   // Deterministic Daily Persian Motivational Sentence (Section 2)
   const dailyQuoteObj = useMemo(
     () => getDailyMotivationalQuoteObject(todayIso),
@@ -166,16 +175,24 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
                   </p>
 
                   {!loading && (
-                    <div className="pt-0.5 flex flex-wrap items-center gap-2">
-                      <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5">
-                        <span className="text-[11.5px] sm:text-xs font-extrabold text-white whitespace-nowrap">
+                    <div className="pt-0.5 flex flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
+                      <div className="inline-flex items-center gap-1 sm:gap-2 rounded-full bg-white/15 border border-white/25 px-2.5 sm:px-3.5 py-1 sm:py-1.5 min-w-0 shrink">
+                        <span className="text-[10.5px] sm:text-xs font-extrabold text-white whitespace-nowrap truncate">
                           سکه‌های {rangeLabelPersian}
                         </span>
-                        <span className="text-[15px] sm:text-base font-black text-amber-300 tabular-nums whitespace-nowrap">
+                        <span className="text-[13px] sm:text-base font-black text-amber-300 tabular-nums whitespace-nowrap shrink-0">
                           {toPersianDigits(totalXp)}
                         </span>
                         <XpCoinBadge size="sm" />
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsXpHistoryOpen(true)}
+                        className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-white text-slate-900 hover:bg-white/90 border border-white/80 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[10.5px] sm:text-xs font-extrabold transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <History className="w-3.5 h-3.5 shrink-0" />
+                        <span>تاریخچه سکه‌ها</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -493,263 +510,17 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
               </div>
             )}
 
-            {/* ===================================================================
-                COMPACT SINGLE-ROW ACCORDION BARS FOR XP VELOCITY & XP HISTORY
-            =================================================================== */}
-            <div className="space-y-2.5 w-full min-w-0">
-              <div className="mp-card rounded-[20px] text-slate-900 dark:text-white overflow-hidden w-full min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setIsXpVelocityOpen((prev) => !prev)}
-                  aria-expanded={isXpVelocityOpen}
-                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[var(--mp-surface-soft)]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[var(--mp-brand-700)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
-                      <Activity className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
-                      <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                        روند پیشرفت من
-                      </div>
-                      <div className="text-[11px] font-bold text-[var(--mp-brand-600)] dark:text-violet-300 truncate">
-                        {isXpVelocityOpen ? 'بستن گزارش' : 'دیدن ۵ شاخص پیشرفت'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`w-8 h-8 rounded-full border border-[var(--mp-border-strong)] dark:border-white/15 bg-[var(--mp-surface-soft)] dark:bg-white/5 flex items-center justify-center text-[var(--mp-brand-700)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
- isXpVelocityOpen ? 'rotate-180' : ''
- }`}
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </button>
-
-                {isXpVelocityOpen && (
-                  <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2.5 w-full min-w-0 box-border">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                      <ProgressMetric title="سرعت گرفتن سکه XP در ۷ روز اخیر" short="سکهٔ روزانه در ۷ روز" topic="pace"
-                        icon={<Activity className="text-indigo-500" />}
-                        detail={`میانگین روزانه در ۱۴ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate14dCalendar)} و در ۳۰ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate30dCalendar)} سکه`}>
-                        {toPersianDigits(xpVelocityAnalysis.dailyRate7dEffective)} <XpCoinBadge size="xs" /> در روز
-                      </ProgressMetric>
-                      <ProgressMetric title="تغییر نسبت به هفتهٔ قبل" short="تغییر هفتگی" topic="trend"
-                        icon={<TrendingUp className="text-emerald-500" />}>
-                        <span className={xpVelocityAnalysis.trendBadgeTone === 'emerald'
-                          ? 'text-emerald-700 dark:text-emerald-300'
-                          : xpVelocityAnalysis.trendBadgeTone === 'amber' ? 'text-amber-700 dark:text-amber-300' : ''}>
-                          {xpVelocityAnalysis.trendLabelPersian.replace(' از هفتهٔ قبل', '')}
-                        </span>
-                      </ProgressMetric>
-                      <ProgressMetric title="امتیاز آموزشی در ۷ روز اخیر" short="امتیاز آموزشی هفته" topic="studyWeek"
-                        icon={<CheckCircle2 className="text-violet-500" />}
-                        detail={`روزهای فعال در ۷ روز اخیر: ${toPersianDigits(xpVelocityAnalysis.activeDays7d)}`}>
-                        {xpVelocityAnalysis.avgEducationalScore7d !== null
-                          ? `${toPersianDigits(xpVelocityAnalysis.avgEducationalScore7d)} از ۱۰۰` : 'بدون امتیاز'}
-                      </ProgressMetric>
-                      <ProgressMetric title="زمان تا پلهٔ بعد" short="تا پلهٔ بعد" topic="next"
-                        icon={<Compass className="text-amber-500" />} detail={xpVelocityAnalysis.estimatedNextLevelTextPersian}>
-                        <span className="text-amber-700 dark:text-amber-300">
-                          {xpVelocityAnalysis.estimatedDaysToNextLevel === null ? 'هنوز مشخص نیست'
-                            : xpVelocityAnalysis.estimatedDaysToNextLevel === 0 ? 'آخرین پله'
-                            : `حدود ${toPersianDigits(xpVelocityAnalysis.estimatedDaysToNextLevel)} روز`}
-                        </span>
-                      </ProgressMetric>
-                    </div>
-                    <div
-                      className={`rounded-2xl px-3.5 py-2.5 border text-xs sm:text-[13px] flex flex-col gap-2 w-full min-w-0 box-border ${
- xpVelocityAnalysis.hasPerformanceDropWarning
- ? 'bg-amber-50/85 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
- : 'bg-emerald-50/75 dark:bg-emerald-950/25 border-emerald-200/70 dark:border-emerald-900/50 text-emerald-950 dark:text-emerald-200'
- }`}
-                    >
-                      <div className="flex items-start gap-2 min-w-0 w-full">
-                        <ProgressIcon
-                          className={`w-4 h-4 shrink-0 mt-0.5 ${
- xpVelocityAnalysis.hasPerformanceDropWarning
- ? 'text-amber-600 dark:text-amber-400'
- : 'text-emerald-600 dark:text-emerald-400'
- }`}
-                        />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="text-[13px] sm:text-sm font-black leading-snug">
-                            {xpVelocityAnalysis.alignmentTitlePersian} <MetricHelp topic="feedback" label="نتیجهٔ مطالعهٔ این هفته" />
-                          </div>
-                          <p className="font-semibold leading-relaxed mp-prose-justify">
-                            {xpVelocityAnalysis.warningHeadlinePersian ||
-                              xpVelocityAnalysis.alignmentDescriptionPersian}
-                          </p>
-                        </div>
-                      </div>
-
-                      {xpVelocityAnalysis.recoveryChallengeTextPersian && (
-                        <div
-                          className={`pt-2 border-t text-[11px] sm:text-xs font-extrabold text-indigo-700 dark:text-indigo-300 leading-relaxed mp-prose-justify ${
- xpVelocityAnalysis.hasPerformanceDropWarning
- ? 'border-amber-200/70 dark:border-amber-800/50'
- : 'border-emerald-200/70 dark:border-emerald-800/50'
- }`}
-                        >
-                          {xpVelocityAnalysis.recoveryChallengeTextPersian}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* =================================================================
-                  COLLAPSIBLE PROMOTION, DEMOTION & XP HISTORY LEDGER
-                  (Strictly bounded inside container on Desktop & Mobile — zero overflow)
-              ================================================================= */}
-              <div className="mp-card rounded-[20px] text-slate-900 dark:text-white overflow-hidden w-full min-w-0 max-w-full box-border">
-                <button
-                  type="button"
-                  id="xp-history"
-                  style={{ scrollMarginTop: '5rem' }}
-                  onClick={() => setIsXpHistoryOpen((prev) => !prev)}
-                  aria-expanded={isXpHistoryOpen}
-                  className="group w-full px-4 py-2.5 flex items-center justify-between gap-3 text-right hover:bg-[var(--mp-surface-soft)]/70 dark:hover:bg-white/5 transition-colors duration-150 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="mp-icon-tile w-9 h-9 rounded-[12px] text-[var(--mp-brand-600)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 flex items-center justify-center shrink-0">
-                      <History className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
-                      <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                        تاریخچهٔ سکه‌ها <XpCoinBadge size="sm" />
-                      </div>
-                      <div className="text-[11px] font-bold text-[var(--mp-brand-600)] dark:text-violet-300 truncate">
-                        {isXpHistoryOpen ? 'بستن تاریخچه' : 'دیدن تغییرات'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`w-8 h-8 rounded-full border border-[var(--mp-border-strong)] dark:border-white/15 bg-[var(--mp-surface-soft)] dark:bg-white/5 flex items-center justify-center text-[var(--mp-brand-600)] dark:text-violet-300 group-hover:text-[#EA580C] dark:group-hover:text-orange-400 shrink-0 transition-transform duration-150 ${
- isXpHistoryOpen ? 'rotate-180' : ''
- }`}
-                  >
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </button>
-
-                {isXpHistoryOpen && (
-                  <div className="px-3.5 sm:px-4 pb-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3 w-full min-w-0 max-w-full box-border overflow-x-hidden">
-
-                      <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums leading-snug">
-                        فعالیت در{' '}
-                        <strong className="text-emerald-600 dark:text-emerald-400">
-                          {toPersianDigits(globalXpLedger.totalActiveEducationalDays)} روز
-                        </strong>{' '}
-                        | جریمه در{' '}
-                        <strong className="text-rose-600 dark:text-rose-400">
-                          {toPersianDigits(globalXpLedger.totalMissedEducationalDays)} روز
-                        </strong>
-                      </div>
-
-                    {globalXpLedger.historyEvents.length === 0 ? (
-                      <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-4 text-center text-xs text-slate-500 dark:text-slate-400 font-bold">
-                        هنوز تغییری در سکه‌ها ثبت نشده.
-                      </div>
-                    ) : (
-                      <div className="w-full min-w-0 max-w-full max-h-72 overflow-y-auto overflow-x-hidden space-y-2 pl-1 box-border">
-                        {globalXpLedger.historyEvents.slice(0, historyLimit).map((ev) => {
-                          const isPositive = ev.xpDelta >= 0;
-                          const isStageChanged = ev.stageAfterNumber !== ev.stageBeforeNumber;
-
-                          return (
-                            <div
-                              key={ev.id}
-                              className={`w-full max-w-full min-w-0 box-border overflow-hidden rounded-xl border px-3 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 tabular-nums ${
- ev.categoryType === 'پسرفت'
- ? 'bg-rose-50/80 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/70'
- : ev.categoryType === 'جریمه'
- ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60'
- : ev.categoryType === 'ارتقا'
- ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
- : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
- }`}
-                            >
-                              <div className="space-y-1 min-w-0 flex-1 overflow-hidden">
-                                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                                  <span
-                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
- ev.categoryType === 'پسرفت'
- ? 'bg-rose-600 text-white'
- : ev.categoryType === 'جریمه'
- ? 'bg-amber-500 text-slate-950'
- : ev.categoryType === 'ارتقا'
- ? 'bg-emerald-600 text-white'
- : 'bg-indigo-600/15 text-indigo-700 dark:text-indigo-300'
- }`}
-                                  >
-                                    {isPositive ? (
-                                      <ArrowUpRight className="w-3 h-3 shrink-0" />
-                                    ) : (
-                                      <ArrowDownRight className="w-3 h-3 shrink-0" />
-                                    )}
-                                    <span>{ev.eventBadgeFa}</span>
-                                  </span>
-
-                                  <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 whitespace-nowrap">
-                                    تاریخ: {ev.jalaliDate}
-                                  </span>
-
-                                  {isStageChanged && (
-                                    <span className="text-[11px] font-black text-indigo-700 dark:text-indigo-300 break-words">
-                                      <bdi dir="ltr">{ev.stageBeforeNameEn} → {ev.stageAfterNameEn}</bdi>
-                                    </span>
-                                  )}
-                                </div>
-
-                                <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed break-words mp-prose-justify">
-                                  {ev.reasonFa}
-                                </p>
-                              </div>
-
-                              <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 border-t sm:border-t-0 pt-1.5 sm:pt-0 border-slate-200/60 dark:border-slate-700/60">
-                                <div
-                                  className={`text-xs font-black inline-flex items-center gap-1 whitespace-nowrap ${
- isPositive
- ? 'text-emerald-600 dark:text-emerald-400'
- : 'text-rose-600 dark:text-rose-400'
- }`}
-                                >
-                                  <span dir="ltr">
-                                    {isPositive
-                                      ? `+${toPersianDigits(ev.xpDelta)}`
-                                      : `-${toPersianDigits(Math.abs(ev.xpDelta))}`}
-                                  </span>
-                                  <XpCoinBadge size="xs" />
-                                </div>
-                                <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                                  {toPersianDigits(ev.xpBefore)} ← {toPersianDigits(ev.xpAfter)} <XpCoinBadge size="xs" />
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {globalXpLedger.historyEvents.length > historyLimit && (
-                          <button type="button" className="mp-btn-surface w-full py-2 rounded-xl text-xs font-bold"
-                            onClick={() => setHistoryLimit(limit => limit + 40)}>
-                            دیدن روزهای قبل
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
           </div>
         );
       })()}
 
-      {/* Comprehensive Performance Evaluation & Analytics Section (includes all 7 charts) */}
-      <PerformanceAnalyticsView refreshTrigger={refreshTrigger} events={globalXpLedger.historyEvents} onPeriod={setPeriod} />
+      {/* Unified «روند پیشرفت من» (11 cards) + Trend Chart + Entertainment Control + Time Distribution */}
+      <PerformanceAnalyticsView
+        refreshTrigger={refreshTrigger}
+        events={globalXpLedger.historyEvents}
+        xpVelocityAnalysis={xpVelocityAnalysis}
+        onPeriod={setPeriod}
+      />
 
       {loading && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -770,39 +541,163 @@ export const DashboardView: React.FC<{ refreshTrigger?: number }> = ({
 
       {!loading && !error && (
         <>
-          {/* =================================================================
-              SMART MULTI-TIMEFRAME ADVISORY ACCORDION CARD (Section 10)
-              (Note: The 10-card «جزئیات تکمیلی عملکرد برنامه (امروز)» container
-               has been removed per Section 1 while preserving all data & metrics)
-          ================================================================= */}
+          {/* Section 6: جمع‌بندی و توصیه مشاوره‌ای */}
           <SmartAdvisoryAccordionCard allTimePlans={allTimePlans} />
 
-          {/* =================================================================
-              WEEKLY ANALYTICAL REPORT (Section 9)
-          ================================================================= */}
+          {/* Sections 7 & 8: در یک نگاه و گزارش تحلیلی هفتگی */}
           <WeeklyAnalyticalReport refreshTrigger={refreshTrigger} />
         </>
       )}
+
+      {/* Coin / XP History Modal (Opened from «تاریخچه سکه‌ها» button in top banner) */}
+      {isXpHistoryOpen &&
+        isActive &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[95] bg-slate-950/60 p-3 sm:p-5 flex items-center justify-center"
+            onClick={() => setIsXpHistoryOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="تاریخچه سکه‌ها"
+              dir="rtl"
+              onClick={(e) => e.stopPropagation()}
+              className="mp-modal-surface w-full max-w-2xl max-h-[85dvh] rounded-[24px] overflow-hidden flex flex-col text-slate-900 dark:text-white"
+            >
+              <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--mp-border)] flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="mp-icon-tile w-8 h-8 rounded-xl text-[var(--mp-brand-600)] dark:text-violet-300 flex items-center justify-center shrink-0">
+                    <History className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-black flex items-center gap-1.5 truncate">
+                      <span>تاریخچهٔ سکه‌ها</span>
+                      <XpCoinBadge size="sm" />
+                    </h2>
+                    <div className="text-[11px] font-bold text-[var(--mp-ink-muted)] tabular-nums">
+                      فعالیت در{' '}
+                      <strong className="text-emerald-600 dark:text-emerald-400">
+                        {toPersianDigits(globalXpLedger.totalActiveEducationalDays)} روز
+                      </strong>{' '}
+                      | جریمه در{' '}
+                      <strong className="text-rose-600 dark:text-rose-400">
+                        {toPersianDigits(globalXpLedger.totalMissedEducationalDays)} روز
+                      </strong>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsXpHistoryOpen(false)}
+                  aria-label="بستن تاریخچه سکه‌ها"
+                  className="mp-btn-surface w-9 h-9 rounded-xl flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-2">
+                {globalXpLedger.historyEvents.length === 0 ? (
+                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 p-6 text-center text-xs text-slate-500 dark:text-slate-400 font-bold">
+                    هنوز تغییری در سکه‌ها ثبت نشده.
+                  </div>
+                ) : (
+                  <>
+                    {globalXpLedger.historyEvents.slice(0, historyLimit).map((ev) => {
+                      const isPositive = ev.xpDelta >= 0;
+                      const isStageChanged = ev.stageAfterNumber !== ev.stageBeforeNumber;
+
+                      return (
+                        <div
+                          key={ev.id}
+                          className={`w-full max-w-full min-w-0 box-border overflow-hidden rounded-xl border px-3 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 tabular-nums ${
+                            ev.categoryType === 'پسرفت'
+                              ? 'bg-rose-50/80 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/70'
+                              : ev.categoryType === 'جریمه'
+                              ? 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60'
+                              : ev.categoryType === 'ارتقا'
+                              ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
+                              : 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/70'
+                          }`}
+                        >
+                          <div className="space-y-1 min-w-0 flex-1 overflow-hidden">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
+                                  ev.categoryType === 'پسرفت'
+                                    ? 'bg-rose-600 text-white'
+                                    : ev.categoryType === 'جریمه'
+                                    ? 'bg-amber-500 text-slate-950'
+                                    : ev.categoryType === 'ارتقا'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-indigo-600/15 text-indigo-700 dark:text-indigo-300'
+                                }`}
+                              >
+                                {isPositive ? (
+                                  <ArrowUpRight className="w-3 h-3 shrink-0" />
+                                ) : (
+                                  <ArrowDownRight className="w-3 h-3 shrink-0" />
+                                )}
+                                <span>{ev.eventBadgeFa}</span>
+                              </span>
+
+                              <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200 whitespace-nowrap">
+                                تاریخ: {ev.jalaliDate}
+                              </span>
+
+                              {isStageChanged && (
+                                <span className="text-[11px] font-black text-indigo-700 dark:text-indigo-300 break-words">
+                                  <bdi dir="ltr">{ev.stageBeforeNameEn} → {ev.stageAfterNameEn}</bdi>
+                                </span>
+                              )}
+                            </div>
+
+                            <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed break-words mp-prose-justify">
+                              {ev.reasonFa}
+                            </p>
+                          </div>
+
+                          <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 border-t sm:border-t-0 pt-1.5 sm:pt-0 border-slate-200/60 dark:border-slate-700/60">
+                            <div
+                              className={`text-xs font-black inline-flex items-center gap-1 whitespace-nowrap ${
+                                isPositive
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              <span dir="ltr">
+                                {isPositive
+                                  ? `+${toPersianDigits(ev.xpDelta)}`
+                                  : `-${toPersianDigits(Math.abs(ev.xpDelta))}`}
+                              </span>
+                              <XpCoinBadge size="xs" />
+                            </div>
+                            <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                              {toPersianDigits(ev.xpBefore)} ← {toPersianDigits(ev.xpAfter)}{' '}
+                              <XpCoinBadge size="xs" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {globalXpLedger.historyEvents.length > historyLimit && (
+                      <button
+                        type="button"
+                        className="mp-btn-surface w-full py-2 rounded-xl text-xs font-bold cursor-pointer"
+                        onClick={() => setHistoryLimit((limit) => limit + 40)}
+                      >
+                        دیدن روزهای قبل
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
-
-function ProgressMetric({ title, short, topic, icon, detail, children }: {
-  title: string; short: string; topic: HelpKey; icon: React.ReactNode; detail?: string; children: React.ReactNode;
-}) {
-  return (
-    <div className="mp-progress-metric @container min-w-0 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/60 px-3 py-2.5">
-      <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:justify-between lg:whitespace-nowrap text-[13px] lg:text-[12px] @min-[390px]:text-[13px]">
-        <div className="flex items-center font-extrabold text-[var(--mp-ink-primary)]">
-          <span className="ml-1.5 [&>svg]:size-4">{icon}</span>
-          <span className="lg:hidden @min-[360px]:lg:inline">{title}</span>
-          <span className="hidden lg:inline @min-[360px]:lg:hidden">{short}</span>
-          <span className="hidden lg:inline">:</span>
-          <MetricHelp label={title} topic={topic} extra={detail} />
-        </div>
-        <div className="font-black tabular-nums text-[var(--mp-ink-primary)] lg:text-left">{children}</div>
-      </div>
-      {detail && <div className="lg:hidden mt-1 text-xs text-[var(--mp-ink-secondary)]">{detail}</div>}
-    </div>
-  );
-}

@@ -166,6 +166,9 @@ export interface StatCardProps {
   tone?: PastelCardTone;
   layout?: 'responsive-metric' | 'vertical' | 'horizontal';
   className?: string;
+  valueClassName?: string;
+  sublabelClassName?: string;
+  alignTopDesktop?: boolean;
 }
 
 /**
@@ -183,29 +186,46 @@ export const StatCard: React.FC<StatCardProps> = ({
   tone = 'mint',
   layout = 'responsive-metric',
   className = '',
+  valueClassName,
+  sublabelClassName,
+  alignTopDesktop = false,
 }) => {
   const toneClass = PASTEL_TONE_CLASS[tone];
 
   if (layout === 'responsive-metric') {
     return (
       <div
-        className={`${toneClass} rounded-[20px] px-3 py-2.5 sm:px-3.5 sm:py-3.5 lg:py-2 lg:px-1.5 xl:px-3 flex flex-row lg:flex-col items-center justify-between lg:justify-center gap-2 lg:gap-0.5 text-right lg:text-center min-w-0 ${className}`}
+        className={`${toneClass} rounded-[20px] px-3 py-2.5 sm:px-3.5 sm:py-3.5 ${
+          alignTopDesktop
+            ? 'lg:justify-start lg:py-2 lg:px-2 xl:px-2.5'
+            : 'lg:justify-center lg:py-2 lg:px-1.5 xl:px-3'
+        } flex flex-row lg:flex-col items-center justify-between gap-2 lg:gap-0.5 text-right lg:text-center min-w-0 ${className}`}
       >
         {/* Desktop top icon */}
-        <div className="hidden lg:flex items-center justify-center mb-0.5">
+        <div className="hidden lg:flex items-center justify-center mb-0.5 shrink-0">
           <MartiaIcon3D name={icon3d} size={38} />
         </div>
 
         {/* Text block */}
         <div className="min-w-0 flex-1 lg:flex-none lg:w-full space-y-0.5">
-          <div className="flex items-center lg:justify-center text-[11.5px] sm:text-[12px] font-bold text-[var(--mp-ink-secondary)] leading-tight">
+          <div className="flex items-center lg:justify-center text-[11.5px] sm:text-[12px] font-bold text-[var(--mp-ink-secondary)] leading-tight whitespace-nowrap truncate">
             {label}{help && <MetricHelp topic={help} label={label} />}
           </div>
-          <div className="text-[16px] sm:text-[19px] lg:text-[17px] xl:text-[21px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight break-words">
+          <div
+            className={
+              valueClassName
+                ? `tabular-nums leading-snug ${valueClassName}`
+                : 'text-[16px] sm:text-[19px] lg:text-[17px] xl:text-[21px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight break-words'
+            }
+          >
             {value}
           </div>
           {sublabel && (
-            <div className="text-[10.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug">
+            <div
+              className={`text-[10.5px] font-semibold text-[var(--mp-ink-muted)] leading-snug ${
+                sublabelClassName || ''
+              }`}
+            >
               {sublabel}
             </div>
           )}

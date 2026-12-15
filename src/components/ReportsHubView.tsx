@@ -73,6 +73,7 @@ import { SubjectLeagueMap } from './league/SubjectLeagueMap.tsx';
 import { SubjectAnalyticsPanel } from './league/SubjectAnalyticsPanel.tsx';
 import { SubjectAnalyticsBottomSheet } from './league/SubjectAnalyticsBottomSheet.tsx';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 interface ReportsHubViewProps {
   subjects: Subject[];
@@ -80,6 +81,8 @@ interface ReportsHubViewProps {
   onNavigateToPlanner?: () => void;
   initialSubjectId?: string | null;
   refreshTrigger?: number;
+  isActive?: boolean;
+  resetNonce?: number;
 }
 
 type SubjectReportSubMode = 'comparison' | 'single';
@@ -141,6 +144,8 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   onNavigateToPlanner,
   initialSubjectId,
   refreshTrigger = 0,
+  isActive = true,
+  resetNonce = 0,
 }) => {
   const todayIso = getTodayISO();
 
@@ -154,6 +159,30 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
   const [customEnd, setCustomEnd] = useState<string>(todayIso);
   const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(false);
   const [showLegacyFullDetails, setShowLegacyFullDetails] = useState<boolean>(false);
+
+  // Close sheets & reset sub-mode when leaving ReportsHub or re-entering cleanly from main nav
+  useEffect(() => {
+    if (!isActive) {
+      setMobileSheetOpen(false);
+      setShowLegacyFullDetails(false);
+      setSubjectSubMode('single');
+    }
+  }, [isActive]);
+
+  useEffect(() => {
+    if (isActive && resetNonce > 0 && !initialSubjectId) {
+      setMobileSheetOpen(false);
+      setShowLegacyFullDetails(false);
+      setSubjectSubMode('single');
+    }
+  }, [isActive, resetNonce, initialSubjectId]);
+
+  useBackHandler(
+    isActive && !mobileSheetOpen && subjectSubMode === 'comparison',
+    110,
+    () => setSubjectSubMode('single'),
+    true
+  );
 
   // Subject selection state
   const activeSubjectsList = useMemo(

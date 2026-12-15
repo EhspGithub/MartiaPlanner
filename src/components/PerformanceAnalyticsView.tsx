@@ -1,6 +1,5 @@
 import { XpCoinBadge } from './XpCoinBadge';
 import { TrendPanel, type TrendMetric } from './TrendPanel';
-import { describeStudyDay } from '../utils/learningFeedback.ts';
 import React, { useState, useEffect, useMemo } from 'react';
 import { earnedInRange } from '../utils/xpTrend';
 import {
@@ -41,6 +40,7 @@ import {
   type PeriodPerformanceSummary,
   type MetricComparisonDelta,
   type XpLedgerHistoryEvent,
+  type XpVelocityAndProgressAnalysis,
 } from '../utils/analyticsEngine.ts';
 import {
   CompactJalaliCalendar,
@@ -51,7 +51,9 @@ import {
   type ChartDisplayMode,
 } from './ShamsiDateField.tsx';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
-import { StatCard, InsightCallout } from './ui/DesignPrimitives.tsx';
+import { StatCard, PASTEL_TONE_CLASS } from './ui/DesignPrimitives.tsx';
+import { MetricHelp } from './ui/MetricHelp';
+import { ACTIVITY_CHART_COLORS } from '../utils/capacityChart.ts';
 
 export {
   CompactJalaliCalendar,
@@ -75,9 +77,10 @@ function formatDeltaBadgeText(delta: MetricComparisonDelta): string {
 export const PerformanceAnalyticsView: React.FC<{
   refreshTrigger?: number;
   events: XpLedgerHistoryEvent[];
+  xpVelocityAnalysis?: XpVelocityAndProgressAnalysis;
   onPeriod: (range: {start:string; end:string; title:string}) => void;
 }> = ({
-  events, onPeriod,
+  events, xpVelocityAnalysis, onPeriod,
   refreshTrigger = 0,
 }) => {
   const todayIso = getTodayISO();
@@ -286,22 +289,22 @@ export const PerformanceAnalyticsView: React.FC<{
       {
         name: 'آموزشی و مطالعه',
         value: studyMins,
-        color: '#7C3AED',
+        color: ACTIVITY_CHART_COLORS.study,
       },
       {
         name: 'تفریحی محدودشونده',
         value: restrictedMins,
-        color: '#F59E0B',
+        color: ACTIVITY_CHART_COLORS.entertainment,
       },
       {
         name: 'ضروری و استراحت',
         value: essentialMins,
-        color: '#10b981',
+        color: ACTIVITY_CHART_COLORS.rest,
       },
       {
         name: 'باقی‌مانده ظرفیت',
         value: unallocatedMins,
-        color: '#94a3b8',
+        color: ACTIVITY_CHART_COLORS.unused,
       },
     ];
   }, [periodSummary]);
@@ -377,7 +380,7 @@ export const PerformanceAnalyticsView: React.FC<{
           <div className="min-w-0 flex items-center gap-2">
             <MartiaIcon3D name="stats" size={28} />
             <h2 className="text-[15px] sm:text-[17px] font-black text-[var(--mp-ink-primary)] whitespace-nowrap">
-              گزارش عملکرد
+              روند پیشرفت من
             </h2>
           </div>
 
@@ -519,14 +522,12 @@ export const PerformanceAnalyticsView: React.FC<{
         </div>
       ) : (
         <>
-          {filterMode === 'daily' && periodSummary.dailyEvaluations[0] && (
-            <InsightCallout icon3d="insight" tone="aqua" {...describeStudyDay(periodSummary.dailyEvaluations[0])} />
-          )}
           {/* =================================================================
-              6 PASTEL 3D STATISTICAL SUMMARY CARDS
-              - Desktop (lg+): 6 vertical centered cards in 1 crisp row
-              - Mobile (<lg): 2×3 compact horizontal cards (label+value right, 3D icon left)
-              - Zero shadows, 1px hairline borders, 100% real computed data preserved
+              UNIFIED 11 PASTEL 3D PROGRESS & PERFORMANCE CARDS («روند پیشرفت من»)
+              - Row 1 (Cards 1–6): 6 Core Period Performance Cards
+              - Row 2 (Cards 7–11): 5 Velocity & Progress Cards transferred from accordion
+                (Card 11 spans 2 columns on Desktop 6-col & Mobile 2-col for perfect visual balance)
+              - Both removed callouts (question-solving suggestion & study goal gap) omitted per spec
           ================================================================= */}
           <div className="grid grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3 items-stretch">
             <StatCard
@@ -612,27 +613,141 @@ export const PerformanceAnalyticsView: React.FC<{
                   : `روزانه: ${formatDurationPrimePersian(periodSummary.avgDailyRestrictedActualMinutes)}`
               }
             />
-          </div>
 
-          {/* Real Actual vs Target Study Progress Callout (Rendered strictly from real data) */}
-          {filterMode !== 'daily' && periodSummary.totalPredictedStudyMinutes > 0 && (() => {
-            const actualMins = periodSummary.totalStudyMinutes;
-            const targetMins = periodSummary.totalPredictedStudyMinutes;
-            const pct = Math.min(100, Math.round((actualMins / Math.max(1, targetMins)) * 100));
-            const remainingMins = Math.max(0, targetMins - actualMins);
-            return (
-              <InsightCallout
-                icon3d={remainingMins === 0 ? 'completed' : 'insight'}
-                tone={remainingMins === 0 ? 'mint' : 'aqua'}
-                title={
-                  remainingMins === 0
-                    ? `آفرین! هدف مطالعه این بازه (${formatDurationPrimePersian(targetMins)}) به‌طور کامل محقق شد (${toPersianDigits(pct)}٪)`
-                    : `فقط ${formatDurationPrimePersian(remainingMins)} تا تحقق کامل برنامه مطالعه این بازه (${toPersianDigits(pct)}٪)`
-                }
-                description={`مطالعه واقعی ثبت‌شده: ${formatDurationPrimePersian(actualMins)} از ${formatDurationPrimePersian(targetMins)} پیش‌بینی‌شده در ${activeDateRange.label}`}
-              />
-            );
-          })()}
+            {/* Row 2: 5 Transferred Velocity & Progress Cards (aligned in icon offset, height & single-line values with Row 1) */}
+            {xpVelocityAnalysis && (() => {
+              const weeklyTrendText = xpVelocityAnalysis.trendLabelPersian.replace(' از هفتهٔ قبل', '');
+              const isLongTrendText = weeklyTrendText.length > 13;
+              const weeklyTrendToneClass =
+                xpVelocityAnalysis.trendBadgeTone === 'emerald'
+                  ? 'text-emerald-700 dark:text-emerald-300'
+                  : xpVelocityAnalysis.trendBadgeTone === 'amber'
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-indigo-700 dark:text-indigo-300';
+
+              const nextLevelValueText =
+                xpVelocityAnalysis.estimatedDaysToNextLevel === null
+                  ? 'نامشخص'
+                  : xpVelocityAnalysis.estimatedDaysToNextLevel === 0
+                  ? 'آخرین پله'
+                  : `حدود ${toPersianDigits(xpVelocityAnalysis.estimatedDaysToNextLevel)} روز`;
+
+              return (
+                <>
+                  <StatCard
+                    icon3d="streak"
+                    tone="cream"
+                    label="سکهٔ روزانه در ۷ روز"
+                    help="pace"
+                    alignTopDesktop
+                    valueClassName="text-[13.5px] sm:text-[14.5px] lg:text-[13.5px] xl:text-[15px] font-black text-amber-700 dark:text-amber-300 whitespace-nowrap truncate"
+                    sublabelClassName="whitespace-nowrap truncate"
+                    value={
+                      <span className="inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                        <span>{toPersianDigits(xpVelocityAnalysis.dailyRate7dEffective)}</span>
+                        <XpCoinBadge size="xs" />
+                      </span>
+                    }
+                    sublabel={
+                      <span title={`۱۴ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate14dCalendar)} · ۳۰ روز: ${toPersianDigits(xpVelocityAnalysis.dailyRate30dCalendar)}`}>
+                        ۱۴ روز: {toPersianDigits(xpVelocityAnalysis.dailyRate14dCalendar)} · ۳۰ روز: {toPersianDigits(xpVelocityAnalysis.dailyRate30dCalendar)}
+                      </span>
+                    }
+                  />
+
+                  <StatCard
+                    icon3d="growth"
+                    tone="mint"
+                    label="تغییر هفتگی"
+                    help="trend"
+                    alignTopDesktop
+                    valueClassName={`${
+                      isLongTrendText
+                        ? 'text-[10.5px] sm:text-[11.5px] lg:text-[11px] xl:text-[12px]'
+                        : 'text-[12.5px] sm:text-[13.5px] lg:text-[12.5px] xl:text-[14px]'
+                    } font-extrabold ${weeklyTrendToneClass} whitespace-nowrap truncate`}
+                    sublabelClassName="whitespace-nowrap truncate"
+                    value={
+                      <span title={weeklyTrendText} className="whitespace-nowrap">
+                        {weeklyTrendText}
+                      </span>
+                    }
+                    sublabel="نسبت به هفتهٔ قبل"
+                  />
+
+                  <StatCard
+                    icon3d="medal"
+                    tone="lavender"
+                    label="امتیاز آموزشی هفته"
+                    help="studyWeek"
+                    alignTopDesktop
+                    valueClassName="text-[13px] sm:text-[14px] lg:text-[13px] xl:text-[14.5px] font-black text-violet-700 dark:text-violet-300 whitespace-nowrap truncate"
+                    sublabelClassName="whitespace-nowrap truncate"
+                    value={
+                      xpVelocityAnalysis.avgEducationalScore7d !== null
+                        ? `${toPersianDigits(xpVelocityAnalysis.avgEducationalScore7d)} از ۱۰۰`
+                        : 'بدون امتیاز'
+                    }
+                    sublabel={`روزهای فعال ۷ روز: ${toPersianDigits(xpVelocityAnalysis.activeDays7d)}`}
+                  />
+
+                  <StatCard
+                    icon3d="hourglass"
+                    tone="sky"
+                    label="تا پلهٔ بعد"
+                    help="next"
+                    alignTopDesktop
+                    valueClassName="text-[12.5px] sm:text-[13.5px] lg:text-[12.5px] xl:text-[14px] font-extrabold text-sky-700 dark:text-sky-300 whitespace-nowrap truncate"
+                    sublabelClassName="whitespace-nowrap truncate"
+                    value={
+                      <span title={nextLevelValueText} className="whitespace-nowrap">
+                        {nextLevelValueText}
+                      </span>
+                    }
+                    sublabel={
+                      <span title={xpVelocityAnalysis.estimatedNextLevelTextPersian}>
+                        {xpVelocityAnalysis.estimatedNextLevelTextPersian}
+                      </span>
+                    }
+                  />
+
+                  {/* Card 11: Weekly Study Alignment & Feedback (2-col balanced span, height-matched to Row 1) */}
+                  <div
+                    className={`col-span-2 lg:col-span-2 ${
+                      xpVelocityAnalysis.hasPerformanceDropWarning
+                        ? PASTEL_TONE_CLASS.peach
+                        : PASTEL_TONE_CLASS.mint
+                    } rounded-[20px] px-3 py-2.5 sm:px-3.5 sm:py-3 lg:py-2 lg:px-3.5 flex items-start justify-between gap-2.5 text-right min-w-0`}
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1 text-[11.5px] sm:text-[12.5px] font-black text-[var(--mp-ink-primary)] leading-tight">
+                        <span className="truncate">{xpVelocityAnalysis.alignmentTitlePersian}</span>
+                        <MetricHelp topic="feedback" label="نتیجهٔ مطالعهٔ این هفته" />
+                      </div>
+                      <p className="text-[11px] font-semibold text-[var(--mp-ink-secondary)] leading-snug line-clamp-2">
+                        {xpVelocityAnalysis.warningHeadlinePersian ||
+                          xpVelocityAnalysis.alignmentDescriptionPersian}
+                      </p>
+                      {xpVelocityAnalysis.recoveryChallengeTextPersian && (
+                        <p
+                          title={xpVelocityAnalysis.recoveryChallengeTextPersian}
+                          className="text-[10.5px] font-extrabold text-[var(--mp-brand-700)] dark:text-violet-300 leading-tight truncate"
+                        >
+                          {xpVelocityAnalysis.recoveryChallengeTextPersian}
+                        </p>
+                      )}
+                    </div>
+                    <div className="shrink-0 flex items-center justify-center">
+                      <MartiaIcon3D
+                        name={xpVelocityAnalysis.hasPerformanceDropWarning ? 'priority' : 'insight'}
+                        size={38}
+                      />
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
 
           {/* =================================================================
               SECTION 10.9: PERIOD-TO-PERIOD COMPARISON PANEL

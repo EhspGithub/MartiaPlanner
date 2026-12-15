@@ -1083,14 +1083,16 @@ export const api = {
     input_unit: 'hours' | 'minutes';
   }): Promise<DailyTimeBudgetConfig> {
     assertPermission('canEditPlans');
-    const saved = await request(
-      '/api/time-budgets',
-      { method: 'POST', body: JSON.stringify(payload) },
-      () => localSQLiteFallback.saveTimeBudget(payload)
-    );
-    invalidateApiCache('budgets');
-    budgetByDateCache.set(saved.plan_date, saved);
-    return saved;
+    return deduplicateMutation(`budget:save:${payload.plan_date}`, async () => {
+      const saved = await request(
+        '/api/time-budgets',
+        { method: 'POST', body: JSON.stringify(payload) },
+        () => localSQLiteFallback.saveTimeBudget(payload)
+      );
+      invalidateApiCache('budgets');
+      budgetByDateCache.set(saved.plan_date, saved);
+      return saved;
+    });
   },
 
   getGitHubStatus(): Promise<{

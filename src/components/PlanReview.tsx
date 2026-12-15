@@ -10,6 +10,7 @@ import {
   toPersianDigits as fa,
 } from '../utils/jalali';
 import { calculateXpFromPlans, parseLearningQuality0To10 } from '../utils/analyticsEngine';
+import { useBackHandler } from '../utils/backNavigationManager.ts';
 
 const field = 'rounded-xl bg-[var(--mp-surface)] border border-slate-400/40 p-2.5 text-sm min-w-0';
 const key = 'martia_review_time',
@@ -125,6 +126,7 @@ export function DecisionDialog({
     [error, fail] = useState(''),
     [busy, wait] = useState(false);
   const min = plan.plan_date < getTodayISO() ? getTodayISO() : addDaysISO(plan.plan_date, 1);
+  useBackHandler(true, 350, onClose, true);
   return (
     <div className="fixed inset-0 z-[150] bg-slate-950/60 p-3 flex items-center justify-center">
       <form
