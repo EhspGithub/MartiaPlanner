@@ -16,6 +16,7 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { getTodayISO, addDaysISO } from '../utils/jalali.ts';
+import { GRADE_8_CURRICULUM } from '../config/grade8Curriculum.ts';
 
 const DB_DIR = path.resolve(process.cwd(), 'data');
 if (!fs.existsSync(DB_DIR)) {
@@ -272,27 +273,6 @@ export function initDatabase() {
     db.prepare(
       "UPDATE study_activity_types SET sort_order = 6 WHERE id = 'st-none' OR title = 'بدون فعالیت'"
     ).run();
-
-    // Seed initial daily time budgets (360 mins = 6 hours) for today and the past 6 days if empty
-    const todayIso = getTodayISO();
-    const now = new Date().toISOString();
-    const insertBudget = db.prepare(`
-      INSERT OR IGNORE INTO daily_time_budgets (plan_date, budget_minutes, input_unit, updated_at)
-      VALUES (?, ?, 'hours', ?)
-    `);
-    for (let offset = -6; offset <= 0; offset++) {
-      insertBudget.run(addDaysISO(todayIso, offset), 360, now);
-    }
-  } catch {}
-
-  // Ensure default sample reminder times exist on today's incomplete study tasks
-  try {
-    db.prepare(
-      "UPDATE daily_plans SET reminder_time = '17:30' WHERE id = 'plan-today-3' AND reminder_time IS NULL"
-    ).run();
-    db.prepare(
-      "UPDATE daily_plans SET reminder_time = '19:00' WHERE id = 'plan-today-5' AND reminder_time IS NULL"
-    ).run();
   } catch {}
 }
 
@@ -438,133 +418,11 @@ function seedInitialDataIfEmpty() {
       VALUES (?, ?, ?, ?, 0)
     `);
 
-    const curriculum: Array<{
-      id: string;
-      name: string;
-      unitType: string;
-      color: string;
-      supplementaryBooks?: string[];
-      units: string[];
-    }> = [
-      {
-        id: 'subj-farsi',
-        name: 'فارسی',
-        unitType: 'درس',
-        color: 'indigo',
-        supplementaryBooks: ['سیر تا پیاز'],
-        units: [
-          'درس اول: زیبایی‌های آفرینش',
-          'درس دوم: راه خوشبختی',
-          'درس سوم: علم و عمل',
-          'درس چهارم: سفر به تاریخ',
-          'درس پنجم: قلم سحرآمیز',
-          'درس ششم: آداب نیکو',
-        ],
-      },
-      {
-        id: 'subj-math',
-        name: 'ریاضی',
-        unitType: 'فصل',
-        color: 'blue',
-        supplementaryBooks: ['گاج جامع'],
-        units: [
-          'فصل اول: عددهای صحیح و گویا',
-          'فصل دوم: عددهای اول',
-          'فصل سوم: چندضلعی‌ها و تقارن',
-          'فصل چهارم: جبر و معادله',
-          'فصل پنجم: بردار و مختصات',
-        ],
-      },
-      {
-        id: 'subj-science',
-        name: 'علوم تجربی',
-        unitType: 'فصل',
-        color: 'emerald',
-        supplementaryBooks: ['فرمول بیست'],
-        units: [
-          'فصل اول: مخلوط و جداسازی مواد',
-          'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
-          'فصل سوم: از درون اتم چه خبر',
-          'فصل چهارم: تنظیم عصبی',
-          'فصل پنجم: حس و حرکت',
-        ],
-      },
-      {
-        id: 'subj-arabic',
-        name: 'عربی',
-        unitType: 'درس',
-        color: 'amber',
-        units: [
-          'درس اول: مراجعه و یادآوری',
-          'درس دوم: فلسفه احکام و شغل‌ها',
-          'درس سوم: مهنتک فی المستقبل',
-          'درس چهارم: تجربه های علمی',
-        ],
-      },
-      {
-        id: 'subj-english',
-        name: 'زبان انگلیسی',
-        unitType: 'درس',
-        color: 'purple',
-        units: [
-          'Lesson 1: My Nationality',
-          'Lesson 2: My Weekdays',
-          'Lesson 3: My Abilities',
-          'Lesson 4: My Health',
-        ],
-      },
-      {
-        id: 'subj-social',
-        name: 'مطالعات اجتماعی',
-        unitType: 'درس',
-        color: 'teal',
-        units: [
-          'درس اول: تعاون و همیاری',
-          'درس دوم: خانواده و نقش‌های آن',
-          'درس سوم: مقررات و قوانین اجتماعی',
-          'درس چهارم: عصر شکوفایی تمدن اسلامی',
-        ],
-      },
-      {
-        id: 'subj-payam',
-        name: 'پیام‌های آسمان',
-        unitType: 'درس',
-        color: 'sky',
-        units: [
-          'درس اول: خدای مهربان',
-          'درس دوم: بال‌های پرواز',
-          'درس سوم: کلید گنج‌ها',
-        ],
-      },
-      {
-        id: 'subj-quran',
-        name: 'آموزش قرآن',
-        unitType: 'درس',
-        color: 'emerald',
-        units: [
-          'جلسه اول و دوم: سوره انفال',
-          'جلسه سوم و چهارم: سوره توبه',
-          'جلسه پنجم و ششم: سوره یونس',
-        ],
-      },
-      {
-        id: 'subj-tech',
-        name: 'کار و فناوری',
-        unitType: 'پودمان',
-        color: 'slate',
-        units: [
-          'پودمان اول: الگوریتم و برنامه‌نویسی',
-          'پودمان دوم: کار با صفحات گسترده',
-          'پودمان سوم: نقشه‌کشی و طراحی',
-        ],
-      },
-    ];
-
-    curriculum.forEach((subj, idx) => {
+    GRADE_8_CURRICULUM.forEach((subj, idx) => {
       insertSubject.run(
         subj.id,
         subj.name,
-        'هشتم',
+        subj.gradeLevel,
         subj.unitType,
         subj.color,
         idx + 1,
@@ -575,13 +433,7 @@ function seedInitialDataIfEmpty() {
         insertUnit.run(`${subj.id}-u${uIdx + 1}`, subj.id, unitTitle, uIdx + 1);
       });
     });
-
-    // Seed realistic student plans for Today, Yesterday, and Tomorrow so the app immediately demonstrates
-    // predicted vs. actual comparison, completed/partial/pending states, and weekly/daily analytics.
-    seedSamplePlans();
   }
-
-  ensureSevenDayHistorySeed();
 }
 
 function ensureSevenDayHistorySeed() {

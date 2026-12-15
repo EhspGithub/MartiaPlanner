@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.47.0';
+export const APP_VERSION = '1.48.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.48.0',
+    tag: 'v1.48.0',
+    title: 'نصب تمیز و سرفصل‌های کامل دروس پایه هشتم',
+    changes: [
+      'حذف فعالیت‌ها، عملکردها و ظرفیت‌های نمونهٔ پیش‌فرض از اولین نصب تا کاربر جدید با محیطی کاملاً خام شروع کند (با حفظ امکان افزودن و حذف داده‌های نمونه از تنظیمات)',
+      'افزودن کامل هر ۱۲ کتاب درسی رسمی پایه هشتم متوسطه اول به همراه تمام ۱۳۷ فصل، درس و پودمان مطابق پایگاه کتاب‌های درسی ایران (chap.sch.ir)',
+      'یکپارچه‌سازی منبع سرفصل‌های پایه هشتم میان نسخهٔ سرور SQLite و موتور آفلاین ویندوز، اندروید و HTML مستقل با حفظ کامل داده‌های کاربران قبلی',
+    ],
+  },
   {
     version: '1.47.0',
     tag: 'v1.47.0',

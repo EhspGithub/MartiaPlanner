@@ -1,6 +1,7 @@
 import {decide,type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
 import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
+import { GRADE_8_CURRICULUM } from '../config/grade8Curriculum.ts';
 /**
  * MartiaPlanner — Local SQLite Engine for Standalone Native Apps (Tauri 2 Windows .exe & Android .apk)
  *
@@ -107,11 +108,6 @@ function parseSupplementaryBooks(raw: any): string[] {
 }
 
 function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
-  const todayIso = getTodayISO();
-  const yesterdayIso = addDaysISO(todayIso, -1);
-  const tomorrowIso = addDaysISO(todayIso, 1);
-  const now = new Date().toISOString();
-
   const categories: ActivityCategory[] = [
     { id: 'cat-study', title: 'درس', is_study: 1, activity_group: 'educational', impact_weight: 1.0, icon: 'BookOpen', color: 'indigo', sort_order: 1, is_active: 1 },
     { id: 'cat-rest', title: 'استراحت', is_study: 0, activity_group: 'essential', impact_weight: 1.0, icon: 'Coffee', color: 'emerald', sort_order: 2, is_active: 1 },
@@ -144,90 +140,15 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     { code: 'C3', group_name: 'C', level_num: 3, label: 'کمترین اولویت', color_code: 'sky', sort_rank: 9 },
   ];
 
-  const rawCurriculum: Array<{
-    id: string;
-    name: string;
-    unitType: string;
-    color: string;
-    supplementaryBooks?: string[];
-    units: string[];
-  }> = [
-    {
-      id: 'subj-farsi',
-      name: 'فارسی',
-      unitType: 'درس',
-      color: 'indigo',
-      supplementaryBooks: ['سیر تا پیاز'],
-      units: [
-        'درس اول: زیبایی‌های آفرینش',
-        'درس دوم: راه خوشبختی',
-        'درس سوم: علم و عمل',
-        'درس چهارم: سفر به تاریخ',
-        'درس پنجم: قلم سحرآمیز',
-      ],
-    },
-    {
-      id: 'subj-math',
-      name: 'ریاضی',
-      unitType: 'فصل',
-      color: 'blue',
-      supplementaryBooks: ['گاج جامع'],
-      units: [
-        'فصل اول: عددهای صحیح و گویا',
-        'فصل دوم: عددهای اول',
-        'فصل سوم: چندضلعی‌ها و تقارن',
-        'فصل چهارم: جبر و معادله',
-      ],
-    },
-    {
-      id: 'subj-science',
-      name: 'علوم تجربی',
-      unitType: 'فصل',
-      color: 'emerald',
-      supplementaryBooks: ['فرمول بیست'],
-      units: [
-        'فصل اول: مخلوط و جداسازی مواد',
-        'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
-        'فصل سوم: از درون اتم چه خبر',
-        'فصل چهارم: تنظیم عصبی',
-      ],
-    },
-    {
-      id: 'subj-arabic',
-      name: 'عربی',
-      unitType: 'درس',
-      color: 'amber',
-      units: [
-        'درس اول: مراجعه و یادآوری',
-        'درس دوم: فلسفه احکام و شغل‌ها',
-        'درس سوم: مهنتک فی المستقبل',
-      ],
-    },
-    {
-      id: 'subj-english',
-      name: 'زبان انگلیسی',
-      unitType: 'درس',
-      color: 'purple',
-      units: ['Lesson 1: My Nationality', 'Lesson 2: My Weekdays', 'Lesson 3: My Abilities'],
-    },
-    {
-      id: 'subj-social',
-      name: 'مطالعات اجتماعی',
-      unitType: 'درس',
-      color: 'teal',
-      units: ['درس اول: تعاون و همیاری', 'درس دوم: خانواده و نقش‌های آن', 'درس سوم: مقررات اجتماعی'],
-    },
-  ];
-
   const subjects: Subject[] = [];
   const units: SubjectUnit[] = [];
 
-  rawCurriculum.forEach((sc, idx) => {
+  GRADE_8_CURRICULUM.forEach((sc, idx) => {
     const books = sc.supplementaryBooks || [];
     subjects.push({
       id: sc.id,
       name: sc.name,
-      grade_level: 'هشتم',
+      grade_level: sc.gradeLevel,
       unit_type_label: sc.unitType,
       color_code: sc.color,
       sort_order: idx + 1,
@@ -247,249 +168,8 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     });
   });
 
-  const plans: Omit<DailyPlanItem, 'performance' | 'priority_rank'>[] = [
-    {
-      id: 'plan-today-1',
-      plan_date: todayIso,
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: 'subj-farsi',
-      subject_name_snapshot: 'فارسی',
-      unit_id: 'subj-farsi-u2',
-      unit_title_snapshot: 'درس دوم: راه خوشبختی',
-      study_type_id: 'st-homework',
-      study_type_title_snapshot: 'تکلیف',
-      priority_code: 'A1',
-      initial_predicted_minutes: 90,
-      predicted_minutes: 90,
-      description: 'نگارش خودارزیابی و معنی شعر درس دوم',
-      status: 'completed',
-      custom_sort_order: 1,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-today-2',
-      plan_date: todayIso,
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: 'subj-math',
-      subject_name_snapshot: 'ریاضی',
-      unit_id: 'subj-math-u3',
-      unit_title_snapshot: 'فصل سوم: چندضلعی‌ها و تقارن',
-      study_type_id: 'st-exam',
-      study_type_title_snapshot: 'امتحان',
-      priority_code: 'A2',
-      initial_predicted_minutes: 60,
-      predicted_minutes: 60,
-      description: 'حل تمرین‌های صفحه ۴۵ و نمونه سؤالات امتحانی',
-      status: 'completed',
-      custom_sort_order: 2,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-today-3',
-      plan_date: todayIso,
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: 'subj-science',
-      subject_name_snapshot: 'علوم تجربی',
-      unit_id: 'subj-science-u2',
-      unit_title_snapshot: 'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
-      study_type_id: 'st-review',
-      study_type_title_snapshot: 'پس‌خوانی',
-      priority_code: 'B1',
-      initial_predicted_minutes: 45,
-      predicted_minutes: 45,
-      description: 'مرور جزوه تدریس‌شده امروز در مدرسه',
-      status: 'partial',
-      custom_sort_order: 3,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-today-4',
-      plan_date: todayIso,
-      category_id: 'cat-rest',
-      category_title_snapshot: 'استراحت',
-      is_study: 0,
-      subject_id: null,
-      subject_name_snapshot: null,
-      unit_id: null,
-      unit_title_snapshot: null,
-      study_type_id: null,
-      study_type_title_snapshot: null,
-      priority_code: 'B2',
-      initial_predicted_minutes: 20,
-      predicted_minutes: 20,
-      description: 'عصرانه و استراحت کوتاه',
-      status: 'completed',
-      custom_sort_order: 4,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-tom-1',
-      plan_date: tomorrowIso,
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: 'subj-math',
-      subject_name_snapshot: 'ریاضی',
-      unit_id: 'subj-math-u4',
-      unit_title_snapshot: 'فصل چهارم: جبر و معادله',
-      study_type_id: 'st-homework',
-      study_type_title_snapshot: 'تکلیف',
-      priority_code: 'A1',
-      initial_predicted_minutes: 75,
-      predicted_minutes: 75,
-      description: 'حل تمرین‌های عبارت‌های جبری',
-      status: 'pending',
-      custom_sort_order: 1,
-      created_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-yest-1',
-      plan_date: yesterdayIso,
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: 'subj-english',
-      subject_name_snapshot: 'زبان انگلیسی',
-      unit_id: 'subj-english-u2',
-      unit_title_snapshot: 'Lesson 2: My Weekdays',
-      study_type_id: 'st-homework',
-      study_type_title_snapshot: 'تکلیف',
-      priority_code: 'A1',
-      initial_predicted_minutes: 50,
-      predicted_minutes: 50,
-      description: 'تکمیل کتاب کار',
-      status: 'completed',
-      custom_sort_order: 1,
-      created_at: now,
-      updated_at: now,
-    },
-  ];
-
-  const performances: PerformanceLog[] = [
-    {
-      id: 'perf-1',
-      plan_id: 'plan-today-1',
-      actual_minutes: 75,
-      exercises_count: 15,
-      learning_quality: 'excellent',
-      completion_status: 'completed',
-      notes: 'تمام تمرین‌ها با دقت انجام شد.',
-      logged_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'perf-2',
-      plan_id: 'plan-today-2',
-      actual_minutes: 80,
-      exercises_count: 24,
-      learning_quality: 'good',
-      completion_status: 'completed',
-      notes: 'تست‌های کتاب کمک‌آموزشی حل شد.',
-      logged_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'perf-3',
-      plan_id: 'plan-today-3',
-      actual_minutes: 50,
-      exercises_count: 8,
-      learning_quality: 'average',
-      completion_status: 'partial',
-      notes: '۲ صفحه آخر فصل برای مرور فردا باقی ماند.',
-      logged_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'perf-4',
-      plan_id: 'plan-today-4',
-      actual_minutes: 25,
-      exercises_count: null,
-      learning_quality: null,
-      completion_status: 'completed',
-      notes: 'استراحت با خانواده.',
-      logged_at: now,
-      updated_at: now,
-    },
-    {
-      id: 'plan-perf-5',
-      plan_id: 'plan-yest-1',
-      actual_minutes: 45,
-      exercises_count: 18,
-      learning_quality: 'excellent',
-      completion_status: 'completed',
-      notes: 'مکالمه کامل حفظ شد.',
-      logged_at: now,
-      updated_at: now,
-    },
-  ];
-
-  // Add past 5 days (-6 to -2) study history for the 7-day Recharts study chart
-  const pastHistory = [
-    { offset: -6, subjId: 'subj-math', subjName: 'ریاضی', unitId: 'subj-math-u1', unitTitle: 'فصل اول: عددهای صحیح و گویا', pred: 135, actual: 145, ex: 32 },
-    { offset: -5, subjId: 'subj-science', subjName: 'علوم تجربی', unitId: 'subj-science-u1', unitTitle: 'فصل اول: مخلوط و جداسازی مواد', pred: 120, actual: 115, ex: 30 },
-    { offset: -4, subjId: 'subj-math', subjName: 'ریاضی', unitId: 'subj-math-u2', unitTitle: 'فصل دوم: عددهای اول', pred: 130, actual: 135, ex: 38 },
-    { offset: -3, subjId: 'subj-science', subjName: 'علوم تجربی', unitId: 'subj-science-u2', unitTitle: 'فصل دوم: تغییرهای شیمیایی در خدمت زندگی', pred: 105, actual: 105, ex: 24 },
-    { offset: -2, subjId: 'subj-farsi', subjName: 'فارسی', unitId: 'subj-farsi-u2', unitTitle: 'درس دوم: راه خوشبختی', pred: 150, actual: 170, ex: 44 },
-  ];
-
-  pastHistory.forEach((h, idx) => {
-    const pid = `plan-hist-local-${idx}`;
-    plans.push({
-      id: pid,
-      plan_date: addDaysISO(todayIso, h.offset),
-      category_id: 'cat-study',
-      category_title_snapshot: 'درس',
-      is_study: 1,
-      subject_id: h.subjId,
-      subject_name_snapshot: h.subjName,
-      unit_id: h.unitId,
-      unit_title_snapshot: h.unitTitle,
-      study_type_id: 'st-homework',
-      study_type_title_snapshot: 'تکلیف',
-      priority_code: 'A1',
-      initial_predicted_minutes: h.pred,
-      predicted_minutes: h.pred,
-      description: 'مطالعه و حل تمرین‌های هفتگی',
-      status: 'completed',
-      custom_sort_order: 1,
-      created_at: now,
-      updated_at: now,
-    });
-    performances.push({
-      id: `perf-hist-local-${idx}`,
-      plan_id: pid,
-      actual_minutes: h.actual,
-      exercises_count: h.ex,
-      learning_quality: 'excellent',
-      completion_status: 'completed',
-      notes: 'ثبت‌شده در کارنامه هفتگی',
-      logged_at: now,
-      updated_at: now,
-    });
-  });
-
-  const timeBudgets: Record<string, DailyTimeBudgetConfig> = {};
-  for (let offset = -6; offset <= 0; offset++) {
-    const dIso = addDaysISO(todayIso, offset);
-    timeBudgets[dIso] = {
-      plan_date: dIso,
-      budget_minutes: 360,
-      input_unit: 'hours',
-      updated_at: now,
-    };
-  }
-
+  // Clean fresh install: start with zero sample plans, performances, or pre-filled budgets.
+  // Users who want to explore sample data can load & remove it anytime from Settings.
   return {
     version: 2,
     categories,
@@ -497,9 +177,9 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     priorities,
     subjects,
     units,
-    plans,
-    performances,
-    timeBudgets,
+    plans: [],
+    performances: [],
+    timeBudgets: {},
   };
 }
 
