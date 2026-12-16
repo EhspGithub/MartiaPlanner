@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.53.0';
+export const APP_VERSION = '1.53.1';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,15 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.53.1',
+    tag: 'v1.53.1',
+    title: 'تکمیل تراز راست‌چین/چپ‌چین ۸ کارت شاخص موبایل و رفع تداخل آیکون راهنما',
+    changes: [
+      'راست‌چین کردن عنوان در کنار آیکون و چپ‌چین کردن عدد شاخص در سمت چپ هر ۸ کارت نمای موبایل (در همان یک خط، بدون تغییر در تبلت و دسکتاپ)',
+      'بالا بردن دایرهٔ آیکون راهنما (?) در گوشهٔ بالا-چپ کارت‌های موبایل و تنظیم فاصلهٔ عمودی برای حذف کامل تداخل با عدد',
+    ],
+  },
   {
     version: '1.53.0',
     tag: 'v1.53.0',

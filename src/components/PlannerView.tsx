@@ -1481,12 +1481,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         =================================================================== */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
           {/* 1. تحقق تست (Q) */}
-          <div className="mp-pastel-lavender relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-lavender relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="q"
                 label="تحقق تست (Q)"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1497,12 +1497,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="q" label="تحقق تست (Q)" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 تحقق تست (Q)<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="q" label="تحقق تست (Q)" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {dayEval.exercisesIndexQ !== null
                   ? `${toPersianDigits(dayEval.exercisesIndexQ)}٪`
                   : '—'}
@@ -1511,12 +1511,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* 2. تحقق زمان (T) */}
-          <div className="mp-pastel-mint relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-mint relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="t"
                 label="تحقق زمان (T)"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1527,12 +1527,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="t" label="تحقق زمان (T)" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 تحقق زمان (T)<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="t" label="تحقق زمان (T)" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {dayEval.studyTimeIndexT !== null
                   ? `${toPersianDigits(dayEval.studyTimeIndexT)}٪`
                   : '—'}
@@ -1541,12 +1541,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* 3. کیفیت یادگیری (L) */}
-          <div className="mp-pastel-lilac relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-lilac relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="quality"
                 label="کیفیت یادگیری (L)"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1557,12 +1557,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="quality" label="کیفیت یادگیری (L)" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 کیفیت یادگیری (L)<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="quality" label="کیفیت یادگیری (L)" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {dayEval.learningQuality0To10 !== null
                   ? toPersianDigits(String(dayEval.learningQuality0To10).replace('.', '/'))
                   : '—'}
@@ -1571,12 +1571,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* 4. کنترل سرگرمی (C) */}
-          <div className="mp-pastel-peach relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-peach relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="control"
                 label="کنترل سرگرمی (C)"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1587,12 +1587,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="control" label="کنترل سرگرمی (C)" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 کنترل سرگرمی (C)<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="control" label="کنترل سرگرمی (C)" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {dayEval.restrictedControlIndexC !== null
                   ? `${toPersianDigits(dayEval.restrictedControlIndexC)}٪`
                   : '—'}
@@ -1601,12 +1601,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* 5. تست و تمرین */}
-          <div className="mp-pastel-cream relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-cream relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="practice"
                 label="تست و تمرین"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1617,24 +1617,24 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="practice" label="تست و تمرین" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 تست و تمرین<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="practice" label="تست و تمرین" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {toPersianDigits(daySummary.totalExercises)}
               </span>
             </div>
           </div>
 
           {/* 6. مأموریت */}
-          <div className="mp-pastel-rose relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-rose relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="missions"
                 label="مأموریت"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1645,12 +1645,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="missions" label="مأموریت" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 مأموریت<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="missions" label="مأموریت" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[13px] lg:text-[14.5px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                 <span>
                   {toPersianDigits(daySummary.completedCount)}/{toPersianDigits(daySummary.totalCount)}
                 </span>
@@ -1662,12 +1662,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           </div>
 
           {/* 7. زمان مطالعه */}
-          <div className="mp-pastel-sky relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-sky relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="study"
                 label="زمان مطالعه"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1678,24 +1678,24 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="study" label="زمان مطالعه" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 زمان مطالعه<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="study" label="زمان مطالعه" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {formatDurationPrimePersian(daySummary.actualStudyMinutes)}
               </span>
             </div>
           </div>
 
           {/* 8. زمان پیش‌بینی */}
-          <div className="mp-pastel-aqua relative rounded-[14px] pr-1.5 pl-[18px] pt-3 pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
-            <span className="md:hidden absolute top-0.5 left-0.5 z-10 text-slate-400/80 dark:text-slate-400/70">
+          <div className="mp-pastel-aqua relative rounded-[14px] pr-1.5 pl-2 pt-[19px] pb-2 md:static md:px-2.5 md:py-1.5 lg:px-3 lg:py-2 flex flex-row items-center gap-1 md:flex-col md:items-stretch lg:flex-row lg:items-center lg:justify-between lg:gap-2 min-w-0">
+            <span className="flex md:hidden items-center justify-center leading-none absolute top-[1px] left-[3px] z-10 text-slate-400/80 dark:text-slate-400/70">
               <MetricHelp
                 topic="planned"
                 label="زمان پیش‌بینی"
-                className="!w-[16px] !h-[16px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
+                className="!w-[14px] !h-[14px] !text-slate-400/80 dark:!text-slate-400/70 [&_svg]:w-[11px] [&_svg]:h-[11px]"
               />
             </span>
             <div className="flex items-center shrink-0 md:justify-between lg:order-2 lg:shrink-0">
@@ -1706,12 +1706,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
               />
               <span className="hidden md:inline-flex lg:hidden"><MetricHelp topic="planned" label="زمان پیش‌بینی" /></span>
             </div>
-            <div className="flex items-baseline gap-0.5 min-[390px]:gap-1 md:justify-between md:gap-1.5 min-w-0 flex-1 lg:order-1">
-              <span className="text-[9px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
+            <div className="flex items-baseline justify-between gap-1 md:gap-1.5 min-w-0 flex-1 lg:order-1">
+              <span className="text-[9.5px] min-[380px]:text-[10px] min-[410px]:text-[10.5px] sm:text-[11px] font-bold text-[var(--mp-ink-secondary)] inline-flex items-center text-right leading-tight whitespace-nowrap shrink-0 md:shrink md:truncate">
                 زمان پیش‌بینی<span className="md:hidden">:</span>
                 <span className="hidden lg:inline-flex"><MetricHelp topic="planned" label="زمان پیش‌بینی" /></span>
               </span>
-              <span className="text-[10.5px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums leading-tight whitespace-nowrap shrink-0">
+              <span className="text-[11px] min-[380px]:text-[11.5px] min-[410px]:text-[12px] sm:text-[12.5px] lg:text-[14px] font-black text-[var(--mp-ink-primary)] tabular-nums text-left leading-tight whitespace-nowrap shrink-0">
                 {formatDurationPrimePersian(daySummary.predStudyMinutes)}
               </span>
             </div>
