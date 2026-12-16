@@ -1833,7 +1833,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               مدیریت انواع فعالیت درسی
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              گزینه‌هایی مانند تکلیف، امتحان، پس‌خوانی و بدون فعالیت که هنگام انتخاب فعالیت «درس» نمایش داده می‌شوند.
+              گزینه‌هایی مانند تکلیف، امتحان، پس‌خوانی و حضور در شاد که هنگام انتخاب فعالیت «درس» نمایش داده می‌شوند.
             </p>
 
             <form onSubmit={handleAddStudyType} className="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5">

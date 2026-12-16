@@ -216,7 +216,7 @@ DECLARE
   v_is_owner BOOLEAN;
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
   IF v_in_owner_transfer THEN
     RETURN NEW;
   END IF;
@@ -293,10 +293,20 @@ RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_t
 DECLARE
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
 
   IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Immutable columns workspace_id and created_at cannot be modified';
+  END IF;
+
+  IF NEW.is_closed IS DISTINCT FROM OLD.is_closed AND OLD.owner_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Only the workspace owner can change closure status';
+  END IF;
+
+  IF (NEW.payload_json IS DISTINCT FROM OLD.payload_json OR NEW.sync_revision IS DISTINCT FROM OLD.sync_revision)
+     AND (NEW.sync_revision IS DISTINCT FROM OLD.sync_revision + 1
+          OR NEW.last_updated_by_uid IS DISTINCT FROM auth.uid() OR OLD.is_closed) THEN
+    RAISE EXCEPTION 'Invalid workspace revision or author';
   END IF;
 
   IF NEW.owner_id IS DISTINCT FROM OLD.owner_id AND NOT v_in_owner_transfer THEN
@@ -504,8 +514,8 @@ CREATE OR REPLACE FUNCTION public.martia_create_workspace_atomic(
   p_creator_role TEXT DEFAULT 'student',
   p_invite_role TEXT DEFAULT 'parent',
   p_invite_can_edit BOOLEAN DEFAULT FALSE,
-  p_invite_expires_hours INTEGER DEFAULT 168,
-  p_invite_max_uses INTEGER DEFAULT 5
+  p_invite_expires_hours INTEGER DEFAULT 720,
+  p_invite_max_uses INTEGER DEFAULT 1
 )
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
 DECLARE
@@ -665,6 +675,12 @@ BEGIN
     );
   END IF;
 
+  IF v_inv.revoked_at IS NULL AND v_inv.max_uses > 0 AND v_inv.used_count >= v_inv.max_uses THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','MAX_USES_REACHED','message','این دعوت قبلاً استفاده شده و ظرفیت آن تمام شده است.');
+  END IF;
+  IF v_inv.suggested_role NOT IN ('parent','counselor') THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد یا مشاور بگیر.');
+  END IF;
   IF v_inv.is_active = FALSE OR v_inv.revoked_at IS NOT NULL THEN
     INSERT INTO public.martia_invite_attempts (uid, attempted_code_prefix, succeeded)
     VALUES (v_uid, LEFT(v_code, 6), FALSE);
@@ -791,8 +807,8 @@ CREATE OR REPLACE FUNCTION public.martia_rotate_workspace_invite_atomic(
   p_new_invite_code TEXT,
   p_suggested_role TEXT,
   p_can_edit_plans BOOLEAN DEFAULT FALSE,
-  p_expires_hours INTEGER DEFAULT 168,
-  p_max_uses INTEGER DEFAULT 5,
+  p_expires_hours INTEGER DEFAULT 720,
+  p_max_uses INTEGER DEFAULT 1,
   p_revoke_previous BOOLEAN DEFAULT FALSE,
   p_op_id TEXT DEFAULT 'inv-rot',
   p_actor_name TEXT DEFAULT 'مالک'
@@ -1153,7 +1169,10 @@ BEGIN
     RAISE EXCEPTION 'Workspace not found or closed';
   END IF;
 
-  IF COALESCE(p_expected_revision, 0) <> 0 AND v_ws.sync_revision <> p_expected_revision THEN
+  IF v_ws.last_operation_id = p_op_id AND v_ws.last_updated_by_uid = v_uid AND v_ws.payload_json = p_payload_json THEN
+    RETURN jsonb_build_object('conflict', FALSE, 'sync_revision', v_ws.sync_revision);
+  END IF;
+  IF v_ws.sync_revision IS DISTINCT FROM p_expected_revision THEN
     RETURN jsonb_build_object(
       'conflict', TRUE,
       'sync_revision', v_ws.sync_revision,
@@ -1172,6 +1191,10 @@ BEGIN
       sync_revision = v_next_rev,
       updated_at = NOW()
   WHERE workspace_id = p_workspace_id;
+
+  INSERT INTO public.martia_workspace_audit_logs
+    (log_id, workspace_id, action, actor_uid, actor_name, summary, operation_id)
+    VALUES (p_op_id,p_workspace_id,'data_synced',v_uid,p_last_updated_by_name,'همگام‌سازی داده‌ها',p_op_id);
 
   RETURN jsonb_build_object(
     'conflict', FALSE,
@@ -1426,7 +1449,7 @@ DECLARE
   v_is_owner BOOLEAN;
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
   IF v_in_owner_transfer THEN
     RETURN NEW;
   END IF;
@@ -1503,10 +1526,20 @@ RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_t
 DECLARE
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
 
   IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Immutable columns workspace_id and created_at cannot be modified';
+  END IF;
+
+  IF NEW.is_closed IS DISTINCT FROM OLD.is_closed AND OLD.owner_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Only the workspace owner can change closure status';
+  END IF;
+
+  IF (NEW.payload_json IS DISTINCT FROM OLD.payload_json OR NEW.sync_revision IS DISTINCT FROM OLD.sync_revision)
+     AND (NEW.sync_revision IS DISTINCT FROM OLD.sync_revision + 1
+          OR NEW.last_updated_by_uid IS DISTINCT FROM auth.uid() OR OLD.is_closed) THEN
+    RAISE EXCEPTION 'Invalid workspace revision or author';
   END IF;
 
   IF NEW.owner_id IS DISTINCT FROM OLD.owner_id AND NOT v_in_owner_transfer THEN
@@ -1714,8 +1747,8 @@ CREATE OR REPLACE FUNCTION public.martia_create_workspace_atomic(
   p_creator_role TEXT DEFAULT 'student',
   p_invite_role TEXT DEFAULT 'parent',
   p_invite_can_edit BOOLEAN DEFAULT FALSE,
-  p_invite_expires_hours INTEGER DEFAULT 168,
-  p_invite_max_uses INTEGER DEFAULT 5
+  p_invite_expires_hours INTEGER DEFAULT 720,
+  p_invite_max_uses INTEGER DEFAULT 1
 )
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
 DECLARE
@@ -1875,6 +1908,12 @@ BEGIN
     );
   END IF;
 
+  IF v_inv.revoked_at IS NULL AND v_inv.max_uses > 0 AND v_inv.used_count >= v_inv.max_uses THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','MAX_USES_REACHED','message','این دعوت قبلاً استفاده شده و ظرفیت آن تمام شده است.');
+  END IF;
+  IF v_inv.suggested_role NOT IN ('parent','counselor') THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد یا مشاور بگیر.');
+  END IF;
   IF v_inv.is_active = FALSE OR v_inv.revoked_at IS NOT NULL THEN
     INSERT INTO public.martia_invite_attempts (uid, attempted_code_prefix, succeeded)
     VALUES (v_uid, LEFT(v_code, 6), FALSE);
@@ -2001,8 +2040,8 @@ CREATE OR REPLACE FUNCTION public.martia_rotate_workspace_invite_atomic(
   p_new_invite_code TEXT,
   p_suggested_role TEXT,
   p_can_edit_plans BOOLEAN DEFAULT FALSE,
-  p_expires_hours INTEGER DEFAULT 168,
-  p_max_uses INTEGER DEFAULT 5,
+  p_expires_hours INTEGER DEFAULT 720,
+  p_max_uses INTEGER DEFAULT 1,
   p_revoke_previous BOOLEAN DEFAULT FALSE,
   p_op_id TEXT DEFAULT 'inv-rot',
   p_actor_name TEXT DEFAULT 'مالک'
@@ -2363,7 +2402,10 @@ BEGIN
     RAISE EXCEPTION 'Workspace not found or closed';
   END IF;
 
-  IF COALESCE(p_expected_revision, 0) <> 0 AND v_ws.sync_revision <> p_expected_revision THEN
+  IF v_ws.last_operation_id = p_op_id AND v_ws.last_updated_by_uid = v_uid AND v_ws.payload_json = p_payload_json THEN
+    RETURN jsonb_build_object('conflict', FALSE, 'sync_revision', v_ws.sync_revision);
+  END IF;
+  IF v_ws.sync_revision IS DISTINCT FROM p_expected_revision THEN
     RETURN jsonb_build_object(
       'conflict', TRUE,
       'sync_revision', v_ws.sync_revision,
@@ -2382,6 +2424,10 @@ BEGIN
       sync_revision = v_next_rev,
       updated_at = NOW()
   WHERE workspace_id = p_workspace_id;
+
+  INSERT INTO public.martia_workspace_audit_logs
+    (log_id, workspace_id, action, actor_uid, actor_name, summary, operation_id)
+    VALUES (p_op_id,p_workspace_id,'data_synced',v_uid,p_last_updated_by_name,'همگام‌سازی داده‌ها',p_op_id);
 
   RETURN jsonb_build_object(
     'conflict', FALSE,

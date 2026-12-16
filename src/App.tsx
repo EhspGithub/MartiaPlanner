@@ -110,6 +110,22 @@ const DARK_MODE_STORAGE_KEY = 'martia_theme_dark_v1';
 
 export default function App() {
   // Mandatory default screen on every new app launch: Home (خانه)
+  const [performanceNotice, setPerformanceNotice] = useState<{workspaceId:string;count:number} | null>(null);
+  useEffect(() => {
+    const notify = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      setPerformanceNotice(prev => ({ ...detail, count: detail.count +
+        (prev && prev.workspaceId === detail.workspaceId ? prev.count : 0) }));
+    };
+    window.addEventListener('martia:student-performance', notify);
+    return () => window.removeEventListener('martia:student-performance', notify);
+  }, []);
+  useEffect(() => {
+    if (!performanceNotice) return;
+    const timeout = window.setTimeout(() => setPerformanceNotice(null), 7000);
+    return () => window.clearTimeout(timeout);
+  }, [performanceNotice]);
+
   const [activeMenu, setActiveMenu] = useState<ActiveMenu>('home');
   const [menuVisitNonce, setMenuVisitNonce] = useState<number>(0);
   const activeMenuRef = useRef<ActiveMenu>('home');
@@ -508,13 +524,9 @@ export default function App() {
 
       if (chosenMode === 'cloud') {
         void firebaseCloudSync.setConnectionMode('cloud');
-        if (options?.joinedWorkspaceDirectly) {
-          setActiveMenu('home');
-        } else {
-          setSettingsInitialSubTab('database');
-          pushMenuHistory('settings');
-          setActiveMenu('settings');
-        }
+        setSettingsInitialSubTab('database');
+        pushMenuHistory('settings');
+        setActiveMenu('settings');
       } else {
         void firebaseCloudSync.setConnectionMode('offline');
         setActiveMenu('home');
@@ -635,6 +647,19 @@ export default function App() {
       className="min-h-screen flex flex-col bg-student-canvas text-[var(--mp-ink-primary)] overflow-x-clip"
     >
       <UpdateNotice />
+      {performanceNotice && performanceNotice.workspaceId === cloudStatus.workspaceId &&
+        cloudStatus.connectionMode === 'cloud' && cloudStatus.membershipStatus === 'active' &&
+        cloudStatus.memberRole === 'parent' && userAccount?.userType === 'parent' && (
+          <div role="status" className="fixed inset-x-3 z-[200] flex justify-center pointer-events-none"
+            style={{top:'calc(env(safe-area-inset-top, 0px) + 0.75rem)'}}>
+            <button type="button" onClick={() => { setPerformanceNotice(null); handleSelectMenu('dashboard'); }}
+              className="pointer-events-auto flex items-center gap-2 rounded-2xl bg-emerald-800 px-4 py-3 text-xs font-bold text-white shadow-lg">
+              <Bell className="size-4 shrink-0" />
+              دانش‌آموز {performanceNotice.count === 1 ? 'یک' : performanceNotice.count.toLocaleString('fa-IR')} عملکرد جدید ثبت کرد.
+              <span className="underline">مشاهده</span>
+            </button>
+          </div>
+        )}
       {/* =====================================================================
           UNIFIED TOP HEADER BAR (Warm Orange Gradient — Desktop & Mobile)
           Opaque sticky dock masks safe-area-inset-top & rounded corners so

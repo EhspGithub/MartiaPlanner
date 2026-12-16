@@ -514,7 +514,8 @@ service cloud.firestore {
             && incoming().usedCount == existing().usedCount + 1
             && incoming().isActive == (existing().maxUses > 0 && incoming().usedCount >= existing().maxUses ? false : existing().isActive)
             && incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'isActive', 'updatedAt'])
-            && existsAfter(memberPath(existing().workspaceId, request.auth.uid))
+            && !exists(memberPath(existing().workspaceId, request.auth.uid))
+            && getAfter(memberPath(existing().workspaceId, request.auth.uid)).data.joinedViaInviteCode == inviteCode
           )
         );
 
@@ -669,13 +670,10 @@ service cloud.firestore {
               && isValidInviteCode(incoming().joinedViaInviteCode)
               && exists(invitePath(incoming().joinedViaInviteCode))
               && isValidRedeemableInvite(get(invitePath(incoming().joinedViaInviteCode)).data, workspaceId)
-              && (
-                incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
-                || (
-                  get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole in ['parent', 'counselor']
-                  && incoming().role in ['parent', 'counselor']
-                )
-              )
+              && incoming().role in ['parent','counselor']
+              && incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
+              && incoming().educationalRole == incoming().role
+              && get(workspacePath(workspaceId)).data.isClosed == false
               && incoming().canEditPlans == (
                 get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole == 'student'
                 || get(invitePath(incoming().joinedViaInviteCode)).data.canEditPlans == true

@@ -2592,7 +2592,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                           htmlFor="planner-form-study-type"
                           className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
                         >
-                          نوع فعالیت
+                          فعالیت درسی
                         </label>
                         <AppSelect
                           id="planner-form-study-type"
@@ -2610,7 +2610,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                           }}
                           className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
                         >
-                          {studyTypes.map((st) => (
+                          {studyTypes.filter(st=>st.id!=='st-none' && st.title!=='بدون فعالیت' || editingPlan?.study_type_id===st.id).map((st) => (
                             <option key={st.id} value={st.id}>
                               {st.title}
                             </option>

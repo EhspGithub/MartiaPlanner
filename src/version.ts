@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.50.0';
+export const APP_VERSION = '1.51.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.51.0',
+    tag: 'v1.51.0',
+    title: 'دعوت والدین، همگام‌سازی فضای ابری و اعلان ثبت عملکرد',
+    changes: [
+      'اتصال والدین و مشاوران به فضای دانش‌آموز با تشخیص سرویس از کد دعوت و انتقال تنظیمات عمومی پروژه‌های سازگار Supabase از طریق کپی یا اشتراک‌گذاری دعوت',
+      'دریافت تغییرات بین دستگاه‌ها، بررسی دوباره پس از بازگشت اینترنت و نمایش جداگانهٔ وضعیت اتصال، صف ارسال و تعارض',
+      'اعلان درون‌برنامه‌ای برای والدین هنگام ثبت عملکرد جدید دانش‌آموز و دسترسی مستقیم به صفحهٔ عملکرد',
+      'بهبود ثبت‌نام، انتخاب موتور ابری، کنترل دسترسی و اعتبار دعوت‌ها و افزودن «حضور در شاد» به فعالیت‌های درسی با حفظ سوابق',
+    ],
+  },
   {
     version: '1.50.0',
     tag: 'v1.50.0',

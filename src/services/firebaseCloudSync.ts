@@ -1,3 +1,6 @@
+import { newPerformanceId, performanceEvents, unseenPerformances } from '../utils/performanceNotice.ts';
+import {parseSharedInvite, inviteProvider, invitePrefix, inviteMismatch, normalizeInviteCodeInput} from '../utils/inviteCode';
+export {normalizeInviteCodeInput} from '../utils/inviteCode';
 /**
  * MartiaPlanner — Multi-User Cloud Workspace, Anonymous-First Auth & Dual Sync Engine
  *
@@ -37,7 +40,7 @@ import {
   getFirestore,
   doc,
   collection,
-  getDoc,
+  getDoc, getDocFromServer,
   getDocs,
   setDoc,
   updateDoc,
@@ -332,22 +335,20 @@ function randomChars(length: number): string {
     }
     return result.join('');
   }
-  for (let i = 0; i < length; i++) {
-    result.push(RANDOM_CODE_ALPHABET[Math.floor(Math.random() * RANDOM_CODE_ALPHABET.length)]);
-  }
-  return result.join('');
+  throw new Error('تولید کد امن در این محیط ممکن نیست.');
 }
 
 export function generateImmutableWorkspaceCode(): string {
   return `MARTIA-${randomChars(8)}`;
 }
 
-/**
- * Generates a high-entropy unguessable invite code (60 bits = 12 Base32 chars),
- * completely separate from internal workspace IDs.
- */
-export function generateRandomInviteCode(): string {
-  return `MP-${randomChars(4)}-${randomChars(4)}-${randomChars(4)}`;
+function projectKey(provider = currentStatus.provider){
+  const infra=getCloudInfrastructureSnapshot();
+  return provider==='firebase'
+    ? firebaseClientConfig.projectId+'/'+firebaseClientConfig.firestoreDatabaseId : infra.supabaseUrl;
+}
+export function generateRandomInviteCode(role='parent'): string {
+  return invitePrefix(currentStatus.provider,projectKey(),role)+'-'+randomChars(16);
 }
 
 function persianDigitsToAscii(raw: string): string {
@@ -356,14 +357,6 @@ function persianDigitsToAscii(raw: string): string {
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }
 
-export function normalizeInviteCodeInput(raw: string): string {
-  return persianDigitsToAscii(raw)
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, '')
-    .replace(/[^A-Z0-9_-]/g, '')
-    .slice(0, 64);
-}
 
 function sanitizeWorkspaceCode(raw: string): string {
   return persianDigitsToAscii(raw)
@@ -482,10 +475,10 @@ function mapRoleToLegacy(
 
 function computeSyncState(st: Partial<CloudSyncStatus>): SyncStateCode {
   if (st.connectionMode === 'offline') return 'offline_local';
+  if (!st.isNetworkOnline) return 'disconnected';
   if (st.isSyncing) return 'syncing';
   if (!st.isInfrastructureConfigured) return 'needs_check';
   if (st.errorMessage) return 'error';
-  if (!st.isNetworkOnline) return 'disconnected';
   if (st.hasPendingOfflineChanges) return 'pending_changes';
   if (st.isConnected && st.membershipStatus === 'active') return 'synced';
   if (st.workspaceId && st.membershipStatus !== 'active') return 'needs_check';
@@ -510,7 +503,7 @@ let supabaseClientInstance: SupabaseClient | null = null;
 let supabaseClientCacheKey = '';
 let supabaseUserState: CloudAuthUser | null = null;
 let supabaseAuthUnsub: (() => void) | null = null;
-let authBootstrapPromise: Promise<CloudAuthUser | null> | null = null;
+const authSessions = new Map<CloudProviderType, Promise<CloudAuthUser | null>>();
 
 /**
  * Leaf helper for fallback display name — strictly reads ONLY local storage/account.
@@ -695,7 +688,8 @@ let authUnsub: Unsubscribe | null = null;
 let supabaseRealtimeChannel: RealtimeChannel | null = null;
 let supabaseRealtimeSubscribed = false;
 let supabasePollTimer: number | null = null;
-let supabaseLastPollAt = 0;
+let transportGeneration = 0;
+let removeSupabaseWakeListeners: (() => void) | undefined;
 let remoteApplyHandler: RemotePayloadApplyHandler | null = null;
 let localExportHandler: LocalPayloadExportHandler | null = null;
 let isApplyingRemote = false;
@@ -753,6 +747,7 @@ function schedulePushRetryIfEligible() {
   }, delay);
 }
 
+let syncDeadline: ReturnType<typeof setTimeout> | undefined;
 function emitStatus(partial: Partial<CloudSyncStatus>) {
   const mergedBase = { ...currentStatus, ...partial };
   const isInfraReady =
@@ -817,11 +812,56 @@ function emitStatus(partial: Partial<CloudSyncStatus>) {
   if (!changed) return;
 
   currentStatus = nextStatus;
+  if (prev.isSyncing !== nextStatus.isSyncing || prev.workspaceId !== nextStatus.workspaceId) {
+    clearTimeout(syncDeadline);
+    if (nextStatus.isSyncing && nextStatus.workspaceId) {
+      // A cached Firestore snapshot alone cannot confirm a server round trip.
+      syncDeadline = setTimeout(() => {
+        emitStatus({isSyncing:false, isConnected:false,
+          errorMessage:'هنوز پاسخی از سرور نرسیده است. اتصال را بررسی کن. تغییرات محلی محفوظ هستند.'});
+      }, 25000);
+    }
+  }
 
   for (const listener of listeners) {
     try {
       listener(currentStatus);
     } catch {}
+  }
+}
+
+// Keep only the acknowledged revision, never a second copy of study data.
+function revisionKey() {
+  return ['martia_ack_v1', currentStatus.provider, projectKey(), currentStatus.workspaceId, getActiveCloudUser()?.uid].join(':');
+}
+
+function performanceKey() {
+  return ['martia_perf_v1', currentStatus.provider, projectKey(), currentStatus.workspaceId].join(':');
+}
+
+function readIds(key: string): string[] | null {
+  try {
+    const ids = JSON.parse(safeGetItem(key) || 'null');
+    return Array.isArray(ids) ? ids.filter(id => typeof id === 'string') : null;
+  } catch { return null; }
+}
+
+function receivePerformances(payload: any) {
+  const st = currentStatus;
+  if (st.isSuperAdminInspecting || st.membershipStatus !== 'active' || !st.workspaceId ||
+      st.connectionMode !== 'cloud' || !st.cloudUser) return;
+  const key = performanceKey();
+  const events = performanceEvents(payload.performance_logs, payload.studentPerformanceIds);
+  safeSetItem(key, JSON.stringify(events));
+  if (st.memberRole !== 'parent' || getAccountBaseRole() !== 'parent') return;
+  const seenKey = key + ':seen:' + st.cloudUser.uid;
+  const known = readIds(seenKey);
+  const fresh = unseenPerformances(known, events);
+  safeSetItem(seenKey, JSON.stringify([...new Set([...(known || []), ...events])].slice(-1024)));
+  if (fresh.length) {
+    window.dispatchEvent(new CustomEvent('martia:student-performance', {
+      detail: { workspaceId: st.workspaceId, count: fresh.length }
+    }));
   }
 }
 
@@ -934,7 +974,12 @@ function parseSyncError(err: any): { userMessage: string; technicalDetail: strin
 }
 
 function stopRealtimeTransport() {
+  transportGeneration++;
+  removeSupabaseWakeListeners?.();
+  removeSupabaseWakeListeners = undefined;
   clearScheduledPushRetry();
+  if(pendingPushTimer!==null) {window.clearTimeout(pendingPushTimer);pendingPushTimer=null;}
+  queuedRemoteSnapshot=null;
   pushQueuedAfterInFlight = false;
   if (firestoreUnsub) {
     try {
@@ -1027,7 +1072,7 @@ if (typeof window !== 'undefined') {
     if (
       currentStatus.connectionMode === 'cloud' &&
       currentStatus.membershipStatus === 'active' &&
-      currentStatus.hasPendingOfflineChanges &&
+      currentStatus.autoSyncEnabled && currentStatus.hasPendingOfflineChanges &&
       !firebaseCloudSync.isReadOnlyObserver() &&
       !currentStatus.pendingSyncConflict
     ) {
@@ -1036,7 +1081,12 @@ if (typeof window !== 'undefined') {
           detail: { message: 'اتصال اینترنت برقرار شد — در حال همگام‌سازی تغییرات آفلاین...' },
         })
       );
-      void firebaseCloudSync.pushToCloudNow();
+      void firebaseCloudSync.syncNow().then(ok => {
+        if (!ok && currentStatus.hasPendingOfflineChanges && !currentStatus.pendingSyncConflict &&
+            !pushInFlightPromise && !currentStatus.isSyncing && lastRemoteRevision > 0) {
+          schedulePushRetryIfEligible();
+        }
+      });
     }
   });
 
@@ -1044,6 +1094,7 @@ if (typeof window !== 'undefined') {
     clearScheduledPushRetry();
     emitStatus({
       isNetworkOnline: false,
+      isSyncing: false,
       isConnected: false,
     });
   });
@@ -1074,8 +1125,19 @@ async function handleIncomingRemoteSnapshot(params: {
   const { workspaceId, provider, remotePayload, remoteRevision, remoteUpdatedByName, isInitialConnect } = params;
   const remoteHash = computePayloadHash(remotePayload);
 
-  if (remoteHash === lastPushedHash || remoteHash === lastAppliedRemoteHash) {
+  if (currentStatus.workspaceId !== workspaceId || currentStatus.provider !== provider ||
+      currentStatus.connectionMode !== 'cloud' || remoteRevision < lastRemoteRevision ||
+      currentStatus.membershipStatus !== 'active') return;
+  // A repeated event must not dismiss an unresolved conflict.
+  if (currentStatus.pendingSyncConflict && currentStatus.pendingSyncConflict.remoteRevision >= remoteRevision) {
+    emitStatus({isSyncing:false});
+    return;
+  }
+  const unchangedBase = currentStatus.hasPendingOfflineChanges && remoteRevision > 0 &&
+    Number(safeGetItem(revisionKey())) === remoteRevision;
+  if (unchangedBase || remoteHash === lastPushedHash || remoteHash === lastAppliedRemoteHash) {
     lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
+    safeSetItem(revisionKey(), String(lastRemoteRevision));
     emitStatus({
       isConnected: true,
       isSyncing: false,
@@ -1085,17 +1147,25 @@ async function handleIncomingRemoteSnapshot(params: {
       errorMessage: null,
       technicalErrorDetail: null,
     });
+    // The online event can precede Firestore transport recovery. Retry on the
+    // next confirmed snapshot, only if the offline edit still has its base revision.
+    if (unchangedBase && currentStatus.isNetworkOnline && currentStatus.autoSyncEnabled &&
+        (isInitialConnect || pendingPushTimer === null) && !pushInFlightPromise &&
+        !currentStatus.pendingSyncConflict && !firebaseCloudSync.isReadOnlyObserver()) {
+      await firebaseCloudSync.pushToCloudNow();
+    }
     return;
   }
 
   if (localExportHandler && (isInitialConnect || currentStatus.hasPendingOfflineChanges)) {
     const localPayload = await localExportHandler();
+    if (currentStatus.workspaceId !== workspaceId || currentStatus.provider !== provider ||
+        currentStatus.connectionMode !== 'cloud' || remoteRevision < lastRemoteRevision) return;
     const diff = inspectWorkspaceSyncDiff(localPayload, remotePayload);
     if (
       !diff.isIdentical &&
-      (diff.hasConflict ||
-        ((diff.localOnlyPlansCount > 0 || diff.localOnlySubjectsCount > 0) &&
-          !firebaseCloudSync.isReadOnlyObserver()))
+      (currentStatus.hasPendingOfflineChanges || diff.hasConflict ||
+        diff.localOnlyPlansCount > 0 || diff.localOnlySubjectsCount > 0)
     ) {
       emitStatus({
         isConnected: true,
@@ -1125,9 +1195,12 @@ async function handleIncomingRemoteSnapshot(params: {
     isApplyingRemote = true;
     try {
       await remoteApplyHandler(remotePayload);
+      if (currentStatus.workspaceId !== workspaceId || currentStatus.provider !== provider) return;
+      receivePerformances(remotePayload);
       lastAppliedRemoteHash = remoteHash;
       lastPushedHash = remoteHash;
       lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
+      safeSetItem(revisionKey(), String(lastRemoteRevision));
       setPendingOfflineFlag(false);
       emitStatus({
         isConnected: true,
@@ -1319,8 +1392,9 @@ async function attachFirebaseWorkspaceSession(workspaceId: string) {
 
       if (!firestoreUnsub) {
         firestoreUnsub = onSnapshot(
-          wsRef,
+          wsRef, {includeMetadataChanges:true},
           async (wsSnap) => {
+            if(wsSnap.metadata.hasPendingWrites || wsSnap.metadata.fromCache || currentStatus.workspaceId!==workspaceId) return;
             if (currentStatus.connectionMode !== 'cloud') return;
             if (!wsSnap.exists()) {
               emitStatus({ isConnected: false, isSyncing: false });
@@ -1401,14 +1475,13 @@ async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: 
     return;
   }
 
-  const client = await getSupabaseClient();
-  if (!client) return;
-
   try {
+    const client = await requireSupabaseClient();
     // Always ensure active authenticated JWT before querying PostgREST (prevents `anon` permission denied)
     const { data: sessData } = await client.auth.getSession();
     const activeUser = sessData?.session?.user || null;
     if (!activeUser) {
+      emitStatus({isConnected:false, isSyncing:false, errorMessage:'برای دریافت اطلاعات دوباره وارد حساب ابری شو.'});
       return;
     }
     supabaseUserState = mapSupabaseUserToCloudUser(activeUser);
@@ -1422,6 +1495,8 @@ async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: 
     throwIfSupabaseError(memErr);
     emitStatus({ needsSupabaseTableSetup: false });
 
+    if (currentStatus.provider !== 'supabase' || currentStatus.workspaceId !== workspaceId ||
+        currentStatus.connectionMode !== 'cloud') return;
     const myMember = Array.isArray(membersRows) ? membersRows[0] : null;
 
     if (!myMember) {
@@ -1470,6 +1545,8 @@ async function pollSupabaseWorkspaceOnce(workspaceId: string, isInitialConnect: 
       .limit(1);
     throwIfSupabaseError(wsErr);
 
+    if (currentStatus.provider !== 'supabase' || currentStatus.workspaceId !== workspaceId ||
+        currentStatus.connectionMode !== 'cloud') return;
     const ws = Array.isArray(wsRows) ? wsRows[0] : null;
     if (!ws || ws.is_closed === true) {
       emitStatus({
@@ -1516,13 +1593,41 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
     return;
   }
 
+  const generation = transportGeneration;
+  const active = () => generation === transportGeneration && currentStatus.provider === 'supabase' &&
+    currentStatus.workspaceId === workspaceId && currentStatus.connectionMode === 'cloud';
   emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
   await pollSupabaseWorkspaceOnce(workspaceId, true);
-  supabaseLastPollAt = Date.now();
+  if (!active()) return;
   void firebaseCloudSync.loadWorkspaceManagementData();
 
   const client = await getSupabaseClient();
-  if (client && typeof client.channel === 'function') {
+  if (!client || !active()) return;
+  let lastCheck = Date.now();
+  let checking = false;
+  // Realtime is primary. Check only the small revision column when catching up,
+  // including the gap between initial fetch and subscription confirmation.
+  const catchUp = async () => {
+    if (!active() || checking || !currentStatus.isNetworkOnline || currentStatus.pendingSyncConflict) return;
+    checking = true;
+    lastCheck = Date.now();
+    try {
+      const { data, error } = await client.from('martia_workspaces')
+        .select('sync_revision,is_closed').eq('workspace_id', workspaceId).limit(1);
+      if (!active()) return;
+      throwIfSupabaseError(error);
+      const row = data?.[0];
+      if (!row || row.is_closed || !currentStatus.isConnected ||
+          Number(row.sync_revision) > lastRemoteRevision || Date.now() - lastFullCheck >= 30000) {
+        lastFullCheck = Date.now();
+        await pollSupabaseWorkspaceOnce(workspaceId, false);
+      }
+    } catch (err) {
+      if (active()) emitStatus({isConnected:false, isSyncing:false, errorMessage:parseSyncError(err).userMessage});
+    } finally { checking = false; }
+  };
+  let lastFullCheck = Date.now();
+  if (typeof client.channel === 'function') {
     supabaseRealtimeSubscribed = false;
     const channelName = `martia-ws-${workspaceId}-${Date.now()}`;
     supabaseRealtimeChannel = client
@@ -1536,7 +1641,7 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
           filter: `workspace_id=eq.${workspaceId}`,
         },
         (payload: any) => {
-          if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'supabase') return;
+          if (!active()) return;
           const row = payload?.new;
           if (!row) {
             void pollSupabaseWorkspaceOnce(workspaceId, false);
@@ -1560,7 +1665,7 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
                 remoteRevision: Number(row.sync_revision || 1),
                 remoteUpdatedByName: String(row.last_updated_by_name || 'عضو فضای کاری'),
                 isInitialConnect: false,
-              });
+              }).catch(() => { if (active()) void pollSupabaseWorkspaceOnce(workspaceId, false); });
               return;
             } catch {}
           }
@@ -1577,27 +1682,30 @@ async function attachSupabaseWorkspaceSession(workspaceId: string) {
           filter: `workspace_id=eq.${workspaceId}`,
         },
         () => {
-          if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'supabase') return;
+          if (!active()) return;
           void pollSupabaseWorkspaceOnce(workspaceId, false);
           void firebaseCloudSync.loadWorkspaceManagementData();
         }
       )
       .subscribe((state: string) => {
+        if (!active()) return;
         supabaseRealtimeSubscribed = state === 'SUBSCRIBED';
+        if (supabaseRealtimeSubscribed) void catchUp();
       });
   }
 
-  // Adaptive fallback polling: fast 4s interval if Realtime isn't joined yet, 20s heartbeat when SUBSCRIBED
   if (typeof window !== 'undefined') {
+    const wake = () => { if (!document.hidden) void catchUp(); };
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake);
+    removeSupabaseWakeListeners = () => {
+      window.removeEventListener('online', wake);
+      document.removeEventListener('visibilitychange', wake);
+    };
     supabasePollTimer = window.setInterval(() => {
-      if (!currentStatus.isNetworkOnline || currentStatus.pendingSyncConflict) return;
-      const now = Date.now();
-      const minInterval = supabaseRealtimeSubscribed ? 20000 : 4000;
-      if (now - supabaseLastPollAt >= minInterval) {
-        supabaseLastPollAt = now;
-        void pollSupabaseWorkspaceOnce(workspaceId, false);
-      }
-    }, 2000);
+      const interval = document.hidden ? 30000 : supabaseRealtimeSubscribed ? 5000 : 1500;
+      if (Date.now() - lastCheck >= interval) void catchUp();
+    }, 500);
   }
 }
 
@@ -1704,7 +1812,10 @@ async function ensureAuthWatcherIfCloud() {
 // ============================================================================
 // PUBLIC SERVICE API
 // ============================================================================
+let registrationInvite = '';
 export const firebaseCloudSync = {
+  stageRegistrationInvite(code:string){ registrationInvite = code; },
+  registrationInvite(){return registrationInvite;},
   registerDataBridge(
     exportLocalFn: LocalPayloadExportHandler,
     applyRemoteFn: RemotePayloadApplyHandler
@@ -1750,6 +1861,7 @@ export const firebaseCloudSync = {
   // ANONYMOUS-FIRST AUTOMATIC CLOUD IDENTITY (No duplicate accounts!)
   // =========================================================================
   async ensureCloudAuthSession(): Promise<{ user: CloudAuthUser | null; error?: string }> {
+    if(currentStatus.connectionMode!=='cloud') return {user:null,error:'حالت آفلاین فعال است.'};
     if (!currentStatus.isInfrastructureConfigured) {
       return {
         user: null,
@@ -1757,25 +1869,30 @@ export const firebaseCloudSync = {
       };
     }
 
-    if (authBootstrapPromise) {
-      const user = await authBootstrapPromise;
+    const provider = currentStatus.provider;
+    const stillActive = () => currentStatus.connectionMode === 'cloud' && currentStatus.provider === provider;
+    const pending = authSessions.get(provider);
+    if (pending) {
+      const user = await pending;
       return { user, error: user ? undefined : currentStatus.errorMessage || undefined };
     }
 
-    authBootstrapPromise = (async (): Promise<CloudAuthUser | null> => {
+    const authBootstrapPromise = (async (): Promise<CloudAuthUser | null> => {
       try {
         await ensureAuthWatcherIfCloud();
-
-        if (currentStatus.provider === 'firebase') {
+        if (!stillActive()) return null;
+        if (provider === 'firebase') {
           if (typeof (auth as any).authStateReady === 'function') {
             await (auth as any).authStateReady();
           }
+          if (!stillActive()) return null;
           if (auth.currentUser) {
             const existing = mapFirebaseUserToCloudUser(auth.currentUser);
             emitStatus({ cloudUser: existing, errorMessage: null, technicalErrorDetail: null });
             return existing;
           }
           const cred = await signInAnonymously(auth);
+          if (!stillActive()) return null;
           const created = mapFirebaseUserToCloudUser(cred.user);
           emitStatus({ cloudUser: created, errorMessage: null, technicalErrorDetail: null });
           await syncFirebaseUserAccountDoc(cred.user);
@@ -1783,6 +1900,7 @@ export const firebaseCloudSync = {
         } else {
           const client = await requireSupabaseClient();
           const { data: sessionData } = await client.auth.getSession();
+          if (!stillActive()) return null;
           if (sessionData?.session?.user) {
             supabaseUserState = mapSupabaseUserToCloudUser(sessionData.session.user);
             emitStatus({ cloudUser: supabaseUserState, errorMessage: null, technicalErrorDetail: null });
@@ -1800,11 +1918,13 @@ export const firebaseCloudSync = {
           if (error) {
             throw error;
           }
+          if (!stillActive()) return null;
           supabaseUserState = mapSupabaseUserToCloudUser(data.user || data.session?.user || null);
           emitStatus({ cloudUser: supabaseUserState, errorMessage: null, technicalErrorDetail: null });
           return supabaseUserState;
         }
       } catch (err) {
+        if (!stillActive()) return null;
         const parsed = parseSyncError(err);
         emitStatus({
           isSyncing: false,
@@ -1813,10 +1933,11 @@ export const firebaseCloudSync = {
         });
         return null;
       } finally {
-        authBootstrapPromise = null;
+        authSessions.delete(provider);
       }
     })();
 
+    authSessions.set(provider, authBootstrapPromise);
     const user = await authBootstrapPromise;
     return { user, error: user ? undefined : currentStatus.errorMessage || undefined };
   },
@@ -1869,13 +1990,19 @@ export const firebaseCloudSync = {
 
   async setProvider(provider: CloudProviderType): Promise<void> {
     if (provider === currentStatus.provider) return;
+    if(currentStatus.workspaceId || currentStatus.hasPendingOfflineChanges || currentStatus.isSyncing || currentStatus.pendingSyncConflict) {
+      emitStatus({errorMessage:'ابتدا همگام‌سازی را تمام کن و از فضای فعلی جدا شو.'});
+      return;
+    }
     stopRealtimeTransport();
+    stopAuthWatcher();
+    lastRemoteRevision=0;
     saveConfiguredCloudProvider(provider);
     lastAppliedRemoteHash = '';
     lastPushedHash = '';
     const infra = getCloudInfrastructureSnapshot();
     emitStatus({
-      provider,
+      provider, syncRevision:0, lastSyncedAt:null,
       isInfrastructureConfigured: provider === 'supabase' ? infra.isSupabaseReady : infra.isFirebaseReady,
       cloudUser: provider === 'supabase' ? supabaseUserState : mapFirebaseUserToCloudUser(auth.currentUser),
       isConnected: false,
@@ -2329,12 +2456,14 @@ export const firebaseCloudSync = {
   },
 
   async switchActiveWorkspace(workspaceId: string): Promise<void> {
+    if(currentStatus.hasPendingOfflineChanges || currentStatus.pendingSyncConflict || currentStatus.connectionMode!=='cloud') return;
     const cleanId = sanitizeWorkspaceCode(workspaceId);
     if (!cleanId) return;
+    lastRemoteRevision=0;
     lastAppliedRemoteHash = '';
     lastPushedHash = '';
     safeSetItem(WORKSPACE_ID_STORAGE_KEY, cleanId);
-    emitStatus({ workspaceId: cleanId, pendingSyncConflict: null, errorMessage: null, technicalErrorDetail: null });
+    emitStatus({ workspaceId: cleanId, syncRevision:0, membershipStatus:"none", isConnected:false, pendingSyncConflict: null, errorMessage: null, technicalErrorDetail: null });
     if (currentStatus.provider === 'firebase') {
       await attachFirebaseWorkspaceSession(cleanId);
     } else {
@@ -2364,8 +2493,10 @@ export const firebaseCloudSync = {
     }
 
     const actor = getActorMeta();
+    if(actor.userType!=='student' && actor.userType!=='manager') return {success:false,error:'برای پیوستن از کد دعوت دانش‌آموز استفاده کن.'};
+    if(currentStatus.workspaceId || currentStatus.hasPendingOfflineChanges || currentStatus.isSyncing) return {success:false,error:'وضعیت فضای جاری را بررسی کن.'};
     const workspaceId = generateImmutableWorkspaceCode();
-    const inviteCode = generateRandomInviteCode();
+    const inviteCode = generateRandomInviteCode(options?.inviteRole);
     const opId = generateOperationId('create');
     const wsName = (workspaceNameInput?.trim() || `فضای کاری ${actor.fullName}`).slice(0, 100);
     const wsDesc = (options?.description?.trim() || '').slice(0, 300);
@@ -2375,9 +2506,9 @@ export const firebaseCloudSync = {
         ? options.inviteRole
         : 'parent';
     const inviteCanEdit = inviteRole === 'student' || Boolean(options?.inviteCanEdit);
-    const inviteExpiresHours = options?.inviteExpiresHours !== undefined ? options.inviteExpiresHours : 168;
+    const inviteExpiresHours = options?.inviteExpiresHours !== undefined ? options.inviteExpiresHours : 720;
     // Allow multiple parents (e.g. father + mother) and counselors to join with independent accounts
-    const inviteMaxUses = options?.inviteMaxUses !== undefined ? options.inviteMaxUses : 25;
+    const inviteMaxUses = options?.inviteMaxUses !== undefined ? options.inviteMaxUses : 1;
 
     emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
 
@@ -2390,7 +2521,7 @@ export const firebaseCloudSync = {
         options?.migrateLocalData === false
           ? {
               app: 'MartiaPlanner',
-              version: exportedLocal?.version || '1.50.0',
+              version: exportedLocal?.version || '1.51.0',
               schemaVersion: 2,
               activity_categories: Array.isArray(exportedLocal?.activity_categories) ? exportedLocal.activity_categories : [],
               study_activity_types: Array.isArray(exportedLocal?.study_activity_types) ? exportedLocal.study_activity_types : [],
@@ -2544,7 +2675,7 @@ export const firebaseCloudSync = {
         memberRole: creatorRole,
         isWorkspaceOwner: true,
         counselorCanEdit: true,
-        isConnected: true,
+        isConnected: false,
         isSyncing: false,
         syncRevision: 1,
         lastSyncedAt: new Date().toISOString(),
@@ -2559,7 +2690,7 @@ export const firebaseCloudSync = {
         await attachSupabaseWorkspaceSession(workspaceId);
       }
       void this.loadMyWorkspaces();
-
+      if (!await this.pullFromCloudNow() || !currentStatus.isConnected) return {success:false,workspaceId,error:'فضا ثبت شد اما خواندن از سرور تأیید نشد. دوباره دریافت را بزن.'};
       return { success: true, workspaceId, inviteCode };
     } catch (err) {
       const parsed = parseSyncError(err);
@@ -2585,6 +2716,8 @@ export const firebaseCloudSync = {
     role?: WorkspaceMemberRole;
     message?: string;
   }> {
+    if (currentStatus.connectionMode!=='cloud' || currentStatus.workspaceId || currentStatus.hasPendingOfflineChanges)
+      return {success:false,message:'ابتدا وضعیت فضای فعلی و تغییرات در انتظار را بررسی کن.'};
     const rate = checkClientInviteRateLimit();
     if (!rate.allowed) {
       const msg = `تعداد تلاش‌های ناموفق بیش از حد مجاز بوده است. لطفاً ${rate.waitMinutes} دقیقه دیگر دوباره تلاش کنید.`;
@@ -2592,28 +2725,56 @@ export const firebaseCloudSync = {
       return { success: false, message: msg };
     }
 
-    const code = normalizeInviteCodeInput(inviteCodeInput);
-    if (code.length < 6) {
+    const {code, config} = parseSharedInvite(inviteCodeInput);
+    if (code.length < 8) {
       recordClientInviteFailure();
       const msg = 'کد دعوت واردشده معتبر نیست. کد دعوت را به‌طور کامل وارد کنید.';
       emitStatus({ errorMessage: msg });
       return { success: false, message: msg };
     }
 
-    const { user, error: authErr } = await this.ensureCloudAuthSession();
-    if (!user) {
-      const msg = authErr || 'برقراری نشست ابری ممکن نشد. اتصال اینترنت را بررسی کنید.';
-      emitStatus({ errorMessage: msg });
-      return { success: false, message: msg };
+    // The prefix is a routing hint only. Redeem against the configured project on the server.
+    const target = inviteProvider(code) ?? currentStatus.provider;
+    const infra = getCloudInfrastructureSnapshot();
+    const setup = target === 'supabase' && !infra.isSupabaseReady ? config : undefined;
+    if (target === 'supabase' && !infra.isSupabaseReady && !setup) {
+      return {success:false, message:'این کد کوتاه است. از دانش‌آموز بخواه در نسخهٔ جدید «کپی کد» یا «اشتراک‌گذاری» را بزند و دعوت کامل را اینجا بچسبان.'};
     }
-
-    const actor = getActorMeta();
-    const displayName = (displayNameInput?.trim() || actor.displayName).slice(0, 100);
-    const opId = generateOperationId('join');
-
-    emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
-
+    if (target === 'firebase' && !infra.isFirebaseReady) {
+      return {success:false, message:'این دعوت به تنظیمات پروژهٔ Firebase دانش‌آموز نیاز دارد.'};
+    }
+    const mismatch = inviteMismatch(code, target, setup?.url ?? projectKey(target), getActorMeta().userType);
+    if (mismatch) return {success:false, message:mismatch};
+    if (setup && !window.confirm('این دعوت را از دانش‌آموز گرفته‌ای؟ با تأیید، نام و نام کاربری برای پیوستن به این پروژه ارسال می‌شود.\n' + setup.url))
+      return {success:false, message:'اتصال لغو شد.'};
+    if (target !== currentStatus.provider) {
+      try { await this.setProvider(target); }
+      catch (err) { return {success:false, message:parseSyncError(err).userMessage}; }
+    }
+    if (target !== currentStatus.provider || currentStatus.workspaceId || currentStatus.connectionMode !== 'cloud')
+      return {success:false, message:'تغییر سرویس انجام نشد. وضعیت اتصال فعلی را بررسی کن.'};
+    // Only persist public configuration after successful redemption on the target.
+    let adopted = false;
+    if (setup) {
+      emitStatus({supabaseUrl:setup.url, supabaseAnonKey:setup.key, isSupabaseConfigured:true});
+    }
     try {
+      const { user, error: authErr } = await this.ensureCloudAuthSession();
+      if (!user) {
+        const msg = authErr || 'برقراری نشست ابری ممکن نشد. اتصال اینترنت را بررسی کنید.';
+        emitStatus({ errorMessage: msg });
+        return { success: false, message: msg };
+      }
+
+      if (currentStatus.provider !== target || currentStatus.connectionMode !== 'cloud' ||
+          currentStatus.workspaceId || getActiveCloudUser()?.uid !== user.uid)
+        return {success:false,message:'حساب یا سرویس تغییر کرد. دوباره تلاش کن.'};
+      const actor = getActorMeta();
+      const displayName = (displayNameInput?.trim() || actor.displayName).slice(0, 100);
+      const opId = generateOperationId('join');
+
+      emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
+
       if (currentStatus.provider === 'supabase') {
         const client = await requireSupabaseClient();
         const { data: rpcRes, error: rpcErr } = await client.rpc('martia_redeem_invite_code_atomic', {
@@ -2632,6 +2793,11 @@ export const firebaseCloudSync = {
           return { success: false, message: errMsg };
         }
 
+        if (setup) {
+          const result = saveSupabaseInfrastructureConfig(setup.url, setup.key);
+          if (!result.ok) throw new Error(result.error);
+          adopted = true;
+        }
         clearClientInviteFailures();
         const wsId = String(rpcRes.workspace_id);
         const wsName = String(rpcRes.workspace_name || wsId);
@@ -2660,6 +2826,7 @@ export const firebaseCloudSync = {
 
         await attachSupabaseWorkspaceSession(wsId);
         void this.loadMyWorkspaces();
+        if (!currentStatus.isConnected) return {success:false, workspaceId:wsId, message:'عضویت ثبت شد اما دریافت اطلاعات کامل نشد. دریافت را دوباره بزن.'};
 
         return {
           success: true,
@@ -2671,15 +2838,20 @@ export const firebaseCloudSync = {
       } else {
         // Firebase: Server-verified lookup on `/workspaceInvites/{code}` + Atomic `writeBatch`
         const invRef = doc(db, 'workspaceInvites', code);
-        const invSnap = await getDoc(invRef);
+        const invSnap = await getDocFromServer(invRef);
         if (!invSnap.exists()) {
           recordClientInviteFailure();
-          const msg = 'کد دعوت نامعتبر است. لطفاً کد را دقیقاً بررسی کرده و دوباره وارد کنید.';
+          const msg = 'این کد در پروژهٔ Firebase فعلی پیدا نشد. موتور، پروژه و کد را با مالک بررسی کن.';
           emitStatus({ isSyncing: false, errorMessage: msg });
           return { success: false, message: msg };
         }
 
         const inv = invSnap.data() as any;
+        if(!inv.revokedAt && inv.maxUses>0 && inv.usedCount>=inv.maxUses){
+          const message='این کد قبلاً استفاده شده و ظرفیت آن تمام شده است.';
+          emitStatus({isSyncing:false,errorMessage:message});
+          return {success:false,message};
+        }
         if (inv.isActive !== true || inv.revokedAt) {
           recordClientInviteFailure();
           const msg = 'این کد دعوت توسط مالک فضای کاری لغو یا غیرفعال شده است.';
@@ -2708,18 +2880,17 @@ export const firebaseCloudSync = {
           inv.suggestedRole === 'student' || inv.suggestedRole === 'counselor'
             ? inv.suggestedRole
             : 'parent';
-        // Preserve independent parent / counselor role when redeeming an observer invite code
-        // (so father, mother, and counselor can all join one student workspace with their exact role)
-        const assignedRole: WorkspaceMemberRole =
-          (inviteBaseRole === 'parent' || inviteBaseRole === 'counselor') &&
-          (actor.userType === 'parent' || actor.userType === 'counselor')
-            ? actor.userType
-            : inviteBaseRole;
-        const canEdit = assignedRole === 'student' || Boolean(inv.canEditPlans);
+        if (actor.userType !== inviteBaseRole || inviteBaseRole==='student') {
+          const message='این دعوت برای نقش حساب شما صادر نشده است.';
+          emitStatus({isSyncing:false,errorMessage:message});
+          return {success:false,message};
+        }
+        const assignedRole=inviteBaseRole;
+        const canEdit=Boolean(inv.canEditPlans);
 
         // Check if already a member
         const memberRef = doc(db, 'workspaces', wsId, 'members', user.uid);
-        const existingMem = await getDoc(memberRef);
+        const existingMem = await getDocFromServer(memberRef);
         if (existingMem.exists()) {
           const m = existingMem.data() as any;
           if (m.status !== 'active') {
@@ -2743,6 +2914,7 @@ export const firebaseCloudSync = {
           });
           await attachFirebaseWorkspaceSession(wsId);
           void this.loadMyWorkspaces();
+          if (!await this.pullFromCloudNow()) return {success:false, workspaceId:wsId, message:'عضویت ثبت شد اما دریافت اطلاعات کامل نشد. دریافت را دوباره بزن.'};
           return {
             success: true,
             workspaceId: wsId,
@@ -2816,6 +2988,7 @@ export const firebaseCloudSync = {
 
         await attachFirebaseWorkspaceSession(wsId);
         void this.loadMyWorkspaces();
+        if (!await this.pullFromCloudNow()) return {success:false, workspaceId:wsId, message:'عضویت ثبت شد اما دریافت اطلاعات کامل نشد. دریافت را دوباره بزن.'};
 
         return {
           success: true,
@@ -2834,6 +3007,16 @@ export const firebaseCloudSync = {
         technicalErrorDetail: parsed.technicalDetail,
       });
       return { success: false, message: parsed.userMessage };
+    } finally {
+      if (setup && !adopted && currentStatus.supabaseUrl === setup.url && !currentStatus.workspaceId) {
+        stopAuthWatcher();
+        supabaseClientInstance?.auth.stopAutoRefresh();
+        supabaseClientInstance = null;
+        supabaseClientCacheKey = '';
+        supabaseUserState = null;
+        emitStatus({supabaseUrl:infra.supabaseUrl, supabaseAnonKey:infra.supabaseAnonKey,
+          isSupabaseConfigured:false, cloudUser:null, myWorkspaces:[], isSyncing:false});
+      }
     }
   },
 
@@ -2864,6 +3047,7 @@ export const firebaseCloudSync = {
    * Disconnects local client state from active workspace (does NOT remove membership on server).
    */
   leaveCurrentWorkspace() {
+    lastRemoteRevision=0; registrationInvite="";
     stopRealtimeTransport();
     safeRemoveItem(WORKSPACE_ID_STORAGE_KEY);
     safeRemoveItem(WORKSPACE_NAME_STORAGE_KEY);
@@ -2871,7 +3055,7 @@ export const firebaseCloudSync = {
     lastAppliedRemoteHash = '';
     lastPushedHash = '';
     emitStatus({
-      workspaceId: '',
+      workspaceId: '', syncRevision:0, lastSyncedAt:null,
       workspaceName: '',
       workspaceDescription: '',
       isConnected: false,
@@ -2947,6 +3131,7 @@ export const firebaseCloudSync = {
    * Owner-only: Closes workspace and revokes all active invite codes cleanly.
    */
   async closeCurrentWorkspace(): Promise<{ success: boolean; error?: string }> {
+    if(!currentStatus.isWorkspaceOwner || currentStatus.connectionMode!=='cloud') return {success:false,error:'فقط مالک می‌تواند فضا را ببندد.'};
     if (!currentStatus.permissions.canCloseWorkspace) {
       return { success: false, error: 'فقط مالک فضای کاری می‌تواند فضای کاری را ببندد.' };
     }
@@ -3115,7 +3300,7 @@ export const firebaseCloudSync = {
             .filter((r) => r.status === 'pending');
 
           const invSnap = await getDocs(
-            query(collection(db, 'workspaces', wsId, 'invites'), limit(50))
+            query(collection(db, 'workspaces', wsId, 'invites'), orderBy('createdAt', 'desc'), limit(50))
           );
           invites = await Promise.all(
             invSnap.docs.map(async (d) => {
@@ -3321,10 +3506,10 @@ export const firebaseCloudSync = {
     const safeRole: WorkspaceMemberRole =
       suggestedRole === 'student' || suggestedRole === 'counselor' ? suggestedRole : 'parent';
     const canEdit = safeRole === 'student' || Boolean(options?.canEditPlans);
-    const expiresHours = options?.expiresHours !== undefined ? options.expiresHours : 168;
-    const maxUses = options?.maxUses !== undefined ? options.maxUses : 5;
+    const expiresHours = options?.expiresHours !== undefined ? options.expiresHours : 720;
+    const maxUses = options?.maxUses !== undefined ? options.maxUses : 1;
     const revokePrevious = Boolean(options?.revokePrevious);
-    const inviteCode = generateRandomInviteCode();
+    const inviteCode = generateRandomInviteCode(safeRole);
     const opId = generateOperationId('inv');
     const actor = getActorMeta();
 
@@ -3746,6 +3931,7 @@ export const firebaseCloudSync = {
     }
 
     // Coalesce overlapping background pushes so two requests never race on the same syncRevision
+    if(currentStatus.pendingSyncConflict && !overridePayload) return false;
     if (pushInFlightPromise && !overridePayload) {
       pushQueuedAfterInFlight = true;
       return pushInFlightPromise;
@@ -3755,7 +3941,12 @@ export const firebaseCloudSync = {
       const user = getActiveCloudUser();
       if (!user || !localExportHandler) return false;
 
-      const payload = overridePayload || (await localExportHandler());
+      const target = currentStatus.workspaceId;
+      const provider = currentStatus.provider;
+      const source = overridePayload || (await localExportHandler());
+      const events = performanceEvents(source.performance_logs, source.studentPerformanceIds, readIds(performanceKey()));
+      const payload = {...source, studentPerformanceIds: events};
+      if(currentStatus.connectionMode!=='cloud' || currentStatus.workspaceId!==target || currentStatus.provider!==provider || getActiveCloudUser()?.uid!==user.uid) return false;
       const payloadHash = computePayloadHash(payload);
 
       // Skip redundant network write when nothing actually changed since last committed snapshot
@@ -3831,13 +4022,12 @@ export const firebaseCloudSync = {
 
         lastPushedHash = payloadHash;
         lastAppliedRemoteHash = payloadHash;
+        if(currentStatus.workspaceId!==target || currentStatus.connectionMode!=='cloud' || currentStatus.provider!==provider) return false;
         lastRemoteRevision = committedRevision;
+        safeSetItem(revisionKey(), String(committedRevision));
         clearScheduledPushRetry();
-        setPendingOfflineFlag(false);
-
-        if (actionNote) {
-          void this.appendAuditLog('data_synced', actionNote, opId);
-        }
+        setPendingOfflineFlag(pushQueuedAfterInFlight);
+        if(provider==='firebase') void this.appendAuditLog('data_synced',actionNote || 'همگام‌سازی خودکار',opId);
 
         emitStatus({
           isConnected: true,
@@ -3883,8 +4073,16 @@ export const firebaseCloudSync = {
     return activePromise;
   },
 
+  async syncNow(): Promise<boolean> {
+    if(currentStatus.pendingSyncConflict || currentStatus.isSyncing || currentStatus.connectionMode!=='cloud') return false;
+    const dirty=currentStatus.hasPendingOfflineChanges;
+    if(!await this.pullFromCloudNow() || currentStatus.pendingSyncConflict) return false;
+    if(dirty && currentStatus.hasPendingOfflineChanges && !this.isReadOnlyObserver()) return this.pushToCloudNow(undefined,'همگام‌سازی دستی');
+    return currentStatus.isConnected;
+  },
+
   async pullFromCloudNow(): Promise<boolean> {
-    if (currentStatus.connectionMode !== 'cloud') return false;
+    if (currentStatus.connectionMode !== 'cloud' || !currentStatus.isNetworkOnline || currentStatus.pendingSyncConflict) return false;
     const wsId = currentStatus.workspaceId;
     const user = getActiveCloudUser();
     if (!wsId || !user) return false;
@@ -3893,12 +4091,13 @@ export const firebaseCloudSync = {
 
     try {
       if (currentStatus.provider === 'firebase') {
-        const wsSnap = await getDoc(doc(db, 'workspaces', wsId));
+        const wsSnap = await getDocFromServer(doc(db, 'workspaces', wsId));
         if (!wsSnap.exists()) {
           emitStatus({ isSyncing: false, errorMessage: 'فضای کاری روی سرور یافت نشد.' });
           return false;
         }
         const data = wsSnap.data() as any;
+        if (data.isClosed) throw new Error('فضای کاری توسط مالک بسته شده است.');
         const parsed = JSON.parse(String(data.payloadJson || '{}'));
         await handleIncomingRemoteSnapshot({
           workspaceId: wsId,
@@ -3911,7 +4110,7 @@ export const firebaseCloudSync = {
       } else {
         await pollSupabaseWorkspaceOnce(wsId, true);
       }
-      return true;
+      return currentStatus.isConnected && !currentStatus.errorMessage;
     } catch (err) {
       const parsed = parseSyncError(err);
       emitStatus({
@@ -3940,10 +4139,12 @@ export const firebaseCloudSync = {
       isApplyingRemote = true;
       try {
         await remoteApplyHandler(conflict.remotePayload);
+        receivePerformances(conflict.remotePayload);
         const h = computePayloadHash(conflict.remotePayload);
         lastAppliedRemoteHash = h;
         lastPushedHash = h;
         lastRemoteRevision = conflict.remoteRevision;
+        safeSetItem(revisionKey(), String(lastRemoteRevision));
         setPendingOfflineFlag(false);
         emitStatus({
           pendingSyncConflict: null,
@@ -3984,6 +4185,8 @@ export const firebaseCloudSync = {
       isApplyingRemote = true;
       try {
         await remoteApplyHandler(mergedPayload);
+        receivePerformances({...mergedPayload, studentPerformanceIds: performanceEvents(
+          mergedPayload.performance_logs, readIds(performanceKey()), conflict.remotePayload.studentPerformanceIds)});
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('martia:cloud-sync-updated'));
         }
@@ -4261,11 +4464,24 @@ export const firebaseCloudSync = {
     return true;
   },
 
+  recordPerformance(log: {id:string; logged_at?:string; updated_at?:string} | null) {
+    const id = newPerformanceId(log);
+    if (!id || currentStatus.connectionMode !== 'cloud' || !currentStatus.workspaceId ||
+        currentStatus.isSuperAdminInspecting || getAccountBaseRole() !== 'student' ||
+        currentStatus.memberRole !== 'student') return;
+    const key = performanceKey();
+    safeSetItem(key, JSON.stringify([...new Set([...(readIds(key) || []), id])].slice(-256)));
+  },
+
   notifyLocalMutation() {
     if (isApplyingRemote) return;
     if (currentStatus.isSuperAdminInspecting) return;
     if (currentStatus.connectionMode !== 'cloud') return;
-    if (currentStatus.membershipStatus !== 'active') return;
+    if (!currentStatus.workspaceId) return;
+    if (currentStatus.membershipStatus !== 'active') {
+      if (getAccountBaseRole() === 'student') setPendingOfflineFlag(true);
+      return;
+    }
     if (this.isReadOnlyObserver() || !currentStatus.permissions.canSyncWithCloud) return;
 
     if (!currentStatus.isNetworkOnline) {
@@ -4273,6 +4489,11 @@ export const firebaseCloudSync = {
       return;
     }
 
+    if (pushInFlightPromise) {
+      pushQueuedAfterInFlight = currentStatus.autoSyncEnabled;
+      setPendingOfflineFlag(true);
+      return;
+    }
     if (!currentStatus.autoSyncEnabled || currentStatus.pendingSyncConflict) {
       setPendingOfflineFlag(true);
       return;
@@ -4285,7 +4506,7 @@ export const firebaseCloudSync = {
     pendingPushTimer = window.setTimeout(() => {
       pendingPushTimer = null;
       void this.pushToCloudNow();
-    }, 500);
+    }, 180);
   },
 };
 

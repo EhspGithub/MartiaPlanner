@@ -211,7 +211,7 @@ DECLARE
   v_is_owner BOOLEAN;
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
   IF v_in_owner_transfer THEN
     RETURN NEW;
   END IF;
@@ -288,10 +288,20 @@ RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_t
 DECLARE
   v_in_owner_transfer BOOLEAN;
 BEGIN
-  v_in_owner_transfer := current_setting('martia.allow_owner_transfer', TRUE) = '1';
+  v_in_owner_transfer := COALESCE(current_setting('martia.allow_owner_transfer', TRUE), '0') = '1';
 
   IF NEW.workspace_id IS DISTINCT FROM OLD.workspace_id OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Immutable columns workspace_id and created_at cannot be modified';
+  END IF;
+
+  IF NEW.is_closed IS DISTINCT FROM OLD.is_closed AND OLD.owner_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Only the workspace owner can change closure status';
+  END IF;
+
+  IF (NEW.payload_json IS DISTINCT FROM OLD.payload_json OR NEW.sync_revision IS DISTINCT FROM OLD.sync_revision)
+     AND (NEW.sync_revision IS DISTINCT FROM OLD.sync_revision + 1
+          OR NEW.last_updated_by_uid IS DISTINCT FROM auth.uid() OR OLD.is_closed) THEN
+    RAISE EXCEPTION 'Invalid workspace revision or author';
   END IF;
 
   IF NEW.owner_id IS DISTINCT FROM OLD.owner_id AND NOT v_in_owner_transfer THEN

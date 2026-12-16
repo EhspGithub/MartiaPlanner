@@ -1,3 +1,4 @@
+import { portableInvite } from '../utils/inviteCode';
 import React, { useState, useEffect, useRef } from 'react';
 import { AppSelect } from './ui/AppSelect';
 import {
@@ -78,7 +79,7 @@ const SYNC_STATE_META: Record<
     icon: HardDrive,
   },
   synced: {
-    label: 'متصل و همگام‌سازی فعال',
+    label: 'متصل · همگام‌سازی انجام شد',
     badgeClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
     icon: CheckCircle2,
   },
@@ -88,7 +89,7 @@ const SYNC_STATE_META: Record<
     icon: RefreshCw,
   },
   pending_changes: {
-    label: 'در حال همگام‌سازی (تغییرات در انتظار)',
+    label: 'تغییرات در انتظار ارسال',
     badgeClass: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
     icon: RefreshCw,
   },
@@ -123,16 +124,16 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [migrateLocalData, setMigrateLocalData] = useState<boolean>(true);
 
   // Join by Invite Code Form (ONLY Invite Code + Display Name — zero technical fields!)
-  const [inviteCodeInput, setInviteCodeInput] = useState<string>('');
+  const [inviteCodeInput, setInviteCodeInput] = useState<string>(()=>firebaseCloudSync.registrationInvite());
   const [joinDisplayName, setJoinDisplayName] = useState<string>(
-    status.collaboratorName || localAccount?.fullName || ''
+    localAccount?.fullName || status.collaboratorName || ''
   );
 
   // Invite Creation Controls (Owner Only)
   const [inviteRole, setInviteRole] = useState<WorkspaceMemberRole>('parent');
   const [inviteCanEdit, setInviteCanEdit] = useState<boolean>(false);
-  const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(168); // 7 days
-  const [inviteMaxUses, setInviteMaxUses] = useState<number>(25);
+  const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(720);
+  const [inviteMaxUses, setInviteMaxUses] = useState<number>(1);
   const [revokePrevOnRotate, setRevokePrevOnRotate] = useState<boolean>(false);
   const [showInviteAdvanced, setShowInviteAdvanced] = useState<boolean>(false);
 
@@ -227,11 +228,14 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
         copyTimerRef.current = null;
         setCopiedKey(null);
       }, 2000);
-    } catch {}
+    } catch { showToast('error','کپی انجام نشد. از اشتراک‌گذاری استفاده کن.'); }
   };
 
+  const shareCode = (code: string) => status.provider === 'supabase'
+    ? portableInvite(code, status.supabaseUrl, status.supabaseAnonKey) : code;
+
   const handleShareInvite = async (code: string) => {
-    const shareText = `دعوت به فضای کاری «${status.workspaceName}» در M Planner\nکد دعوت اختصاصی: ${code}\n\nدر برنامه M Planner، وارد بخش «تنظیمات ← اتصال و فضای ابری» شوید، «استفاده مشترک» را انتخاب کنید و کد بالا را در قسمت «پیوستن با کد دعوت» وارد نمایید.`;
+    const shareText = `دعوت به فضای کاری «${status.workspaceName}» در M Planner\nموتور: ${status.provider==='firebase'?'Firebase':'Supabase'}\nکد دعوت اختصاصی: ${shareCode(code)}\n\nدر برنامه M Planner، وارد بخش «تنظیمات ← اتصال و فضای ابری» شوید، «استفاده مشترک» را انتخاب کنید و کد بالا را در قسمت «پیوستن با کد دعوت» وارد نمایید.`;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
@@ -270,8 +274,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       migrateLocalData,
       inviteRole: 'parent',
       inviteCanEdit: false,
-      inviteExpiresHours: 168,
-      inviteMaxUses: 5,
+      inviteExpiresHours: 720,
+      inviteMaxUses: 1,
     });
     setBusyAction(null);
     if (res.success && res.inviteCode) {
@@ -296,6 +300,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     const res = await firebaseCloudSync.joinWorkspaceByInviteCode(inviteCodeInput, joinDisplayName);
     setBusyAction(null);
     if (res.success) {
+      firebaseCloudSync.stageRegistrationInvite('');
       setInviteCodeInput('');
       showToast('success', res.message || 'با موفقیت به فضای کاری متصل شدید.');
       if (onDataSynced) await onDataSynced();
@@ -515,7 +520,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const SyncStateIcon = syncMeta.icon;
   const isOnlineMode = status.connectionMode === 'cloud';
   const hasActiveWorkspace = isOnlineMode && Boolean(status.workspaceId) && status.membershipStatus === 'active';
-  const activeInvites = status.invites.filter((i) => i.isActive && !i.revokedAt);
+  const activeInvites = status.invites.filter(i => i.isActive && !i.revokedAt &&
+    (!i.expiresAt || Date.parse(i.expiresAt) > Date.now()) && (!i.maxUses || i.usedCount < i.maxUses))
+    .sort((a,b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   const primaryActiveInvite = activeInvites[0] || null;
   const activeMembers = status.members.filter((m) => m.status === 'active');
   const ownerMember = status.members.find((m) => m.isOwner) || null;
@@ -568,7 +575,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               <SyncStateIcon
                 className={`w-3.5 h-3.5 ${status.syncState === 'syncing' ? 'animate-spin' : ''}`}
               />
-              <span>{syncMeta.label}</span>
+              <span>{status.pendingSyncConflict ? 'نیاز به بررسی تعارض' :
+                status.syncState === 'synced' && !status.autoSyncEnabled ? 'متصل · همگام‌سازی دستی' : syncMeta.label}</span>
             </span>
           </div>
         </div>
@@ -635,10 +643,36 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
               {isOnlineMode && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />}
             </div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-              اطلاعات شما در فضای کاری ذخیره می‌شود و اعضای مجاز می‌توانند از دستگاه‌های دیگر به آن دسترسی داشته باشند.
+              اطلاعات ابتدا روی دستگاه ذخیره می‌شود و با اتصال اینترنت بین اعضای مجاز همگام می‌شود.
             </p>
           </button>
         </div>
+
+        {isOnlineMode && <div className="grid gap-3 sm:grid-cols-2 items-center text-sm">
+          <div className="min-w-0">
+            <label htmlFor="cloud-engine" className="block mb-1 font-bold">موتور ابری</label>
+            <AppSelect id="cloud-engine" value={status.provider} onChange={async value=>{
+              if(value===status.provider || (value!=='firebase' && value!=='supabase')) return;
+              if(status.workspaceId || status.hasPendingOfflineChanges || status.isSyncing || status.pendingSyncConflict || busyAction){
+                showToast('error','ابتدا تغییرات را همگام و از فضای جاری جدا کن. عضویت و داده‌ها را حذف نکن.');
+                return;
+              }
+              if(!window.confirm('تغییر موتور اطلاعات را منتقل نمی‌کند. اطلاعات محلی و فضای قبلی روی سرویس خود باقی می‌مانند. ادامه می‌دهی؟')) return;
+              setBusyAction('provider');
+              try {await firebaseCloudSync.setProvider(value);}
+              finally {setBusyAction(null);}
+            }}>
+              <option value="firebase">Firebase</option><option value="supabase">Supabase</option>
+            </AppSelect>
+          </div>
+          <div className="space-y-1 text-xs leading-6" role="status">
+            <b>{status.isConnected && status.isNetworkOnline?'متصل':'قطع شده'} · همگام‌سازی {status.pendingSyncConflict?'نیازمند بررسی تعارض':status.hasPendingOfflineChanges?'در انتظار':status.isSyncing?'در حال انجام':status.autoSyncEnabled && status.isConnected?'فعال':'متوقف'}</b>
+            <p>{localAccount?.userType === 'parent' || localAccount?.userType === 'counselor'
+              ? 'کد دعوت جدید، سرویس درست را انتخاب می‌کند. برای کد قدیمی، سرویس دانش‌آموز را انتخاب کن.'
+              : 'هر دو دستگاه باید به یک پروژهٔ ابری وصل باشند.'}</p>
+            {hasActiveWorkspace && <p>{status.workspaceName} · {WORKSPACE_ROLE_LABELS[status.memberRole]} · {status.permissions.isReadOnly?'فقط مشاهده':'امکان ویرایش'} · {toPersianDigits(status.members.filter(m=>m.status==='active').length)} عضو فعال</p>}
+          </div>
+        </div>}
 
         {/* Toast Feedback */}
         {feedback && (
@@ -982,7 +1016,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       {isOnlineMode && (
         <>
           {/* If cloud infrastructure is not yet configured by technical admin */}
-          {!status.isInfrastructureConfigured ? (
+          {!status.isInfrastructureConfigured && localAccount?.userType !== 'parent' && localAccount?.userType !== 'counselor' ? (
             <section className="mp-card rounded-[24px] p-5 sm:p-6 text-center space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
                 <AlertTriangle className="w-6 h-6" />
@@ -1041,7 +1075,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 {/* Create New Workspace */}
-                <form
+                {(localAccount?.userType==='student'||localAccount?.userType==='manager') && <form
                   onSubmit={handleCreateWorkspace}
                   className="mp-card rounded-[24px] p-5 sm:p-6 space-y-4 flex flex-col justify-between"
                 >
@@ -1052,10 +1086,10 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       </div>
                       <div>
                         <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                          ایجاد فضای کاری جدید
+                          ایجاد فضای کاری اختصاصی
                         </h3>
                         <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                          فضای کاری اختصاصی بسازید و کد دعوت آن را برای والدین ارسال کنید
+                          فضای کاری اختصاصی بسازید و کد دعوت همکاران را برای والدین و مشاوران ارسال کنید.
                         </p>
                       </div>
                     </div>
@@ -1107,9 +1141,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     disabled={busyAction !== null}
                     className="w-full mp-btn-primary rounded-2xl px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px] disabled:opacity-60"
                   >
-                    {busyAction === 'create-ws' ? 'در حال ایجاد فضای کاری...' : 'ایجاد فضای کاری جدید'}
+                    {busyAction === 'create-ws' ? 'در حال ایجاد فضای کاری...' : 'ایجاد فضا'}
                   </button>
-                </form>
+                </form>}
 
                 {/* Join by Invite Code — Zero technical fields! */}
                 <form
@@ -1141,7 +1175,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         required
                         value={inviteCodeInput}
                         onChange={(e) => setInviteCodeInput(e.target.value)}
-                        placeholder="MP-XXXX-XXXX-XXXX"
+                        placeholder="MP-FP-XXXXXXX-XXXXXXXXXXXXXXXX"
                         className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-3 text-sm font-mono font-black tracking-wider text-center uppercase min-h-[46px]"
                       />
                     </div>
@@ -1162,7 +1196,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     </div>
 
                     <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-                      بدون نیاز به ساخت حساب جداگانه یا وارد کردن تنظیمات فنی؛ بلافاصله پس از تأیید کد، به فضای کاری متصل می‌شوید.
+                      {status.isInfrastructureConfigured ? 'از کدی که برای نقش خودتان صادر شده استفاده کنید.'
+                          : 'دعوت کامل را از دکمهٔ «کپی کد» دستگاه دانش‌آموز بگیر و اینجا وارد کن.'}
                     </p>
                   </div>
 
@@ -1171,7 +1206,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     disabled={busyAction !== null}
                     className="w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 px-4 py-3 text-xs sm:text-sm font-black text-white cursor-pointer min-h-[46px] disabled:opacity-60"
                   >
-                    {busyAction === 'join-invite' ? 'در حال بررسی کد دعوت...' : 'پیوستن به فضای کاری با کد دعوت'}
+                    {busyAction === 'join-invite' ? 'در حال بررسی کد دعوت...' : 'پیوستن'}
                   </button>
                 </form>
               </div>
@@ -1206,13 +1241,16 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    {status.myWorkspaces.length > 1 && (
+                    {status.workspaceId && (
                       <button
                         type="button"
-                        onClick={() => firebaseCloudSync.leaveCurrentWorkspace()}
+                        disabled={!!busyAction || status.hasPendingOfflineChanges || !!status.pendingSyncConflict || status.isSyncing}
+                        onClick={() => {
+                          if (window.confirm('فقط اتصال این دستگاه قطع شود؟ عضویت، اطلاعات محلی و نسخهٔ ابری باقی می‌مانند. برای اتصال دوباره همین حساب و موتور را انتخاب کن.')) firebaseCloudSync.leaveCurrentWorkspace();
+                        }}
                         className="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:border-indigo-400 cursor-pointer"
                       >
-                        تغییر فضای کاری
+                        قطع اتصال این دستگاه
                       </button>
                     )}
                     {!status.isWorkspaceOwner && (
@@ -1320,17 +1358,19 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                       <span>دریافت آخرین تغییرات</span>
                     </button>
 
+                    <button type="button" className="rounded-xl border px-3 py-2 text-xs font-bold" disabled={status.isSyncing || !!status.pendingSyncConflict}
+                      onClick={()=>void firebaseCloudSync.syncNow()}>همگام‌سازی اکنون</button>
                     {!status.permissions.isReadOnly && (
                       <button
                         type="button"
-                        disabled={status.isSyncing}
+                        disabled={status.isSyncing || !!status.pendingSyncConflict}
                         onClick={() =>
                           void firebaseCloudSync.pushToCloudNow(undefined, 'ارسال دستی اطلاعات به فضای ابری')
                         }
                         className="mp-btn-primary rounded-xl px-3.5 py-2 text-xs font-extrabold text-white flex items-center gap-1.5 cursor-pointer"
                       >
                         <ArrowUpCircle className="w-3.5 h-3.5" />
-                        <span>همگام‌سازی اکنون</span>
+                        <span>ارسال تغییرات دستگاه</span>
                       </button>
                     )}
                   </div>
@@ -1377,6 +1417,11 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                             {primaryActiveInvite.inviteCode}
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {status.provider === 'supabase' && <p>
+                              {shareCode(primaryActiveInvite.inviteCode) !== primaryActiveInvite.inviteCode
+                                ? 'برای اتصال دستگاه جدید، از «کپی کد» یا «اشتراک‌گذاری» استفاده کن.'
+                                : 'برای این پروژه فقط کد کوتاه در دسترس است. دستگاه دوم به تنظیمات عمومی همین پروژه نیاز دارد.'}
+                            </p>}
                             استفاده‌شده: {toPersianDigits(primaryActiveInvite.usedCount)}
                             {primaryActiveInvite.maxUses > 0
                               ? ` از ${toPersianDigits(primaryActiveInvite.maxUses)}`
@@ -1393,7 +1438,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                             onClick={() =>
                               void handleCopy(
                                 primaryActiveInvite.inviteCode,
-                                primaryActiveInvite.inviteCode,
+                                shareCode(primaryActiveInvite.inviteCode),
                                 'کد دعوت کپی شد.'
                               )
                             }
@@ -1450,7 +1495,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold min-w-[195px]"
                         >
                           <option value="parent">والدین (مشاهده گزارش‌ها)</option>
-                          <option value="student">دانش‌آموز (دسترسی کامل مطالعه)</option>
+
                           <option value="counselor">مشاور</option>
                         </AppSelect>
 
@@ -1497,8 +1542,8 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
                           >
                             <option value="24">۲۴ ساعت</option>
-                            <option value="168">۷ روز (پیشنهادی)</option>
-                            <option value="720">۳۰ روز</option>
+                            <option value="168">۷ روز</option>
+                            <option value="720">۳۰ روز (پیشنهادی)</option>
                             <option value="0">بدون محدودیت زمانی</option>
                           </AppSelect>
                         </div>
@@ -1514,7 +1559,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           >
                             <option value="1">۱ بار (تک‌مصرف)</option>
                             <option value="3">۳ بار</option>
-                            <option value="5">۵ بار (پیشنهادی)</option>
+                            <option value="5">۵ بار</option>
                             <option value="0">نامحدود تا زمان لغو</option>
                           </AppSelect>
                         </div>
@@ -1567,7 +1612,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                               <div className="flex items-center gap-1">
                                 <button
                                   type="button"
-                                  onClick={() => void handleCopy(inv.inviteCode, inv.inviteCode, 'کد دعوت کپی شد.')}
+                                  onClick={() => void handleCopy(inv.inviteCode, shareCode(inv.inviteCode), 'کد دعوت کپی شد.')}
                                   className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                   title="کپی کد"
                                 >
@@ -1859,7 +1904,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                     </div>
                     <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
                       {status.cloudUser?.isAnonymous !== false
-                        ? 'هویت شما روی این دستگاه به‌صورت خودکار فعال است. برای حفظ دسترسی هنگام تعویض گوشی یا حذف برنامه، می‌توانید ایمیل یا گوگل پیوند دهید.'
+                        ? 'قبل از حذف برنامه، ایمیل یا گوگل را پیوند بده. روی دستگاه جدید همان موتور را انتخاب کن، با همان حساب وارد شو و فضای قبلی را از فهرست انتخاب کن. اطلاعاتی که هنوز ارسال نشده‌اند فقط روی دستگاه قبلی هستند.'
                         : 'حساب ابری شما به ایمیل یا گوگل متصل است و روی هر دستگاهی قابل بازیابی می‌باشد.'}
                     </p>
                   </div>

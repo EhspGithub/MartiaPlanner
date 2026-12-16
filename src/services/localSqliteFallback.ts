@@ -133,7 +133,8 @@ function createInitialDatabaseSeed(): LocalSQLiteDatabaseDump {
     { id: 'st-review', title: 'پس‌خوانی', description: 'درس تدریس شده ولی تکلیف یا امتحانی ندارد و باید مرور و مطالعه شود.', badge_color: 'indigo', sort_order: 3, is_active: 1 },
     { id: 'st-preview', title: 'پیش‌خوانی', description: 'پیش‌خوانی و مطالعه اولیه درس پیش از تدریس معلم در کلاس.', badge_color: 'emerald', sort_order: 4, is_active: 1 },
     { id: 'st-revision', title: 'مرور', description: 'مرور مطالب، حل تست از کتاب کمک‌آموزشی و تثبیت یادگیری.', badge_color: 'violet', sort_order: 5, is_active: 1 },
-    { id: 'st-none', title: 'بدون فعالیت', description: 'معلم هیچ تکلیف یا امتحانی تعیین نکرده است.', badge_color: 'slate', sort_order: 6, is_active: 1 },
+    { id:'st-shad', title:'حضور در شاد', description:'شرکت در کلاس شاد', badge_color:'sky',sort_order:6,is_active:1 },
+    { id: 'st-none', title: 'بدون فعالیت', description: 'معلم هیچ تکلیف یا امتحانی تعیین نکرده است.', badge_color: 'slate', sort_order: 7, is_active: 1 },
   ];
 
   const priorities: PriorityLevel[] = [
@@ -453,6 +454,10 @@ function hydratePlans(db: LocalSQLiteDatabaseDump, rawPlans: Omit<DailyPlanItem,
 export const localSQLiteFallback = {
   getBootstrap(): AppBootstrapData {
     const db = loadDB();
+    if (!db.studyTypes.some(st=>st.id==='st-shad'||st.title==='حضور در شاد')) {
+      db.studyTypes.push({id:'st-shad', title:'حضور در شاد',description:'شرکت در کلاس شاد',badge_color:'sky',sort_order:6,is_active:1});
+      saveDB(db);
+    }
     const unitsBySubject = new Map<string, SubjectUnit[]>();
     for (const u of db.units) {
       if (u.is_archived !== 0) continue;

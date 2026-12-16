@@ -285,9 +285,8 @@ export function initDatabase() {
       ).run(existingRevision.id);
     }
 
-    db.prepare(
-      "UPDATE study_activity_types SET sort_order = 6 WHERE id = 'st-none' OR title = 'بدون فعالیت'"
-    ).run();
+    db.prepare("UPDATE study_activity_types SET sort_order = 7 WHERE id = 'st-none' OR title = 'بدون فعالیت'").run();
+    db.prepare("INSERT OR IGNORE INTO study_activity_types (id,title,description,badge_color,sort_order,is_active) SELECT 'st-shad','حضور در شاد','شرکت در کلاس شاد','sky',6,1 WHERE NOT EXISTS (SELECT 1 FROM study_activity_types WHERE title='حضور در شاد')").run();
   } catch {}
 }
 

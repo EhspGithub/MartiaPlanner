@@ -480,6 +480,7 @@ export const api = {
         { method: 'POST', body: JSON.stringify(normalizedPayload) },
         () => localSQLiteFallback.savePerformance(planId, normalizedPayload)
       );
+      firebaseCloudSync.recordPerformance(saved.performance);
       invalidateApiCache('plans');
       return saved;
     });

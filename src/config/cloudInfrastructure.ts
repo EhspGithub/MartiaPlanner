@@ -126,7 +126,7 @@ export function getConfiguredSupabaseCredentials(): {
   source: 'env' | 'runtime_admin' | 'none';
 } {
   const envUrl = normalizeSupabaseUrl(readViteEnv('VITE_SUPABASE_URL'));
-  const envKey = readViteEnv('VITE_SUPABASE_ANON_KEY');
+  const envKey = readViteEnv('VITE_SUPABASE_PUBLISHABLE_KEY') || readViteEnv('VITE_SUPABASE_ANON_KEY');
 
   const storedUrl =
     typeof window !== 'undefined' ? normalizeSupabaseUrl(safeGetItem(SUPABASE_URL_STORAGE_KEY) || '') : '';
@@ -139,22 +139,14 @@ export function getConfiguredSupabaseCredentials(): {
   if (envUrl && envKey && !isSupabaseServiceRoleKey(envKey)) {
     return { url: envUrl, anonKey: envKey, source: 'env' };
   }
-  return { url: storedUrl || envUrl, anonKey: storedKey || envKey, source: 'none' };
+  // Never combine a URL from one project with a key from a different source.
+  return { url: storedUrl || envUrl, anonKey: '', source: 'none' };
 }
 
 export function getConfiguredCloudProvider(): CloudProviderType {
   if (typeof window !== 'undefined') {
     const stored = safeGetItem(CLOUD_PROVIDER_STORAGE_KEY);
     if (stored === 'supabase' || stored === 'firebase') return stored;
-  }
-  const envProvider = readViteEnv('VITE_CLOUD_PROVIDER').toLowerCase();
-  if (envProvider === 'supabase') return 'supabase';
-  if (envProvider === 'firebase') return 'firebase';
-
-  // Auto-select configured provider if only Supabase env credentials were supplied
-  const sb = getConfiguredSupabaseCredentials();
-  if (sb.source === 'env' && sb.url && sb.anonKey) {
-    return 'supabase';
   }
   return 'firebase';
 }

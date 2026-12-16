@@ -15,6 +15,12 @@ concurrency:
   group: 'pages'
   cancel-in-progress: true
 
+# Public client configuration only. No service role or secret keys.
+env:
+  VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+  VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+  VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+
 jobs:
   build-and-deploy:
     environment:
