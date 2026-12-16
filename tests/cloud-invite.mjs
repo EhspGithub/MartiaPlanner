@@ -55,3 +55,32 @@ test('never share arbitrary URLs, service secrets, user sessions or credentials 
   assert.equal(portableInvite(invite,url+'.example.com',key),invite);
   assert.equal(portableInvite(code,url,key),code);
 });
+
+test('manager invite codes use distinct M role prefix and accept manager or super_admin accounts only', () => {
+  const fbManager = invitePrefix('firebase', 'school/main', 'manager') + '-ABCD1234EFGH5678';
+  const sbManager = invitePrefix('supabase', url, 'manager') + '-1234567890ABCDEF';
+
+  assert.match(fbManager, /^MP-FM-[A-Z0-9]{7}-ABCD1234EFGH5678$/);
+  assert.match(sbManager, /^MP-SM-[A-Z0-9]{7}-1234567890ABCDEF$/);
+  assert.notEqual(fbManager.slice(0, 5), code.slice(0, 5));
+  assert.equal(inviteProvider(fbManager), 'firebase');
+  assert.equal(inviteProvider(sbManager), 'supabase');
+  assert.equal(normalizeInviteCodeInput('\u200f' + fbManager.toLowerCase().replaceAll('-', '')), fbManager);
+
+  // Manager and super_admin accounts can redeem workspace manager invites
+  assert.equal(inviteMismatch(fbManager, 'firebase', 'school/main', 'manager'), '');
+  assert.equal(inviteMismatch(fbManager, 'firebase', 'school/main', 'super_admin'), '');
+
+  // Parent, counselor, and student accounts are rejected on manager invites
+  assert.match(inviteMismatch(fbManager, 'firebase', 'school/main', 'parent'), /مدیر/);
+  assert.match(inviteMismatch(fbManager, 'firebase', 'school/main', 'counselor'), /مدیر/);
+  assert.match(inviteMismatch(fbManager, 'firebase', 'school/main', 'student'), /مدیر/);
+
+  // Existing parent/counselor invites still reject manager/super_admin accounts
+  assert.match(inviteMismatch(code, 'firebase', 'school/main', 'manager'), /والد/);
+  assert.match(inviteMismatch(code, 'firebase', 'school/main', 'super_admin'), /والد/);
+
+  // Portable Supabase manager invite preserves config cleanly
+  const portableManager = portableInvite(sbManager, url, key);
+  assert.deepEqual(parseSharedInvite(portableManager), { code: sbManager, config: { url, key } });
+});

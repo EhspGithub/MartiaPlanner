@@ -1,8 +1,20 @@
 // The prefix detects accidental cross-project use. Authorization stays on the server.
+function inviteRoleCode(role: string): 'P' | 'C' | 'M' {
+  if (role === 'counselor') return 'C';
+  if (role === 'manager') return 'M';
+  return 'P';
+}
+
+function inviteRoleFromCode(codeChar: string): 'parent' | 'counselor' | 'manager' {
+  if (codeChar === 'C') return 'counselor';
+  if (codeChar === 'M') return 'manager';
+  return 'parent';
+}
+
 export function invitePrefix(provider:'firebase'|'supabase', project:string, role:string) {
   let hash = 2166136261;
   for (const c of project.toLowerCase().replace(/\/+$/, '')) hash = Math.imul(hash ^ c.charCodeAt(0),16777619);
-  return 'MP-'+(provider==='firebase'?'F':'S')+(role==='counselor'?'C':'P')+'-'+(hash>>>0).toString(36).toUpperCase().padStart(7,'0');
+  return 'MP-'+(provider==='firebase'?'F':'S')+inviteRoleCode(role)+'-'+(hash>>>0).toString(36).toUpperCase().padStart(7,'0');
 }
 
 export function normalizeInviteCodeInput(raw:string) {
@@ -13,25 +25,31 @@ export function normalizeInviteCodeInput(raw:string) {
     .replace(/[‐‑‒–—−]/g,'-');
   if(!/^[A-Z0-9_-]{8,64}$/.test(clean)) return '';
   const flat=clean.replace(/-/g,'');
-  return flat.replace(/^MP([FS][PC])([A-Z0-9]{7})([A-Z0-9]{16})$/,'MP-$1-$2-$3')!==flat
-    ? flat.replace(/^MP([FS][PC])([A-Z0-9]{7})([A-Z0-9]{16})$/,'MP-$1-$2-$3')
+  return flat.replace(/^MP([FS][PCM])([A-Z0-9]{7})([A-Z0-9]{16})$/,'MP-$1-$2-$3')!==flat
+    ? flat.replace(/^MP([FS][PCM])([A-Z0-9]{7})([A-Z0-9]{16})$/,'MP-$1-$2-$3')
     : /^MP[A-Z0-9]{12}$/.test(flat) ? flat.replace(/^MP(.{4})(.{4})(.{4})$/,'MP-$1-$2-$3') : clean;
 }
 
 export function inviteMismatch(code:string, provider:'firebase'|'supabase',project:string,role:string) {
-  const parsed=/^MP-([FS])([PC])-([A-Z0-9]{7})-[A-Z0-9]{16}$/.exec(code);
+  const parsed=/^MP-([FS])([PCM])-([A-Z0-9]{7})-[A-Z0-9]{16}$/.exec(code);
   if(!parsed) return '';
   const target=parsed[1]==='F'?'firebase':'supabase';
   if(target!==provider) return 'برای این دعوت موتور '+(target==='firebase'?'Firebase':'Supabase')+' را انتخاب کن.';
-  const expected=parsed[2]==='P'?'parent':'counselor';
+  const expected=inviteRoleFromCode(parsed[2]);
   if(!code.startsWith(invitePrefix(provider,project,expected)+'-')) return 'پروژهٔ ابری دو دستگاه متفاوت است. تنظیمات پروژه را با مالک بررسی کن.';
-  if(role!==expected) return 'این دعوت مخصوص '+(expected==='parent'?'والدین':'مشاور')+' است. کد مناسب نقش خود را بگیر.';
+  const roleMatches = expected === 'manager'
+    ? (role === 'manager' || role === 'super_admin')
+    : role === expected;
+  if(!roleMatches) {
+    const label = expected === 'parent' ? 'والدین' : expected === 'counselor' ? 'مشاور' : 'مدیر';
+    return 'این دعوت مخصوص '+label+' است. کد مناسب نقش خود را بگیر.';
+  }
   return '';
 }
 
 /** Only a complete, versioned code can select a provider. Never route legacy codes by guessing. */
 export function inviteProvider(code: string): 'firebase' | 'supabase' | undefined {
-  const match = /^MP-([FS])[PC]-[A-Z0-9]{7}-[A-Z0-9]{16}$/.exec(code);
+  const match = /^MP-([FS])[PCM]-[A-Z0-9]{7}-[A-Z0-9]{16}$/.exec(code);
   return match ? (match[1] === 'F' ? 'firebase' : 'supabase') : undefined;
 }
 
@@ -51,7 +69,7 @@ function publicKeyFor(host: string, key: string) {
 export function portableInvite(code: string, url: string, key: string): string {
   const host = /^https:\/\/([^/]+)\/?$/.exec(url)?.[1];
   if (!host || inviteProvider(code) !== 'supabase' || !publicKeyFor(host, key)) return code;
-  const role = code.startsWith('MP-SC-') ? 'counselor' : 'parent';
+  const role = code.startsWith('MP-SC-') ? 'counselor' : code.startsWith('MP-SM-') ? 'manager' : 'parent';
   return inviteMismatch(code, 'supabase', url, role) ? code : [code, host, key].join('~');
 }
 

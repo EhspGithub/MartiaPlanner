@@ -363,6 +363,25 @@ test('RBAC permission matrix enforces student, multi-parent/counselor, and Super
   assert.equal(counselorEditable.canEditPlans, true);
   assert.equal(counselorEditable.canManageMembers, false);
 
+  // Invited workspace-scoped manager (isOwner: false) gets workspace management rights ONLY, never super_admin or owner-only close/transfer
+  const invitedWorkspaceManager = resolveEffectivePermissions({
+    connectionMode: 'cloud',
+    role: 'manager',
+    membershipStatus: 'active',
+    isOwner: false,
+    memberCanEdit: true,
+  });
+  assert.equal(invitedWorkspaceManager.canViewData, true);
+  assert.equal(invitedWorkspaceManager.canEditPlans, true);
+  assert.equal(invitedWorkspaceManager.canManageCoefficients, true);
+  assert.equal(invitedWorkspaceManager.canManageMembers, true);
+  assert.equal(invitedWorkspaceManager.canManageInvites, true);
+  assert.equal(invitedWorkspaceManager.canManageWorkspaceSettings, true);
+  assert.equal(invitedWorkspaceManager.canBackupRestore, true);
+  assert.equal(invitedWorkspaceManager.isSuperAdmin, false);
+  assert.equal(invitedWorkspaceManager.canTransferOwnership, false);
+  assert.equal(invitedWorkspaceManager.canCloseWorkspace, false);
+
   const superAdminOwn = resolveEffectivePermissions({
     connectionMode: 'offline',
     role: 'super_admin',

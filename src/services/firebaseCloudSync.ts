@@ -3007,16 +3007,23 @@ export const firebaseCloudSync = {
         const wsId = String(inv.workspaceId);
         const wsName = String(inv.workspaceName || wsId);
         const inviteBaseRole: WorkspaceMemberRole =
-          inv.suggestedRole === 'student' || inv.suggestedRole === 'counselor'
+          inv.suggestedRole === 'student' ||
+          inv.suggestedRole === 'counselor' ||
+          inv.suggestedRole === 'manager'
             ? inv.suggestedRole
             : 'parent';
-        if (actor.userType !== inviteBaseRole || inviteBaseRole==='student') {
-          const message='این دعوت برای نقش حساب شما صادر نشده است.';
-          emitStatus({isSyncing:false,errorMessage:message});
-          return {success:false,message};
+        const roleMatchesInvite =
+          inviteBaseRole === 'manager'
+            ? actor.userType === 'manager' || actor.userType === 'super_admin'
+            : actor.userType === inviteBaseRole;
+        if (!roleMatchesInvite || inviteBaseRole === 'student') {
+          const message = 'این دعوت برای نقش حساب شما صادر نشده است.';
+          emitStatus({ isSyncing: false, errorMessage: message });
+          return { success: false, message };
         }
-        const assignedRole=inviteBaseRole;
-        const canEdit=Boolean(inv.canEditPlans);
+        // Workspace invites always assign strictly workspace-scoped roles (never global super_admin or ownership).
+        const assignedRole: WorkspaceMemberRole = inviteBaseRole;
+        const canEdit = assignedRole === 'manager' || Boolean(inv.canEditPlans);
 
         // Check if already a member
         const memberRef = doc(db, 'workspaces', wsId, 'members', user.uid);
@@ -3634,8 +3641,13 @@ export const firebaseCloudSync = {
     if (!user || !wsId) return { success: false, error: 'اتصال به فضای کاری برقرار نیست.' };
 
     const safeRole: WorkspaceMemberRole =
-      suggestedRole === 'student' || suggestedRole === 'counselor' ? suggestedRole : 'parent';
-    const canEdit = safeRole === 'student' || Boolean(options?.canEditPlans);
+      suggestedRole === 'student' ||
+      suggestedRole === 'counselor' ||
+      suggestedRole === 'manager'
+        ? suggestedRole
+        : 'parent';
+    const canEdit =
+      safeRole === 'student' || safeRole === 'manager' || Boolean(options?.canEditPlans);
     const expiresHours = options?.expiresHours !== undefined ? options.expiresHours : 720;
     const maxUses = options?.maxUses !== undefined ? options.maxUses : 1;
     const revokePrevious = Boolean(options?.revokePrevious);

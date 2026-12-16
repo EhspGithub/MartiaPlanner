@@ -344,7 +344,7 @@ service cloud.firestore {
         && isValidWorkspaceId(data.workspaceId)
         && data.inviteCode != data.workspaceId
         && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 100
-        && data.suggestedRole in ['parent', 'student', 'counselor']
+        && data.suggestedRole in ['parent', 'student', 'counselor', 'manager']
         && data.canEditPlans is bool
         && isValidUid(data.createdByUid)
         && data.isActive is bool
@@ -660,7 +660,7 @@ service cloud.firestore {
               && incoming().status == 'active'
             )
             // Case 3: Server-verified Atomic Invite Code Redemption (role & edit flag enforced from invite doc;
-            // parent & counselor observer roles are preserved without allowing elevation to student/manager)
+            // allows parent, counselor, or workspace-scoped manager with isOwner == false, never global super_admin)
             || (
               isAuthenticated()
               && request.auth.uid == memberUid
@@ -670,12 +670,12 @@ service cloud.firestore {
               && isValidInviteCode(incoming().joinedViaInviteCode)
               && exists(invitePath(incoming().joinedViaInviteCode))
               && isValidRedeemableInvite(get(invitePath(incoming().joinedViaInviteCode)).data, workspaceId)
-              && incoming().role in ['parent','counselor']
+              && incoming().role in ['parent', 'counselor', 'manager']
               && incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
               && incoming().educationalRole == incoming().role
               && get(workspacePath(workspaceId)).data.isClosed == false
               && incoming().canEditPlans == (
-                get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole == 'student'
+                get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole in ['student', 'manager']
                 || get(invitePath(incoming().joinedViaInviteCode)).data.canEditPlans == true
               )
               && getAfter(invitePath(incoming().joinedViaInviteCode)).data.usedCount

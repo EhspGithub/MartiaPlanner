@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.52.0';
+export const APP_VERSION = '1.53.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,15 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.53.0',
+    tag: 'v1.53.0',
+    title: 'نقش مدیر در کدهای دعوت فضای کاری و چیدمان تک‌خطی کارت‌های شاخص در موبایل',
+    changes: [
+      'افزودن نقش «مدیر» در کنار «والدین» و «مشاور» هنگام تولید کد دعوت فضای کاری و امکان اتصال حساب مدیر یا مدیر کل نرم‌افزار با کد اختصاصی مدیر (با تفکیک امنیتی دسترسی مدیر فضای کاری از مدیر کل سامانه در قوانین Firestore و Supabase)',
+      'تبدیل ۸ کارت شاخص صفحهٔ برنامه‌ریزی در نمای موبایل به چیدمان تک‌خطی بدون شکستگی یا برش متن همراه با انتقال آیکون راهنما (?) به گوشهٔ بالا-چپ با رنگ خاکستری ملایم (بدون تغییر در نمای تبلت و دسکتاپ)',
+    ],
+  },
   {
     version: '1.52.0',
     tag: 'v1.52.0',

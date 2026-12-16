@@ -1411,7 +1411,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         <div className="space-y-1">
                           <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
                             کد دعوت فعال ({WORKSPACE_ROLE_LABELS[primaryActiveInvite.suggestedRole]}
-                            {primaryActiveInvite.suggestedRole !== 'student' && primaryActiveInvite.canEditPlans
+                            {primaryActiveInvite.suggestedRole !== 'student' &&
+                            primaryActiveInvite.suggestedRole !== 'manager' &&
+                            primaryActiveInvite.canEditPlans
                               ? ' — با مجوز ویرایش'
                               : ''}
                             )
@@ -1496,13 +1498,15 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           onChange={(val) => {
                             const nextRole = val as WorkspaceMemberRole;
                             setInviteRole(nextRole);
-                            setInviteCanEdit(nextRole === 'student');
+                            setInviteCanEdit(nextRole === 'student' || nextRole === 'manager');
                           }}
                           className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold min-w-[195px]"
                         >
                           <option value="parent">والدین (مشاهده گزارش‌ها)</option>
 
                           <option value="counselor">مشاور</option>
+
+                          <option value="manager">مدیر</option>
                         </AppSelect>
 
                         <button
@@ -1571,7 +1575,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         </div>
 
                         <div className="flex flex-col justify-center gap-1.5">
-                          {inviteRole !== 'student' && (
+                          {inviteRole !== 'student' && inviteRole !== 'manager' && (
                             <label className="inline-flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
                               <input
                                 type="checkbox"

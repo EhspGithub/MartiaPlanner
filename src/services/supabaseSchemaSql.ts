@@ -678,8 +678,8 @@ BEGIN
   IF v_inv.revoked_at IS NULL AND v_inv.max_uses > 0 AND v_inv.used_count >= v_inv.max_uses THEN
     RETURN jsonb_build_object('ok',FALSE,'error_code','MAX_USES_REACHED','message','این دعوت قبلاً استفاده شده و ظرفیت آن تمام شده است.');
   END IF;
-  IF v_inv.suggested_role NOT IN ('parent','counselor') THEN
-    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد یا مشاور بگیر.');
+  IF v_inv.suggested_role NOT IN ('parent','counselor','manager') THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد، مشاور یا مدیر بگیر.');
   END IF;
   IF v_inv.is_active = FALSE OR v_inv.revoked_at IS NOT NULL THEN
     INSERT INTO public.martia_invite_attempts (uid, attempted_code_prefix, succeeded)
@@ -831,7 +831,7 @@ BEGIN
   END IF;
 
   v_role := CASE
-    WHEN p_suggested_role IN ('parent','student','counselor') THEN p_suggested_role
+    WHEN p_suggested_role IN ('parent','student','counselor','manager') THEN p_suggested_role
     ELSE 'parent'
   END;
 
@@ -854,7 +854,7 @@ BEGIN
   )
   VALUES (
     v_code, p_workspace_id, v_role,
-    (v_role = 'student' OR COALESCE(p_can_edit_plans, FALSE)),
+    (v_role IN ('student','manager') OR COALESCE(p_can_edit_plans, FALSE)),
     v_uid, TRUE, v_expires_at, v_max_uses, 0
   );
 
@@ -1911,8 +1911,8 @@ BEGIN
   IF v_inv.revoked_at IS NULL AND v_inv.max_uses > 0 AND v_inv.used_count >= v_inv.max_uses THEN
     RETURN jsonb_build_object('ok',FALSE,'error_code','MAX_USES_REACHED','message','این دعوت قبلاً استفاده شده و ظرفیت آن تمام شده است.');
   END IF;
-  IF v_inv.suggested_role NOT IN ('parent','counselor') THEN
-    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد یا مشاور بگیر.');
+  IF v_inv.suggested_role NOT IN ('parent','counselor','manager') THEN
+    RETURN jsonb_build_object('ok',FALSE,'error_code','INVALID_ROLE','message','از مالک دعوت والد، مشاور یا مدیر بگیر.');
   END IF;
   IF v_inv.is_active = FALSE OR v_inv.revoked_at IS NOT NULL THEN
     INSERT INTO public.martia_invite_attempts (uid, attempted_code_prefix, succeeded)
@@ -2064,7 +2064,7 @@ BEGIN
   END IF;
 
   v_role := CASE
-    WHEN p_suggested_role IN ('parent','student','counselor') THEN p_suggested_role
+    WHEN p_suggested_role IN ('parent','student','counselor','manager') THEN p_suggested_role
     ELSE 'parent'
   END;
 
@@ -2087,7 +2087,7 @@ BEGIN
   )
   VALUES (
     v_code, p_workspace_id, v_role,
-    (v_role = 'student' OR COALESCE(p_can_edit_plans, FALSE)),
+    (v_role IN ('student','manager') OR COALESCE(p_can_edit_plans, FALSE)),
     v_uid, TRUE, v_expires_at, v_max_uses, 0
   );
 
