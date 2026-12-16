@@ -1,0 +1,1 @@
+{"functions":[{"source":"cloud/parent-push","codebase":"parent-push","ignore":["node_modules",".env*","*.log","*.sql"]}]}

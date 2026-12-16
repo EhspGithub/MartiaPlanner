@@ -240,9 +240,24 @@ pub fn run() {
             update::launch_update,
             update::update_progress,
             update::update_platform,
+            performance_alert,
             get_martia_device_id,
             verify_martia_license_signature
         ])
         .run(tauri::generate_context!())
         .expect("error while running MartiaPlanner tauri application");
+}
+
+#[tauri::command]
+async fn performance_alert(app: tauri::AppHandle, action: String) -> Result<String, String> {
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+        app.state::<tauri_plugin_martia_install::Installer<tauri::Wry>>().alert(action).await
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, action);
+        Err("android only".into())
+    }
 }

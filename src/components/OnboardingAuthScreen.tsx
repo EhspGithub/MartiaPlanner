@@ -103,8 +103,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     existingAccount?.fullName ||
       (existingProfile.fullName !== 'دانش‌آموز مارتیا' ? existingProfile.fullName : '')
   );
-  const [fullName,setFullName] = useState(()=>userType==='student'?initialName.trim().split(/\s+/)[0]:initialName);
-  const [family,setFamily] = useState(()=>initialName.trim().split(/\s+/).slice(1).join(' '));
+  const [fullName,setFullName] = useState(initialName);
 
   const [fatherName, setFatherName] = useState<string>(
     existingAccount?.fatherName || existingProfile.fatherName || ''
@@ -129,8 +128,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     setError(null);
     setUserType(existingAccount?.userType || 'student');
     const previous=existingAccount?.fullName || '';
-    setFullName(existingAccount?.userType==='student'?previous.split(/\s+/)[0]:previous);
-    setFamily(previous.split(/\s+/).slice(1).join(' '));
+    setFullName(previous);
     setFatherName(existingAccount?.fatherName || existingProfile.fatherName || '');
     setUsername(existingAccount?.username || '');
     setGradeLevel(existingAccount?.gradeLevel || existingProfile.gradeLevel || 'هشتم');
@@ -145,7 +143,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const openCreateNewAccountForm = () => {
     setError(null);
     setUserType('student');
-    setFullName(''); setFamily('');
+    setFullName('');
     setFatherName('');
     setUsername('');
     setGradeLevel('هشتم');
@@ -195,7 +193,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const handleProceedToStep2 = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!fullName.trim() || (userType==='student' && !family.trim() && modeView!=='edit')) {
+    if (!fullName.trim()) {
       setError('لطفاً نام و نام خانوادگی خود را وارد کنید.');
       return;
     }
@@ -240,7 +238,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.51.0',
+          version: currentBackup?.version || '1.52.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -255,8 +253,12 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
         });
       }
 
+      if(modeView==='new_account' && isReturningSignOut){
+        await firebaseCloudSync.signOutCloudAuth();
+        firebaseCloudSync.leaveCurrentWorkspace();
+      }
       const account = registerNewLocalAccount({
-        fullName: (userType==='student' ? [fullName.trim(),family.trim()].filter(Boolean).join(' ') : fullName.trim()),
+        fullName: fullName.trim(),
         fatherName: userType === 'student' ? fatherName.trim() : '',
         username: usernameCheck.cleaned,
         userType,
@@ -482,13 +484,13 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
 
               {/* Essential Fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className={userType==='student'?'sm:col-span-2 grid grid-cols-2 sm:grid-cols-3 gap-2':'sm:col-span-2'}>
+                <div className={userType==='student'?'sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2':'sm:col-span-2'}>
                 <div className="space-y-1.5">
                   <label
                     htmlFor="onb-fullname"
                     className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
                   >
-                    {userType==='student'?'نام':'نام و نام خانوادگی'} *
+                    نام و نام خانوادگی *
                   </label>
                   <input
                     id="onb-fullname"
@@ -497,14 +499,10 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     maxLength={80}
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder={userType==='student'?'مثلاً مارتیا':'مارتیا حسینی'}
+                    placeholder="مثلاً مارتیا حسینی"
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                   />
                 </div>
-                {userType==='student' && <label className="space-y-1.5 block text-xs font-extrabold">نام خانوادگی *
-                  <input id="onb-family" required maxLength={60} value={family} onChange={e=>setFamily(e.target.value)}
-                    className="block w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-sm min-h-[44px]" />
-                </label>}
                 {userType === 'student' && (
                   <div className="space-y-1.5">
                     <label

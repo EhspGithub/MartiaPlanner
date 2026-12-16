@@ -78,6 +78,11 @@ const SYNC_STATE_META: Record<
     badgeClass: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
     icon: HardDrive,
   },
+  service_ready: {
+    label: 'سرویس متصل است · فضای کاری انتخاب نشده',
+    badgeClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    icon: CheckCircle2,
+  },
   synced: {
     label: 'متصل · همگام‌سازی انجام شد',
     badgeClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
@@ -262,6 +267,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
     }
   };
 
+  const [,refreshNotices]=useState(0);
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newWsName.trim()) {
@@ -666,7 +672,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
             </AppSelect>
           </div>
           <div className="space-y-1 text-xs leading-6" role="status">
-            <b>{status.isConnected && status.isNetworkOnline?'متصل':'قطع شده'} · همگام‌سازی {status.pendingSyncConflict?'نیازمند بررسی تعارض':status.hasPendingOfflineChanges?'در انتظار':status.isSyncing?'در حال انجام':status.autoSyncEnabled && status.isConnected?'فعال':'متوقف'}</b>
+            <b>{status.syncState==='service_ready'?'سرویس متصل':status.isConnected && status.isNetworkOnline?'متصل':status.isSyncing?'در حال اتصال':'قطع شده'} · همگام‌سازی {status.pendingSyncConflict?'نیازمند بررسی تعارض':status.errorMessage?'خطا':status.isSyncing?'در حال انجام':status.hasPendingOfflineChanges?'در انتظار':status.isConnected && status.lastSyncedAt?'انجام شد':status.cloudUser && !status.workspaceId?'بدون فضای کاری':'متوقف'}</b>
             <p>{localAccount?.userType === 'parent' || localAccount?.userType === 'counselor'
               ? 'کد دعوت جدید، سرویس درست را انتخاب می‌کند. برای کد قدیمی، سرویس دانش‌آموز را انتخاب کن.'
               : 'هر دو دستگاه باید به یک پروژهٔ ابری وصل باشند.'}</p>
@@ -1704,6 +1710,19 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {status.memberRole==='student' && !status.isSuperAdminInspecting && m.status==='active' &&
+                            (m.role==='parent'||m.role==='counselor') && (
+                            <label className="inline-flex items-center gap-1.5 font-bold cursor-pointer">
+                              <input type="checkbox" className="accent-indigo-600"
+                                checked={firebaseCloudSync.notifiesMember(m.uid)}
+                                onChange={e=>{
+                                  if(!firebaseCloudSync.setNotifyMember(m.uid,e.target.checked))
+                                    showToast('error','ذخیره تنظیم اعلان ممکن نشد.');
+                                  refreshNotices(n=>n+1);
+                                }}/>
+                              اعلان ثبت عملکرد برای این عضو
+                            </label>
+                          )}
                           <AppSelect
                             disabled={m.isOwner || busyAction !== null}
                             value={m.role}

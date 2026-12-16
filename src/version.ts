@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.51.0';
+export const APP_VERSION = '1.52.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,16 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.52.0',
+    tag: 'v1.52.0',
+    title: 'اعلان اختیاری و بازیابی اتصال فضای کاری',
+    changes: [
+      'اعلان ثبت عملکرد برای هر والد یا مشاور به انتخاب دانش‌آموز و با پیش‌فرض خاموش',
+      'رفع نمایش صف کاذب هنگام بارگذاری، حفظ فضای کاری پس از ورود دوباره و بازیابی ساخت پس از قطع ارتباط',
+      'آماده‌سازی اعلان اندروید در حالت بسته که به پیکربندی و استقرار جداگانهٔ سرویس ارسال نیاز دارد',
+    ],
+  },
   {
     version: '1.51.0',
     tag: 'v1.51.0',

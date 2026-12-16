@@ -258,6 +258,8 @@ jobs:
           GRADLE
 
       - name: Initialize & Build Tauri Android APK
+        env:
+          MARTIA_FIREBASE_ANDROID_APP_ID: ${{ vars.MARTIA_FIREBASE_ANDROID_APP_ID }}
         run: |
           npm install --legacy-peer-deps -D @tauri-apps/cli@^2.0.0
           npx tauri android init

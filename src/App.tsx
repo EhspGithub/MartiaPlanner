@@ -1,3 +1,4 @@
+import { nativeInvoke } from './services/appUpdate.ts';
 import { clearStudySession } from './components/OnlineStudy';
 import {ReviewReminder} from './components/PlanReview';
 import { UpdateNotice } from './components/UpdateNotice.tsx';
@@ -114,6 +115,11 @@ export default function App() {
   useEffect(() => {
     const notify = (e: Event) => {
       const detail = (e as CustomEvent).detail;
+      const status = firebaseCloudSync.getStatus();
+      if (/Android/i.test(navigator.userAgent) && ['parent','counselor'].includes(status.memberRole) &&
+          status.workspaceId === detail.workspaceId && !loadUserAccount()?.isSignedOut) {
+        void nativeInvoke()?.('performance_alert', {action:'notify:'+detail.workspaceId+':'+detail.eventId}).catch(() => {});
+      }
       setPerformanceNotice(prev => ({ ...detail, count: detail.count +
         (prev && prev.workspaceId === detail.workspaceId ? prev.count : 0) }));
     };
@@ -175,6 +181,38 @@ export default function App() {
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
+  const androidParent = (userAccount?.userType === 'parent' || userAccount?.userType==='counselor') && !userAccount.isSignedOut &&
+    /Android/i.test(navigator.userAgent) && Boolean(nativeInvoke());
+  useEffect(() => {
+    const invoke=nativeInvoke();
+    if(!invoke||!/Android/i.test(navigator.userAgent))return;
+    const unbind=()=>void invoke('performance_alert',{action:'unbind'}).catch(()=>{});
+    if(!androidParent || userAccount?.userType!==cloudStatus.memberRole ||
+       cloudStatus.membershipStatus!=='active' || !cloudStatus.workspaceId || !cloudStatus.cloudUser){
+      if(!androidParent || !cloudStatus.workspaceId || cloudStatus.connectionMode==='offline' ||
+         cloudStatus.membershipStatus==='disabled') unbind();
+      return;
+    }
+    const scope=[cloudStatus.provider,cloudStatus.workspaceId,cloudStatus.cloudUser.uid].join(':');
+    let cancelled=false, busy=false, last=0;
+    const bind=async()=>{
+      if(cancelled||busy||Date.now()-last<3600000)return;
+      busy=true;
+      try {
+        const result=await invoke<string>('performance_alert',{action:'bind:'+scope});
+        if(cancelled||!result||result.indexOf(':')!==64)return;
+        if(await firebaseCloudSync.registerNotifications(result.slice(65),result.slice(0,64)))last=Date.now();
+      }catch { /* The in-app alert remains available on builds without FCM. */ }
+      finally {busy=false;}
+    };
+    void invoke('performance_alert',{action:'enable'}).then(bind).catch(()=>{});
+    window.addEventListener('focus',bind);
+    window.addEventListener('online',bind);
+    const retry=window.setInterval(bind,300000);
+    return ()=>{cancelled=true;window.clearInterval(retry);window.removeEventListener('focus',bind);window.removeEventListener('online',bind);};
+  }, [androidParent,userAccount?.userType,cloudStatus.memberRole,cloudStatus.membershipStatus,
+      cloudStatus.connectionMode,cloudStatus.workspaceId,cloudStatus.provider,cloudStatus.cloudUser?.uid]);
+
   const [licenseState, setLicenseState] = useState<ActiveLicenseState>(() =>
     getLicenseStateSync()
   );
@@ -446,7 +484,8 @@ export default function App() {
     const seq = ++bootstrapRequestSeqRef.current;
     try {
       setError(null);
-      api.invalidateCache(fromCloudSync ? 'all' : 'bootstrap', fromCloudSync);
+      // A view refresh never changes study data. The write methods queue their own sync.
+      api.invalidateCache(fromCloudSync ? 'all' : 'bootstrap', true);
       const data = await api.getBootstrap();
       if (seq !== bootstrapRequestSeqRef.current) return;
       setBootstrapData(data);
@@ -463,7 +502,7 @@ export default function App() {
   }, []);
 
   const handlePlanMutated = useCallback(() => {
-    api.invalidateCache('plans');
+    api.invalidateCache('plans', true);
     setDataMutationTick((prev) => prev + 1);
   }, []);
 
@@ -537,15 +576,15 @@ export default function App() {
 
   const handleSignOutAccount = useCallback(async () => {
     const currentAcct = loadUserAccount();
+    if(/Android/i.test(navigator.userAgent))await nativeInvoke()?.('performance_alert',{action:'unbind'}).catch(()=>{});
     if (cloudStatus.isSuperAdminInspecting) {
       try {
         await firebaseCloudSync.exitSuperAdminInspection();
       } catch {}
     }
     try {
-      await firebaseCloudSync.signOutCloudAuth();
+      await firebaseCloudSync.pauseForLocalLogout();
     } catch {}
-    firebaseCloudSync.leaveCurrentWorkspace();
     api.invalidateCache('all', true);
     setVisitedMenus(new Set(['home']));
     setActiveMenu('home');
@@ -649,7 +688,7 @@ export default function App() {
       <UpdateNotice />
       {performanceNotice && performanceNotice.workspaceId === cloudStatus.workspaceId &&
         cloudStatus.connectionMode === 'cloud' && cloudStatus.membershipStatus === 'active' &&
-        cloudStatus.memberRole === 'parent' && userAccount?.userType === 'parent' && (
+        ['parent','counselor'].includes(cloudStatus.memberRole) && userAccount?.userType === cloudStatus.memberRole && (
           <div role="status" className="fixed inset-x-3 z-[200] flex justify-center pointer-events-none"
             style={{top:'calc(env(safe-area-inset-top, 0px) + 0.75rem)'}}>
             <button type="button" onClick={() => { setPerformanceNotice(null); handleSelectMenu('dashboard'); }}
@@ -715,16 +754,16 @@ export default function App() {
             {/* Functional Smart Study Reminder Toggle */}
             <button
               type="button"
-              onClick={handleToggleHeaderReminder}
-              aria-label={reminderEnabled ? 'غیرفعال کردن یادآور مطالعه' : 'فعال کردن یادآور مطالعه'}
-              title={
+              onClick={androidParent ? () => void nativeInvoke()?.('performance_alert', {action:'settings'}).catch(() => window.alert('تنظیمات اعلان برنامه را در اندروید باز کن.')) : handleToggleHeaderReminder}
+              aria-label={androidParent ? 'تنظیمات اعلان عملکرد' : reminderEnabled ? 'غیرفعال کردن یادآور مطالعه' : 'فعال کردن یادآور مطالعه'}
+              title={androidParent ? 'تنظیمات اعلان عملکرد' :
                 reminderEnabled
                   ? 'یادآور هوشمند مطالعه فعال است (کلیک برای تغییر وضعیت)'
                   : 'یادآور هوشمند مطالعه غیرفعال است (کلیک برای فعال‌سازی)'
               }
               className="mp-header-control relative rounded-xl cursor-pointer h-[34px] w-[34px] md:h-[36px] md:w-[36px] flex items-center justify-center"
             >
-              {reminderEnabled ? (
+              {androidParent ? <Bell className="size-4" /> : reminderEnabled ? (
                 <>
                   <Bell className="w-[16px] h-[16px] md:w-[17px] md:h-[17px]" />
                   <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-300 ring-2 ring-[#EA580C] dark:ring-[#9A3412]" />
@@ -894,7 +933,8 @@ export default function App() {
                           : 'حالت مشترک: دسترسی فقط‌خواندنی (والدین / مشاور بدون مجوز ویرایش)'
                         : !cloudStatus.isNetworkOnline
                         ? 'قطع ارتباط با سرور — تغییرات روی دستگاه ذخیره و پس از اتصال ارسال می‌شوند'
-                        : 'تغییرات در انتظار ارسال به فضای ابری است'}
+                        : cloudStatus.errorMessage || (cloudStatus.isSyncing ? 'در حال همگام‌سازی…' :
+                          !cloudStatus.autoSyncEnabled ? 'ارسال خودکار خاموش است. تغییرات روی دستگاه ذخیره شده‌اند.' : 'تغییرات در انتظار ارسال به فضای ابری است')}
                     </span>
                   </div>
                   {cloudStatus.hasPendingOfflineChanges &&
