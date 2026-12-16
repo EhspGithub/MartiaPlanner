@@ -15,6 +15,8 @@ import type {
   DashboardMetrics,
   Subject,
   SubjectUnit,
+  GradeDeletePreview,
+  GradeDeleteResult,
   ActivityCategory,
   ActivityGroupType,
   StudyActivityType,
@@ -41,7 +43,8 @@ type PermissionGuardKey =
   | 'canEditPerformances'
   | 'canEditSubjects'
   | 'canManageWorkspaceSettings'
-  | 'canBackupRestore';
+  | 'canBackupRestore'
+  | 'canManageSampleData';
 
 function assertPermission(permission: PermissionGuardKey, customError?: string) {
   const perms = firebaseCloudSync.getEffectivePermissions();
@@ -560,6 +563,74 @@ export const api = {
       invalidateApiCache('bootstrap');
       return res;
     });
+  },
+
+  async importGradeSubjects(
+    gradeLevel: string,
+    options?: { replaceUntouchedDefault?: boolean; skipPermissionCheck?: boolean }
+  ): Promise<{
+    gradeLevel: string;
+    addedSubjects: number;
+    skippedSubjects: number;
+    addedUnits: number;
+    totalCurriculumSubjects: number;
+    subjects: Subject[];
+  }> {
+    if (!options?.skipPermissionCheck) {
+      assertPermission('canEditSubjects');
+    }
+    const res = await request(
+      '/api/subjects/import-grade',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          grade_level: gradeLevel,
+          replace_untouched_default: Boolean(options?.replaceUntouchedDefault),
+        }),
+      },
+      () =>
+        localSQLiteFallback.importGradeSubjects(gradeLevel, {
+          replaceUntouchedDefault: options?.replaceUntouchedDefault,
+        })
+    );
+    invalidateApiCache('bootstrap');
+    return res;
+  },
+
+  async getGradeDeletePreview(gradeLevel: string): Promise<GradeDeletePreview> {
+    return request(
+      `/api/subjects/grade-dependencies?grade_level=${encodeURIComponent(gradeLevel)}`,
+      undefined,
+      () => localSQLiteFallback.getGradeDeletePreview(gradeLevel)
+    );
+  },
+
+  async deleteGradeSubjects(
+    gradeLevel: string,
+    options?: { skipUsedSubjects?: boolean }
+  ): Promise<GradeDeleteResult & { subjects: Subject[] }> {
+    assertPermission('canEditSubjects');
+    return deduplicateMutation(
+      `subject:delete-grade:${gradeLevel}:${Boolean(options?.skipUsedSubjects)}`,
+      async () => {
+        const res = await request(
+          '/api/subjects/delete-grade',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              grade_level: gradeLevel,
+              skip_used_subjects: Boolean(options?.skipUsedSubjects),
+            }),
+          },
+          () =>
+            localSQLiteFallback.deleteGradeSubjects(gradeLevel, {
+              skipUsedSubjects: options?.skipUsedSubjects,
+            })
+        );
+        invalidateApiCache('all');
+        return res;
+      }
+    );
   },
 
   async createUnit(subjectId: string, title: string): Promise<SubjectUnit> {
@@ -1165,8 +1236,8 @@ export const api = {
     alreadyLoaded?: boolean;
   }> {
     assertPermission(
-      'canBackupRestore',
-      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+      'canManageSampleData',
+      'افزودن داده‌های نمونه برای نقش فعلی شما مجاز نیست.'
     );
     const res = await request(
       '/api/sample-data/seed',
@@ -1192,8 +1263,8 @@ export const api = {
     removedPlansCount?: number;
   }> {
     assertPermission(
-      'canBackupRestore',
-      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+      'canManageSampleData',
+      'حذف داده‌های نمونه برای نقش فعلی شما مجاز نیست.'
     );
     const res = await request(
       '/api/sample-data',
@@ -1220,8 +1291,8 @@ export const api = {
     replaced?: boolean;
   }> {
     assertPermission(
-      'canBackupRestore',
-      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+      'canManageSampleData',
+      'افزودن داده‌های نمونه برای نقش فعلی شما مجاز نیست.'
     );
     const res = await request(
       '/api/sample-data/seed-week',
@@ -1247,8 +1318,8 @@ export const api = {
     removedWeeklyPlansCount?: number;
   }> {
     assertPermission(
-      'canBackupRestore',
-      'بازیابی پشتیبان مدیریتی و تغییر داده‌های نمونه فقط برای مدیر فضای کاری مجاز است.'
+      'canManageSampleData',
+      'حذف داده‌های نمونه برای نقش فعلی شما مجاز نیست.'
     );
     const res = await request(
       '/api/sample-data/week',

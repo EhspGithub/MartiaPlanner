@@ -1,7 +1,12 @@
 import {decide,type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
 import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
-import { GRADE_8_CURRICULUM } from '../config/grade8Curriculum.ts';
+import {
+  GRADE_8_CURRICULUM,
+  getCurriculumForGrade,
+  normalizeGradeLevel,
+  normalizePersianText,
+} from '../config/iranianCurriculum.ts';
 /**
  * MartiaPlanner — Local SQLite Engine for Standalone Native Apps (Tauri 2 Windows .exe & Android .apk)
  *
@@ -22,6 +27,9 @@ import type {
   PriorityLevel,
   Subject,
   SubjectUnit,
+  GradeDeletePreview,
+  GradeDeleteResult,
+  GradeDeleteSubjectDependency,
   DailyPlanItem,
   PerformanceLog,
   DashboardMetrics,
@@ -339,17 +347,6 @@ function loadDB(): LocalSQLiteDatabaseDump {
 
       if (!parsed.timeBudgets) {
         parsed.timeBudgets = {};
-        const todayIso = getTodayISO();
-        const now = new Date().toISOString();
-        for (let offset = -6; offset <= 0; offset++) {
-          const dIso = addDaysISO(todayIso, offset);
-          parsed.timeBudgets[dIso] = {
-            plan_date: dIso,
-            budget_minutes: 360,
-            input_unit: 'hours',
-            updated_at: now,
-          };
-        }
       }
       cachedDb = parsed;
       return parsed;
@@ -989,6 +986,349 @@ export const localSQLiteFallback = {
     db.tombstones = filtered.slice(-2000);
     saveDB(db);
     return { success: true };
+  },
+
+  importGradeSubjects(
+    gradeLevelInput: string,
+    options?: { replaceUntouchedDefault?: boolean }
+  ): {
+    gradeLevel: string;
+    addedSubjects: number;
+    skippedSubjects: number;
+    addedUnits: number;
+    totalCurriculumSubjects: number;
+    subjects: Subject[];
+  } {
+    const db = loadDB();
+    const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+    const curriculum = getCurriculumForGrade(canonicalGrade);
+    const LEGACY_RANGE_UNIT_RE = /(?:درس|فصل|پودمان|بخش)\s*[۰-۹0-9]+\s+تا\s+[۰-۹0-9]+/;
+
+    if (options?.replaceUntouchedDefault && canonicalGrade !== 'هشتم') {
+      const activeSubjects = db.subjects.filter((s) => s.is_archived === 0);
+      const grade8Ids = new Set(GRADE_8_CURRICULUM.map((s) => s.id));
+      const allAreUntouchedGrade8 =
+        db.plans.length === 0 &&
+        activeSubjects.length > 0 &&
+        activeSubjects.length <= GRADE_8_CURRICULUM.length &&
+        activeSubjects.every(
+          (s) => grade8Ids.has(s.id) && normalizeGradeLevel(s.grade_level) === 'هشتم'
+        );
+
+      if (allAreUntouchedGrade8) {
+        db.subjects = [];
+        db.units = [];
+      }
+    }
+
+    let addedSubjects = 0;
+    let skippedSubjects = 0;
+    let addedUnits = 0;
+    let nextSortOrder = db.subjects.reduce((m, s) => Math.max(m, s.sort_order || 0), 0);
+
+    const removeTombstone = (entityType: string, entityId: string) => {
+      if (!Array.isArray(db.tombstones)) return;
+      db.tombstones = db.tombstones.filter(
+        (t) => !(t.entity_type === entityType && t.entity_id === entityId)
+      );
+    };
+
+    const syncUnitsForSubject = (
+      subjectId: string,
+      officialUnits: string[],
+      mode: 'active' | 'restored'
+    ) => {
+      const subjectUnits = db.units.filter((u) => u.subject_id === subjectId);
+      const activeUnits = subjectUnits.filter((u) => u.is_archived === 0);
+      const officialNormSet = new Set(officialUnits.map((t) => normalizePersianText(t)));
+      const officialHasSubLessons = officialUnits.some((t) => /—\s*درس\s*[۰-۹0-9]+/.test(t));
+      const isObsoleteUnit = (title: string) => {
+        if (officialNormSet.has(normalizePersianText(title))) return false;
+        if (LEGACY_RANGE_UNIT_RE.test(title)) return true;
+        if (!officialHasSubLessons && /^فصل\s*[۰-۹0-9]+.*—\s*درس\s*[۰-۹0-9]+/.test(title)) return true;
+        return false;
+      };
+
+      if (mode === 'active') {
+        const hasObsoleteUnits = activeUnits.some((u) => isObsoleteUnit(u.title));
+        const activeNormSet = new Set(activeUnits.map((u) => normalizePersianText(u.title)));
+        const hasMissingOfficial = officialUnits.some((t) => !activeNormSet.has(normalizePersianText(t)));
+
+        if (activeUnits.length > 0 && !hasObsoleteUnits && !hasMissingOfficial) {
+          return;
+        }
+        if (hasObsoleteUnits) {
+          for (const u of activeUnits) {
+            if (isObsoleteUnit(u.title)) {
+              u.is_archived = 1;
+            }
+          }
+        }
+      }
+
+      const existingIds = new Set(db.units.map((u) => u.id));
+      const byNormActive = new Map<string, SubjectUnit>();
+      const byNormArchived = new Map<string, SubjectUnit>();
+      for (const u of subjectUnits) {
+        const norm = normalizePersianText(u.title);
+        if (u.is_archived === 0) {
+          if (!byNormActive.has(norm)) byNormActive.set(norm, u);
+        } else {
+          if (!byNormArchived.has(norm)) byNormArchived.set(norm, u);
+        }
+      }
+
+      officialUnits.forEach((uTitle, uIdx) => {
+        const norm = normalizePersianText(uTitle);
+        if (byNormActive.has(norm)) return;
+        const archivedMatch = byNormArchived.get(norm);
+        if (archivedMatch) {
+          archivedMatch.is_archived = 0;
+          archivedMatch.sort_order = uIdx + 1;
+          removeTombstone('subject_unit', archivedMatch.id);
+          byNormActive.set(norm, archivedMatch);
+          if (mode === 'active') addedUnits += 1;
+          return;
+        }
+        const preferredId = `${subjectId}-u${uIdx + 1}`;
+        const unitId = existingIds.has(preferredId)
+          ? `${subjectId}-u${uIdx + 1}-${uuid('u').slice(-4)}`
+          : preferredId;
+        db.units.push({
+          id: unitId,
+          subject_id: subjectId,
+          title: uTitle,
+          sort_order: uIdx + 1,
+          is_archived: 0,
+        });
+        existingIds.add(unitId);
+        addedUnits += 1;
+      });
+    };
+
+    for (const sc of curriculum) {
+      const normName = normalizePersianText(sc.name);
+      const existingById = db.subjects.find((s) => s.id === sc.id);
+      const existingActiveByNameGrade = db.subjects.find(
+        (s) =>
+          s.is_archived === 0 &&
+          normalizePersianText(s.name) === normName &&
+          normalizeGradeLevel(s.grade_level) === canonicalGrade
+      );
+
+      if (existingActiveByNameGrade) {
+        skippedSubjects += 1;
+        existingActiveByNameGrade.unit_type_label = sc.unitType;
+        syncUnitsForSubject(existingActiveByNameGrade.id, sc.units, 'active');
+        continue;
+      }
+
+      if (existingById) {
+        if (existingById.is_archived === 0) {
+          skippedSubjects += 1;
+          existingById.unit_type_label = sc.unitType;
+          syncUnitsForSubject(existingById.id, sc.units, 'active');
+          continue;
+        }
+        existingById.is_archived = 0;
+        existingById.grade_level = canonicalGrade;
+        existingById.unit_type_label = sc.unitType;
+        existingById.color_code = sc.color;
+        removeTombstone('subject', sc.id);
+        syncUnitsForSubject(sc.id, sc.units, 'restored');
+        addedSubjects += 1;
+        continue;
+      }
+
+      nextSortOrder += 1;
+      const books = sc.supplementaryBooks || [];
+      db.subjects.push({
+        id: sc.id,
+        name: sc.name,
+        grade_level: canonicalGrade,
+        unit_type_label: sc.unitType,
+        color_code: sc.color,
+        sort_order: nextSortOrder,
+        is_archived: 0,
+        supplementary_books: books,
+        supplementary_books_json: JSON.stringify(books),
+        units: [],
+      });
+      sc.units.forEach((uTitle, uIdx) => {
+        const unitId = `${sc.id}-u${uIdx + 1}`;
+        if (!db.units.some((u) => u.id === unitId)) {
+          db.units.push({
+            id: unitId,
+            subject_id: sc.id,
+            title: uTitle,
+            sort_order: uIdx + 1,
+            is_archived: 0,
+          });
+          addedUnits += 1;
+        }
+      });
+      addedSubjects += 1;
+    }
+
+    saveDB(db);
+    const hydratedSubjects = this.getBootstrap().subjects;
+    return {
+      gradeLevel: canonicalGrade,
+      addedSubjects,
+      skippedSubjects,
+      addedUnits,
+      totalCurriculumSubjects: curriculum.length,
+      subjects: hydratedSubjects,
+    };
+  },
+
+  getGradeDeletePreview(gradeLevelInput: string): GradeDeletePreview {
+    const db = loadDB();
+    const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+    const activeSubjects = db.subjects
+      .filter((s) => s.is_archived === 0 && normalizeGradeLevel(s.grade_level) === canonicalGrade)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+    const perfByPlanId = new Set(db.performances.map((p) => p.plan_id));
+    let totalActiveUnits = 0;
+    const dependentSubjects: GradeDeleteSubjectDependency[] = [];
+    const allDepPlanIds = new Set<string>();
+    const allDepPerfPlanIds = new Set<string>();
+
+    for (const subj of activeSubjects) {
+      const subjUnits = db.units.filter((u) => u.subject_id === subj.id);
+      const unitIdSet = new Set(subjUnits.map((u) => u.id));
+      totalActiveUnits += subjUnits.filter((u) => u.is_archived === 0).length;
+
+      const planIds = new Set<string>();
+      const perfPlanIds = new Set<string>();
+      for (const plan of db.plans) {
+        if (plan.subject_id === subj.id || (plan.unit_id && unitIdSet.has(plan.unit_id))) {
+          planIds.add(plan.id);
+          allDepPlanIds.add(plan.id);
+          if (perfByPlanId.has(plan.id)) {
+            perfPlanIds.add(plan.id);
+            allDepPerfPlanIds.add(plan.id);
+          }
+        }
+      }
+      if (planIds.size > 0) {
+        dependentSubjects.push({
+          subjectId: subj.id,
+          subjectName: subj.name,
+          plansCount: planIds.size,
+          performancesCount: perfPlanIds.size,
+        });
+      }
+    }
+
+    return {
+      gradeLevel: canonicalGrade,
+      subjectsCount: activeSubjects.length,
+      unitsCount: totalActiveUnits,
+      subjectNames: activeSubjects.map((s) => s.name),
+      hasDependencies: allDepPlanIds.size > 0,
+      dependentPlansCount: allDepPlanIds.size,
+      dependentPerformancesCount: allDepPerfPlanIds.size,
+      dependentSubjects,
+    };
+  },
+
+  deleteGradeSubjects(
+    gradeLevelInput: string,
+    options?: { skipUsedSubjects?: boolean }
+  ): GradeDeleteResult & { subjects: Subject[] } {
+    const db = loadDB();
+    const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+    const skipUsed = Boolean(options?.skipUsedSubjects);
+    const now = new Date().toISOString();
+
+    const activeSubjects = db.subjects.filter(
+      (s) => s.is_archived === 0 && normalizeGradeLevel(s.grade_level) === canonicalGrade
+    );
+
+    const tombstones = Array.isArray(db.tombstones) ? [...db.tombstones] : [];
+    const removedSubjectIds = new Set<string>();
+    const removedUnitIds = new Set<string>();
+
+    let deletedSubjects = 0;
+    let deletedUnits = 0;
+    let skippedUsedSubjects = 0;
+    const preservedPlanIds = new Set<string>();
+
+    for (const subj of activeSubjects) {
+      const subjUnits = db.units.filter((u) => u.subject_id === subj.id);
+      const unitById = new Map(subjUnits.map((u) => [u.id, u]));
+      const referencingPlans = db.plans.filter(
+        (p) => p.subject_id === subj.id || (p.unit_id && unitById.has(p.unit_id))
+      );
+
+      if (skipUsed && referencingPlans.length > 0) {
+        skippedUsedSubjects += 1;
+        continue;
+      }
+
+      // Backfill snapshots on referencing plans so past history & reports never lose names
+      for (const plan of referencingPlans) {
+        if (!plan.subject_name_snapshot || !plan.subject_name_snapshot.trim()) {
+          plan.subject_name_snapshot = subj.name;
+        }
+        if (plan.unit_id) {
+          const matchedUnit = unitById.get(plan.unit_id);
+          if (matchedUnit && (!plan.unit_title_snapshot || !plan.unit_title_snapshot.trim())) {
+            plan.unit_title_snapshot = matchedUnit.title;
+          }
+        }
+        preservedPlanIds.add(plan.id);
+      }
+
+      subj.is_archived = 1;
+      removedSubjectIds.add(subj.id);
+      deletedSubjects += 1;
+
+      for (const u of subjUnits) {
+        if (u.is_archived === 0) {
+          u.is_archived = 1;
+          deletedUnits += 1;
+        }
+        removedUnitIds.add(u.id);
+      }
+    }
+
+    const filteredTombstones = tombstones.filter(
+      (t) =>
+        !(t.entity_type === 'subject' && removedSubjectIds.has(t.entity_id)) &&
+        !(t.entity_type === 'subject_unit' && removedUnitIds.has(t.entity_id))
+    );
+    for (const sid of removedSubjectIds) {
+      filteredTombstones.push({
+        entity_type: 'subject',
+        entity_id: sid,
+        deleted_at: now,
+        deleted_by_uid: 'local',
+      });
+    }
+    for (const uid of removedUnitIds) {
+      filteredTombstones.push({
+        entity_type: 'subject_unit',
+        entity_id: uid,
+        deleted_at: now,
+        deleted_by_uid: 'local',
+      });
+    }
+    db.tombstones = filteredTombstones.slice(-2000);
+    saveDB(db);
+
+    const hydratedSubjects = this.getBootstrap().subjects;
+    return {
+      gradeLevel: canonicalGrade,
+      deletedSubjects,
+      deletedUnits,
+      skippedUsedSubjects,
+      preservedHistoryPlansCount: preservedPlanIds.size,
+      remainingGradeSubjects: skippedUsedSubjects,
+      subjects: hydratedSubjects,
+    };
   },
 
   createUnit(subjectId: string, title: string): SubjectUnit {

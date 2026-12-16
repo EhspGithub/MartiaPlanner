@@ -11,6 +11,7 @@ import {
 } from '../utils/jalali';
 import { calculateXpFromPlans, parseLearningQuality0To10 } from '../utils/analyticsEngine';
 import { useBackHandler } from '../utils/backNavigationManager.ts';
+import { AppSelect } from './ui/AppSelect';
 
 const field = 'rounded-xl bg-[var(--mp-surface)] border border-slate-400/40 p-2.5 text-sm min-w-0';
 const key = 'martia_review_time',
@@ -136,6 +137,11 @@ export function DecisionDialog({
         onSubmit={async (e) => {
           e.preventDefault();
           if (busy) return;
+          if (kind !== 'cancel' && !reason) {
+            fail('لطفاً علت را انتخاب کن.');
+            return;
+          }
+          fail('');
           wait(true);
           try {
             await onSave({
@@ -198,17 +204,20 @@ export function DecisionDialog({
         ) : (
           <label className="block">
             علت {kind === 'move' ? 'انتقال' : 'انجام نشدن'}
-            <select
+            <AppSelect
               required
-              className={field + ' w-full'}
+              className={field + ' w-full mt-1'}
               value={reason}
-              onChange={(e) => set(e.target.value)}
+              onChange={(val) => {
+                set(val);
+                if (val) fail('');
+              }}
             >
               <option value="">انتخاب کن</option>
               {[...reasons, ...extras()].map((r) => (
-                <option key={r}>{r}</option>
+                <option key={r} value={r}>{r}</option>
               ))}
-            </select>
+            </AppSelect>
           </label>
         )}
         {error && <p role="alert">{error}</p>}

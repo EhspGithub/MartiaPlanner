@@ -1,6 +1,7 @@
 import React, {useSyncExternalStore} from 'react';
 
 import { providers, listStudyModels, StudyError, testStudyConnection, type Provider } from '../services/studyProviders';
+import { AppSelect } from './ui/AppSelect';
 
 // Deliberately outside persisted settings, exports, and cloud sync.
 const initial = {enabled:false, saved:false, provider:'' as Provider | '', model:'', token:'', models:{} as Record<string,string>};
@@ -97,14 +98,14 @@ export function OnlineSettings() {
     {s.enabled && <>
       <p>فقط از کلید شخصی خودت روی دستگاه مورد اعتماد استفاده کن. درخواست ممکن است هزینه داشته باشد. با خاموش کردن این گزینه یا بارگذاری دوباره، کلید پاک می‌شود.</p>
       <label className="block">سرویس هوش مصنوعی
-        <select className={field} value={s.provider} onChange={e=>update({...initial,enabled:true,provider:e.target.value as Provider | ''})}>
+        <AppSelect className={field + ' mt-1'} value={s.provider} onChange={val=>update({...initial,enabled:true,provider:val as Provider | ''})}>
           <option value="">انتخاب سرویس</option>
           {Object.entries(providers).map(([key,item])=><option value={key} key={key}>{item.label}</option>)}
-        </select>
+        </AppSelect>
       </label>
       {selected && <>
         <label className="block">مدل
-          <select className={field} value={s.model} onChange={e=>update({...s,model:e.target.value})}>
+          <AppSelect className={field + ' mt-1'} value={s.model} onChange={val=>update({...s,model:val})}>
             <option value="">انتخاب مدل</option>
             {Object.keys(s.models).length>0 && <optgroup label="مدل‌های دریافتی از سرویس">
               {Object.entries(s.models).map(([id,label])=><option value={id} key={id}>{label}</option>)}
@@ -112,7 +113,7 @@ export function OnlineSettings() {
             {fallback.length>0 && <optgroup label="مدل‌های پیشنهادی برنامه">
               {fallback.map(([id,label])=><option value={id} key={id}>{label}</option>)}
             </optgroup>}
-          </select>
+          </AppSelect>
         </label>
         <p>{selected.guide}{' '}
           <a href={selected.keys} target="_blank" rel="noopener noreferrer" className="font-bold text-indigo-700 underline dark:text-indigo-300">

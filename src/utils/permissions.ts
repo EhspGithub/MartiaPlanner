@@ -18,7 +18,7 @@
  * - counselor (مشاور): Read-only by default; may edit educational data ONLY when manager explicitly enables `canEditPlans`.
  */
 
-export type WorkspaceMemberRole = 'manager' | 'student' | 'parent' | 'counselor';
+export type WorkspaceMemberRole = 'super_admin' | 'manager' | 'student' | 'parent' | 'counselor';
 export type MembershipStatus = 'active' | 'pending' | 'disabled' | 'rejected' | 'none';
 
 export interface EffectivePermissions {
@@ -42,17 +42,22 @@ export interface EffectivePermissions {
   canManageInvites: boolean;
   /** Management-only: modify activity categories, study activity types, priorities, workspace config */
   canManageWorkspaceSettings: boolean;
-  /** Management-only: restore management JSON backup or seed/delete sample data */
+  /** Management-only: restore management JSON backup */
   canBackupRestore: boolean;
+  /** Opt-in manual sample data seeding/removal (allowed for student, manager, super_admin) */
+  canManageSampleData: boolean;
   /** Owner-only (active cloud workspace): transfer workspace ownership */
   canTransferOwnership: boolean;
   /** Owner-only (active cloud workspace): close/archive or delete workspace */
   canCloseWorkspace: boolean;
   /** Strictly reflects whether educational/study data is read-only for this role */
   isReadOnly: boolean;
+  /** True only for verified Super Admin (مدیر کل نرم‌افزار) */
+  isSuperAdmin: boolean;
 }
 
 export const WORKSPACE_ROLE_LABELS: Record<WorkspaceMemberRole, string> = {
+  super_admin: 'مدیر کل نرم‌افزار',
   manager: 'مدیر فضای کاری',
   student: 'دانش‌آموز',
   parent: 'والدین',
@@ -60,8 +65,9 @@ export const WORKSPACE_ROLE_LABELS: Record<WorkspaceMemberRole, string> = {
 };
 
 export const WORKSPACE_ROLE_DESCRIPTIONS: Record<WorkspaceMemberRole, string> = {
+  super_admin: 'دسترسی کامل و نامحدود به تمام امکانات، تنظیمات، گزارش‌ها و بررسی غیرمخرب فضای کاری دانش‌آموزان بدون تغییر مالکیت یا نقش آن‌ها',
   manager: 'دسترسی کامل به داده‌ها، تنظیمات و ضرایب مدیریتی، مدیریت اعضا و نقش‌ها، دعوت کاربران، پشتیبان‌گیری و انتقال مالکیت',
-  student: 'ایجاد و ویرایش دروس و برنامه‌های روزانه، ثبت عملکرد، همگام‌سازی ابری و شخصی‌سازی ظاهر (در صورت مالکیت، مدیریت اعضا و کد دعوت نیز فعال است)',
+  student: 'ایجاد و ویرایش دروس و برنامه‌های روزانه، ثبت عملکرد، همگام‌سازی ابری و شخصی‌سازی ظاهر (مالک فضای کاری با امکان دعوت والدین و مشاور)',
   parent: 'مشاهده برنامه‌ها، گزارش عملکرد و پیشرفت تحصیلی؛ امکان ویرایش فقط در صورت اعطای مجوز صریح توسط مالک فضای کاری',
   counselor: 'مشاهده برنامه‌ها و گزارش‌ها؛ امکان ویرایش برنامه فقط در صورت فعال‌سازی مجوز توسط مالک فضای کاری',
 };
@@ -81,14 +87,41 @@ export function resolveEffectivePermissions(params: {
   isOwner?: boolean;
   counselorCanEdit?: boolean;
   memberCanEdit?: boolean;
+  isInspectingOtherWorkspace?: boolean;
 }): EffectivePermissions {
   const { connectionMode, role, membershipStatus } = params;
   const hasActiveCloudWorkspace = connectionMode === 'cloud' && membershipStatus === 'active';
   const isDisabledInWorkspace = connectionMode === 'cloud' && membershipStatus === 'disabled';
   const isActiveOwner = hasActiveCloudWorkspace && Boolean(params.isOwner);
   const explicitEditGrant = Boolean(params.memberCanEdit ?? params.counselorCanEdit);
+  const isInspecting = Boolean(params.isInspectingOtherWorkspace);
 
   switch (role) {
+    case 'super_admin':
+      return {
+        role: 'super_admin',
+        connectionMode,
+        membershipStatus,
+        canViewData: true,
+        canEditPlans: !isInspecting,
+        canEditPerformances: !isInspecting,
+        canEditSubjects: !isInspecting,
+        canEditAppearance: true,
+        canUseCloudSync: true,
+        canSyncWithCloud: hasActiveCloudWorkspace && !isInspecting,
+        canManageCoefficients: true,
+        canManageMembers: hasActiveCloudWorkspace && !isInspecting,
+        canManageInvites: hasActiveCloudWorkspace && !isInspecting,
+        canManageWorkspaceSettings: true,
+        canBackupRestore: !isInspecting,
+        canManageSampleData: !isInspecting,
+        // Never alter student workspace ownership during inspection
+        canTransferOwnership: isActiveOwner && !isInspecting,
+        canCloseWorkspace: isActiveOwner && !isInspecting,
+        isReadOnly: isInspecting,
+        isSuperAdmin: true,
+      };
+
     case 'manager':
       return {
         role: 'manager',
@@ -106,9 +139,11 @@ export function resolveEffectivePermissions(params: {
         canManageInvites: hasActiveCloudWorkspace,
         canManageWorkspaceSettings: !isDisabledInWorkspace,
         canBackupRestore: !isDisabledInWorkspace,
+        canManageSampleData: !isDisabledInWorkspace,
         canTransferOwnership: isActiveOwner,
         canCloseWorkspace: isActiveOwner,
         isReadOnly: isDisabledInWorkspace,
+        isSuperAdmin: false,
       };
 
     case 'student':
@@ -124,15 +159,18 @@ export function resolveEffectivePermissions(params: {
         canUseCloudSync: true,
         canSyncWithCloud: hasActiveCloudWorkspace,
         // Student role never alters management coefficients/admin settings/backups,
-        // while Owner+Student retains workspace ownership controls (members, invites, close).
+        // while Owner+Student retains workspace ownership controls (members, invites, close)
+        // and may optionally load/clear sample data manually in Settings.
         canManageCoefficients: false,
         canManageMembers: isActiveOwner,
         canManageInvites: isActiveOwner,
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
+        canManageSampleData: !isDisabledInWorkspace,
         canTransferOwnership: isActiveOwner,
         canCloseWorkspace: isActiveOwner,
         isReadOnly: isDisabledInWorkspace,
+        isSuperAdmin: false,
       };
 
     case 'counselor': {
@@ -153,9 +191,11 @@ export function resolveEffectivePermissions(params: {
         canManageInvites: false,
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
+        canManageSampleData: false,
         canTransferOwnership: false,
         canCloseWorkspace: false,
         isReadOnly: !allowEdit,
+        isSuperAdmin: false,
       };
     }
 
@@ -179,9 +219,11 @@ export function resolveEffectivePermissions(params: {
         canManageInvites: false,
         canManageWorkspaceSettings: false,
         canBackupRestore: false,
+        canManageSampleData: false,
         canTransferOwnership: false,
         canCloseWorkspace: false,
         isReadOnly: !allowEdit,
+        isSuperAdmin: false,
       };
     }
   }

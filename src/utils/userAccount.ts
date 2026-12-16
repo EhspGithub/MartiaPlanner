@@ -10,7 +10,7 @@
  * Firebase Auth (Google Sign-In) or Supabase Auth (JWT).
  */
 
-import { safeGetItem, safeSetItem } from './safeStorage.ts';
+import { safeGetItem, safeRemoveItem, safeSetItem } from './safeStorage.ts';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -19,11 +19,13 @@ import {
 import type { WorkspaceMemberRole } from './permissions.ts';
 
 export const USER_ACCOUNT_STORAGE_KEY = 'martia_user_account_v1';
+export const PREV_USER_ACCOUNT_BACKUP_KEY = 'martia_prev_user_account_v1';
 export const USER_ACCOUNT_EVENT_NAME = 'martia:user-account-updated';
 
 export interface LocalUserAccount {
   accountId: string;
   fullName: string;
+  fatherName: string;
   username: string;
   userType: WorkspaceMemberRole;
   gradeLevel: string;
@@ -87,6 +89,7 @@ export function loadUserAccount(): LocalUserAccount | null {
     if (!parsed || typeof parsed !== 'object' || !parsed.accountId) return null;
     if (parsed.userType === 'manager' && !localManagerEnabled()) return null;
     const validRole: WorkspaceMemberRole =
+      parsed.userType === 'super_admin' ||
       parsed.userType === 'manager' ||
       parsed.userType === 'student' ||
       parsed.userType === 'parent' ||
@@ -96,6 +99,7 @@ export function loadUserAccount(): LocalUserAccount | null {
     return {
       accountId: String(parsed.accountId),
       fullName: typeof parsed.fullName === 'string' && parsed.fullName.trim() ? parsed.fullName.trim() : 'کاربر مارتیا',
+      fatherName: typeof parsed.fatherName === 'string' ? parsed.fatherName.trim() : '',
       username: typeof parsed.username === 'string' && parsed.username.trim() ? normalizeUsername(parsed.username) : 'martia_user',
       userType: validRole,
       gradeLevel:
@@ -121,6 +125,7 @@ export function saveUserAccount(account: LocalUserAccount): LocalUserAccount {
   const sanitized: LocalUserAccount = {
     ...account,
     fullName: account.fullName.trim() || 'کاربر مارتیا',
+    fatherName: typeof account.fatherName === 'string' ? account.fatherName.trim() : '',
     username: normalizeUsername(account.username) || 'martia_user',
     schoolName: account.schoolName.trim(),
     updatedAt: new Date().toISOString(),
@@ -128,11 +133,12 @@ export function saveUserAccount(account: LocalUserAccount): LocalUserAccount {
 
   safeSetItem(USER_ACCOUNT_STORAGE_KEY, JSON.stringify(sanitized));
 
-  // Keep StudentProfile fullName/gradeLevel/schoolName in sync without destroying avatar or notes
+  // Keep StudentProfile fullName/fatherName/gradeLevel/schoolName in sync without destroying avatar or notes
   const existingProfile = loadStudentProfile();
   saveStudentProfile({
     ...existingProfile,
     fullName: sanitized.fullName,
+    fatherName: sanitized.fatherName,
     gradeLevel: sanitized.gradeLevel || existingProfile.gradeLevel,
     schoolName: sanitized.schoolName,
   });
@@ -143,6 +149,7 @@ export function saveUserAccount(account: LocalUserAccount): LocalUserAccount {
 
 export function registerNewLocalAccount(input: {
   fullName: string;
+  fatherName?: string;
   username: string;
   userType: WorkspaceMemberRole;
   gradeLevel?: string;
@@ -151,13 +158,16 @@ export function registerNewLocalAccount(input: {
   forceNewAccount?: boolean;
 }): LocalUserAccount {
   const existing = input.forceNewAccount ? null : loadUserAccount();
+  // Role immutability: when editing an existing non-new account, never allow changing userType.
+  const resolvedRole: WorkspaceMemberRole = existing ? existing.userType : input.userType;
   const now = new Date().toISOString();
   const next: LocalUserAccount = {
     accountId: existing?.accountId || generateAccountId(),
     fullName: input.fullName.trim(),
+    fatherName: input.fatherName !== undefined ? input.fatherName.trim() : existing?.fatherName || '',
     username: normalizeUsername(input.username),
-    userType: input.userType,
-    gradeLevel: input.gradeLevel?.trim() || existing?.gradeLevel || (input.userType === 'student' ? 'هشتم' : ''),
+    userType: resolvedRole,
+    gradeLevel: input.gradeLevel?.trim() || existing?.gradeLevel || (resolvedRole === 'student' ? 'هشتم' : ''),
     schoolName: input.schoolName !== undefined ? input.schoolName.trim() : existing?.schoolName || '',
     preferredMode: input.preferredMode,
     onboardingCompleted: true,
@@ -168,8 +178,13 @@ export function registerNewLocalAccount(input: {
   return saveUserAccount(next);
 }
 
+/**
+ * Updates editable identity fields of the current account.
+ * Security / product invariant: userType is IMMUTABLE once an account exists.
+ */
 export function updateAccountIdentity(patch: {
   fullName?: string;
+  fatherName?: string;
   username?: string;
   userType?: WorkspaceMemberRole;
   gradeLevel?: string;
@@ -182,6 +197,7 @@ export function updateAccountIdentity(patch: {
   const base: LocalUserAccount = current || {
     accountId: generateAccountId(),
     fullName: profile.fullName,
+    fatherName: profile.fatherName || '',
     username: 'martia_student',
     userType: 'student',
     gradeLevel: profile.gradeLevel,
@@ -193,15 +209,79 @@ export function updateAccountIdentity(patch: {
     updatedAt: now,
   };
 
+  // Enforce strict role immutability for existing accounts (ignore patch.userType)
+  const lockedRole: WorkspaceMemberRole = current
+    ? current.userType
+    : patch.userType && patch.userType !== 'super_admin'
+      ? patch.userType
+      : base.userType;
+
   return saveUserAccount({
     ...base,
     fullName: patch.fullName !== undefined ? patch.fullName : base.fullName,
+    fatherName: patch.fatherName !== undefined ? patch.fatherName : base.fatherName,
     username: patch.username !== undefined ? normalizeUsername(patch.username) : base.username,
-    userType: patch.userType !== undefined ? patch.userType : base.userType,
+    userType: lockedRole,
     gradeLevel: patch.gradeLevel !== undefined ? patch.gradeLevel : base.gradeLevel,
     schoolName: patch.schoolName !== undefined ? patch.schoolName : base.schoolName,
     updatedAt: now,
   });
+}
+
+/**
+ * Enters Super Admin mode ONLY after server passcode or verified Firebase developer auth succeeded.
+ * Preserves any existing regular user account in backup so exiting Super Admin restores it safely.
+ */
+export function enterVerifiedSuperAdminAccount(displayName?: string): LocalUserAccount {
+  const existing = loadUserAccount();
+  if (existing && existing.userType !== 'super_admin') {
+    safeSetItem(PREV_USER_ACCOUNT_BACKUP_KEY, JSON.stringify(existing));
+  }
+  const now = new Date().toISOString();
+  const superAdminAccount: LocalUserAccount = {
+    accountId: existing?.userType === 'super_admin' ? existing.accountId : 'super-admin-root',
+    fullName: displayName?.trim() || 'مدیر کل نرم‌افزار',
+    fatherName: '',
+    username: 'super_admin',
+    userType: 'super_admin',
+    gradeLevel: existing?.gradeLevel || 'هشتم',
+    schoolName: '',
+    preferredMode: existing?.preferredMode || 'offline',
+    onboardingCompleted: true,
+    isSignedOut: false,
+    registeredAt: existing?.userType === 'super_admin' ? existing.registeredAt : now,
+    updatedAt: now,
+  };
+  return saveUserAccount(superAdminAccount);
+}
+
+/**
+ * Exits Super Admin mode cleanly and restores any previously active regular user account
+ * (or marks signed out so onboarding opens cleanly).
+ */
+export function exitSuperAdminAccount(): LocalUserAccount | null {
+  const prevRaw = safeGetItem(PREV_USER_ACCOUNT_BACKUP_KEY);
+  safeRemoveItem(PREV_USER_ACCOUNT_BACKUP_KEY);
+  if (prevRaw) {
+    try {
+      const parsed = JSON.parse(prevRaw) as LocalUserAccount;
+      if (parsed && parsed.accountId && parsed.userType !== 'super_admin') {
+        const restored: LocalUserAccount = {
+          ...parsed,
+          isSignedOut: false,
+          updatedAt: new Date().toISOString(),
+        };
+        safeSetItem(USER_ACCOUNT_STORAGE_KEY, JSON.stringify(restored));
+        dispatchAccountUpdated(restored);
+        return restored;
+      }
+    } catch {
+      // ignore corrupted backup
+    }
+  }
+  safeRemoveItem(USER_ACCOUNT_STORAGE_KEY);
+  dispatchAccountUpdated(null);
+  return null;
 }
 
 export function signOutLocalAccount(): LocalUserAccount | null {

@@ -17,6 +17,7 @@ import {
   XCircle,
   TestTube2,
 } from 'lucide-react';
+import { AppSelect } from './ui/AppSelect';
 import {
   SMS_PROVIDERS,
   PERSIAN_WEEKDAYS_SCHEDULE,
@@ -276,12 +277,12 @@ export const SmsSettingsPanel: React.FC = () => {
             <label className="block text-xs font-extrabold text-[var(--mp-ink-primary)] mb-1.5">
               سرویس ارائه‌دهنده پیامک
             </label>
-            <select
+            <AppSelect
               value={settings.provider}
-              onChange={(e) =>
+              onChange={(val) =>
                 setSettings((prev) => ({
                   ...prev,
-                  provider: e.target.value as SmsReportSettings['provider'],
+                  provider: val as SmsReportSettings['provider'],
                 }))
               }
               className="mp-input w-full rounded-xl px-3.5 py-2.5 text-xs font-bold"
@@ -291,7 +292,7 @@ export const SmsSettingsPanel: React.FC = () => {
                   {p.name}
                 </option>
               ))}
-            </select>
+            </AppSelect>
             <p className="text-[11px] text-[var(--mp-ink-muted)] mt-1.5 leading-relaxed">
               {providerDef.docsHint}
             </p>

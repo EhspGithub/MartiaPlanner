@@ -15,8 +15,17 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
-import { getTodayISO, addDaysISO } from '../utils/jalali.ts';
-import { GRADE_8_CURRICULUM } from '../config/grade8Curriculum.ts';
+import {
+  GRADE_8_CURRICULUM,
+  getCurriculumForGrade,
+  normalizeGradeLevel,
+  normalizePersianText,
+} from '../config/iranianCurriculum.ts';
+import type {
+  GradeDeletePreview,
+  GradeDeleteResult,
+  GradeDeleteSubjectDependency,
+} from '../types.ts';
 
 const DB_DIR = path.resolve(process.cwd(), 'data');
 if (!fs.existsSync(DB_DIR)) {
@@ -157,6 +166,12 @@ export function initDatabase() {
       deleted_at TEXT NOT NULL,
       deleted_by_uid TEXT NOT NULL DEFAULT 'local',
       PRIMARY KEY (entity_type, entity_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS system_admin_config (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
   `);
 
@@ -436,548 +451,418 @@ function seedInitialDataIfEmpty() {
   }
 }
 
-function ensureSevenDayHistorySeed() {
-  const existing = db
-    .prepare("SELECT id FROM daily_plans WHERE id = 'plan-hist-d2-1'")
-    .get();
-  if (existing) return;
-
-  const todayIso = getTodayISO();
-  const now = new Date().toISOString();
-
-  const insertPlan = db.prepare(`
-    INSERT OR IGNORE INTO daily_plans (
-      id, plan_date, category_id, category_title_snapshot, is_study,
-      subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
-      study_type_id, study_type_title_snapshot, priority_code,
-      initial_predicted_minutes, predicted_minutes, description, status,
-      custom_sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const insertPerf = db.prepare(`
-    INSERT OR IGNORE INTO performance_logs (
-      id, plan_id, actual_minutes, exercises_count, learning_quality,
-      completion_status, notes, logged_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  const pastDaysData = [
-    {
-      id: 'plan-hist-d6-1',
-      offset: -6,
-      subjId: 'subj-math',
-      subjName: 'ریاضی',
-      unitId: 'subj-math-u1',
-      unitTitle: 'فصل اول: عددهای صحیح و گویا',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'A1',
-      pred: 90,
-      actual: 95,
-      exercises: 22,
-      quality: 'excellent',
-      desc: 'حل تمرین‌های مرور فصل اول و تست‌های تکمیلی عددهای گویا',
-    },
-    {
-      id: 'plan-hist-d6-2',
-      offset: -6,
-      subjId: 'subj-farsi',
-      subjName: 'فارسی',
-      unitId: 'subj-farsi-u1',
-      unitTitle: 'درس اول: زیبایی‌های آفرینش',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'B1',
-      pred: 45,
-      actual: 50,
-      exercises: 10,
-      quality: 'good',
-      desc: 'مرور آرایه‌های ادبی و تاریخ ادبیات درس اول',
-    },
-    {
-      id: 'plan-hist-d5-1',
-      offset: -5,
-      subjId: 'subj-science',
-      subjName: 'علوم تجربی',
-      unitId: 'subj-science-u1',
-      unitTitle: 'فصل اول: مخلوط و جداسازی مواد',
-      stId: 'st-exam',
-      stTitle: 'امتحان',
-      priority: 'A1',
-      pred: 75,
-      actual: 70,
-      exercises: 16,
-      quality: 'excellent',
-      desc: 'آمادگی برای پرسش کلاسی انحلال‌پذیری و جداسازی مخلوط‌ها',
-    },
-    {
-      id: 'plan-hist-d5-2',
-      offset: -5,
-      subjId: 'subj-english',
-      subjName: 'زبان انگلیسی',
-      unitId: 'subj-english-u1',
-      unitTitle: 'Lesson 1: My Nationality',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'B2',
-      pred: 45,
-      actual: 45,
-      exercises: 14,
-      quality: 'good',
-      desc: 'تمرین مکالمه و دیکته کلمات کشورها و ملیت‌ها',
-    },
-    {
-      id: 'plan-hist-d4-1',
-      offset: -4,
-      subjId: 'subj-math',
-      subjName: 'ریاضی',
-      unitId: 'subj-math-u2',
-      unitTitle: 'فصل دوم: عددهای اول',
-      stId: 'st-exam',
-      stTitle: 'امتحان',
-      priority: 'A1',
-      pred: 80,
-      actual: 90,
-      exercises: 26,
-      quality: 'excellent',
-      desc: 'حل نمونه سؤالات غربال اراتستن و ب.م.م / ک.م.م',
-    },
-    {
-      id: 'plan-hist-d4-2',
-      offset: -4,
-      subjId: 'subj-arabic',
-      subjName: 'عربی',
-      unitId: 'subj-arabic-u1',
-      unitTitle: 'درس اول: مراجعه و یادآوری',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'B1',
-      pred: 50,
-      actual: 45,
-      exercises: 12,
-      quality: 'good',
-      desc: 'صرف فعل ماضی و مضارع و ترجمه تمارین درس اول',
-    },
-    {
-      id: 'plan-hist-d3-1',
-      offset: -3,
-      subjId: 'subj-science',
-      subjName: 'علوم تجربی',
-      unitId: 'subj-science-u2',
-      unitTitle: 'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'A2',
-      pred: 60,
-      actual: 65,
-      exercises: 15,
-      quality: 'good',
-      desc: 'بررسی مثلث آتش و واکنش‌های شیمیایی گرماده و گرماگیر',
-    },
-    {
-      id: 'plan-hist-d3-2',
-      offset: -3,
-      subjId: 'subj-social',
-      subjName: 'مطالعات اجتماعی',
-      unitId: 'subj-social-u1',
-      unitTitle: 'درس اول: تعاون و همیاری',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'B2',
-      pred: 45,
-      actual: 40,
-      exercises: 9,
-      quality: 'excellent',
-      desc: 'پاسخ به کاربرگه شماره ۱ و خلاصه‌نویسی درس',
-    },
-    {
-      id: 'plan-hist-d2-1',
-      offset: -2,
-      subjId: 'subj-math',
-      subjName: 'ریاضی',
-      unitId: 'subj-math-u3',
-      unitTitle: 'فصل سوم: چندضلعی‌ها و تقارن',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'A1',
-      pred: 90,
-      actual: 105,
-      exercises: 30,
-      quality: 'excellent',
-      desc: 'حل تمرین‌های کتاب و تست‌های تقارن چرخشی و محوری',
-    },
-    {
-      id: 'plan-hist-d2-2',
-      offset: -2,
-      subjId: 'subj-farsi',
-      subjName: 'فارسی',
-      unitId: 'subj-farsi-u2',
-      unitTitle: 'درس دوم: راه خوشبختی',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'A2',
-      pred: 60,
-      actual: 65,
-      exercises: 14,
-      quality: 'good',
-      desc: 'روخوانی و معنی حکایت و املای واژگان مهم درس دوم',
-    },
-  ];
-
-  for (const item of pastDaysData) {
-    const planDate = addDaysISO(todayIso, item.offset);
-    insertPlan.run(
-      item.id,
-      planDate,
-      'cat-study',
-      'درس',
-      1,
-      item.subjId,
-      item.subjName,
-      item.unitId,
-      item.unitTitle,
-      item.stId,
-      item.stTitle,
-      item.priority,
-      item.pred,
-      item.pred,
-      item.desc,
-      'completed',
-      1,
-      now,
-      now
-    );
-
-    insertPerf.run(
-      `perf-${item.id}`,
-      item.id,
-      item.actual,
-      item.exercises,
-      item.quality,
-      'completed',
-      'ثبت‌شده در کارنامه هفتگی دانش‌آموز',
-      now,
-      now
-    );
-  }
+export interface GradeImportResult {
+  gradeLevel: string;
+  addedSubjects: number;
+  skippedSubjects: number;
+  addedUnits: number;
+  totalCurriculumSubjects: number;
 }
 
-function seedSamplePlans() {
-  const todayIso = getTodayISO();
-  const yesterdayIso = addDaysISO(todayIso, -1);
-  const tomorrowIso = addDaysISO(todayIso, 1);
+const LEGACY_RANGE_UNIT_RE = /(?:درس|فصل|پودمان|بخش)\s*[۰-۹0-9]+\s+تا\s+[۰-۹0-9]+/;
+
+export function importGradeCurriculumIntoSqlite(
+  gradeLevelInput: string,
+  options?: { replaceUntouchedDefault?: boolean }
+): GradeImportResult {
+  const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+  const curriculum = getCurriculumForGrade(canonicalGrade);
   const now = new Date().toISOString();
 
-  const insertPlan = db.prepare(`
-    INSERT INTO daily_plans (
-      id, plan_date, category_id, category_title_snapshot, is_study,
-      subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
-      study_type_id, study_type_title_snapshot, priority_code,
-      initial_predicted_minutes, predicted_minutes, description, status,
-      custom_sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+  let addedSubjects = 0;
+  let skippedSubjects = 0;
+  let addedUnits = 0;
 
-  const insertPerf = db.prepare(`
-    INSERT INTO performance_logs (
-      id, plan_id, actual_minutes, exercises_count, learning_quality,
-      completion_status, notes, logged_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+  const tx = db.transaction(() => {
+    if (options?.replaceUntouchedDefault && canonicalGrade !== 'هشتم') {
+      const planCount = (db.prepare('SELECT COUNT(*) as c FROM daily_plans').get() as any)?.c || 0;
+      const activeSubjects = db
+        .prepare('SELECT id, grade_level FROM subjects WHERE is_archived = 0')
+        .all() as Array<{ id: string; grade_level: string }>;
+      const grade8Ids = new Set(GRADE_8_CURRICULUM.map((s) => s.id));
+      const allAreUntouchedGrade8 =
+        planCount === 0 &&
+        activeSubjects.length > 0 &&
+        activeSubjects.length <= GRADE_8_CURRICULUM.length &&
+        activeSubjects.every(
+          (s) => grade8Ids.has(s.id) && normalizeGradeLevel(s.grade_level) === 'هشتم'
+        );
 
-  // --- TODAY'S PLANS (Matching prompt's exact example: فارسی 90->75, ریاضی 60->80, علوم 45->50, استراحت 20->25 + گوشی) ---
-  const todayPlans = [
-    {
-      id: 'plan-today-1',
-      date: todayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-farsi',
-      subjName: 'فارسی',
-      unitId: 'subj-farsi-u2',
-      unitTitle: 'درس دوم: راه خوشبختی',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'A1',
-      pred: 90,
-      desc: 'نگارش خودارزیابی و معنی شعر درس دوم به همراه واژه‌نامه',
-      status: 'completed',
-      order: 1,
-      perf: {
-        actual: 75,
-        exercises: 15,
-        quality: 'excellent',
-        status: 'completed',
-        notes: 'تمام تمرین‌ها و معنی ابیات با دقت کامل انجام شد (۱۵ دقیقه زودتر از پیش‌بینی).',
-      },
-    },
-    {
-      id: 'plan-today-2',
-      date: todayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-math',
-      subjName: 'ریاضی',
-      unitId: 'subj-math-u3',
-      unitTitle: 'فصل سوم: چندضلعی‌ها و تقارن',
-      stId: 'st-exam',
-      stTitle: 'امتحان',
-      priority: 'A2',
-      pred: 60,
-      desc: 'حل تمرین‌های صفحه ۴۵ و نمونه سؤالات امتحانی زاویه‌های داخلی',
-      status: 'completed',
-      order: 2,
-      perf: {
-        actual: 80,
-        exercises: 24,
-        quality: 'good',
-        status: 'completed',
-        notes: 'تست‌های کتاب کمک‌آموزشی حل شد، مبحث زاویه خارجی کمی بیشتر زمان برد.',
-      },
-    },
-    {
-      id: 'plan-today-3',
-      date: todayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-science',
-      subjName: 'علوم تجربی',
-      unitId: 'subj-science-u2',
-      unitTitle: 'فصل دوم: تغییرهای شیمیایی در خدمت زندگی',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'B1',
-      pred: 45,
-      desc: 'مرور جزوه تدریس‌شده امروز در مدرسه و واکنش‌های گرماده',
-      status: 'partial',
-      order: 3,
-      perf: {
-        actual: 50,
-        exercises: 8,
-        quality: 'average',
-        status: 'partial',
-        notes: 'مبحث باتری‌ها خوانده شد اما ۲ صفحه آخر فصل برای مرور فردا باقی ماند.',
-      },
-    },
-    {
-      id: 'plan-today-4',
-      date: todayIso,
-      catId: 'cat-rest',
-      catTitle: 'استراحت',
-      isStudy: 0,
-      subjId: null,
-      subjName: null,
-      unitId: null,
-      unitTitle: null,
-      stId: null,
-      stTitle: null,
-      priority: 'B2',
-      pred: 20,
-      desc: 'عصرانه و استراحت کوتاه بین مطالعه ریاضی و علوم',
-      status: 'completed',
-      order: 4,
-      perf: {
-        actual: 25,
-        exercises: null,
-        quality: null,
-        status: 'completed',
-        notes: 'استراحت و صرف میوه با خانواده.',
-      },
-    },
-    {
-      id: 'plan-today-5',
-      date: todayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-arabic',
-      subjName: 'عربی',
-      unitId: 'subj-arabic-u2',
-      unitTitle: 'درس دوم: فلسفه احکام و شغل‌ها',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'B3',
-      pred: 40,
-      desc: 'ترجمه جملات تمرین سوم و چهارم کتاب درسی',
-      status: 'pending',
-      order: 5,
-      perf: null,
-    },
-    {
-      id: 'plan-today-6',
-      date: todayIso,
-      catId: 'cat-phone',
-      catTitle: 'گوشی',
-      isStudy: 0,
-      subjId: null,
-      subjName: null,
-      unitId: null,
-      unitTitle: null,
-      stId: null,
-      stTitle: null,
-      priority: 'C2',
-      pred: 30,
-      desc: 'بررسی پیام‌های گروه کلاسی و زمان آزاد آخر شب',
-      status: 'pending',
-      order: 6,
-      perf: null,
-    },
-  ];
+      if (allAreUntouchedGrade8) {
+        db.prepare('DELETE FROM subject_units').run();
+        db.prepare('DELETE FROM subjects').run();
+      }
+    }
 
-  // --- YESTERDAY'S PLANS ---
-  const yesterdayPlans = [
-    {
-      id: 'plan-yest-1',
-      date: yesterdayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-english',
-      subjName: 'زبان انگلیسی',
-      unitId: 'subj-english-u2',
-      unitTitle: 'Lesson 2: My Weekdays',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'A1',
-      pred: 50,
-      desc: 'تکمیل کتاب کار (Workbook) درس دوم و حفظ مکالمه',
-      status: 'completed',
-      order: 1,
-      perf: {
-        actual: 45,
-        exercises: 18,
-        quality: 'excellent',
-        status: 'completed',
-        notes: 'مکالمه کامل حفظ شد.',
-      },
-    },
-    {
-      id: 'plan-yest-2',
-      date: yesterdayIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-social',
-      subjName: 'مطالعات اجتماعی',
-      unitId: 'subj-social-u2',
-      unitTitle: 'درس دوم: خانواده و نقش‌های آن',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'B1',
-      pred: 35,
-      desc: 'خلاصه‌نویسی نکات مهم درس دوم',
-      status: 'completed',
-      order: 2,
-      perf: {
-        actual: 40,
-        exercises: 10,
-        quality: 'good',
-        status: 'completed',
-        notes: 'برگه فعالیت کلاسی تکمیل شد.',
-      },
-    },
-  ];
+    const existingSubjects = db
+      .prepare('SELECT id, name, grade_level, is_archived FROM subjects')
+      .all() as Array<{ id: string; name: string; grade_level: string; is_archived: number }>;
 
-  // --- TOMORROW'S PLANS (Pre-planned for tomorrow tab demonstration) ---
-  const tomorrowPlans = [
-    {
-      id: 'plan-tom-1',
-      date: tomorrowIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-math',
-      subjName: 'ریاضی',
-      unitId: 'subj-math-u4',
-      unitTitle: 'فصل چهارم: جبر و معادله',
-      stId: 'st-homework',
-      stTitle: 'تکلیف',
-      priority: 'A1',
-      pred: 75,
-      desc: 'حل تمرین‌های ساده‌سازی عبارت‌های جبری و ۲۰ تست تکمیلی',
-      status: 'pending',
-      order: 1,
-      perf: null,
-    },
-    {
-      id: 'plan-tom-2',
-      date: tomorrowIso,
-      catId: 'cat-study',
-      catTitle: 'درس',
-      isStudy: 1,
-      subjId: 'subj-farsi',
-      subjName: 'فارسی',
-      unitId: 'subj-farsi-u3',
-      unitTitle: 'درس سوم: علم و عمل',
-      stId: 'st-review',
-      stTitle: 'پس‌خوانی',
-      priority: 'A2',
-      pred: 45,
-      desc: 'پیش‌خوانی و علامت‌گذاری واژه‌های مهم درس سوم برای کلاس فردا',
-      status: 'pending',
-      order: 2,
-      perf: null,
-    },
-    {
-      id: 'plan-tom-3',
-      date: tomorrowIso,
-      catId: 'cat-sport',
-      catTitle: 'ورزش و تحرک',
-      isStudy: 0,
-      subjId: null,
-      subjName: null,
-      unitId: null,
-      unitTitle: null,
-      stId: null,
-      stTitle: null,
-      priority: 'B2',
-      pred: 45,
-      desc: 'تمرین نرمش و پیاده‌روی عصرگاهی',
-      status: 'pending',
-      order: 3,
-      perf: null,
-    },
-  ];
+    const maxSortRow = db.prepare('SELECT MAX(sort_order) as m FROM subjects').get() as any;
+    let nextSortOrder = Number(maxSortRow?.m || 0);
 
-  for (const p of [...yesterdayPlans, ...todayPlans, ...tomorrowPlans]) {
-    insertPlan.run(
-      p.id,
-      p.date,
-      p.catId,
-      p.catTitle,
-      p.isStudy,
-      p.subjId,
-      p.subjName,
-      p.unitId,
-      p.unitTitle,
-      p.stId,
-      p.stTitle,
-      p.priority,
-      p.pred,
-      p.pred,
-      p.desc,
-      p.status,
-      p.order,
-      now,
-      now
-    );
+    const insertSubject = db.prepare(`
+      INSERT INTO subjects (id, name, grade_level, unit_type_label, color_code, sort_order, is_archived, supplementary_books_json, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+    `);
+    const restoreSubject = db.prepare(`
+      UPDATE subjects SET is_archived = 0, grade_level = ?, unit_type_label = ?, color_code = ? WHERE id = ?
+    `);
+    const insertUnit = db.prepare(`
+      INSERT OR IGNORE INTO subject_units (id, subject_id, title, sort_order, is_archived)
+      VALUES (?, ?, ?, ?, 0)
+    `);
+    const getAllUnitsForSubject = db.prepare(`
+      SELECT id, title, sort_order, is_archived FROM subject_units WHERE subject_id = ? ORDER BY sort_order ASC
+    `);
+    const restoreSingleUnit = db.prepare(`
+      UPDATE subject_units SET is_archived = 0, sort_order = ? WHERE id = ?
+    `);
+    const archiveSingleUnit = db.prepare(`
+      UPDATE subject_units SET is_archived = 1 WHERE id = ?
+    `);
+    const deleteTombstone = db.prepare(`
+      DELETE FROM sync_tombstones WHERE entity_type = ? AND entity_id = ?
+    `);
 
-    if (p.perf) {
-      insertPerf.run(
-        crypto.randomUUID(),
-        p.id,
-        p.perf.actual,
-        p.perf.exercises,
-        p.perf.quality,
-        p.perf.status,
-        p.perf.notes,
-        now,
+    const syncUnitsForSubject = (
+      subjectId: string,
+      officialUnits: string[],
+      mode: 'active' | 'restored'
+    ) => {
+      const allUnits = getAllUnitsForSubject.all(subjectId) as Array<{
+        id: string;
+        title: string;
+        sort_order: number;
+        is_archived: number;
+      }>;
+      const activeUnits = allUnits.filter((u) => u.is_archived === 0);
+      const officialNormSet = new Set(officialUnits.map((t) => normalizePersianText(t)));
+      const officialHasSubLessons = officialUnits.some((t) => /—\s*درس\s*[۰-۹0-9]+/.test(t));
+      const isObsoleteUnit = (title: string) => {
+        if (officialNormSet.has(normalizePersianText(title))) return false;
+        if (LEGACY_RANGE_UNIT_RE.test(title)) return true;
+        if (!officialHasSubLessons && /^فصل\s*[۰-۹0-9]+.*—\s*درس\s*[۰-۹0-9]+/.test(title)) return true;
+        return false;
+      };
+
+      if (mode === 'active') {
+        const hasObsoleteUnits = activeUnits.some((u) => isObsoleteUnit(u.title));
+        const activeNormSet = new Set(activeUnits.map((u) => normalizePersianText(u.title)));
+        const hasMissingOfficial = officialUnits.some((t) => !activeNormSet.has(normalizePersianText(t)));
+
+        if (activeUnits.length > 0 && !hasObsoleteUnits && !hasMissingOfficial) {
+          return;
+        }
+
+        if (hasObsoleteUnits) {
+          for (const u of activeUnits) {
+            if (isObsoleteUnit(u.title)) {
+              archiveSingleUnit.run(u.id);
+              u.is_archived = 1;
+            }
+          }
+        }
+      }
+
+      const existingIds = new Set(allUnits.map((u) => u.id));
+      const byNormActive = new Map<string, { id: string; title: string; sort_order: number; is_archived: number }>();
+      const byNormArchived = new Map<string, { id: string; title: string; sort_order: number; is_archived: number }>();
+
+      for (const u of allUnits) {
+        const norm = normalizePersianText(u.title);
+        if (u.is_archived === 0) {
+          if (!byNormActive.has(norm)) byNormActive.set(norm, u);
+        } else {
+          if (!byNormArchived.has(norm)) byNormArchived.set(norm, u);
+        }
+      }
+
+      officialUnits.forEach((uTitle, uIdx) => {
+        const norm = normalizePersianText(uTitle);
+        if (byNormActive.has(norm)) {
+          return;
+        }
+        const archivedMatch = byNormArchived.get(norm);
+        if (archivedMatch) {
+          restoreSingleUnit.run(uIdx + 1, archivedMatch.id);
+          deleteTombstone.run('subject_unit', archivedMatch.id);
+          byNormActive.set(norm, archivedMatch);
+          if (mode === 'active') addedUnits += 1;
+          return;
+        }
+        const preferredId = `${subjectId}-u${uIdx + 1}`;
+        const unitId = existingIds.has(preferredId)
+          ? `${subjectId}-u${uIdx + 1}-${crypto.randomUUID().slice(0, 4)}`
+          : preferredId;
+        const info = insertUnit.run(unitId, subjectId, uTitle, uIdx + 1);
+        if (info.changes > 0) {
+          existingIds.add(unitId);
+          addedUnits += 1;
+        }
+      });
+    };
+
+    for (const sc of curriculum) {
+      const normName = normalizePersianText(sc.name);
+      const existingById = existingSubjects.find((s) => s.id === sc.id);
+      const existingActiveByNameGrade = existingSubjects.find(
+        (s) =>
+          s.is_archived === 0 &&
+          normalizePersianText(s.name) === normName &&
+          normalizeGradeLevel(s.grade_level) === canonicalGrade
+      );
+
+      if (existingActiveByNameGrade) {
+        skippedSubjects += 1;
+        db.prepare('UPDATE subjects SET unit_type_label = ? WHERE id = ?').run(
+          sc.unitType,
+          existingActiveByNameGrade.id
+        );
+        syncUnitsForSubject(existingActiveByNameGrade.id, sc.units, 'active');
+        continue;
+      }
+
+      if (existingById) {
+        if (existingById.is_archived === 0) {
+          skippedSubjects += 1;
+          db.prepare('UPDATE subjects SET unit_type_label = ? WHERE id = ?').run(
+            sc.unitType,
+            existingById.id
+          );
+          syncUnitsForSubject(existingById.id, sc.units, 'active');
+          continue;
+        }
+        restoreSubject.run(canonicalGrade, sc.unitType, sc.color, sc.id);
+        deleteTombstone.run('subject', sc.id);
+        syncUnitsForSubject(sc.id, sc.units, 'restored');
+        addedSubjects += 1;
+        existingById.is_archived = 0;
+        continue;
+      }
+
+      nextSortOrder += 1;
+      insertSubject.run(
+        sc.id,
+        sc.name,
+        canonicalGrade,
+        sc.unitType,
+        sc.color,
+        nextSortOrder,
+        JSON.stringify(sc.supplementaryBooks || []),
         now
       );
+      sc.units.forEach((uTitle, uIdx) => {
+        const info = insertUnit.run(`${sc.id}-u${uIdx + 1}`, sc.id, uTitle, uIdx + 1);
+        if (info.changes > 0) addedUnits += 1;
+      });
+      existingSubjects.push({
+        id: sc.id,
+        name: sc.name,
+        grade_level: canonicalGrade,
+        is_archived: 0,
+      });
+      addedSubjects += 1;
     }
-  }
+  });
+
+  tx();
+
+  return {
+    gradeLevel: canonicalGrade,
+    addedSubjects,
+    skippedSubjects,
+    addedUnits,
+    totalCurriculumSubjects: curriculum.length,
+  };
 }
+
+function collectGradeSubjectDependencies(canonicalGrade: string) {
+  const activeSubjects = (
+    db
+      .prepare('SELECT id, name, grade_level FROM subjects WHERE is_archived = 0 ORDER BY sort_order ASC, name ASC')
+      .all() as Array<{ id: string; name: string; grade_level: string }>
+  ).filter((s) => normalizeGradeLevel(s.grade_level) === canonicalGrade);
+
+  const unitsStmt = db.prepare('SELECT id, title, is_archived FROM subject_units WHERE subject_id = ?');
+  const plansBySubjectStmt = db.prepare(`
+    SELECT dp.id, dp.subject_id, dp.unit_id, dp.subject_name_snapshot, dp.unit_title_snapshot,
+           CASE WHEN pl.id IS NOT NULL THEN 1 ELSE 0 END AS has_perf
+    FROM daily_plans dp
+    LEFT JOIN performance_logs pl ON pl.plan_id = dp.id
+    WHERE dp.subject_id = ?
+  `);
+
+  let totalActiveUnits = 0;
+  const dependentSubjects: GradeDeleteSubjectDependency[] = [];
+  const allDependentPlanIds = new Set<string>();
+  const allDependentPerfPlanIds = new Set<string>();
+  const subjectMeta = new Map<
+    string,
+    {
+      subject: { id: string; name: string; grade_level: string };
+      allUnits: Array<{ id: string; title: string; is_archived: number }>;
+      activeUnitsCount: number;
+      planIds: Set<string>;
+      perfPlanIds: Set<string>;
+    }
+  >();
+
+  for (const subj of activeSubjects) {
+    const allUnits = unitsStmt.all(subj.id) as Array<{ id: string; title: string; is_archived: number }>;
+    const activeUnitsCount = allUnits.filter((u) => u.is_archived === 0).length;
+    totalActiveUnits += activeUnitsCount;
+
+    const unitIds = allUnits.map((u) => u.id);
+    const planIds = new Set<string>();
+    const perfPlanIds = new Set<string>();
+
+    const bySubjectRows = plansBySubjectStmt.all(subj.id) as Array<{ id: string; has_perf: number }>;
+    for (const row of bySubjectRows) {
+      planIds.add(row.id);
+      allDependentPlanIds.add(row.id);
+      if (row.has_perf) {
+        perfPlanIds.add(row.id);
+        allDependentPerfPlanIds.add(row.id);
+      }
+    }
+
+    if (unitIds.length > 0) {
+      const placeholders = unitIds.map(() => '?').join(',');
+      const byUnitRows = db
+        .prepare(
+          `SELECT dp.id, CASE WHEN pl.id IS NOT NULL THEN 1 ELSE 0 END AS has_perf
+           FROM daily_plans dp
+           LEFT JOIN performance_logs pl ON pl.plan_id = dp.id
+           WHERE dp.unit_id IN (${placeholders})`
+        )
+        .all(...unitIds) as Array<{ id: string; has_perf: number }>;
+      for (const row of byUnitRows) {
+        planIds.add(row.id);
+        allDependentPlanIds.add(row.id);
+        if (row.has_perf) {
+          perfPlanIds.add(row.id);
+          allDependentPerfPlanIds.add(row.id);
+        }
+      }
+    }
+
+    if (planIds.size > 0) {
+      dependentSubjects.push({
+        subjectId: subj.id,
+        subjectName: subj.name,
+        plansCount: planIds.size,
+        performancesCount: perfPlanIds.size,
+      });
+    }
+
+    subjectMeta.set(subj.id, {
+      subject: subj,
+      allUnits,
+      activeUnitsCount,
+      planIds,
+      perfPlanIds,
+    });
+  }
+
+  return {
+    activeSubjects,
+    totalActiveUnits,
+    dependentSubjects,
+    dependentPlansCount: allDependentPlanIds.size,
+    dependentPerformancesCount: allDependentPerfPlanIds.size,
+    subjectMeta,
+  };
+}
+
+export function getGradeDeletePreviewFromSqlite(gradeLevelInput: string): GradeDeletePreview {
+  const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+  const info = collectGradeSubjectDependencies(canonicalGrade);
+
+  return {
+    gradeLevel: canonicalGrade,
+    subjectsCount: info.activeSubjects.length,
+    unitsCount: info.totalActiveUnits,
+    subjectNames: info.activeSubjects.map((s) => s.name),
+    hasDependencies: info.dependentPlansCount > 0,
+    dependentPlansCount: info.dependentPlansCount,
+    dependentPerformancesCount: info.dependentPerformancesCount,
+    dependentSubjects: info.dependentSubjects,
+  };
+}
+
+export function deleteGradeCurriculumFromSqlite(
+  gradeLevelInput: string,
+  options?: { skipUsedSubjects?: boolean }
+): GradeDeleteResult {
+  const canonicalGrade = normalizeGradeLevel(gradeLevelInput);
+  const skipUsed = Boolean(options?.skipUsedSubjects);
+  const now = new Date().toISOString();
+
+  let deletedSubjects = 0;
+  let deletedUnits = 0;
+  let skippedUsedSubjects = 0;
+  const preservedPlanIds = new Set<string>();
+
+  const tx = db.transaction(() => {
+    const info = collectGradeSubjectDependencies(canonicalGrade);
+    const backfillSubjectSnapshot = db.prepare(`
+      UPDATE daily_plans
+      SET subject_name_snapshot = ?
+      WHERE subject_id = ? AND (subject_name_snapshot IS NULL OR TRIM(subject_name_snapshot) = '')
+    `);
+    const backfillUnitSnapshot = db.prepare(`
+      UPDATE daily_plans
+      SET unit_title_snapshot = ?
+      WHERE unit_id = ? AND (unit_title_snapshot IS NULL OR TRIM(unit_title_snapshot) = '')
+    `);
+    const archiveSubjectStmt = db.prepare('UPDATE subjects SET is_archived = 1 WHERE id = ?');
+    const archiveUnitsStmt = db.prepare(
+      'UPDATE subject_units SET is_archived = 1 WHERE subject_id = ? AND is_archived = 0'
+    );
+    const tombStmt = db.prepare(
+      `INSERT OR REPLACE INTO sync_tombstones (entity_type, entity_id, deleted_at, deleted_by_uid)
+       VALUES (?, ?, ?, 'local')`
+    );
+
+    for (const subj of info.activeSubjects) {
+      const meta = info.subjectMeta.get(subj.id)!;
+      if (skipUsed && meta.planIds.size > 0) {
+        skippedUsedSubjects += 1;
+        continue;
+      }
+
+      // Preserve historical snapshots so past plans & reports never break
+      backfillSubjectSnapshot.run(subj.name, subj.id);
+      for (const u of meta.allUnits) {
+        backfillUnitSnapshot.run(u.title, u.id);
+      }
+      for (const pid of meta.planIds) {
+        preservedPlanIds.add(pid);
+      }
+
+      archiveSubjectStmt.run(subj.id);
+      const unitRes = archiveUnitsStmt.run(subj.id);
+      deletedUnits += Number(unitRes.changes || 0);
+      deletedSubjects += 1;
+
+      tombStmt.run('subject', String(subj.id), now);
+      for (const u of meta.allUnits) {
+        tombStmt.run('subject_unit', String(u.id), now);
+      }
+    }
+  });
+
+  tx();
+
+  return {
+    gradeLevel: canonicalGrade,
+    deletedSubjects,
+    deletedUnits,
+    skippedUsedSubjects,
+    preservedHistoryPlansCount: preservedPlanIds.size,
+    remainingGradeSubjects: skippedUsedSubjects,
+  };
+}
+
+

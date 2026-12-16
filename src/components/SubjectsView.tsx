@@ -21,12 +21,20 @@ import {
   SearchX,
   Settings2,
   Library,
+  AlertTriangle,
+  ShieldCheck,
 } from 'lucide-react';
-import type { Subject, SubjectUnit } from '../types.ts';
+import type { GradeDeletePreview, Subject, SubjectUnit } from '../types.ts';
 import { api } from '../services/api.ts';
+import { AppSelect } from './ui/AppSelect';
 import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import { toPersianDigits } from '../utils/jalali.ts';
 import { GRADE_LEVEL_OPTIONS } from '../utils/studentProfile.ts';
+import {
+  AVAILABLE_CURRICULUM_GRADES,
+  GRADE_CANONICAL_ORDER,
+  normalizeGradeLevel,
+} from '../config/iranianCurriculum.ts';
 import {
   getLicenseStateSync,
   canCreateMoreSubjectsByLicense,
@@ -213,12 +221,219 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   // Profiles imported from older files may omit the primary school suffix.
   const studentGrade = matchingGrade(profileGrade);
+
+  // Distinct grades present in current subjects (sorted canonically)
+  const presentGrades = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of subjects) {
+      if (!s.is_archived) {
+        set.add(normalizeGradeLevel(s.grade_level));
+      }
+    }
+    return Array.from(set).sort((a, b) => {
+      const ia = GRADE_CANONICAL_ORDER.indexOf(a);
+      const ib = GRADE_CANONICAL_ORDER.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b, 'fa');
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  }, [subjects]);
+
+  const [activeGradeFilter, setActiveGradeFilter] = useState<string>(studentGrade);
+
+  // Keep activeGradeFilter aligned when studentGrade changes or when current filter has no subjects
+  useEffect(() => {
+    if (activeGradeFilter === 'all') return;
+    if (presentGrades.length > 0 && !presentGrades.includes(activeGradeFilter)) {
+      if (presentGrades.includes(studentGrade)) {
+        setActiveGradeFilter(studentGrade);
+      } else {
+        setActiveGradeFilter(presentGrades[0]);
+      }
+    }
+  }, [studentGrade, presentGrades, activeGradeFilter]);
+
+  // Multi-grade official textbook importer state
+  const defaultImportGrade = useMemo(() => {
+    if (!presentGrades.includes(studentGrade) && AVAILABLE_CURRICULUM_GRADES.includes(studentGrade)) {
+      return studentGrade;
+    }
+    const nextUnimported = AVAILABLE_CURRICULUM_GRADES.find((g) => !presentGrades.includes(g));
+    return nextUnimported || (studentGrade === 'هشتم' ? 'نهم' : 'هشتم');
+  }, [presentGrades, studentGrade]);
+
+  const [importGradeTarget, setImportGradeTarget] = useState<string>(defaultImportGrade);
+  const [importingGrade, setImportingGrade] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<{
+    type: 'success' | 'info' | 'error';
+    text: string;
+  } | null>(null);
+
+  // Per-grade active book counts & grade-level deletion state
+  const presentGradeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const s of subjects) {
+      if (!s.is_archived) {
+        const g = normalizeGradeLevel(s.grade_level);
+        counts[g] = (counts[g] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [subjects]);
+
+  const [deleteGradeTarget, setDeleteGradeTarget] = useState<string>(() => presentGrades[0] || '');
+  const [loadingDeletePreview, setLoadingDeletePreview] = useState(false);
+  const [gradeDeletePreview, setGradeDeletePreview] = useState<GradeDeletePreview | null>(null);
+  const [deletingGrade, setDeletingGrade] = useState(false);
+
+  useEffect(() => {
+    if (!AVAILABLE_CURRICULUM_GRADES.includes(importGradeTarget)) {
+      setImportGradeTarget(defaultImportGrade);
+    }
+  }, [defaultImportGrade, importGradeTarget]);
+
+  useEffect(() => {
+    if (presentGrades.length === 0) {
+      if (deleteGradeTarget !== '') setDeleteGradeTarget('');
+      return;
+    }
+    if (!presentGrades.includes(deleteGradeTarget)) {
+      const preferred =
+        activeGradeFilter !== 'all' && presentGrades.includes(activeGradeFilter)
+          ? activeGradeFilter
+          : presentGrades[0];
+      setDeleteGradeTarget(preferred);
+    }
+  }, [presentGrades, deleteGradeTarget, activeGradeFilter]);
+
+  const handleImportGradeSubjects = async () => {
+    if (!importGradeTarget || importingGrade) return;
+    setImportingGrade(true);
+    setImportFeedback(null);
+    setSubjectError(null);
+    try {
+      const res = await api.importGradeSubjects(importGradeTarget);
+      await onRefreshBootstrap();
+      setActiveGradeFilter(res.gradeLevel);
+      setSearchQuery('');
+      if (res.addedSubjects > 0) {
+        setImportFeedback({
+          type: 'success',
+          text: `${toPersianDigits(res.addedSubjects)} کتاب درسی${
+            res.addedUnits > 0 ? ` و ${toPersianDigits(res.addedUnits)} فصل/درس` : ''
+          } از پایه «${res.gradeLevel}» با موفقیت وارد شد.${
+            res.skippedSubjects > 0
+              ? ` (${toPersianDigits(res.skippedSubjects)} کتاب قبلاً موجود بود و تکراری اضافه نشد.)`
+              : ''
+          }`,
+        });
+      } else if (res.addedUnits > 0) {
+        setImportFeedback({
+          type: 'success',
+          text: `ساختار فصل‌ها و درس‌های کتاب‌های پایه «${res.gradeLevel}» به‌روزرسانی و تکمیل شد (${toPersianDigits(res.addedUnits)} فصل/درس جدید اضافه شد).`,
+        });
+      } else {
+        setImportFeedback({
+          type: 'info',
+          text: `تمامی کتاب‌های رسمی و فصل‌های پایه «${res.gradeLevel}» قبلاً به‌صورت کامل در فهرست دروس شما موجود هستند.`,
+        });
+      }
+    } catch (err: any) {
+      setImportFeedback({
+        type: 'error',
+        text: err?.message || 'خطا در وارد کردن کتاب‌های درسی پایه انتخاب‌شده.',
+      });
+    } finally {
+      setImportingGrade(false);
+    }
+  };
+
+  const handleRequestDeleteGrade = async () => {
+    if (!deleteGradeTarget || loadingDeletePreview || deletingGrade) return;
+    setLoadingDeletePreview(true);
+    setImportFeedback(null);
+    setSubjectError(null);
+    try {
+      const preview = await api.getGradeDeletePreview(deleteGradeTarget);
+      if (preview.subjectsCount === 0) {
+        setImportFeedback({
+          type: 'info',
+          text: `هیچ کتاب فعالی برای پایه «${preview.gradeLevel}» جهت حذف یافت نشد.`,
+        });
+        return;
+      }
+      setGradeDeletePreview(preview);
+    } catch (err: any) {
+      setImportFeedback({
+        type: 'error',
+        text: err?.message || 'خطا در بررسی وابستگی‌های دروس پایه انتخاب‌شده.',
+      });
+    } finally {
+      setLoadingDeletePreview(false);
+    }
+  };
+
+  const handleConfirmDeleteGrade = async (skipUsedSubjects: boolean) => {
+    if (!gradeDeletePreview || deletingGrade) return;
+    setDeletingGrade(true);
+    setSubjectError(null);
+    try {
+      const res = await api.deleteGradeSubjects(gradeDeletePreview.gradeLevel, {
+        skipUsedSubjects,
+      });
+      setGradeDeletePreview(null);
+      setSearchQuery('');
+      await onRefreshBootstrap();
+
+      if (res.deletedSubjects === 0) {
+        setImportFeedback({
+          type: 'info',
+          text:
+            res.skippedUsedSubjects > 0
+              ? `همه ${toPersianDigits(res.skippedUsedSubjects)} کتاب پایه «${res.gradeLevel}» دارای سابقه برنامه‌ریزی هستند و طبق انتخاب شما حذف نشدند.`
+              : `هیچ درسی از پایه «${res.gradeLevel}» حذف نشد.`,
+        });
+      } else {
+        const parts: string[] = [
+          `${toPersianDigits(res.deletedSubjects)} کتاب درسی${
+            res.deletedUnits > 0 ? ` و ${toPersianDigits(res.deletedUnits)} فصل/درس` : ''
+          } از پایه «${res.gradeLevel}» حذف شد.`,
+        ];
+        if (res.skippedUsedSubjects > 0) {
+          parts.push(
+            `${toPersianDigits(res.skippedUsedSubjects)} کتاب دارای سابقه برنامه‌ریزی حفظ شدند.`
+          );
+        }
+        if (res.preservedHistoryPlansCount > 0) {
+          parts.push(
+            `سوابق و گزارش‌های قبلی (${toPersianDigits(res.preservedHistoryPlansCount)} فعالیت) به‌صورت کامل و بدون آسیب حفظ شدند.`
+          );
+        }
+        setImportFeedback({
+          type: 'success',
+          text: parts.join(' '),
+        });
+      }
+    } catch (err: any) {
+      setImportFeedback({
+        type: 'error',
+        text: err?.message || 'خطا در حذف کتاب‌های درسی پایه انتخاب‌شده.',
+      });
+    } finally {
+      setDeletingGrade(false);
+    }
+  };
+
   // Filtered Subjects Logic (searches name, grade level, and all internal chapters/units)
   const filteredSubjects = useMemo(() => {
     const normQuery = normalizePersianText(searchQuery);
 
     return subjects.filter((subj) => {
-      if (!normQuery) return matchingGrade(subj.grade_level) === studentGrade;
+      if (!normQuery) {
+        if (activeGradeFilter === 'all') return true;
+        return normalizeGradeLevel(subj.grade_level) === normalizeGradeLevel(activeGradeFilter);
+      }
 
       // Match subject name
       if (normalizePersianText(subj.name).includes(normQuery)) {
@@ -248,7 +463,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
       return hasMatchingBook;
     });
-  }, [subjects, searchQuery, studentGrade]);
+  }, [subjects, searchQuery, activeGradeFilter]);
 
   // Auto-sync selected subject when filtering so active details pane immediately updates
   useEffect(() => {
@@ -268,10 +483,19 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
   useEffect(() => {
     if (!isActive) {
       setShowAddSubjectModal(false);
+      setGradeDeletePreview(null);
     }
   }, [isActive]);
 
   useBackHandler(isActive && showAddSubjectModal, 210, () => setShowAddSubjectModal(false), true);
+  useBackHandler(
+    isActive && Boolean(gradeDeletePreview),
+    215,
+    () => {
+      if (!deletingGrade) setGradeDeletePreview(null);
+    },
+    true
+  );
   const [newSubjectName, setNewSubjectName] = useState('');
   const [newSubjectGrade, setNewSubjectGrade] = useState(studentGrade);
   const [newSubjectUnitType, setNewSubjectUnitType] = useState('درس');
@@ -578,7 +802,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Vibrant Header Banner (Zero blur, zero , 3D Notes + Books) */}
+      {/* Clean Header Banner */}
       <div className="mp-hero-violet relative overflow-hidden rounded-[22px] sm:rounded-[24px] text-white px-4 py-4 sm:px-6 sm:py-5">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0 flex-1">
@@ -586,14 +810,11 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
             <div className="space-y-1 min-w-0">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-200">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">قفسه کتاب‌های درسی متوسطه اول (هفتم، هشتم و نهم)</span>
+                <span className="truncate">کتاب‌های درسی</span>
               </div>
               <h1 className="text-[17px] sm:text-xl lg:text-2xl font-black tracking-tight">
                 تعریف درس‌ها و ساختار آموزشی کتاب‌ها
               </h1>
-              <p className="text-[11.5px] sm:text-xs text-white/88 leading-relaxed">
-                هر کتاب درسی و فصل‌ها، درس‌ها یا پودمان‌های آن را مدیریت کن تا در فرم برنامه‌ریزی روزانه با یک کلیک انتخاب شوند.
-              </p>
             </div>
           </div>
 
@@ -610,7 +831,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   }
                   return;
                 }
-                setNewSubjectGrade(studentGrade);
+                setNewSubjectGrade(activeGradeFilter !== 'all' ? activeGradeFilter : studentGrade);
                 setNewSubjectName(searchQuery.trim());
                 setNewSubjectUnitType('درس');
                 setNewSubjectInitialUnits('درس اول\nدرس دوم\nدرس سوم\nدرس چهارم');
@@ -627,6 +848,135 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Multi-Grade Official Textbook Importer */}
+      {canEditSubjects && (
+        <div className="mp-card rounded-[20px] p-4 sm:p-5 border border-[var(--mp-border)] space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+                <Library className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[var(--mp-ink-primary)]">
+                  آیا می‌خواهید کتاب‌های پایه‌های دیگر را نیز اضافه کنید؟
+                </h2>
+                <p className="text-[11.5px] font-medium text-[var(--mp-ink-secondary)] mt-0.5">
+                  پایه تحصیلی مورد نظر را انتخاب کنید تا کتاب‌های رسمی و فصل‌های آن بدون ایجاد مورد تکراری اضافه شوند.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+              <AppSelect
+                aria-label="انتخاب پایه تحصیلی برای وارد کردن دروس"
+                value={importGradeTarget}
+                onChange={(val) => {
+                  setImportGradeTarget(val);
+                  setImportFeedback(null);
+                }}
+                disabled={importingGrade}
+                className="mp-input rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] min-w-[165px]"
+              >
+                {AVAILABLE_CURRICULUM_GRADES.map((g) => (
+                  <option key={g} value={g}>
+                    پایه {g}
+                  </option>
+                ))}
+              </AppSelect>
+
+              <button
+                type="button"
+                disabled={importingGrade || deletingGrade}
+                onClick={handleImportGradeSubjects}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--mp-brand-600)] hover:bg-[var(--mp-brand-500)] disabled:opacity-60 text-white px-4 py-2 text-xs font-black transition-colors cursor-pointer min-h-[40px] whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span>{importingGrade ? 'در حال وارد کردن...' : 'وارد کردن دروس'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Grade-Level Textbook Deletion Row */}
+          <div className="pt-3.5 border-t border-[var(--mp-border)] flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-sm font-black text-[var(--mp-ink-primary)]">
+                  حذف دروس یک پایه تحصیلی
+                </h2>
+                <p className="text-[11.5px] font-medium text-[var(--mp-ink-secondary)] mt-0.5">
+                  پایه مورد نظر را انتخاب کنید تا کتاب‌ها، فصل‌ها و درس‌های همان پایه پس از بررسی وابستگی‌ها حذف شوند (بدون تغییر در سایر پایه‌ها).
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+              <AppSelect
+                aria-label="انتخاب پایه تحصیلی برای حذف دروس"
+                value={deleteGradeTarget}
+                onChange={(val) => {
+                  setDeleteGradeTarget(val);
+                  setImportFeedback(null);
+                }}
+                disabled={presentGrades.length === 0 || loadingDeletePreview || deletingGrade || importingGrade}
+                className="mp-input rounded-xl px-3 py-2 text-xs font-bold min-h-[40px] min-w-[165px]"
+              >
+                {presentGrades.length === 0 ? (
+                  <option value="">هیچ پایه‌ای موجود نیست</option>
+                ) : (
+                  presentGrades.map((g) => (
+                    <option key={g} value={g}>
+                      پایه {g} ({toPersianDigits(presentGradeCounts[g] || 0)} کتاب)
+                    </option>
+                  ))
+                )}
+              </AppSelect>
+
+              <button
+                type="button"
+                disabled={
+                  !deleteGradeTarget ||
+                  presentGrades.length === 0 ||
+                  loadingDeletePreview ||
+                  deletingGrade ||
+                  importingGrade
+                }
+                onClick={handleRequestDeleteGrade}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white px-4 py-2 text-xs font-black transition-colors cursor-pointer min-h-[40px] whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>{loadingDeletePreview ? 'در حال بررسی...' : 'حذف دروس'}</span>
+              </button>
+            </div>
+          </div>
+
+          {importFeedback && (
+            <div
+              role="status"
+              className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold flex items-center justify-between gap-2 ${
+                importFeedback.type === 'success'
+                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
+                  : importFeedback.type === 'info'
+                  ? 'border-sky-200 dark:border-sky-800 bg-sky-50/90 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200'
+                  : 'border-rose-200 dark:border-rose-800 bg-rose-50/90 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200'
+              }`}
+            >
+              <span>{importFeedback.text}</span>
+              <button
+                type="button"
+                onClick={() => setImportFeedback(null)}
+                className="p-0.5 cursor-pointer shrink-0"
+                aria-label="بستن پیام"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {activeLicenseState.isDemoEnforced && !canCreateMoreByLicense && (
         <DemoFeatureLockCard
@@ -667,11 +1017,15 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               <span>کتاب‌های درسی من</span>
             </h2>
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--mp-surface-tint)] dark:bg-[var(--mp-surface-soft)] text-[var(--mp-brand-600)] dark:text-violet-300 tabular-nums">
-              {searchQuery.trim() ? 'نتایج جستجو' : `پایهٔ ${studentGrade}`} · {toPersianDigits(filteredSubjects.length)} کتاب
+              {searchQuery.trim()
+                ? 'نتایج جستجو'
+                : activeGradeFilter === 'all'
+                ? 'همه پایه‌ها'
+                : `پایهٔ ${activeGradeFilter}`} · {toPersianDigits(filteredSubjects.length)} کتاب
             </span>
           </div>
 
-          {/* Quick Search Input Section */}
+          {/* Quick Search Input & Grade Filter Tabs */}
           <div className="p-3 bg-[var(--mp-surface-soft)] dark:bg-[var(--mp-surface-soft)] border-b border-[var(--mp-border)] dark:border-[var(--mp-border)] space-y-2.5">
             <div className="relative flex items-center">
               <Search className="w-4 h-4 text-[var(--mp-ink-secondary)] absolute right-3 pointer-events-none" />
@@ -705,6 +1059,41 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
               </div>
             </div>
 
+            {presentGrades.length > 1 && !searchQuery.trim() && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                {presentGrades.map((grade) => {
+                  const isActiveGrade = activeGradeFilter === grade;
+                  const countInGrade = subjects.filter(
+                    (s) => !s.is_archived && normalizeGradeLevel(s.grade_level) === grade
+                  ).length;
+                  return (
+                    <button
+                      key={grade}
+                      type="button"
+                      onClick={() => setActiveGradeFilter(grade)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer border ${
+                        isActiveGrade
+                          ? 'bg-[var(--mp-brand-600)] text-white border-[var(--mp-brand-600)]'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300'
+                      }`}
+                    >
+                      پایه {grade} ({toPersianDigits(countInGrade)})
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setActiveGradeFilter('all')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition-colors cursor-pointer border ${
+                    activeGradeFilter === 'all'
+                      ? 'bg-[var(--mp-brand-600)] text-white border-[var(--mp-brand-600)]'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-300'
+                  }`}
+                >
+                  همه پایه‌ها ({toPersianDigits(activeSubjectsCount)})
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Subjects List */}
@@ -716,10 +1105,12 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 </div>
                 <div className="space-y-1">
                   <div className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                    {searchQuery.trim() ? `کتاب یا فصلی با عبارت «${searchQuery}» پیدا نشد` : `هنوز درسی برای پایهٔ ${studentGrade} ثبت نشده`}
+                    {searchQuery.trim()
+                      ? `کتاب یا فصلی با عبارت «${searchQuery}» پیدا نشد`
+                      : `هنوز درسی برای پایهٔ ${activeGradeFilter === 'all' ? studentGrade : activeGradeFilter} ثبت نشده`}
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    برای افزودن درس از «افزودن کتاب درسی جدید» استفاده کن.
+                    برای افزودن کتاب‌های رسمی از بخش «وارد کردن دروس» در بالای صفحه یا دکمه «افزودن کتاب درسی جدید» استفاده کن.
                   </p>
                 </div>
                 <div className="flex items-center justify-center gap-2 pt-2">
@@ -796,28 +1187,28 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                           placeholder="نام درس"
                         />
                         <div className="grid grid-cols-2 gap-2">
-                          <select
+                          <AppSelect
                             value={editSubjectGrade}
-                            onChange={(e) => setEditSubjectGrade(e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                            onChange={(val) => setEditSubjectGrade(val)}
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                           >
                             {GRADE_OPTIONS.map((g) => (
                               <option key={g} value={g}>
                                 پایه {g}
                               </option>
                             ))}
-                          </select>
-                          <select
+                          </AppSelect>
+                          <AppSelect
                             value={editSubjectUnitType}
-                            onChange={(e) => setEditSubjectUnitType(e.target.value)}
-                            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                            onChange={(val) => setEditSubjectUnitType(val)}
+                            className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
                           >
                             {UNIT_TYPE_OPTIONS.map((ut) => (
                               <option key={ut} value={ut}>
                                 ساختار: {ut}
                               </option>
                             ))}
-                          </select>
+                          </AppSelect>
                         </div>
                         <div className="flex items-center justify-end gap-2">
                           <button
@@ -1279,9 +1670,9 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     پایه تحصیلی
                   </label>
-                  <select
+                  <AppSelect
                     value={newSubjectGrade}
-                    onChange={(e) => setNewSubjectGrade(e.target.value)}
+                    onChange={(val) => setNewSubjectGrade(val)}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm text-slate-900 dark:text-white"
                   >
                     {GRADE_OPTIONS.map((g) => (
@@ -1289,17 +1680,16 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                         پایه {g}
                       </option>
                     ))}
-                  </select>
+                  </AppSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                     واحد تقسیم‌بندی کتاب
                   </label>
-                  <select
+                  <AppSelect
                     value={newSubjectUnitType}
-                    onChange={(e) => {
-                      const val = e.target.value;
+                    onChange={(val) => {
                       setNewSubjectUnitType(val);
                       setNewSubjectInitialUnits(
                         `${val} اول\n${val} دوم\n${val} سوم\n${val} چهارم`
@@ -1312,7 +1702,7 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                         بر اساس {ut} (مثلاً {ut} اول)
                       </option>
                     ))}
-                  </select>
+                  </AppSelect>
                 </div>
               </div>
 
@@ -1452,6 +1842,147 @@ export const SubjectsView: React.FC<SubjectsViewProps> = ({
                 className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 cursor-pointer"
               >
                 حذف عنوان
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Delete Grade Subjects Confirmation & Dependency Modal */}
+      {gradeDeletePreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-grade-modal-title"
+        >
+          <div className="mp-modal-surface w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3
+                    id="delete-grade-modal-title"
+                    className="text-base font-black text-slate-900 dark:text-white"
+                  >
+                    تأیید حذف دروس پایه «{gradeDeletePreview.gradeLevel}»
+                  </h3>
+                  <p className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                    تنها کتاب‌ها و فصل‌های همین پایه حذف می‌شوند و سایر پایه‌ها بدون تغییر می‌مانند.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingGrade}
+                onClick={() => setGradeDeletePreview(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                aria-label="بستن"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 p-3.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span>موارد انتخاب‌شده برای حذف:</span>
+                <span className="text-rose-600 dark:text-rose-400 font-black">
+                  {toPersianDigits(gradeDeletePreview.subjectsCount)} کتاب و{' '}
+                  {toPersianDigits(gradeDeletePreview.unitsCount)} فصل/درس
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pt-1">
+                {gradeDeletePreview.subjectNames.map((name, idx) => (
+                  <span
+                    key={`${name}-${idx}`}
+                    className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    {name}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {!gradeDeletePreview.hasDependencies ? (
+              <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/80 dark:bg-emerald-950/35 p-3.5 flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200 leading-relaxed">
+                  بررسی وابستگی‌ها انجام شد: هیچ فعالیت یا سابقه برنامه‌ریزی‌شده‌ای به دروس این پایه متصل نیست و حذف آن هیچ تأثیری روی گزارش‌های قبلی ندارد.
+                </p>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-3.5 space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-amber-900 dark:text-amber-100 leading-relaxed space-y-1">
+                    <p className="font-black">
+                      هشدار وابستگی در سوابق قبلی:{' '}
+                      {toPersianDigits(gradeDeletePreview.dependentPlansCount)} فعالیت برنامه‌ریزی‌شده
+                      {gradeDeletePreview.dependentPerformancesCount > 0
+                        ? ` (شامل ${toPersianDigits(gradeDeletePreview.dependentPerformancesCount)} گزارش عملکرد ثبت‌شده)`
+                        : ''}{' '}
+                      از دروس این پایه استفاده کرده‌اند.
+                    </p>
+                    <p className="font-medium text-amber-800 dark:text-amber-200">
+                      در صورت حذف کامل، نام کتاب و فصل‌ها در سوابق و گزارش‌های گذشته به کمک سیستم Snapshot بدون خراب شدن حفظ می‌شوند. همچنین می‌توانید فقط دروس بدون سابقه را حذف کنید.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-1 max-h-24 overflow-y-auto">
+                  {gradeDeletePreview.dependentSubjects.map((dep) => (
+                    <span
+                      key={dep.subjectId}
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-100/90 dark:bg-amber-900/50 border border-amber-200 dark:border-amber-800 px-2 py-0.5 text-[11px] font-bold text-amber-900 dark:text-amber-100"
+                    >
+                      <span>{dep.subjectName}</span>
+                      <span className="opacity-75">
+                        ({toPersianDigits(dep.plansCount)} فعالیت)
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={deletingGrade}
+                onClick={() => setGradeDeletePreview(null)}
+                className="rounded-xl border border-slate-300 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer"
+              >
+                انصراف
+              </button>
+
+              {gradeDeletePreview.hasDependencies &&
+                gradeDeletePreview.dependentSubjects.length < gradeDeletePreview.subjectsCount && (
+                  <button
+                    type="button"
+                    disabled={deletingGrade}
+                    onClick={() => handleConfirmDeleteGrade(true)}
+                    className="rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                  >
+                    {deletingGrade
+                      ? 'در حال حذف...'
+                      : `حذف فقط دروس بدون سابقه (${toPersianDigits(
+                          gradeDeletePreview.subjectsCount - gradeDeletePreview.dependentSubjects.length
+                        )} کتاب)`}
+                  </button>
+                )}
+
+              <button
+                type="button"
+                disabled={deletingGrade}
+                onClick={() => handleConfirmDeleteGrade(false)}
+                className="rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-4 py-2 text-xs font-bold text-white cursor-pointer"
+              >
+                {deletingGrade
+                  ? 'در حال حذف...'
+                  : gradeDeletePreview.hasDependencies
+                  ? 'حذف کامل با حفظ سوابق قبلی'
+                  : 'تأیید و حذف دروس این پایه'}
               </button>
             </div>
           </div>

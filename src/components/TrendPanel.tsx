@@ -5,6 +5,7 @@ import { buildTrend, reportTrend, trendTotals, openingBalance } from '../utils/x
 import type { DailyPlanItem } from '../types';
 import type { XpLedgerHistoryEvent, DailyPerformanceEvaluation } from '../utils/analyticsEngine';
 import { XpCoinBadge } from './XpCoinBadge';
+import { AppSelect } from './ui/AppSelect';
 
 const metrics = {
   earned: 'سکه‌های پاداش XP', net: 'تغییر خالص سکه‌ها', minutes: 'زمان مطالعه',
@@ -41,10 +42,14 @@ export function TrendPanel({events, plans = empty, start, end, subject, days, se
         <h3 className="flex items-center gap-2 font-black text-sm sm:text-base">
           {xp && <XpCoinBadge size="lg" />}{subject ? 'روند پیشرفت ' + subject : '۱. روند ' + metrics[metric]}
         </h3>
-        <select className="max-w-full rounded-xl px-2 py-2 border border-violet-400/40 bg-transparent text-xs font-bold"
-          aria-label="شاخص نمودار" value={metric} onChange={e=>(onSelect ?? setLocalMetric)(e.target.value as TrendMetric)}>
-          {Object.entries(metrics).map(([k,title])=><option className="bg-white text-slate-900" key={k} value={k}>{title}</option>)}
-        </select>
+        <AppSelect
+          className="max-w-full rounded-xl px-3 py-2 border border-violet-400/40 bg-[var(--mp-surface)] text-xs font-bold min-w-[148px]"
+          aria-label="شاخص نمودار"
+          value={metric}
+          onChange={val=>(onSelect ?? setLocalMetric)(val as TrendMetric)}
+        >
+          {Object.entries(metrics).map(([k,title])=><option key={k} value={k}>{title}</option>)}
+        </AppSelect>
       </div>
       <div className="flex flex-wrap gap-2 items-center text-xs text-[var(--mp-ink-secondary)]">
         <span>{start === end ? formatJalaliCompact(start) : formatJalaliCompact(start) + ' تا ' + formatJalaliCompact(end)}</span>

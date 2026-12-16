@@ -5,6 +5,7 @@ export const STUDENT_PROFILE_EVENT_NAME = 'martia:student-profile-updated';
 
 export interface StudentProfile {
   fullName: string;
+  fatherName: string;
   gradeLevel: string;
   fieldOfStudy: string;
   schoolName: string;
@@ -145,6 +146,7 @@ export const AVATAR_PRESET_OPTIONS: AvatarPresetOption[] = [
 export function getDefaultStudentProfile(): StudentProfile {
   return {
     fullName: 'دانش‌آموز مارتیا',
+    fatherName: '',
     gradeLevel: 'هشتم',
     fieldOfStudy: 'عمومی (متوسطه اول / ابتدایی)',
     schoolName: '',
@@ -159,12 +161,15 @@ export function getDefaultStudentProfile(): StudentProfile {
 }
 
 // Scope personal details separately from the shared study records.
-function profileOwner(): { key: string; name?: string; grade?: string; school?: string } {
+function profileOwner(): { key: string; name?: string; fatherName?: string; grade?: string; school?: string } {
   try {
     const account = JSON.parse(safeGetItem('martia_user_account_v1') || 'null');
     if (account?.accountId) return {
       key: STUDENT_PROFILE_STORAGE_KEY + ':' + account.accountId + ':' + (account.userType || 'student'),
-      name: account.fullName?.trim(), grade: account.gradeLevel, school: account.schoolName
+      name: account.fullName?.trim(),
+      fatherName: typeof account.fatherName === 'string' ? account.fatherName.trim() : undefined,
+      grade: account.gradeLevel,
+      school: account.schoolName
     };
   } catch { /* legacy installation */ }
   return { key: STUDENT_PROFILE_STORAGE_KEY };
@@ -175,6 +180,7 @@ export function loadStudentProfile(): StudentProfile {
   const defaults = getDefaultStudentProfile();
   if (owner.name) {
     defaults.fullName = owner.name;
+    defaults.fatherName = owner.fatherName || '';
     defaults.gradeLevel = owner.grade || defaults.gradeLevel;
     defaults.schoolName = owner.school || '';
   }
@@ -199,6 +205,10 @@ export function loadStudentProfile(): StudentProfile {
         typeof parsed.fullName === 'string' && parsed.fullName.trim()
           ? parsed.fullName.trim()
           : defaults.fullName,
+      fatherName:
+        typeof parsed.fatherName === 'string' && parsed.fatherName.trim()
+          ? parsed.fatherName.trim()
+          : defaults.fatherName,
       gradeLevel:
         typeof parsed.gradeLevel === 'string' && parsed.gradeLevel.trim()
           ? parsed.gradeLevel.trim()
@@ -233,6 +243,7 @@ export function saveStudentProfile(profile: StudentProfile): StudentProfile {
   const sanitized: StudentProfile = {
     ...profile,
     fullName: profile.fullName.trim() || getDefaultStudentProfile().fullName,
+    fatherName: typeof profile.fatherName === 'string' ? profile.fatherName.trim() : '',
     gradeLevel: profile.gradeLevel.trim() || 'هشتم',
     fieldOfStudy: profile.fieldOfStudy.trim() || FIELD_OF_STUDY_OPTIONS[0],
     schoolName: profile.schoolName.trim(),

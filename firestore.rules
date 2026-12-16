@@ -17,6 +17,12 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isSuperAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'e.hasanpour69@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
     function isValidWorkspaceId(id) {
       return id is string && id.size() >= 6 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -121,6 +127,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid',
           'fullName',
+          'fatherName',
           'username',
           'userType',
           'gradeLevel',
@@ -132,6 +139,7 @@ service cloud.firestore {
         && data.uid == userId
         && isValidUid(data.uid)
         && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && (!('fatherName' in data) || (data.fatherName is string && data.fatherName.size() <= 100))
         && isValidUsername(data.username)
         && isValidRole(data.userType)
         && data.gradeLevel is string && data.gradeLevel.size() <= 60
@@ -426,23 +434,25 @@ service cloud.firestore {
     // 1. PRIVATE USER ACCOUNTS (/users/{userId})
     // =========================================================================
     match /users/{userId} {
-      allow get: if isOwner(userId);
+      allow get: if isOwner(userId) || isSuperAdmin();
       allow list: if false;
 
       allow create: if isOwner(userId)
         && isValidUserAccount(incoming(), userId)
+        && (incoming().userType in ['student', 'parent', 'counselor'] || isSuperAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
       allow update: if isOwner(userId)
         && isValidUserAccount(incoming(), userId)
         && incoming().uid == existing().uid
+        && incoming().userType == existing().userType
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'fullName',
+          'fatherName',
           'username',
-          'userType',
           'gradeLevel',
           'activeWorkspaceId',
           'myWorkspaceIds',
@@ -553,7 +563,7 @@ service cloud.firestore {
     // 4. STUDENT WORKSPACES (/workspaces/{workspaceId})
     // =========================================================================
     match /workspaces/{workspaceId} {
-      allow get: if isValidWorkspaceId(workspaceId) && isActiveMember(workspaceId);
+      allow get: if isValidWorkspaceId(workspaceId) && (isActiveMember(workspaceId) || isSuperAdmin());
       allow list: if false;
 
       // Atomic creation requires matching owner member doc created in same batch
@@ -622,10 +632,10 @@ service cloud.firestore {
       match /members/{memberUid} {
         allow get: if isValidWorkspaceId(workspaceId)
           && isAuthenticated()
-          && (request.auth.uid == memberUid || isActiveMember(workspaceId));
+          && (request.auth.uid == memberUid || isActiveMember(workspaceId) || isSuperAdmin());
 
         allow list: if isValidWorkspaceId(workspaceId)
-          && isActiveMember(workspaceId)
+          && (isActiveMember(workspaceId) || isSuperAdmin())
           && request.query.limit <= 100;
 
         allow create: if isValidWorkspaceId(workspaceId)
@@ -648,7 +658,8 @@ service cloud.firestore {
               && incoming().isOwner == false
               && incoming().status == 'active'
             )
-            // Case 3: Server-verified Atomic Invite Code Redemption (role & edit flag enforced from invite doc)
+            // Case 3: Server-verified Atomic Invite Code Redemption (role & edit flag enforced from invite doc;
+            // parent & counselor observer roles are preserved without allowing elevation to student/manager)
             || (
               isAuthenticated()
               && request.auth.uid == memberUid
@@ -658,7 +669,13 @@ service cloud.firestore {
               && isValidInviteCode(incoming().joinedViaInviteCode)
               && exists(invitePath(incoming().joinedViaInviteCode))
               && isValidRedeemableInvite(get(invitePath(incoming().joinedViaInviteCode)).data, workspaceId)
-              && incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
+              && (
+                incoming().role == get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole
+                || (
+                  get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole in ['parent', 'counselor']
+                  && incoming().role in ['parent', 'counselor']
+                )
+              )
               && incoming().canEditPlans == (
                 get(invitePath(incoming().joinedViaInviteCode)).data.suggestedRole == 'student'
                 || get(invitePath(incoming().joinedViaInviteCode)).data.canEditPlans == true
@@ -783,10 +800,10 @@ service cloud.firestore {
       // 4c. WORKSPACE INVITES MIRROR (/workspaces/{workspaceId}/invites/{inviteCode})
       // -----------------------------------------------------------------------
       match /invites/{inviteCode} {
-        allow get: if isValidWorkspaceId(workspaceId) && isWorkspaceManager(workspaceId);
+        allow get: if isValidWorkspaceId(workspaceId) && (isWorkspaceManager(workspaceId) || isSuperAdmin());
 
         allow list: if isValidWorkspaceId(workspaceId)
-          && isWorkspaceManager(workspaceId)
+          && (isWorkspaceManager(workspaceId) || isSuperAdmin())
           && request.query.limit <= 50;
 
         allow create: if isValidWorkspaceId(workspaceId)
@@ -823,10 +840,10 @@ service cloud.firestore {
       // 4d. IMMUTABLE AUDIT LOGS (/workspaces/{workspaceId}/auditLogs/{logId})
       // -----------------------------------------------------------------------
       match /auditLogs/{logId} {
-        allow get: if isValidWorkspaceId(workspaceId) && isActiveMember(workspaceId);
+        allow get: if isValidWorkspaceId(workspaceId) && (isActiveMember(workspaceId) || isSuperAdmin());
 
         allow list: if isValidWorkspaceId(workspaceId)
-          && isActiveMember(workspaceId)
+          && (isActiveMember(workspaceId) || isSuperAdmin())
           && request.query.limit <= 100;
 
         allow create: if isValidWorkspaceId(workspaceId)

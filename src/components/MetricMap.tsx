@@ -6,6 +6,7 @@ import {
   ANALYTICS_COEFFICIENTS_CHANGED_EVENT as event,
 } from '../utils/analyticsCoefficients';
 import { toPersianDigits as fa } from '../utils/jalali';
+import { AppSelect } from './ui/AppSelect';
 
 function subscribe(refresh: () => void) {
   window.addEventListener(event, refresh);
@@ -95,12 +96,12 @@ export function MetricMap() {
         >
           همهٔ مسیرها
         </button>
-        <select
+        <AppSelect
           aria-label="مرکز نقشه"
-          className="max-w-full rounded-xl bg-indigo-50 dark:bg-slate-800 p-2"
+          className="max-w-full rounded-xl bg-indigo-50 dark:bg-slate-800 border border-indigo-200/70 dark:border-slate-700 px-3 py-2 text-sm font-bold"
           value={id}
-          onChange={(e) => {
-            select(e.target.value);
+          onChange={(val) => {
+            select(val);
             setOverview(false);
           }}
         >
@@ -109,7 +110,7 @@ export function MetricMap() {
               {name}
             </option>
           ))}
-        </select>
+        </AppSelect>
         <button
           type="button"
           className="size-10 rounded-xl border"

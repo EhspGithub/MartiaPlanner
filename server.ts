@@ -12,7 +12,14 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
-import { db, initDatabase, DB_FILE_PATH } from './src/server/db.ts';
+import {
+  db,
+  initDatabase,
+  DB_FILE_PATH,
+  importGradeCurriculumIntoSqlite,
+  getGradeDeletePreviewFromSqlite,
+  deleteGradeCurriculumFromSqlite,
+} from './src/server/db.ts';
 import { syncLocalGitAndPushToGitHub } from './src/server/gitLocalRunner.ts';
 import {
   getTodayISO,
@@ -43,10 +50,16 @@ const app = express();
 app.use(express.json({ limit: '10mb' }));
 
 // Strict in-memory + env-only GitHub token store (never persisted as plaintext on disk)
-let storedGitHubToken: string | null =
-  process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()
-    ? process.env.GITHUB_TOKEN.trim()
-    : null;
+function resolveEnvGitHubToken(): string | null {
+  const candidates = [process.env.MY_GITHUB_TOKEN, process.env.GITHUB_TOKEN];
+  for (const raw of candidates) {
+    const trimmed = String(raw || '').trim().replace(/^["']+|["']+$/g, '').trim();
+    if (trimmed) return trimmed;
+  }
+  return null;
+}
+
+let storedGitHubToken: string | null = resolveEnvGitHubToken();
 
 // Short-lived in-memory OAuth CSRF state tokens (state -> expiresAtMs)
 const pendingGithubOAuthStates = new Map<string, number>();
@@ -58,6 +71,175 @@ function pruneExpiredOAuthStates() {
     if (exp <= now) pendingGithubOAuthStates.delete(k);
   }
 }
+
+// ============================================================================
+// 0. CONTROLLED SUPER ADMIN AUTHENTICATION (Server-Verified Passcode + Bearer)
+// ============================================================================
+const SUPER_ADMIN_CONFIG_KEY = 'super_admin_passcode_hash';
+const SUPER_ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const superAdminSessions = new Map<string, { issuedAt: number; expiresAt: number }>();
+const superAdminLoginFailures = new Map<string, { count: number; resetAt: number }>();
+
+function pruneSuperAdminSessions() {
+  const now = Date.now();
+  for (const [tok, meta] of superAdminSessions.entries()) {
+    if (meta.expiresAt <= now) superAdminSessions.delete(tok);
+  }
+}
+
+function getEnvSuperAdminPasscode(): string | null {
+  const raw = process.env.SUPER_ADMIN_PASSCODE;
+  if (typeof raw === 'string' && raw.trim().length >= 8) {
+    return raw.trim();
+  }
+  return null;
+}
+
+function getClaimedSuperAdminHash(): string | null {
+  try {
+    const row = db
+      .prepare('SELECT value FROM system_admin_config WHERE key = ?')
+      .get(SUPER_ADMIN_CONFIG_KEY) as { value?: string } | undefined;
+    return row?.value && row.value.startsWith('scrypt$') ? row.value : null;
+  } catch {
+    return null;
+  }
+}
+
+function hashSuperAdminPasscode(passcode: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(passcode, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function verifySuperAdminPasscode(candidate: string): boolean {
+  const clean = String(candidate || '').trim();
+  if (clean.length < 8 || clean.length > 256) return false;
+
+  const envPasscode = getEnvSuperAdminPasscode();
+  if (envPasscode) {
+    const h1 = crypto.createHash('sha256').update(clean).digest();
+    const h2 = crypto.createHash('sha256').update(envPasscode).digest();
+    return crypto.timingSafeEqual(h1, h2);
+  }
+
+  const stored = getClaimedSuperAdminHash();
+  if (!stored) return false;
+  const parts = stored.split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  const salt = parts[1];
+  const expectedHex = parts[2];
+  const derived = crypto.scryptSync(clean, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+function extractBearerToken(req: express.Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const tok = authHeader.slice(7).trim();
+    return tok.length >= 16 ? tok : null;
+  }
+  return null;
+}
+
+app.get('/api/super-admin/status', (_req, res) => {
+  const hasEnv = Boolean(getEnvSuperAdminPasscode());
+  const hasClaimed = Boolean(getClaimedSuperAdminHash());
+  res.json({
+    configured: hasEnv || hasClaimed,
+    source: hasEnv ? 'env' : hasClaimed ? 'claimed' : 'unconfigured',
+    requiresInitialSetup: !hasEnv && !hasClaimed,
+  });
+});
+
+app.post('/api/super-admin/claim', (req, res) => {
+  try {
+    if (getEnvSuperAdminPasscode() || getClaimedSuperAdminHash()) {
+      return res.status(403).json({
+        error: 'رمز مدیر کل نرم‌افزار قبلاً تنظیم و قفل شده است. برای ورود از بخش احراز هویت استفاده کنید.',
+      });
+    }
+    const passcode = String(req.body?.passcode || '').trim();
+    const confirmPasscode = String(req.body?.confirmPasscode || '').trim();
+    if (passcode.length < 8 || passcode.length > 128) {
+      return res.status(400).json({ error: 'رمز عبور مدیر کل باید حداقل ۸ کاراکتر باشد.' });
+    }
+    if (passcode !== confirmPasscode) {
+      return res.status(400).json({ error: 'رمز عبور و تکرار آن یکسان نیستند.' });
+    }
+
+    const hashed = hashSuperAdminPasscode(passcode);
+    const now = new Date().toISOString();
+    db.prepare(
+      'INSERT INTO system_admin_config (key, value, updated_at) VALUES (?, ?, ?)'
+    ).run(SUPER_ADMIN_CONFIG_KEY, hashed, now);
+
+    pruneSuperAdminSessions();
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = Date.now() + SUPER_ADMIN_SESSION_TTL_MS;
+    superAdminSessions.set(token, { issuedAt: Date.now(), expiresAt });
+
+    res.json({ ok: true, token, expiresAt });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'خطا در تنظیم رمز مدیر کل' });
+  }
+});
+
+app.post('/api/super-admin/login', (req, res) => {
+  try {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'local');
+    const now = Date.now();
+    const failState = superAdminLoginFailures.get(ip);
+    if (failState && failState.resetAt > now && failState.count >= 5) {
+      const waitMins = Math.max(1, Math.ceil((failState.resetAt - now) / 60000));
+      return res.status(429).json({
+        error: `تعداد تلاش‌های ناموفق بیش از حد مجاز بوده است. لطفاً ${waitMins} دقیقه دیگر تلاش کنید.`,
+      });
+    }
+
+    if (!getEnvSuperAdminPasscode() && !getClaimedSuperAdminHash()) {
+      return res.status(400).json({
+        error: 'رمز مدیر کل نرم‌افزار هنوز پیکربندی نشده است.',
+        requiresInitialSetup: true,
+      });
+    }
+
+    const passcode = String(req.body?.passcode || '').trim();
+    if (!verifySuperAdminPasscode(passcode)) {
+      const nextCount = failState && failState.resetAt > now ? failState.count + 1 : 1;
+      superAdminLoginFailures.set(ip, {
+        count: nextCount,
+        resetAt: failState && failState.resetAt > now ? failState.resetAt : now + 15 * 60 * 1000,
+      });
+      return res.status(401).json({ error: 'رمز عبور مدیر کل نامعتبر است.' });
+    }
+
+    superAdminLoginFailures.delete(ip);
+    pruneSuperAdminSessions();
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = now + SUPER_ADMIN_SESSION_TTL_MS;
+    superAdminSessions.set(token, { issuedAt: now, expiresAt });
+    res.json({ ok: true, token, expiresAt });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'خطا در احراز هویت مدیر کل' });
+  }
+});
+
+app.get('/api/super-admin/verify', (req, res) => {
+  pruneSuperAdminSessions();
+  const token = extractBearerToken(req);
+  const meta = token ? superAdminSessions.get(token) : undefined;
+  const authenticated = Boolean(meta && meta.expiresAt > Date.now());
+  res.json({ authenticated, expiresAt: authenticated ? meta?.expiresAt : null });
+});
+
+app.post('/api/super-admin/logout', (req, res) => {
+  const token = extractBearerToken(req);
+  if (token) superAdminSessions.delete(token);
+  res.json({ ok: true });
+});
 
 function parseSupplementaryBooks(raw: any): string[] {
   if (Array.isArray(raw)) {
@@ -254,6 +436,85 @@ app.delete('/api/subjects/:id', (req, res) => {
     res.json({ success: true });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/subjects/import-grade', (req, res) => {
+  try {
+    const gradeLevel = String(req.body?.grade_level || '').trim();
+    if (!gradeLevel) {
+      return res.status(400).json({ error: 'انتخاب پایه تحصیلی الزامی است.' });
+    }
+    const replaceUntouchedDefault = Boolean(req.body?.replace_untouched_default);
+    const result = importGradeCurriculumIntoSqlite(gradeLevel, { replaceUntouchedDefault });
+
+    const subjectsRaw = db
+      .prepare('SELECT * FROM subjects WHERE is_archived = 0 ORDER BY sort_order ASC, name ASC')
+      .all() as any[];
+    const unitsRaw = db
+      .prepare('SELECT * FROM subject_units WHERE is_archived = 0 ORDER BY sort_order ASC')
+      .all() as any[];
+    const unitsBySubject = new Map<string, any[]>();
+    for (const u of unitsRaw) {
+      const list = unitsBySubject.get(u.subject_id);
+      if (list) list.push(u);
+      else unitsBySubject.set(u.subject_id, [u]);
+    }
+    const subjects = subjectsRaw.map((s) => ({
+      ...s,
+      supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
+      units: unitsBySubject.get(s.id) || [],
+    }));
+
+    res.json({ ...result, subjects });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'خطا در وارد کردن کتاب‌های درسی پایه انتخابی' });
+  }
+});
+
+app.get('/api/subjects/grade-dependencies', (req, res) => {
+  try {
+    const gradeLevel = String(req.query?.grade_level || '').trim();
+    if (!gradeLevel) {
+      return res.status(400).json({ error: 'انتخاب پایه تحصیلی الزامی است.' });
+    }
+    const preview = getGradeDeletePreviewFromSqlite(gradeLevel);
+    res.json(preview);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'خطا در بررسی وابستگی‌های پایه انتخاب‌شده' });
+  }
+});
+
+app.post('/api/subjects/delete-grade', (req, res) => {
+  try {
+    const gradeLevel = String(req.body?.grade_level || '').trim();
+    if (!gradeLevel) {
+      return res.status(400).json({ error: 'انتخاب پایه تحصیلی الزامی است.' });
+    }
+    const skipUsedSubjects = Boolean(req.body?.skip_used_subjects);
+    const result = deleteGradeCurriculumFromSqlite(gradeLevel, { skipUsedSubjects });
+
+    const subjectsRaw = db
+      .prepare('SELECT * FROM subjects WHERE is_archived = 0 ORDER BY sort_order ASC, name ASC')
+      .all() as any[];
+    const unitsRaw = db
+      .prepare('SELECT * FROM subject_units WHERE is_archived = 0 ORDER BY sort_order ASC')
+      .all() as any[];
+    const unitsBySubject = new Map<string, any[]>();
+    for (const u of unitsRaw) {
+      const list = unitsBySubject.get(u.subject_id);
+      if (list) list.push(u);
+      else unitsBySubject.set(u.subject_id, [u]);
+    }
+    const subjects = subjectsRaw.map((s) => ({
+      ...s,
+      supplementary_books: parseSupplementaryBooks(s.supplementary_books ?? s.supplementary_books_json),
+      units: unitsBySubject.get(s.id) || [],
+    }));
+
+    res.json({ ...result, subjects });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'خطا در حذف کتاب‌های درسی پایه انتخاب‌شده' });
   }
 });
 
@@ -1422,7 +1683,7 @@ app.get('/api/backup/export', (_req, res) => {
     const data = {
       exportedAt: new Date().toISOString(),
       app: 'MartiaPlanner',
-      version: '1.49.0',
+      version: '1.50.0',
       schemaVersion: 2,
       activity_categories: db.prepare('SELECT * FROM activity_categories ORDER BY sort_order ASC').all(),
       study_activity_types: db.prepare('SELECT * FROM study_activity_types ORDER BY sort_order ASC').all(),
@@ -2127,7 +2388,9 @@ app.delete('/api/sample-data/week', (_req, res) => {
 app.get('/api/github/status', (_req, res) => {
   res.json({
     oauthConfigured: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
-    hasStoredToken: Boolean(storedGitHubToken),
+    hasStoredToken: Boolean(storedGitHubToken || resolveEnvGitHubToken()),
+    hasMyGithubTokenEnv: Boolean(process.env.MY_GITHUB_TOKEN && process.env.MY_GITHUB_TOKEN.trim()),
+    hasGithubTokenEnv: Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()),
     defaultRepo: process.env.GITHUB_REPO || 'MartiaPlanner',
     appUrl: process.env.APP_URL || '',
   });
@@ -2232,8 +2495,8 @@ app.post('/api/github/push', async (req, res) => {
     }
     const finalToken =
       providedToken ||
+      resolveEnvGitHubToken() ||
       storedGitHubToken ||
-      (process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()) ||
       null;
 
     if (!finalToken) {

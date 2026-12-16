@@ -1,5 +1,4 @@
 import { firebaseCloudSync } from '../services/firebaseCloudSync';
-import { localManagerEnabled } from '../utils/userAccount';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   User,
@@ -18,6 +17,7 @@ import {
   Award,
   LogOut,
   AtSign,
+  Lock,
 } from 'lucide-react';
 import type { Subject, DailyPlanItem } from '../types.ts';
 import { api } from '../services/api.ts';
@@ -25,6 +25,7 @@ import { getTodayISO, toPersianDigits, formatHoursAndMinutesPersian, formatJalal
 import { ShamsiDateField } from './ShamsiDateField.tsx';
 import { evaluateGlobalXpLedger } from '../utils/analyticsEngine.ts';
 import { BannerIllustration3D } from './ui/DesignPrimitives.tsx';
+import { AppSelect } from './ui/AppSelect';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -65,9 +66,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   const [account, setAccount] = useState<LocalUserAccount | null>(() => loadUserAccount());
   const [draftUsername, setDraftUsername] = useState<string>(
     () => loadUserAccount()?.username || 'martia_student'
-  );
-  const [draftUserType, setDraftUserType] = useState<WorkspaceMemberRole>(
-    () => loadUserAccount()?.userType || 'student'
   );
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
@@ -147,7 +145,6 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     const currentAcct = loadUserAccount();
     setAccount(currentAcct);
     setDraftUsername(currentAcct?.username || 'martia_student');
-    setDraftUserType(currentAcct?.userType || 'student');
     setConfirmReset(false);
     setFeedback(null);
     setIsEditing(true);
@@ -165,6 +162,10 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
       setFeedback({ type: 'error', text: 'وارد کردن نام کاربر الزامی است.' });
       return;
     }
+    if (account?.userType === 'student' && !draft.fatherName.trim()) {
+      setFeedback({ type: 'error', text: 'وارد کردن نام پدر برای دانش‌آموز الزامی است.' });
+      return;
+    }
     const usernameCheck = validateUsername(draftUsername);
     if (!usernameCheck.valid) {
       setFeedback({ type: 'error', text: usernameCheck.error || 'نام کاربری معتبر نیست.' });
@@ -173,8 +174,8 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
     const saved = draft;
     const savedAcct = updateAccountIdentity({
       fullName: saved.fullName,
+      fatherName: saved.fatherName,
       username: usernameCheck.cleaned,
-      userType: draftUserType,
       gradeLevel: saved.gradeLevel,
       schoolName: saved.schoolName,
     });
@@ -226,6 +227,7 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
   };
 
   const metadataSegments = [
+    ...(profile.fatherName ? [`فرزند ${profile.fatherName}`] : []),
     `پایه ${profile.gradeLevel}`,
     profile.fieldOfStudy,
     profile.schoolName ? `مدرسه ${profile.schoolName}` : null,
@@ -689,22 +691,36 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
 
               <div className="space-y-1.5">
                 <label
-                  htmlFor="account-user-type"
+                  htmlFor="student-father-name"
                   className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
                 >
-                  نوع کاربر در حساب
+                  نام پدر {account?.userType === 'student' ? '*' : '(اختیاری)'}
                 </label>
-                <select
-                  id="account-user-type"
-                  value={draftUserType}
-                  onChange={(e) => setDraftUserType(e.target.value as WorkspaceMemberRole)}
+                <input
+                  id="student-father-name"
+                  type="text"
+                  required={account?.userType === 'student'}
+                  maxLength={60}
+                  value={draft.fatherName}
+                  onChange={(e) => setDraft((prev) => ({ ...prev, fatherName: e.target.value }))}
+                  placeholder="مثلاً: علی"
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
-                >
-                  <option value="student">دانش‌آموز</option>
-                  <option value="parent">والدین</option>
-                  <option value="counselor">مشاور</option>
-                  {localManagerEnabled() && <option value="manager">مدیر</option>}
-                </select>
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
+                  نقش کاربری در حساب (ثابت)
+                </label>
+                <div className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3.5 py-2.5 text-sm font-bold text-slate-700 dark:text-slate-200 min-h-[44px] flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span>{WORKSPACE_ROLE_LABELS[account?.userType || 'student']}</span>
+                  </span>
+                  <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
+                    پس از ثبت‌نام قابل تغییر نیست
+                  </span>
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -714,18 +730,18 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 >
                   پایه تحصیلی
                 </label>
-                <select
+                <AppSelect
                   id="student-grade-level"
                   value={draft.gradeLevel}
-                  onChange={(e) => setDraft((prev) => ({ ...prev, gradeLevel: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
+                  onChange={(val) => setDraft((prev) => ({ ...prev, gradeLevel: val }))}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white min-h-[44px]"
                 >
                   {GRADE_LEVEL_OPTIONS.map((grade) => (
                     <option key={grade} value={grade}>
                       {grade}
                     </option>
                   ))}
-                </select>
+                </AppSelect>
               </div>
 
               <div className="space-y-1.5">
@@ -735,20 +751,20 @@ export const UserProfileView: React.FC<UserProfileViewProps> = ({
                 >
                   مقطع یا رشته تحصیلی
                 </label>
-                <select
+                <AppSelect
                   id="student-field-study"
                   value={draft.fieldOfStudy}
-                  onChange={(e) =>
-                    setDraft((prev) => ({ ...prev, fieldOfStudy: e.target.value }))
+                  onChange={(val) =>
+                    setDraft((prev) => ({ ...prev, fieldOfStudy: val }))
                   }
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white min-h-[44px]"
                 >
                   {FIELD_OF_STUDY_OPTIONS.map((field) => (
                     <option key={field} value={field}>
                       {field}
                     </option>
                   ))}
-                </select>
+                </AppSelect>
               </div>
 
               <div className="space-y-1.5">

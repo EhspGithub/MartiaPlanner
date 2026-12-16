@@ -18,6 +18,7 @@ import {
 } from '../../utils/chapterAnalytics.ts';
 import { ChapterAnalyticsChart } from './ChapterAnalyticsChart.tsx';
 import { ChapterAnalyticsTable } from './ChapterAnalyticsTable.tsx';
+import { AppSelect } from '../ui/AppSelect';
 
 const chapterHelp: Record<ChapterMetricKey, HelpKey> = {
   study_minutes: 'study', tests_and_exercises: 'practice', learning_quality: 'quality',
@@ -117,17 +118,17 @@ export const ChapterComparison: React.FC<ChapterComparisonProps> = ({
         <div className="flex flex-wrap items-center gap-1.5">
           {/* Sort Selector */}
           <div className="relative inline-flex items-center">
-            <ArrowUpDown className="w-3 h-3 text-slate-400 absolute right-2.5 pointer-events-none" />
-            <select
+            <ArrowUpDown className="w-3 h-3 text-slate-400 absolute right-2.5 pointer-events-none z-10" />
+            <AppSelect
               aria-label="مرتب‌سازی فصل‌ها"
               value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as ChapterSortMode)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pr-7 pl-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 cursor-pointer"
+              onChange={(val) => setSortMode(val as ChapterSortMode)}
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pr-7 pl-2.5 py-1.5 text-[11px] font-extrabold text-slate-700 dark:text-slate-200 min-w-[138px]"
             >
               <option value="book_order">ترتیب کتاب</option>
               <option value="desc">بیشترین به کمترین</option>
               <option value="asc">کمترین به بیشترین</option>
-            </select>
+            </AppSelect>
           </div>
 
           {/* Chart / Table Toggle */}

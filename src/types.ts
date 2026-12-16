@@ -74,6 +74,33 @@ export interface Subject {
   supplementary_books_json?: string;
 }
 
+export interface GradeDeleteSubjectDependency {
+  subjectId: string;
+  subjectName: string;
+  plansCount: number;
+  performancesCount: number;
+}
+
+export interface GradeDeletePreview {
+  gradeLevel: string;
+  subjectsCount: number;
+  unitsCount: number;
+  subjectNames: string[];
+  hasDependencies: boolean;
+  dependentPlansCount: number;
+  dependentPerformancesCount: number;
+  dependentSubjects: GradeDeleteSubjectDependency[];
+}
+
+export interface GradeDeleteResult {
+  gradeLevel: string;
+  deletedSubjects: number;
+  deletedUnits: number;
+  skippedUsedSubjects: number;
+  preservedHistoryPlansCount: number;
+  remainingGradeSubjects: number;
+}
+
 export interface PerformanceLog {
   id: string;
   plan_id: string;

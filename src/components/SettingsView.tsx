@@ -2,6 +2,7 @@ import { OnlineSettings } from './OnlineStudy';
 import {ReasonSettings} from './PlanReview';
 import { UpdatePanel } from './UpdatePanel';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
+import { AppSelect } from './ui/AppSelect';
 import type { MartiaIcon3DId, PastelCardTone } from '../config/icons3d.ts';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -495,7 +496,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, []);
 
   const handleSeedSampleData = async () => {
-    if (!cloudPermissions.canBackupRestore) return;
+    if (!cloudPermissions.canManageSampleData) return;
     try {
       setSampleDataLoading(true);
       setSampleDataError(null);
@@ -531,7 +532,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleConfirmDeleteSampleData = async () => {
-    if (!cloudPermissions.canBackupRestore) return;
+    if (!cloudPermissions.canManageSampleData) return;
     try {
       setSampleDataLoading(true);
       setSampleDataError(null);
@@ -556,7 +557,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleSeedWeeklySampleData = async (replace = false) => {
-    if (!cloudPermissions.canBackupRestore) return;
+    if (!cloudPermissions.canManageSampleData) return;
     if (sampleDataStatus.hasWeeklySampleData && !replace) {
       setConfirmReplaceWeeklySampleModal(true);
       return;
@@ -591,7 +592,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const handleConfirmDeleteWeeklySampleData = async () => {
-    if (!cloudPermissions.canBackupRestore) return;
+    if (!cloudPermissions.canManageSampleData) return;
     try {
       setWeeklySampleLoading(true);
       setSampleDataError(null);
@@ -622,6 +623,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     isCloud: st.connectionMode === 'cloud',
     isReadOnly: st.permissions.isReadOnly,
     canBackupRestore: st.permissions.canBackupRestore,
+    canManageSampleData: st.permissions.canManageSampleData,
     canManageWorkspaceSettings: st.permissions.canManageWorkspaceSettings,
     canManageCoefficients: st.permissions.canManageCoefficients,
   });
@@ -1371,11 +1373,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       ===================================================================== */}
       {activeSubTab === 'sampleData' && (
         <div className="space-y-5">
-          {!cloudPermissions.canBackupRestore && (
+          {!cloudPermissions.canManageSampleData && (
             <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 px-4 py-3 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                افزودن یا حذف داده‌های نمونه جزو عملیات مدیریتی است و فقط برای نقش مدیر فضای کاری فعال است؛ استفاده عادی دانش‌آموز از دروس، برنامه‌ریزی و اتصال ابری بدون محدودیت فعال است.
+                افزودن یا حذف داده‌های نمونه برای نقش‌های فقط‌خواندنی (والدین و مشاور بدون مجوز ویرایش) غیرفعال است.
               </span>
             </div>
           )}
@@ -1459,7 +1461,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 type="button"
-                disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || sampleDataStatus.hasSampleData}
+                disabled={!cloudPermissions.canManageSampleData || sampleDataLoading || sampleDataStatus.hasSampleData}
                 onClick={handleSeedSampleData}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
@@ -1504,7 +1506,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 type="button"
-                disabled={!cloudPermissions.canBackupRestore || sampleDataLoading || !sampleDataStatus.hasSampleData}
+                disabled={!cloudPermissions.canManageSampleData || sampleDataLoading || !sampleDataStatus.hasSampleData}
                 onClick={() => setConfirmDeleteSampleModal(true)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
@@ -1595,7 +1597,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 type="button"
-                disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading}
+                disabled={!cloudPermissions.canManageSampleData || weeklySampleLoading}
                 onClick={() => handleSeedWeeklySampleData(false)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-55 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
@@ -1640,7 +1642,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <button
                 type="button"
-                disabled={!cloudPermissions.canBackupRestore || weeklySampleLoading || !sampleDataStatus.hasWeeklySampleData}
+                disabled={!cloudPermissions.canManageSampleData || weeklySampleLoading || !sampleDataStatus.hasWeeklySampleData}
                 onClick={() => setConfirmDeleteWeeklySampleModal(true)}
                 className="w-full flex items-center justify-center gap-2 rounded-2xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 px-5 py-3 text-xs sm:text-sm font-extrabold text-white transition-colors cursor-pointer min-h-[46px]"
               >
@@ -1696,28 +1698,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 placeholder="عنوان فعالیت جدید (مثلاً: مطالعه آزاد، کلاس زبان، ورزش...)"
                 className="flex-1 min-w-[200px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-white"
               />
-              <select
-                value={newCategoryIsStudy}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
+              <AppSelect
+                value={String(newCategoryIsStudy)}
+                onChange={(rawVal) => {
+                  const val = Number(rawVal);
                   setNewCategoryIsStudy(val);
                   if (val === 1) setNewCategoryGroup('educational');
                 }}
-                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white"
+                className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white min-w-[205px]"
               >
-                <option value={0}>نوع: فعالیت غیردرسی (فرم ساده)</option>
-                <option value={1}>نوع: فعالیت درسی (نیازمند انتخاب درس و فصل)</option>
-              </select>
+                <option value="0">نوع: فعالیت غیردرسی (فرم ساده)</option>
+                <option value="1">نوع: فعالیت درسی (نیازمند انتخاب درس و فصل)</option>
+              </AppSelect>
               {newCategoryIsStudy === 0 && (
-                <select
+                <AppSelect
                   value={newCategoryGroup}
-                  onChange={(e) => setNewCategoryGroup(e.target.value as ActivityGroupType)}
-                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white"
+                  onChange={(val) => setNewCategoryGroup(val as ActivityGroupType)}
+                  className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-white min-w-[215px]"
                 >
                   <option value="essential">گروه ۳: ضروری و بازیابی (بدون نمره منفی)</option>
                   <option value="restricted">گروه ۲: تفریحی و محدودشونده (کنترل سقف مجاز)</option>
                   <option value="educational">گروه ۱: آموزشی و یادگیری</option>
-                </select>
+                </AppSelect>
               )}
               <button
                 type="submit"
@@ -1749,15 +1751,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                         className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                       {Number(cat.is_study) === 0 && (
-                        <select
+                        <AppSelect
                           value={editCatGroup}
-                          onChange={(e) => setEditCatGroup(e.target.value as ActivityGroupType)}
-                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white"
+                          onChange={(val) => setEditCatGroup(val as ActivityGroupType)}
+                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-900 dark:text-white min-w-[160px]"
                         >
                           <option value="essential">ضروری و بازیابی</option>
                           <option value="restricted">تفریحی و محدودشونده</option>
                           <option value="educational">آموزشی و یادگیری</option>
-                        </select>
+                        </AppSelect>
                       )}
                       <button
                         type="button"

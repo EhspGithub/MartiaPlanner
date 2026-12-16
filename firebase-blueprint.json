@@ -16,6 +16,10 @@
           "minLength": 1,
           "maxLength": 100
         },
+        "fatherName": {
+          "type": "string",
+          "maxLength": 100
+        },
         "username": {
           "type": "string",
           "minLength": 3,

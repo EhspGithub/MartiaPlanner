@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AppSelect } from './ui/AppSelect';
 import {
   Cloud,
   HardDrive,
@@ -32,6 +33,7 @@ import {
   Mail,
   Archive,
   Info,
+  Eye,
 } from 'lucide-react';
 import {
   firebaseCloudSync,
@@ -130,7 +132,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [inviteRole, setInviteRole] = useState<WorkspaceMemberRole>('parent');
   const [inviteCanEdit, setInviteCanEdit] = useState<boolean>(false);
   const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(168); // 7 days
-  const [inviteMaxUses, setInviteMaxUses] = useState<number>(5);
+  const [inviteMaxUses, setInviteMaxUses] = useState<number>(25);
   const [revokePrevOnRotate, setRevokePrevOnRotate] = useState<boolean>(false);
   const [showInviteAdvanced, setShowInviteAdvanced] = useState<boolean>(false);
 
@@ -141,6 +143,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [showAuditLogs, setShowAuditLogs] = useState<boolean>(false);
   const [showTechErrorDetail, setShowTechErrorDetail] = useState<boolean>(false);
 
+  // Super Admin Non-Destructive Student Workspace Inspector
+  const [inspectCodeInput, setInspectCodeInput] = useState<string>('');
+
   // Optional Identity Linking / Device Recovery Drawer
   const [showIdentitySection, setShowIdentitySection] = useState<boolean>(false);
   const [identityTab, setIdentityTab] = useState<'link' | 'recover'>('link');
@@ -148,7 +153,9 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   const [identityPassword, setIdentityPassword] = useState<string>('');
 
   // Technical Infrastructure Drawer (Hidden from regular UX)
-  const isLocalAdmin = localManagerEnabled() && localAccount?.userType === 'manager';
+  const isLocalAdmin =
+    status.permissions.isSuperAdmin ||
+    (localManagerEnabled() && localAccount?.userType === 'manager');
   const [infraDrawerOpen, setInfraDrawerOpen] = useState<boolean>(false);
 
   // Conflict resolution per-record choices
@@ -679,6 +686,123 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
           </div>
         )}
       </section>
+
+      {/* =====================================================================
+          SUPER ADMIN NON-DESTRUCTIVE WORKSPACE INSPECTOR
+      ===================================================================== */}
+      {status.permissions.isSuperAdmin && (
+        <section className="mp-card rounded-[24px] border-2 border-indigo-300 dark:border-indigo-700 bg-indigo-50/40 dark:bg-indigo-950/25 p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <Eye className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                  ورود و بررسی فضای کاری دانش‌آموز (حالت نظارت مدیر کل نرم‌افزار)
+                </h3>
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                  کد فضای کاری (MARTIA-...) یا کد دعوت دانش‌آموز (MP-...) را وارد کنید تا داده‌های آن را به‌صورت غیرمخرب بررسی کنید. مالکیت، نقش و اطلاعات دانش‌آموز بدون کوچک‌ترین تغییر حفظ می‌شوند.
+                </p>
+              </div>
+            </div>
+            {status.isSuperAdminInspecting && (
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={async () => {
+                  setBusyAction('exit-inspect');
+                  try {
+                    await firebaseCloudSync.exitSuperAdminInspection();
+                    await onDataSynced?.();
+                    showToast('success', 'از حالت بررسی خارج شدید و فضای کاری شما بازیابی شد.');
+                  } finally {
+                    setBusyAction(null);
+                  }
+                }}
+                className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-black cursor-pointer shrink-0"
+              >
+                خروج از حالت بررسی
+              </button>
+            )}
+          </div>
+
+          {status.isSuperAdminInspecting && (
+            <div className="rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900/80 p-3.5 text-xs space-y-1.5">
+              <div className="font-black text-indigo-800 dark:text-indigo-200">
+                در حال بررسی فضای کاری: {status.inspectingWorkspaceName} ({status.inspectingWorkspaceId})
+              </div>
+              <div className="text-slate-600 dark:text-slate-400 font-semibold">
+                مالکیت و نقش دانش‌آموز بدون تغییر حفظ شده است • تعداد اعضای ثبت‌شده: {toPersianDigits(status.members.length)} نفر
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <input
+              type="text"
+              dir="ltr"
+              value={inspectCodeInput}
+              onChange={(e) => setInspectCodeInput(e.target.value)}
+              placeholder="MARTIA-XXXXXXXX یا MP-XXXX-XXXX-XXXX"
+              className="flex-1 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-indigo-500 focus:outline-none min-h-[44px]"
+            />
+            <button
+              type="button"
+              disabled={busyAction !== null || !inspectCodeInput.trim()}
+              onClick={async () => {
+                setBusyAction('inspect');
+                try {
+                  const res = await firebaseCloudSync.inspectWorkspaceAsSuperAdmin(inspectCodeInput);
+                  if (res.success) {
+                    await onDataSynced?.();
+                    showToast(
+                      'success',
+                      `فضای کاری «${res.workspaceName || res.workspaceId}» در حالت بررسی غیرمخرب باز شد.`
+                    );
+                  } else {
+                    showToast('error', res.error || 'امکان ورود به این فضای کاری وجود نداشت.');
+                  }
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="mp-btn-primary rounded-xl px-5 py-2.5 text-xs sm:text-sm font-black text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 min-h-[44px] shrink-0"
+            >
+              <Eye className="w-4 h-4 shrink-0" />
+              <span>{busyAction === 'inspect' ? 'در حال بارگذاری...' : 'ورود و بررسی فضای کاری'}</span>
+            </button>
+          </div>
+
+          {status.provider === 'firebase' && !status.cloudUser?.email && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-3.5 py-2.5 text-xs">
+              <span className="font-bold text-amber-900 dark:text-amber-200">
+                برای خواندن فضاهای کاری ابری دانش‌آموزان از سرور Firebase، ورود با حساب گوگل مدیر کل الزامی است.
+              </span>
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={async () => {
+                  setBusyAction('sa-google');
+                  try {
+                    const res = await firebaseCloudSync.signInSuperAdminWithGoogle();
+                    if (res.success) {
+                      showToast('success', 'احراز هویت ابری مدیر کل با موفقیت انجام شد.');
+                    } else {
+                      showToast('error', res.error || 'احراز هویت گوگل ناموفق بود.');
+                    }
+                  } finally {
+                    setBusyAction(null);
+                  }
+                }}
+                className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-[11px] font-black cursor-pointer"
+              >
+                احراز هویت گوگل مدیر کل
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* =====================================================================
           CONFLICT RESOLUTION PANEL (Tombstone-aware + Per-Record Selection)
@@ -1228,7 +1352,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           مدیریت دعوت
                         </h3>
                         <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                          کد دعوت اختصاصی را برای والدین یا اعضای مجاز ارسال کنید تا مستقیم به فضای کاری بپیوندند
+                          کد دعوت اختصاصی را در اختیار والدین (پدر و مادر) و مشاوران قرار دهید تا هر کدام با حساب مستقل به این فضای کاری متصل شوند
                         </p>
                       </div>
                     </div>
@@ -1316,19 +1440,19 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         <span className="text-xs font-extrabold text-slate-700 dark:text-slate-300">
                           تولید کد جدید برای:
                         </span>
-                        <select
+                        <AppSelect
                           value={inviteRole}
-                          onChange={(e) => {
-                            const nextRole = e.target.value as WorkspaceMemberRole;
+                          onChange={(val) => {
+                            const nextRole = val as WorkspaceMemberRole;
                             setInviteRole(nextRole);
                             setInviteCanEdit(nextRole === 'student');
                           }}
-                          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold"
+                          className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold min-w-[195px]"
                         >
                           <option value="parent">والدین (مشاهده گزارش‌ها)</option>
                           <option value="student">دانش‌آموز (دسترسی کامل مطالعه)</option>
                           <option value="counselor">مشاور</option>
-                        </select>
+                        </AppSelect>
 
                         <button
                           type="button"
@@ -1367,32 +1491,32 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                             مهلت اعتبار کد
                           </label>
-                          <select
-                            value={inviteExpiryHours}
-                            onChange={(e) => setInviteExpiryHours(Number(e.target.value))}
+                          <AppSelect
+                            value={String(inviteExpiryHours)}
+                            onChange={(val) => setInviteExpiryHours(Number(val))}
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
                           >
-                            <option value={24}>۲۴ ساعت</option>
-                            <option value={168}>۷ روز (پیشنهادی)</option>
-                            <option value={720}>۳۰ روز</option>
-                            <option value={0}>بدون محدودیت زمانی</option>
-                          </select>
+                            <option value="24">۲۴ ساعت</option>
+                            <option value="168">۷ روز (پیشنهادی)</option>
+                            <option value="720">۳۰ روز</option>
+                            <option value="0">بدون محدودیت زمانی</option>
+                          </AppSelect>
                         </div>
 
                         <div className="space-y-1">
                           <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400">
                             حداکثر تعداد استفاده
                           </label>
-                          <select
-                            value={inviteMaxUses}
-                            onChange={(e) => setInviteMaxUses(Number(e.target.value))}
+                          <AppSelect
+                            value={String(inviteMaxUses)}
+                            onChange={(val) => setInviteMaxUses(Number(val))}
                             className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold"
                           >
-                            <option value={1}>۱ بار (تک‌مصرف)</option>
-                            <option value={3}>۳ بار</option>
-                            <option value={5}>۵ بار (پیشنهادی)</option>
-                            <option value={0}>نامحدود تا زمان لغو</option>
-                          </select>
+                            <option value="1">۱ بار (تک‌مصرف)</option>
+                            <option value="3">۳ بار</option>
+                            <option value="5">۵ بار (پیشنهادی)</option>
+                            <option value="0">نامحدود تا زمان لغو</option>
+                          </AppSelect>
                         </div>
 
                         <div className="flex flex-col justify-center gap-1.5">
@@ -1535,19 +1659,19 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <select
+                          <AppSelect
                             disabled={m.isOwner || busyAction !== null}
                             value={m.role}
-                            onChange={(e) =>
-                              void handleMemberRoleChange(m, e.target.value as WorkspaceMemberRole)
+                            onChange={(val) =>
+                              void handleMemberRoleChange(m, val as WorkspaceMemberRole)
                             }
-                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold disabled:opacity-60"
+                            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold min-w-[130px]"
                           >
                             <option value="student">دانش‌آموز</option>
                             <option value="parent">والدین</option>
                             <option value="counselor">مشاور</option>
                             <option value="manager">مدیر فضای کاری</option>
-                          </select>
+                          </AppSelect>
 
                           {(m.role === 'parent' || m.role === 'counselor') && !m.isOwner && (
                             <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 dark:text-slate-300 cursor-pointer">

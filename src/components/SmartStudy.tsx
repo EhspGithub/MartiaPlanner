@@ -12,6 +12,7 @@ import {
   formatJalaliCompact,
   toPersianDigits as fa,
 } from '../utils/jalali';
+import { AppSelect } from './ui/AppSelect';
 
 const input =
   'min-w-0 max-w-full rounded-xl border border-slate-400/40 bg-[var(--mp-surface)] p-2.5 text-sm';
@@ -238,11 +239,11 @@ export default function SmartStudy({ refresh }: { refresh: number }) {
             </label>
           </div>
         )}
-        <select
+        <AppSelect
           className={input + ' w-full'}
           value={subject}
           aria-label="درس تحلیل"
-          onChange={(e) => select(e.target.value)}
+          onChange={(val) => select(val)}
         >
           <option value="">همهٔ درس‌ها</option>
           {[...subjects].map(([id, name]) => (
@@ -250,7 +251,7 @@ export default function SmartStudy({ refresh }: { refresh: number }) {
               {name}
             </option>
           ))}
-        </select>
+        </AppSelect>
       </section>
       {error ? (
         <p role="alert">خواندن سوابق ممکن نشد.</p>

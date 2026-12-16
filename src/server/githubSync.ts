@@ -110,7 +110,7 @@ function collectProjectFiles(dirPath: string, baseDir: string): Array<{ relative
       IGNORED_FILES.has(entry.name) ||
       /^\.env(\.|$)/i.test(entry.name) ||
       /\.(keystore|jks)$/i.test(entry.name) ||
-      /^MartiaPlanner-(Web-HTML-)?v.*\.html$/i.test(entry.name)
+      /^MartiaPlanner-(Demo-)?(Web-HTML-)?v.*\.html$/i.test(entry.name)
     ) {
       continue;
     }
@@ -194,8 +194,9 @@ export async function pushWorkspaceToGitHub(options: GitHubPushOptions): Promise
   // 1. Verify authenticated user
   const userRes = await githubFetch('https://api.github.com/user', token);
   if (!userRes.ok) {
+    const apiMsg = userRes.data?.message ? ` (${userRes.data.message})` : '';
     throw new Error(
-      `خطا در احراز هویت گیت‌هاب (${userRes.status}): توکن معتبر نیست یا دسترسی repo ندارد.`
+      `خطا در احراز هویت گیت‌هاب (${userRes.status})${apiMsg}: توکن معتبر نیست، منقضی شده یا دسترسی repo ندارد.`
     );
   }
   const username: string = userRes.data.login;

@@ -1,5 +1,11 @@
-import { localManagerEnabled } from '../utils/userAccount';
+import {
+  registerNewLocalAccount,
+  signInExistingLocalAccount,
+  validateUsername,
+  type LocalUserAccount,
+} from '../utils/userAccount.ts';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
+import { AppSelect } from './ui/AppSelect';
 import React, { useState } from 'react';
 import {
   GraduationCap,
@@ -17,14 +23,11 @@ import {
   Download,
   UserPlus,
   AlertTriangle,
+  Lock,
+  KeyRound,
 } from 'lucide-react';
-import {
-  registerNewLocalAccount,
-  signInExistingLocalAccount,
-  validateUsername,
-  type LocalUserAccount,
-} from '../utils/userAccount.ts';
 import { api } from '../services/api.ts';
+import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import {
   GRADE_LEVEL_OPTIONS,
   loadStudentProfile,
@@ -35,9 +38,18 @@ import {
 } from '../utils/permissions.ts';
 import martiaIconUrl from '../assets/martia-icon.png?inline';
 
+export interface OnboardingCompleteOptions {
+  isNewRegistration?: boolean;
+  joinedWorkspaceDirectly?: boolean;
+}
+
 interface OnboardingAuthScreenProps {
   existingAccount: LocalUserAccount | null;
-  onComplete: (account: LocalUserAccount, chosenMode: 'offline' | 'cloud') => void;
+  onComplete: (
+    account: LocalUserAccount,
+    chosenMode: 'offline' | 'cloud',
+    options?: OnboardingCompleteOptions
+  ) => void;
 }
 
 const USER_TYPE_OPTIONS: Array<{
@@ -49,25 +61,25 @@ const USER_TYPE_OPTIONS: Array<{
   {
     id: 'student',
     title: 'دانش‌آموز',
-    subtitle: 'برنامه‌ریزی روزانه، ثبت مطالعه و پیشرفت',
+    subtitle: 'مالک فضای کاری، برنامه‌ریزی روزانه و ثبت پیشرفت',
     icon: GraduationCap,
   },
   {
     id: 'parent',
     title: 'والدین',
-    subtitle: 'مشاهده منظم گزارش‌ها و پیگیری پیشرفت',
+    subtitle: 'اتصال با کد فضای کاری و پیگیری منظم پیشرفت فرزند',
     icon: Users,
   },
   {
     id: 'counselor',
     title: 'مشاور',
-    subtitle: 'همراهی تحصیلی و نظارت بر برنامه',
+    subtitle: 'اتصال با کد فضای کاری و نظارت تحصیلی بر برنامه',
     icon: Briefcase,
   },
   {
-    id: 'manager',
-    title: 'مدیر',
-    subtitle: 'مدیر برنامه در نسخهٔ محلی',
+    id: 'super_admin',
+    title: 'مدیر کل نرم‌افزار',
+    subtitle: 'دسترسی کامل به همه بخش‌ها و بررسی فضای کاری دانش‌آموزان',
     icon: ShieldCheck,
   },
 ];
@@ -91,6 +103,9 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     existingAccount?.fullName ||
       (existingProfile.fullName !== 'دانش‌آموز مارتیا' ? existingProfile.fullName : '')
   );
+  const [fatherName, setFatherName] = useState<string>(
+    existingAccount?.fatherName || existingProfile.fatherName || ''
+  );
   const [username, setUsername] = useState<string>(existingAccount?.username || '');
   const [gradeLevel, setGradeLevel] = useState<string>(
     existingAccount?.gradeLevel || existingProfile.gradeLevel || 'هشتم'
@@ -101,6 +116,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const [selectedMode, setSelectedMode] = useState<'offline' | 'cloud'>(
     existingAccount?.preferredMode || 'offline'
   );
+  const [workspaceInviteCode, setWorkspaceInviteCode] = useState<string>('');
   const [clearLocalDataForNewAccount, setClearLocalDataForNewAccount] = useState<boolean>(false);
   const [backupDownloaded, setBackupDownloaded] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -110,10 +126,12 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     setError(null);
     setUserType(existingAccount?.userType || 'student');
     setFullName(existingAccount?.fullName || '');
+    setFatherName(existingAccount?.fatherName || existingProfile.fatherName || '');
     setUsername(existingAccount?.username || '');
     setGradeLevel(existingAccount?.gradeLevel || existingProfile.gradeLevel || 'هشتم');
     setSchoolName(existingAccount?.schoolName || existingProfile.schoolName || '');
     setSelectedMode(existingAccount?.preferredMode || 'offline');
+    setWorkspaceInviteCode('');
     setClearLocalDataForNewAccount(false);
     setModeView('edit');
     setStep(1);
@@ -123,14 +141,24 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
     setError(null);
     setUserType('student');
     setFullName('');
+    setFatherName('');
     setUsername('');
     setGradeLevel('هشتم');
     setSchoolName('');
     setSelectedMode('offline');
+    setWorkspaceInviteCode('');
     setClearLocalDataForNewAccount(false);
     setBackupDownloaded(false);
     setModeView('new_account');
     setStep(1);
+  };
+
+  const handleSelectRoleOption = (nextRole: WorkspaceMemberRole) => {
+    setUserType(nextRole);
+    if (nextRole === 'super_admin') {
+      if (!fullName.trim()) setFullName('مدیر کل نرم‌افزار');
+      if (!username.trim()) setUsername('super_admin');
+    }
   };
 
   const handleDownloadPreviousBackup = async () => {
@@ -155,7 +183,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
   const handleQuickRelogin = () => {
     const resumed = signInExistingLocalAccount();
     if (resumed) {
-      onComplete(resumed, resumed.preferredMode);
+      onComplete(resumed, resumed.preferredMode, { isNewRegistration: false });
     }
   };
 
@@ -166,12 +194,20 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
       setError('لطفاً نام و نام خانوادگی خود را وارد کنید.');
       return;
     }
+    if (userType === 'student' && !fatherName.trim()) {
+      setError('وارد کردن نام پدر برای ثبت‌نام دانش‌آموز الزامی است.');
+      return;
+    }
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       setError(usernameCheck.error || 'نام کاربری معتبر نیست.');
       return;
     }
     setUsername(usernameCheck.cleaned);
+    // For parents & counselors, default Step 2 to cloud mode so entering the student's code is effortless
+    if (modeView === 'new_account' && (userType === 'parent' || userType === 'counselor')) {
+      setSelectedMode('cloud');
+    }
     setStep(2);
   };
 
@@ -183,13 +219,24 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
       setStep(1);
       return;
     }
+    if (userType === 'student' && !fatherName.trim()) {
+      setError('وارد کردن نام پدر برای ثبت‌نام دانش‌آموز الزامی است.');
+      setStep(1);
+      return;
+    }
+
+    const trimmedInviteCode = workspaceInviteCode.trim();
+    const isParentOrCounselor = userType === 'parent' || userType === 'counselor';
+    const effectiveMode: 'offline' | 'cloud' =
+      isParentOrCounselor && trimmedInviteCode ? 'cloud' : selectedMode;
+
     setIsProcessing(true);
     try {
       if (modeView === 'new_account' && isReturningSignOut && clearLocalDataForNewAccount) {
         const currentBackup = await api.exportBackup();
         await api.resetLocalDataForNewAccount({
           app: 'MartiaPlanner',
-          version: currentBackup?.version || '1.49.0',
+          version: currentBackup?.version || '1.50.0',
           schemaVersion: 2,
           activity_categories: Array.isArray(currentBackup?.activity_categories) ? currentBackup.activity_categories : [],
           study_activity_types: Array.isArray(currentBackup?.study_activity_types) ? currentBackup.study_activity_types : [],
@@ -203,22 +250,48 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
           sync_tombstones: [],
         });
       }
+
       const account = registerNewLocalAccount({
         fullName: fullName.trim(),
+        fatherName: userType === 'student' ? fatherName.trim() : '',
         username: usernameCheck.cleaned,
         userType,
         gradeLevel: userType === 'student' ? gradeLevel : '',
         schoolName: schoolName.trim(),
-        preferredMode: selectedMode,
+        preferredMode: effectiveMode,
         forceNewAccount: modeView === 'new_account',
       });
-      onComplete(account, selectedMode);
+
+      let joinedWorkspaceDirectly = false;
+      if (isParentOrCounselor && trimmedInviteCode) {
+        await firebaseCloudSync.setConnectionMode('cloud');
+        const joinRes = await firebaseCloudSync.joinWorkspaceByInviteCode(
+          trimmedInviteCode,
+          account.fullName
+        );
+        if (!joinRes.success) {
+          setError(
+            joinRes.message ||
+              'اتصال با کد فضای کاری واردشده ناموفق بود. کد را بررسی کنید یا بدون وارد کردن کد ادامه دهید و بعداً از بخش «فضای ابری» متصل شوید.'
+          );
+          setIsProcessing(false);
+          return;
+        }
+        joinedWorkspaceDirectly = true;
+      }
+
+      onComplete(account, effectiveMode, {
+        isNewRegistration: modeView === 'new_account',
+        joinedWorkspaceDirectly,
+      });
     } catch (err: any) {
       setError(err?.message || 'خطا در ثبت حساب کاربری جدید.');
     } finally {
       setIsProcessing(false);
     }
   };
+
+  const isParentOrCounselor = userType === 'parent' || userType === 'counselor';
 
   return (
     <div
@@ -243,7 +316,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   ? 'ورود مجدد به حساب کاربری ذخیره شده روی این دستگاه'
                   : step === 1
                   ? 'گام ۱ از ۲ — ساخت سریع حساب کاربری (بدون نیاز به پیامک)'
-                  : 'گام ۲ از ۲ — انتخاب شیوه استفاده (آفلاین یا ابری مشترک)'}
+                  : 'گام ۲ از ۲ — انتخاب شیوه استفاده و اتصال به فضای کاری'}
               </p>
             </div>
           </div>
@@ -279,6 +352,12 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     </span>
                     <span>•</span>
                     <span>{WORKSPACE_ROLE_LABELS[existingAccount.userType]}</span>
+                    {existingAccount.fatherName && existingAccount.userType === 'student' && (
+                      <>
+                        <span>•</span>
+                        <span>فرزند {existingAccount.fatherName}</span>
+                      </>
+                    )}
                     {existingAccount.gradeLevel && (
                       <>
                         <span>•</span>
@@ -351,47 +430,66 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   </div>
                 </div>
               )}
-              {/* Role / User Type Picker */}
+
+              {/* Role / User Type Picker (Locked in edit mode) */}
               <div className="space-y-2">
                 <label className="block text-xs font-extrabold text-slate-700 dark:text-slate-300">
-                  نقش یا نوع کاربر را انتخاب کنید
+                  {modeView === 'edit' ? 'نقش کاربری (ثابت)' : 'نقش یا نوع کاربر را انتخاب کنید'}
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {USER_TYPE_OPTIONS.filter(opt => opt.id !== "manager" || localManagerEnabled()).map((opt) => {
-                    const Icon = opt.icon;
-                    const active = userType === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setUserType(opt.id)}
-                        className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer flex items-start gap-2.5 ${
- active
- ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
- : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
- }`}
-                      >
-                        <div
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
- active
- ? 'bg-[var(--mp-brand-600)] text-white'
- : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
- }`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
-                            {opt.title}
-                          </div>
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
-                            {opt.subtitle}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+
+                {modeView === 'edit' ? (
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-100">
+                      <Lock className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span>{WORKSPACE_ROLE_LABELS[userType]}</span>
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      نقش کاربری پس از ثبت‌نام قابل تغییر نیست
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {USER_TYPE_OPTIONS.map((opt) => {
+                        const Icon = opt.icon;
+                        const active = userType === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => handleSelectRoleOption(opt.id)}
+                            className={`text-right rounded-2xl border p-3.5 transition-colors duration-150 cursor-pointer flex items-start gap-2.5 ${
+                              active
+                                ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
+                            }`}
+                          >
+                            <div
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                                active
+                                  ? 'bg-[var(--mp-brand-600)] text-white'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                {opt.title}
+                              </div>
+                              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                                {opt.subtitle}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      توجه: نقش کاربری پس از ثبت‌نام ثابت می‌ماند. دانش‌آموز مالک فضای کاری خود است و والدین (پدر و مادر) و مشاوران هر کدام با حساب مستقل می‌توانند به فضای کاری دانش‌آموز متصل شوند.
+                    </p>
+                  </>
+                )}
               </div>
 
               {/* Essential Fields */}
@@ -414,6 +512,27 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
                   />
                 </div>
+
+                {userType === 'student' && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="onb-fathername"
+                      className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
+                    >
+                      نام پدر *
+                    </label>
+                    <input
+                      id="onb-fathername"
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={fatherName}
+                      onChange={(e) => setFatherName(e.target.value)}
+                      placeholder="مثلاً: علی"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
+                    />
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <label
@@ -441,24 +560,24 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                       htmlFor="onb-grade"
                       className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
                     >
-                      پایه تحصیلی
+                      پایه تحصیلی *
                     </label>
-                    <select
+                    <AppSelect
                       id="onb-grade"
                       value={gradeLevel}
-                      onChange={(e) => setGradeLevel(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:border-[var(--mp-brand-600)] focus:outline-none min-h-[44px]"
+                      onChange={(val) => setGradeLevel(val)}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white min-h-[44px]"
                     >
                       {GRADE_LEVEL_OPTIONS.map((g) => (
                         <option key={g} value={g}>
                           {g}
                         </option>
                       ))}
-                    </select>
+                    </AppSelect>
                   </div>
                 )}
 
-                <div className={`space-y-1.5 ${userType !== 'student' ? 'sm:col-span-2' : ''}`}>
+                <div className="space-y-1.5 sm:col-span-2">
                   <label
                     htmlFor="onb-school"
                     className="block text-xs font-extrabold text-slate-700 dark:text-slate-300"
@@ -477,9 +596,11 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                 </div>
               </div>
 
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-relaxed">
-                این اطلاعات روی دستگاه ذخیره می‌شود تا در اجراهای بعدی به‌صورت خودکار وارد شوید. هر زمان از صفحه «پروفایل کاربری» قابل ویرایش یا خروج است.
-              </p>
+              {userType === 'student' && modeView === 'new_account' && (
+                <p className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-900/60 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                  پس از تکمیل ثبت‌نام، کتاب‌های درسی رسمی پایه «{gradeLevel}» به‌صورت خودکار وارد برنامه شما می‌شوند و فهرست فعالیت‌ها کاملاً تمیز و خالی آماده برنامه‌ریزی خواهد بود.
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-3 pt-1">
                 {isReturningSignOut ? (
@@ -506,9 +627,51 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
             </form>
           )}
 
-          {/* REGISTRATION STEP 2: MODE SELECTION */}
+          {/* REGISTRATION STEP 2: MODE SELECTION + DIRECT WORKSPACE CODE FOR PARENTS/COUNSELORS */}
           {(modeView === 'edit' || modeView === 'new_account') && step === 2 && (
             <div className="space-y-5">
+              {/* Direct Workspace Invite Code Entry for Parents & Counselors */}
+              {isParentOrCounselor && (
+                <div className="rounded-2xl border-2 border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <KeyRound className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-black text-emerald-950 dark:text-emerald-100">
+                        اتصال مستقیم به فضای کاری دانش‌آموز
+                      </h3>
+                      <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300 leading-relaxed mt-0.5">
+                        کد دعوت فضای کاری که از دانش‌آموز دریافت کرده‌اید را وارد کنید تا بلافاصله با حساب مستقل خود متصل شوید. پدر، مادر و مشاوران هر کدام می‌توانند جداگانه به همین فضای کاری متصل شوند.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="onb-invite-code"
+                      className="block text-xs font-extrabold text-emerald-900 dark:text-emerald-200"
+                    >
+                      کد دعوت فضای کاری دانش‌آموز (اختیاری — بعداً نیز قابل وارد کردن است)
+                    </label>
+                    <input
+                      id="onb-invite-code"
+                      type="text"
+                      dir="ltr"
+                      maxLength={40}
+                      value={workspaceInviteCode}
+                      onChange={(e) => {
+                        setWorkspaceInviteCode(e.target.value);
+                        if (e.target.value.trim()) {
+                          setSelectedMode('cloud');
+                        }
+                      }}
+                      placeholder="MP-XXXX-XXXX-XXXX"
+                      className="w-full rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-mono font-bold text-slate-900 dark:text-white focus:border-emerald-600 focus:outline-none min-h-[44px]"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-1">
                 <h2 className="text-base font-black text-slate-900 dark:text-white">
                   چگونه می‌خواهید از M Planner استفاده کنید؟
@@ -523,18 +686,18 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   type="button"
                   onClick={() => setSelectedMode('offline')}
                   className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2.5 ${
- selectedMode === 'offline'
- ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
- : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
- }`}
+                    selectedMode === 'offline'
+                      ? 'border-[var(--mp-brand-600)] bg-[#F5F3FF] dark:bg-[#231B45] ring-2 ring-[#6338F6]/20'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-indigo-300'
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center ${
- selectedMode === 'offline'
- ? 'bg-[var(--mp-brand-600)] text-white'
- : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
- }`}
+                        selectedMode === 'offline'
+                          ? 'bg-[var(--mp-brand-600)] text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
                     >
                       <HardDrive className="w-5 h-5" />
                     </div>
@@ -554,18 +717,18 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   type="button"
                   onClick={() => setSelectedMode('cloud')}
                   className={`text-right rounded-2xl border p-4 transition-colors duration-150 cursor-pointer space-y-2.5 ${
- selectedMode === 'cloud'
- ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
- : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-emerald-300'
- }`}
+                    selectedMode === 'cloud'
+                      ? 'border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/35 ring-2 ring-emerald-500/20'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-emerald-300'
+                  }`}
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-10 h-10 rounded-xl flex items-center justify-center ${
- selectedMode === 'cloud'
- ? 'bg-emerald-600 text-white'
- : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
- }`}
+                        selectedMode === 'cloud'
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
                     >
                       <Cloud className="w-5 h-5" />
                     </div>
@@ -577,7 +740,7 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                     استفاده مشترک و آنلاین
                   </div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
-                    اتصال به فضای ابری برای ساخت فضای کاری یا پیوستن با کد دعوت بین دانش‌آموز و والدین.
+                    اتصال به فضای ابری برای ساخت فضای کاری دانش‌آموز یا پیوستن والدین و مشاوران با کد دعوت.
                   </p>
                 </button>
               </div>
@@ -601,6 +764,8 @@ export const OnboardingAuthScreen: React.FC<OnboardingAuthScreenProps> = ({
                   <span>
                     {isProcessing
                       ? 'در حال آماده‌سازی...'
+                      : isParentOrCounselor && workspaceInviteCode.trim()
+                      ? 'ثبت‌نام و اتصال به فضای کاری دانش‌آموز'
                       : selectedMode === 'offline'
                       ? 'ورود مستقیم به برنامه'
                       : 'ادامه به فضای ابری'}

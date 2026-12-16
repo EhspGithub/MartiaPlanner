@@ -83,6 +83,12 @@ import {
   type EffectivePermissions,
 } from '../utils/permissions.ts';
 import { loadUserAccount, USER_ACCOUNT_EVENT_NAME } from '../utils/userAccount.ts';
+import {
+  hasVerifiedSuperAdminSession,
+  isVerifiedFirebaseSuperAdmin,
+  setFirebaseSuperAdminVerified,
+  subscribeSuperAdminAuth,
+} from './superAdminAuth.ts';
 
 export {
   SUPABASE_SETUP_SQL_SCRIPT,
@@ -294,6 +300,11 @@ export interface CloudSyncStatus {
   joinRequests: WorkspaceJoinRequestRecord[];
   invites: WorkspaceInviteRecord[];
   auditLogs: WorkspaceAuditLogRecord[];
+  /** Non-destructive Super Admin workspace inspection state */
+  isSuperAdminInspecting: boolean;
+  inspectingWorkspaceId: string;
+  inspectingWorkspaceName: string;
+  inspectingOwnerId: string;
 }
 
 export const CLOUD_RECONNECT_EVENT = 'martia:cloud-reconnect-sync';
@@ -463,7 +474,7 @@ function mapRoleToLegacy(
   isOwner: boolean,
   canEditPlans: boolean
 ): WorkspaceRoleType {
-  if (isOwner || role === 'manager') return 'owner';
+  if (isOwner || role === 'manager' || role === 'super_admin') return 'owner';
   if (role === 'student') return 'student';
   if ((role === 'counselor' || role === 'parent') && canEditPlans) return 'student';
   return 'observer';
@@ -663,11 +674,23 @@ let currentStatus: CloudSyncStatus = {
   joinRequests: [],
   invites: [],
   auditLogs: [],
+  isSuperAdminInspecting: false,
+  inspectingWorkspaceId: '',
+  inspectingWorkspaceName: '',
+  inspectingOwnerId: '',
 };
 
 const listeners = new Set<StatusListener>();
 let firestoreUnsub: Unsubscribe | null = null;
 let memberDocUnsub: Unsubscribe | null = null;
+let superAdminInspectUnsub: Unsubscribe | null = null;
+let superAdminSavedLocalPayload: any = null;
+let superAdminSavedPrevWorkspace: {
+  workspaceId: string;
+  workspaceName: string;
+  workspaceDescription: string;
+  members: WorkspaceMemberRecord[];
+} | null = null;
 let authUnsub: Unsubscribe | null = null;
 let supabaseRealtimeChannel: RealtimeChannel | null = null;
 let supabaseRealtimeSubscribed = false;
@@ -744,6 +767,7 @@ function emitStatus(partial: Partial<CloudSyncStatus>) {
     isOwner: mergedBase.isWorkspaceOwner,
     counselorCanEdit: mergedBase.counselorCanEdit,
     memberCanEdit: mergedBase.counselorCanEdit,
+    isInspectingOtherWorkspace: mergedBase.isSuperAdminInspecting,
   });
   const workspaceRole = mapRoleToLegacy(
     mergedBase.memberRole,
@@ -778,7 +802,9 @@ function emitStatus(partial: Partial<CloudSyncStatus>) {
         p1.canEditSubjects !== p2.canEditSubjects ||
         p1.canManageMembers !== p2.canManageMembers ||
         p1.canSyncWithCloud !== p2.canSyncWithCloud ||
-        p1.canCloseWorkspace !== p2.canCloseWorkspace
+        p1.canCloseWorkspace !== p2.canCloseWorkspace ||
+        p1.canManageSampleData !== p2.canManageSampleData ||
+        p1.isSuperAdmin !== p2.isSuperAdmin
       ) {
         changed = true;
         break;
@@ -976,6 +1002,7 @@ function getActorMeta() {
   return {
     uid: user?.uid || currentStatus.deviceUid,
     fullName: (acct?.fullName || user?.displayName || currentStatus.collaboratorName || 'کاربر مارتیا').slice(0, 100),
+    fatherName: (acct?.fatherName || '').slice(0, 100),
     username: safeUsername,
     displayName: (currentStatus.collaboratorName || acct?.fullName || user?.displayName || 'کاربر مارتیا').slice(0, 100),
     userType: acct?.userType || 'student',
@@ -1145,11 +1172,16 @@ async function syncFirebaseUserAccountDoc(fbUser: FirebaseUser, addWorkspaceId?:
     const myWorkspaceIds = Array.from(nextIdsSet).slice(0, 50);
 
     if (!snap.exists()) {
+      const safeCreateRole =
+        actor.userType === 'parent' || actor.userType === 'counselor' || actor.userType === 'student'
+          ? actor.userType
+          : 'student';
       await setDoc(userRef, {
         uid: fbUser.uid,
         fullName: actor.fullName,
+        fatherName: actor.fatherName,
         username: actor.username,
-        userType: actor.userType,
+        userType: safeCreateRole,
         gradeLevel: actor.gradeLevel,
         activeWorkspaceId: currentStatus.workspaceId || '',
         myWorkspaceIds,
@@ -1157,10 +1189,11 @@ async function syncFirebaseUserAccountDoc(fbUser: FirebaseUser, addWorkspaceId?:
         updatedAt: serverTimestamp(),
       });
     } else {
+      // Role immutability: never overwrite userType on existing user documents
       await updateDoc(userRef, {
         fullName: actor.fullName,
+        fatherName: actor.fatherName,
         username: actor.username,
-        userType: actor.userType,
         gradeLevel: actor.gradeLevel,
         activeWorkspaceId: currentStatus.workspaceId || '',
         myWorkspaceIds,
@@ -1614,13 +1647,16 @@ async function ensureAuthWatcherIfCloud() {
     }
     if (!authUnsub) {
       authUnsub = onAuthStateChanged(auth, (fbUser) => {
+        setFirebaseSuperAdminVerified(
+          Boolean(fbUser && isVerifiedFirebaseSuperAdmin(fbUser.email, fbUser.emailVerified))
+        );
         if (currentStatus.connectionMode !== 'cloud' || currentStatus.provider !== 'firebase') return;
         if (fbUser) {
           const cloudUser = mapFirebaseUserToCloudUser(fbUser);
           emitStatus({ cloudUser, errorMessage: null, technicalErrorDetail: null });
           void syncFirebaseUserAccountDoc(fbUser);
           void firebaseCloudSync.loadMyWorkspaces();
-          if (currentStatus.workspaceId) {
+          if (currentStatus.workspaceId && !currentStatus.isSuperAdminInspecting) {
             void attachFirebaseWorkspaceSession(currentStatus.workspaceId);
           }
         } else {
@@ -2340,7 +2376,8 @@ export const firebaseCloudSync = {
         : 'parent';
     const inviteCanEdit = inviteRole === 'student' || Boolean(options?.inviteCanEdit);
     const inviteExpiresHours = options?.inviteExpiresHours !== undefined ? options.inviteExpiresHours : 168;
-    const inviteMaxUses = options?.inviteMaxUses !== undefined ? options.inviteMaxUses : 5;
+    // Allow multiple parents (e.g. father + mother) and counselors to join with independent accounts
+    const inviteMaxUses = options?.inviteMaxUses !== undefined ? options.inviteMaxUses : 25;
 
     emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
 
@@ -2353,7 +2390,7 @@ export const firebaseCloudSync = {
         options?.migrateLocalData === false
           ? {
               app: 'MartiaPlanner',
-              version: exportedLocal?.version || '1.49.0',
+              version: exportedLocal?.version || '1.50.0',
               schemaVersion: 2,
               activity_categories: Array.isArray(exportedLocal?.activity_categories) ? exportedLocal.activity_categories : [],
               study_activity_types: Array.isArray(exportedLocal?.study_activity_types) ? exportedLocal.study_activity_types : [],
@@ -2667,10 +2704,17 @@ export const firebaseCloudSync = {
 
         const wsId = String(inv.workspaceId);
         const wsName = String(inv.workspaceName || wsId);
-        const assignedRole: WorkspaceMemberRole =
+        const inviteBaseRole: WorkspaceMemberRole =
           inv.suggestedRole === 'student' || inv.suggestedRole === 'counselor'
             ? inv.suggestedRole
             : 'parent';
+        // Preserve independent parent / counselor role when redeeming an observer invite code
+        // (so father, mother, and counselor can all join one student workspace with their exact role)
+        const assignedRole: WorkspaceMemberRole =
+          (inviteBaseRole === 'parent' || inviteBaseRole === 'counselor') &&
+          (actor.userType === 'parent' || actor.userType === 'counselor')
+            ? actor.userType
+            : inviteBaseRole;
         const canEdit = assignedRole === 'student' || Boolean(inv.canEditPlans);
 
         // Check if already a member
@@ -3966,8 +4010,260 @@ export const firebaseCloudSync = {
     );
   },
 
+  async signInSuperAdminWithGoogle(): Promise<{ success: boolean; email?: string; error?: string }> {
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const res = await signInWithPopup(auth, provider);
+      const fbUser = res.user;
+      if (!isVerifiedFirebaseSuperAdmin(fbUser.email, fbUser.emailVerified)) {
+        try {
+          await firebaseSignOut(auth);
+        } catch {}
+        setFirebaseSuperAdminVerified(false);
+        return {
+          success: false,
+          error: 'این حساب گوگل مجوز ورود به‌عنوان مدیر کل نرم‌افزار را ندارد.',
+        };
+      }
+      setFirebaseSuperAdminVerified(true);
+      emitStatus({
+        cloudUser: mapFirebaseUserToCloudUser(fbUser),
+        memberRole: 'super_admin',
+        errorMessage: null,
+        technicalErrorDetail: null,
+      });
+      return { success: true, email: fbUser.email || undefined };
+    } catch (err) {
+      const parsed = parseSyncError(err);
+      return { success: false, error: parsed.userMessage };
+    }
+  },
+
+  /**
+   * Non-destructive Super Admin workspace inspector:
+   * Enters a student's cloud workspace by workspace code (MARTIA-...) or invite code (MP-...)
+   * in read-only inspection mode WITHOUT creating a member doc, WITHOUT changing ownerId,
+   * and WITHOUT altering the student's role or data.
+   */
+  async inspectWorkspaceAsSuperAdmin(codeInput: string): Promise<{
+    success: boolean;
+    workspaceId?: string;
+    workspaceName?: string;
+    error?: string;
+  }> {
+    const isSuperAdminActive =
+      currentStatus.permissions.isSuperAdmin ||
+      loadUserAccount()?.userType === 'super_admin' ||
+      hasVerifiedSuperAdminSession();
+    if (!isSuperAdminActive) {
+      return {
+        success: false,
+        error: 'این قابلیت فقط برای مدیر کل نرم‌افزار در دسترس است.',
+      };
+    }
+
+    const code = normalizeInviteCodeInput(codeInput);
+    if (code.length < 6) {
+      return {
+        success: false,
+        error: 'لطفاً کد فضای کاری (MARTIA-...) یا کد دعوت دانش‌آموز (MP-...) را به‌طور کامل وارد کنید.',
+      };
+    }
+
+    if (currentStatus.provider !== 'firebase') {
+      return {
+        success: false,
+        error: 'بررسی فضای کاری دانش‌آموزان در حالت Firebase ابری پشتیبانی می‌شود.',
+      };
+    }
+
+    const fbUser = auth.currentUser;
+    if (!fbUser || !isVerifiedFirebaseSuperAdmin(fbUser.email, fbUser.emailVerified)) {
+      return {
+        success: false,
+        error: 'برای بررسی فضای کاری ابری دانش‌آموزان، ابتدا با حساب گوگل مدیر کل نرم‌افزار احراز هویت شوید.',
+      };
+    }
+
+    emitStatus({ isSyncing: true, errorMessage: null, technicalErrorDetail: null });
+
+    try {
+      let targetWsId = code;
+      if (code.startsWith('MP-')) {
+        const invSnap = await getDoc(doc(db, 'workspaceInvites', code));
+        if (!invSnap.exists()) {
+          emitStatus({ isSyncing: false });
+          return { success: false, error: 'کد دعوت واردشده در سرور یافت نشد.' };
+        }
+        targetWsId = String(invSnap.data()?.workspaceId || '').trim();
+        if (!targetWsId) {
+          emitStatus({ isSyncing: false });
+          return { success: false, error: 'شناسه فضای کاری متناظر با این کد دعوت نامعتبر است.' };
+        }
+      }
+
+      const wsRef = doc(db, 'workspaces', targetWsId);
+      const wsSnap = await getDoc(wsRef);
+      if (!wsSnap.exists()) {
+        emitStatus({ isSyncing: false });
+        return { success: false, error: 'فضای کاری با این کد یافت نشد.' };
+      }
+
+      const wsData = wsSnap.data() as any;
+      const wsName = String(wsData.workspaceName || targetWsId);
+      const wsOwnerId = String(wsData.ownerId || '');
+      const rawPayload = typeof wsData.payloadJson === 'string' ? JSON.parse(wsData.payloadJson) : null;
+
+      // Save Super Admin's own local snapshot once before entering inspection
+      if (!currentStatus.isSuperAdminInspecting) {
+        if (localExportHandler) {
+          superAdminSavedLocalPayload = await localExportHandler();
+        }
+        superAdminSavedPrevWorkspace = {
+          workspaceId: currentStatus.workspaceId,
+          workspaceName: currentStatus.workspaceName,
+          workspaceDescription: currentStatus.workspaceDescription,
+          members: currentStatus.members,
+        };
+      }
+
+      if (superAdminInspectUnsub) {
+        try {
+          superAdminInspectUnsub();
+        } catch {}
+        superAdminInspectUnsub = null;
+      }
+
+      // Read members non-destructively (read-only)
+      let inspectedMembers: WorkspaceMemberRecord[] = [];
+      try {
+        const memSnap = await getDocs(collection(db, 'workspaces', targetWsId, 'members'));
+        inspectedMembers = memSnap.docs.map((d) => {
+          const m = d.data() as any;
+          return {
+            uid: d.id,
+            workspaceId: targetWsId,
+            fullName: String(m.fullName || m.displayName || 'کاربر'),
+            username: String(m.username || ''),
+            displayName: String(m.displayName || m.fullName || 'کاربر'),
+            role: m.role || 'student',
+            educationalRole: m.educationalRole || m.role || 'student',
+            status: m.status === 'disabled' ? 'disabled' : 'active',
+            isOwner: Boolean(m.isOwner),
+            canEditPlans: Boolean(m.canEditPlans),
+            joinedViaInviteCode: String(m.joinedViaInviteCode || ''),
+            joinedAt: toIsoString(m.joinedAt),
+            updatedAt: toIsoString(m.updatedAt),
+          };
+        });
+      } catch {
+        inspectedMembers = [];
+      }
+
+      // Apply student's payload into local read-only view
+      if (rawPayload && remoteApplyHandler) {
+        isApplyingRemote = true;
+        try {
+          await remoteApplyHandler(rawPayload);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('martia:cloud-sync-updated'));
+          }
+        } finally {
+          isApplyingRemote = false;
+        }
+      }
+
+      emitStatus({
+        isSuperAdminInspecting: true,
+        inspectingWorkspaceId: targetWsId,
+        inspectingWorkspaceName: wsName,
+        inspectingOwnerId: wsOwnerId,
+        members: inspectedMembers,
+        memberRole: 'super_admin',
+        isSyncing: false,
+        errorMessage: null,
+        technicalErrorDetail: null,
+      });
+
+      // Live read-only listener for the inspected workspace
+      superAdminInspectUnsub = onSnapshot(wsRef, async (liveSnap) => {
+        if (!currentStatus.isSuperAdminInspecting || currentStatus.inspectingWorkspaceId !== targetWsId) return;
+        if (!liveSnap.exists()) return;
+        const liveData = liveSnap.data() as any;
+        try {
+          const parsed = typeof liveData.payloadJson === 'string' ? JSON.parse(liveData.payloadJson) : null;
+          if (parsed && remoteApplyHandler) {
+            isApplyingRemote = true;
+            try {
+              await remoteApplyHandler(parsed);
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('martia:cloud-sync-updated'));
+              }
+            } finally {
+              isApplyingRemote = false;
+            }
+          }
+        } catch {
+          // ignore malformed live payload during inspection
+        }
+      });
+
+      return { success: true, workspaceId: targetWsId, workspaceName: wsName };
+    } catch (err) {
+      const parsed = parseSyncError(err);
+      emitStatus({
+        isSyncing: false,
+        errorMessage: parsed.userMessage,
+        technicalErrorDetail: parsed.technicalDetail,
+      });
+      return { success: false, error: parsed.userMessage };
+    }
+  },
+
+  async exitSuperAdminInspection(): Promise<boolean> {
+    if (superAdminInspectUnsub) {
+      try {
+        superAdminInspectUnsub();
+      } catch {}
+      superAdminInspectUnsub = null;
+    }
+
+    const savedPayload = superAdminSavedLocalPayload;
+    const savedPrev = superAdminSavedPrevWorkspace;
+    superAdminSavedLocalPayload = null;
+    superAdminSavedPrevWorkspace = null;
+
+    if (savedPayload && remoteApplyHandler) {
+      isApplyingRemote = true;
+      try {
+        await remoteApplyHandler(savedPayload);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('martia:cloud-sync-updated'));
+        }
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    emitStatus({
+      isSuperAdminInspecting: false,
+      inspectingWorkspaceId: '',
+      inspectingWorkspaceName: '',
+      inspectingOwnerId: '',
+      members: savedPrev?.members || [],
+      memberRole: getAccountBaseRole(),
+      isSyncing: false,
+      errorMessage: null,
+      technicalErrorDetail: null,
+    });
+
+    return true;
+  },
+
   notifyLocalMutation() {
     if (isApplyingRemote) return;
+    if (currentStatus.isSuperAdminInspecting) return;
     if (currentStatus.connectionMode !== 'cloud') return;
     if (currentStatus.membershipStatus !== 'active') return;
     if (this.isReadOnlyObserver() || !currentStatus.permissions.canSyncWithCloud) return;
@@ -3992,3 +4288,7 @@ export const firebaseCloudSync = {
     }, 500);
   },
 };
+
+subscribeSuperAdminAuth(() => {
+  firebaseCloudSync.syncRoleFromLocalAccount();
+});

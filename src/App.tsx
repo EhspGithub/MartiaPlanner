@@ -7,7 +7,7 @@ import { UpdateNotice } from './components/UpdateNotice.tsx';
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays, KeyRound, Sparkles } from 'lucide-react';
+import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays, KeyRound, Sparkles, ShieldCheck } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
 import { api } from './services/api.ts';
 import {
@@ -34,10 +34,15 @@ import {
 import {
   loadUserAccount,
   signOutLocalAccount,
+  exitSuperAdminAccount,
   USER_ACCOUNT_EVENT_NAME,
   type LocalUserAccount,
 } from './utils/userAccount.ts';
-import { OnboardingAuthScreen } from './components/OnboardingAuthScreen.tsx';
+import { logoutSuperAdmin } from './services/superAdminAuth.ts';
+import {
+  OnboardingAuthScreen,
+  type OnboardingCompleteOptions,
+} from './components/OnboardingAuthScreen.tsx';
 import {
   getSmartReminderEnabled,
   setSmartReminderEnabled,
@@ -474,15 +479,42 @@ export default function App() {
   );
 
   const handleOnboardingComplete = useCallback(
-    (account: LocalUserAccount, chosenMode: 'offline' | 'cloud') => {
+    async (
+      account: LocalUserAccount,
+      chosenMode: 'offline' | 'cloud',
+      options?: OnboardingCompleteOptions
+    ) => {
+      // Auto-import official textbooks BEFORE mounting workspace bootstrap so subjects are immediately ready
+      if (account.userType === 'student' && options?.isNewRegistration && account.gradeLevel) {
+        try {
+          await api.importGradeSubjects(account.gradeLevel, {
+            replaceUntouchedDefault: true,
+            skipPermissionCheck: true,
+          });
+        } catch {
+          // Non-blocking: existing Grade 8 defaults remain safe
+        }
+      }
+
       setUserAccount(account);
       setStudentProfile(loadStudentProfile());
       firebaseCloudSync.syncRoleFromLocalAccount();
+
+      if (account.userType === 'super_admin') {
+        void firebaseCloudSync.setConnectionMode(chosenMode);
+        setActiveMenu('home');
+        return;
+      }
+
       if (chosenMode === 'cloud') {
         void firebaseCloudSync.setConnectionMode('cloud');
-        setSettingsInitialSubTab('database');
-        pushMenuHistory('settings');
-        setActiveMenu('settings');
+        if (options?.joinedWorkspaceDirectly) {
+          setActiveMenu('home');
+        } else {
+          setSettingsInitialSubTab('database');
+          pushMenuHistory('settings');
+          setActiveMenu('settings');
+        }
       } else {
         void firebaseCloudSync.setConnectionMode('offline');
         setActiveMenu('home');
@@ -492,6 +524,12 @@ export default function App() {
   );
 
   const handleSignOutAccount = useCallback(async () => {
+    const currentAcct = loadUserAccount();
+    if (cloudStatus.isSuperAdminInspecting) {
+      try {
+        await firebaseCloudSync.exitSuperAdminInspection();
+      } catch {}
+    }
     try {
       await firebaseCloudSync.signOutCloudAuth();
     } catch {}
@@ -503,9 +541,17 @@ export default function App() {
     setLoading(true);
     setBootstrapData(null);
     clearStudySession();
-    const signedOut = signOutLocalAccount();
-    setUserAccount(signedOut);
-  }, []);
+    if (currentAcct?.userType === 'super_admin') {
+      await logoutSuperAdmin();
+      const restored = exitSuperAdminAccount();
+      setUserAccount(restored);
+      setStudentProfile(loadStudentProfile());
+      firebaseCloudSync.syncRoleFromLocalAccount();
+    } else {
+      const signedOut = signOutLocalAccount();
+      setUserAccount(signedOut);
+    }
+  }, [cloudStatus.isSuperAdminInspecting]);
 
   const handleToggleMorePopover = useCallback(() => {
     setIsMorePopoverOpen((prev) => !prev);
@@ -546,13 +592,29 @@ export default function App() {
     [todayIsoState]
   );
 
-  // Show initial Demo / Buy / Activate launch gate ONLY in Demo edition (or active Demo Preview) until acknowledged
-  if (licenseState.isDemoEnforced && !licenseState.demoAcknowledged) {
+  const effectiveLicenseState = useMemo<ActiveLicenseState>(
+    () =>
+      cloudStatus.permissions.isSuperAdmin
+        ? {
+            ...licenseState,
+            isDemoEnforced: false,
+            isLicensed: true,
+            mode: 'full_owner',
+          }
+        : licenseState,
+    [licenseState, cloudStatus.permissions.isSuperAdmin]
+  );
+
+  // Show initial Demo / Buy / Activate launch gate ONLY in Demo edition (never for verified Super Admin)
+  if (
+    effectiveLicenseState.isDemoEnforced &&
+    !effectiveLicenseState.demoAcknowledged
+  ) {
     return (
       <LicenseGateModal
         variant="fullscreen"
         initialTab="menu"
-        licenseState={licenseState}
+        licenseState={effectiveLicenseState}
       />
     );
   }
@@ -765,8 +827,28 @@ export default function App() {
               </div>
             )}
 
+            {/* Non-destructive Super Admin Workspace Inspection Banner */}
+            {cloudStatus.isSuperAdminInspecting && (
+              <div className="mb-4 rounded-2xl border-2 border-indigo-400 dark:border-indigo-600 bg-indigo-50/95 dark:bg-indigo-950/60 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs font-bold">
+                <div className="flex items-center gap-2 text-indigo-950 dark:text-indigo-100 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="leading-relaxed">
+                    حالت بررسی مدیر کل روی فضای کاری «{cloudStatus.inspectingWorkspaceName}» ({cloudStatus.inspectingWorkspaceId}) — مالکیت و نقش دانش‌آموز بدون تغییر حفظ شده است.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void firebaseCloudSync.exitSuperAdminInspection()}
+                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-[11px] font-black cursor-pointer shrink-0"
+                >
+                  خروج از حالت بررسی
+                </button>
+              </div>
+            )}
+
             {/* Quiet operational banner strictly in Cloud mode when offline-queued, disconnected, pending approval, or read-only role */}
             {cloudStatus.connectionMode === 'cloud' &&
+              !cloudStatus.isSuperAdminInspecting &&
               (cloudStatus.permissions.isReadOnly ||
                 cloudStatus.membershipStatus === 'pending' ||
                 cloudStatus.hasPendingOfflineChanges ||
@@ -806,7 +888,7 @@ export default function App() {
 
             {!loading && bootstrapData && (
               <Suspense fallback={<SectionPageSkeleton menu={activeMenu} />}>
-                <ReviewReminder account={userAccount.accountId} enabled={reminderEnabled && ['student','manager'].includes(userAccount.userType)} refresh={dataMutationTick} go={()=>{review(Date.now());handleNavigateToPlanner()}}/>
+                <ReviewReminder account={userAccount.accountId} enabled={reminderEnabled && ['student','manager','super_admin'].includes(userAccount.userType)} refresh={dataMutationTick} go={()=>{review(Date.now());handleNavigateToPlanner()}}/>
                 {/* Unified Responsive Home Hub (Available on BOTH Desktop and Mobile) */}
                 {visitedMenus.has('home') && (
                   <div className={activeMenu === 'home' ? 'block' : 'hidden'}>
@@ -830,6 +912,7 @@ export default function App() {
                       isActive={activeMenu === 'planner'}
                       resetNonce={menuVisitNonce}
                       reviewTick={reviewTick}
+                      studentGrade={studentProfile.gradeLevel}
                       categories={bootstrapData.categories}
                       studyTypes={bootstrapData.studyTypes}
                       priorities={bootstrapData.priorities}
@@ -883,7 +966,7 @@ export default function App() {
                       studentGrade={studentProfile.gradeLevel}
                       subjects={bootstrapData.subjects}
                       onRefreshBootstrap={loadBootstrap}
-                      licenseState={licenseState}
+                      licenseState={effectiveLicenseState}
                       onOpenLicenseModal={(tab) => setLicenseModalTab(tab)}
                     />
                   </div>
@@ -903,7 +986,7 @@ export default function App() {
                       onNavigateToDefinition={handleNavigateToDefinitionFromSettings}
                       onNavigateToTableRow={handleNavigateToTableRowFromSettings}
                       onNavigateToProfile={handleNavigateToProfile}
-                      licenseState={licenseState}
+                      licenseState={effectiveLicenseState}
                       onOpenLicenseModal={(tab) => setLicenseModalTab(tab)}
                     />
                   </div>

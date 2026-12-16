@@ -1,5 +1,6 @@
 import { SubjectXpHistory } from './LevelIdentityCard';
 import { MetricHelp } from './ui/MetricHelp';
+import { AppSelect } from './ui/AppSelect';
 import { groupStudyPlans, uniquePlans, plannedMinutes } from '../utils/studyRecords.ts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
@@ -1338,20 +1339,20 @@ export const ReportsHubView: React.FC<ReportsHubViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
-                <select
+                <AppSelect
                   aria-label="انتخاب درس"
                   value={selectedSingleSubjectId}
-                  onChange={(e) => {
-                    setSelectedSingleSubjectId(e.target.value);
+                  onChange={(val) => {
+                    setSelectedSingleSubjectId(val);
                   }}
-                  className="flex-1 sm:w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-extrabold text-slate-900 dark:text-white cursor-pointer"
+                  className="flex-1 sm:w-72 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-xs font-extrabold text-slate-900 dark:text-white"
                 >
                   {allSubjectsAnalytics.map((subj) => (
                     <option key={subj.subjectId} value={subj.subjectId}>
                       {subj.subjectName} (پایه {subj.gradeLevel})
                     </option>
                   ))}
-                </select>
+                </AppSelect>
 
                 {/* Mobile quick-open Analytics button for selected subject */}
                 {selectedSubjectProgression && selectedChapterAnalytics && (

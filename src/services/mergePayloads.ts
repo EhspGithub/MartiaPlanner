@@ -612,7 +612,7 @@ export function smartMergeBackupPayloads(
   const mergedPayload = {
     exportedAt: new Date().toISOString(),
     app: 'MartiaPlanner',
-    version: String(localRaw?.version || remoteRaw?.version || '1.49.0'),
+    version: String(localRaw?.version || remoteRaw?.version || '1.50.0'),
     schemaVersion: 2,
     activity_categories: activityCategories,
     study_activity_types: studyActivityTypes,

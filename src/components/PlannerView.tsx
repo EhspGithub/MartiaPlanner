@@ -68,9 +68,13 @@ import {
   classifyCategoryActivityGroup,
   getActivityGroupLabel,
   calculateActualToPredictedRatioPct,
-  evaluateDayPerformance, calculateXpFromPlans,
+  evaluateDayPerformance,
+  calculateXpFromPlans,
   classifyPlanActivityGroup,
+  evaluateGlobalXpLedger,
+  summarizeRewards,
 } from '../utils/analyticsEngine.ts';
+import { ANALYTICS_COEFFICIENTS_CHANGED_EVENT } from '../utils/analyticsCoefficients.ts';
 import { PerformanceModal } from './PerformanceModal.tsx';
 import { ShamsiDateField } from './ShamsiDateField.tsx';
 import {
@@ -94,14 +98,21 @@ import { CircularScoreRing } from './CircularScoreRing.tsx';
 import { DailyCapacityDonutChart } from './DailyCapacityDonutChart.tsx';
 import { PlannerStudyIllustration } from './HeroIllustrations.tsx';
 import { MartiaIcon3D } from './ui/MartiaIcon3D.tsx';
-import { stripPriorityCodeSuffix } from '../utils/priorityLabels.ts';
+import { AppSelect } from './ui/AppSelect';
+import {
+  stripPriorityCodeSuffix,
+  formatImportanceOptionLabel,
+} from '../utils/priorityLabels.ts';
 import { backNavigationManager, useBackHandler } from '../utils/backNavigationManager.ts';
+import { GRADE_CANONICAL_ORDER, normalizeGradeLevel } from '../config/iranianCurriculum.ts';
+import { loadStudentProfile } from '../utils/studentProfile.ts';
 
 interface PlannerViewProps {
   categories: ActivityCategory[];
   studyTypes: StudyActivityType[];
   priorities: PriorityLevel[];
   subjects: Subject[];
+  studentGrade?: string;
   onDataMutated: () => void;
   onNavigateToDefinitions?: () => void;
   onInspectSubject?: (subjectId: string) => void;
@@ -167,6 +178,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   studyTypes,
   priorities,
   subjects,
+  studentGrade,
   onDataMutated,
   onInspectSubject,
   refreshTrigger = 0,
@@ -273,6 +285,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   };
 
   const [dailyPlans, setDailyPlans] = useState<DailyPlanItem[]>([]);
+  const [dailyPlansLoadedDate, setDailyPlansLoadedDate] = useState<string | null>(null);
+  const [allTimePlansForXp, setAllTimePlansForXp] = useState<DailyPlanItem[]>([]);
+  const [xpCoeffTick, setXpCoeffTick] = useState<number>(0);
   const [weeklyGoals, setWeeklyGoals] = useState<DailyStudyGoalConfig[]>([]);
   const [weeklyPlans, setWeeklyPlans] = useState<DailyPlanItem[]>([]);
   const [dailyGoal, setDailyGoal] = useState<DailyStudyGoalConfig | null>(null);
@@ -288,11 +303,60 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [showPlanForm, setShowPlanForm] = useState<boolean>(false);
   const [editingPlan, setEditingPlan] = useState<DailyPlanItem | null>(null);
 
+  const canonicalStudentGrade = useMemo(
+    () => normalizeGradeLevel(studentGrade || loadStudentProfile().gradeLevel),
+    [studentGrade]
+  );
+
+  const availableFormGrades = useMemo(() => {
+    const set = new Set<string>();
+    if (canonicalStudentGrade) set.add(canonicalStudentGrade);
+    for (const s of subjects) {
+      if (!s.is_archived && s.grade_level) {
+        set.add(normalizeGradeLevel(s.grade_level));
+      }
+    }
+    return Array.from(set).sort((a, b) => {
+      const ia = GRADE_CANONICAL_ORDER.indexOf(a);
+      const ib = GRADE_CANONICAL_ORDER.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b, 'fa');
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  }, [subjects, canonicalStudentGrade]);
+
   const defaultStudyCategory = categories.find((c) => Number(c.is_study) === 1) || categories[0];
   const [formCategoryId, setFormCategoryId] = useState<string>(defaultStudyCategory?.id || '');
+  const [formGradeLevel, setFormGradeLevel] = useState<string>(canonicalStudentGrade);
   const [formSubjectId, setFormSubjectId] = useState<string>(subjects[0]?.id || '');
   const [formUnitId, setFormUnitId] = useState<string>(subjects[0]?.units[0]?.id || '');
   const [formStudyTypeId, setFormStudyTypeId] = useState<string>(studyTypes[0]?.id || '');
+
+  const subjectsForSelectedGrade = useMemo(
+    () =>
+      subjects.filter(
+        (s) =>
+          !s.is_archived &&
+          normalizeGradeLevel(s.grade_level) === normalizeGradeLevel(formGradeLevel)
+      ),
+    [subjects, formGradeLevel]
+  );
+
+  const handleFormGradeChange = useCallback(
+    (nextGrade: string) => {
+      const normalized = normalizeGradeLevel(nextGrade);
+      setFormGradeLevel(normalized);
+      const matching = subjects.filter(
+        (s) => !s.is_archived && normalizeGradeLevel(s.grade_level) === normalized
+      );
+      const firstSubj = matching[0];
+      setFormSubjectId(firstSubj?.id || '');
+      setFormUnitId(firstSubj?.units[0]?.id || '');
+      setFormSupplementaryBook(firstSubj?.supplementary_books?.[0] || '');
+    },
+    [subjects]
+  );
   const [formSupplementaryBook, setFormSupplementaryBook] = useState<string>('');
   const [formTestRange, setFormTestRange] = useState<string>('');
   const [formPriorityCode, setFormPriorityCode] = useState<string>('A1');
@@ -361,6 +425,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       ]);
       if (seq !== dailyRequestSeqRef.current) return;
       setDailyPlans(plansData);
+      setDailyPlansLoadedDate(dateStr);
       setDailyGoal(goalData);
       setTimeBudget(budgetData);
       hasLoadedOnceRef.current = true;
@@ -428,6 +493,30 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     }
   }, [activeTab, selectedDate, weekRefDate, refreshTrigger]);
 
+  // Load full plan history for accurate selected-day XP earned & XP deducted ledger
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getPlansByRange('2020-01-01', '2099-12-31')
+      .then((all) => {
+        if (!cancelled) setAllTimePlansForXp(all);
+      })
+      .catch(() => {
+        // Non-fatal fallback: dailyPlans still powers immediate earned XP
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [todayIso, refreshTrigger]);
+
+  useEffect(() => {
+    const onCoeffChanged = () => setXpCoeffTick((t) => t + 1);
+    window.addEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, onCoeffChanged);
+    return () => {
+      window.removeEventListener(ANALYTICS_COEFFICIENTS_CHANGED_EVENT, onCoeffChanged);
+    };
+  }, []);
+
   const handleSaveTimeBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isReadOnlyObserver) return;
@@ -493,7 +582,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setEditingPlan(null);
     const studyCat = categories.find((c) => Number(c.is_study) === 1) || categories[0];
     setFormCategoryId(studyCat?.id || '');
-    const firstSubj = subjects[0];
+    const defaultGrade = availableFormGrades.includes(canonicalStudentGrade)
+      ? canonicalStudentGrade
+      : availableFormGrades[0] || canonicalStudentGrade;
+    setFormGradeLevel(defaultGrade);
+    const gradeSubjects = subjects.filter(
+      (s) => !s.is_archived && normalizeGradeLevel(s.grade_level) === normalizeGradeLevel(defaultGrade)
+    );
+    const firstSubj = gradeSubjects[0];
     setFormSubjectId(firstSubj?.id || '');
     setFormUnitId(firstSubj?.units[0]?.id || '');
     setFormStudyTypeId(studyTypes[0]?.id || '');
@@ -513,15 +609,26 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setEditingPlan(plan);
     setFormCategoryId(plan.category_id);
     if (Number(plan.is_study) === 1) {
-      const subj = subjects.find((s) => s.id === plan.subject_id) || subjects[0];
-      setFormSubjectId(subj?.id || '');
-      setFormUnitId(plan.unit_id || subj?.units[0]?.id || '');
+      const subj = subjects.find((s) => s.id === plan.subject_id);
+      const targetGrade = subj
+        ? normalizeGradeLevel(subj.grade_level)
+        : canonicalStudentGrade;
+      setFormGradeLevel(targetGrade);
+      const fallbackSubj =
+        subj ||
+        subjects.find(
+          (s) => !s.is_archived && normalizeGradeLevel(s.grade_level) === targetGrade
+        ) ||
+        subjects[0];
+      setFormSubjectId(fallbackSubj?.id || '');
+      setFormUnitId(plan.unit_id || fallbackSubj?.units[0]?.id || '');
       setFormStudyTypeId(plan.study_type_id || studyTypes[0]?.id || '');
       setFormSupplementaryBook(
-        plan.supplementary_book_snapshot || subj?.supplementary_books?.[0] || ''
+        plan.supplementary_book_snapshot || fallbackSubj?.supplementary_books?.[0] || ''
       );
       setFormTestRange(plan.test_range || '');
     } else {
+      setFormGradeLevel(canonicalStudentGrade);
       setFormSupplementaryBook('');
       setFormTestRange('');
     }
@@ -925,6 +1032,41 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     [selectedDate, dailyPlans, timeBudget, dailyGoal, categoriesMap]
   );
 
+  // Selected-day XP earned & XP deducted from the canonical global XP ledger (never netted)
+  const selectedDayXpSummary = useMemo(() => {
+    const mergedPlans =
+      dailyPlansLoadedDate === selectedDate
+        ? [
+            ...allTimePlansForXp.filter((p) => p.plan_date !== selectedDate),
+            ...dailyPlans,
+          ]
+        : allTimePlansForXp.length > 0
+        ? allTimePlansForXp
+        : dailyPlans;
+
+    const ledger = evaluateGlobalXpLedger(mergedPlans, todayIso);
+    const summary = summarizeRewards(ledger, selectedDate, selectedDate);
+    return {
+      earnedXp: summary.totalXp,
+      deductedXp: summary.penalty,
+    };
+  }, [
+    allTimePlansForXp,
+    dailyPlans,
+    dailyPlansLoadedDate,
+    selectedDate,
+    todayIso,
+    xpCoeffTick,
+  ]);
+
+  const formatBannerXp = (val: number): string => {
+    const rounded = Math.round(Math.max(0, val) * 10) / 10;
+    const raw = Number.isInteger(rounded)
+      ? String(rounded)
+      : rounded.toFixed(1).replace('.', '٫');
+    return toPersianDigits(raw);
+  };
+
   const isCurrentDayGoalReached = useMemo(
     () => isDailyGoalSatisfied(dailyPlans, dayEval),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1003,8 +1145,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </p>
                 </div>
 
-                {/* DESKTOP DUAL CIRCULAR RINGS (Compact horizontal layout) */}
-                <div className="hidden md:flex items-center justify-center gap-6 lg:gap-8 pt-0.5">
+                {/* DESKTOP DUAL CIRCULAR RINGS + DAILY XP EARNED / DEDUCTED LABELS */}
+                <div className="hidden md:flex items-center justify-center gap-4 lg:gap-6 pt-0.5">
                   {/* Right Ring: امتیاز نهایی روز (DS) */}
                   <div className="flex items-center gap-3">
                     <div className="text-right space-y-0.5">
@@ -1024,7 +1166,38 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     />
                   </div>
 
-                  <span aria-hidden="true" className="h-14 w-px bg-white/20 shrink-0" />
+                  {/* Center Delicate Daily XP Earned / Deducted Column */}
+                  <div
+                    aria-label="وضعیت XP روز انتخاب‌شده"
+                    className="flex flex-col items-stretch justify-center gap-1.5 px-3 border-x border-white/15 shrink-0 min-w-[132px]"
+                  >
+                    <div className="flex items-center justify-between gap-2.5 rounded-lg bg-emerald-400/16 border border-emerald-300/30 px-2.5 py-1">
+                      <span className="text-[10.5px] font-bold text-emerald-100/95 whitespace-nowrap">
+                        XP کسب‌شده
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="text-xs font-black tabular-nums text-emerald-200 whitespace-nowrap"
+                      >
+                        {selectedDayXpSummary.earnedXp > 0
+                          ? `+${formatBannerXp(selectedDayXpSummary.earnedXp)}`
+                          : formatBannerXp(0)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2.5 rounded-lg bg-rose-400/16 border border-rose-300/30 px-2.5 py-1">
+                      <span className="text-[10.5px] font-bold text-rose-100/95 whitespace-nowrap">
+                        XP کسرشده
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="text-xs font-black tabular-nums text-rose-200 whitespace-nowrap"
+                      >
+                        {selectedDayXpSummary.deductedXp > 0
+                          ? `−${formatBannerXp(selectedDayXpSummary.deductedXp)}`
+                          : formatBannerXp(0)}
+                      </span>
+                    </div>
+                  </div>
 
                   {/* Left Ring: امتیاز مستقیم آموزشی (E) */}
                   <div className="flex items-center gap-3">
@@ -1046,30 +1219,62 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </div>
                 </div>
 
-                {/* MOBILE DUAL CIRCULAR RINGS (Ultra-compact side-by-side so CTA fits above fold) */}
-                <div className="grid md:hidden grid-cols-2 gap-2 pt-0.5">
-                  <div className="flex flex-col items-center text-center gap-1">
+                {/* MOBILE DUAL CIRCULAR RINGS + CENTER DAILY XP LABELS */}
+                <div className="grid md:hidden grid-cols-[1fr_auto_1fr] items-center gap-1.5 pt-0.5">
+                  <div className="flex flex-col items-center text-center gap-1 min-w-0">
                     <CircularScoreRing
                       score={dayEval.finalDailyScoreS}
                       codeLabel="(DS)"
                       tone="amber"
-                      size={68}
+                      size={66}
                       strokeWidth={6.5}
                     />
-                    <span className="text-[10.5px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
+                    <span className="text-[10px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
                       امتیاز نهایی روز <MetricHelp topic="ds" label="امتیاز نهایی روز (DS)" />
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center text-center gap-1">
+                  <div
+                    aria-label="وضعیت XP روز انتخاب‌شده"
+                    className="flex flex-col items-stretch justify-center gap-1 px-1.5 shrink-0"
+                  >
+                    <div className="flex flex-col items-center rounded-lg bg-emerald-400/16 border border-emerald-300/30 px-2 py-1 leading-tight">
+                      <span className="text-[9px] font-bold text-emerald-100/95 whitespace-nowrap">
+                        XP کسب‌شده
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="text-[11px] font-black tabular-nums text-emerald-200 whitespace-nowrap mt-0.5"
+                      >
+                        {selectedDayXpSummary.earnedXp > 0
+                          ? `+${formatBannerXp(selectedDayXpSummary.earnedXp)}`
+                          : formatBannerXp(0)}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-center rounded-lg bg-rose-400/16 border border-rose-300/30 px-2 py-1 leading-tight">
+                      <span className="text-[9px] font-bold text-rose-100/95 whitespace-nowrap">
+                        XP کسرشده
+                      </span>
+                      <span
+                        dir="ltr"
+                        className="text-[11px] font-black tabular-nums text-rose-200 whitespace-nowrap mt-0.5"
+                      >
+                        {selectedDayXpSummary.deductedXp > 0
+                          ? `−${formatBannerXp(selectedDayXpSummary.deductedXp)}`
+                          : formatBannerXp(0)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-center text-center gap-1 min-w-0">
                     <CircularScoreRing
                       score={dayEval.educationalCompositeE}
                       codeLabel="(E)"
                       tone="cyan"
-                      size={68}
+                      size={66}
                       strokeWidth={6.5}
                     />
-                    <span className="text-[10.5px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
+                    <span className="text-[10px] font-extrabold text-white/95 leading-tight whitespace-nowrap">
                       امتیاز مستقیم آموزشی <MetricHelp topic="e" label="امتیاز مستقیم آموزشی (E)" />
                     </span>
                   </div>
@@ -1494,11 +1699,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     aria-label="ظرفیت زمانی روز"
                     className="mp-input w-20 sm:w-24 rounded-xl px-2.5 py-1 text-xs font-extrabold tabular-nums text-center min-h-[36px]"
                   />
-                  <select
+                  <AppSelect
                     value={budgetUnit}
                     aria-label="واحد ظرفیت زمانی روز"
-                    onChange={(e) => {
-                      const nextUnit = e.target.value as 'hours' | 'minutes';
+                    onChange={(val) => {
+                      const nextUnit = val as 'hours' | 'minutes';
                       const num = Number(budgetInputValue) || 0;
                       if (budgetUnit === 'hours' && nextUnit === 'minutes') {
                         setBudgetInputValue(num > 0 ? String(Math.round(num * 60)) : '');
@@ -1510,11 +1715,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       setBudgetUnit(nextUnit);
                       if (budgetJustSaved) setBudgetJustSaved(false);
                     }}
-                    className="mp-input rounded-xl px-2.5 py-1 text-xs font-bold min-h-[36px]"
+                    className="mp-input rounded-xl px-2.5 py-1 text-xs font-bold min-h-[36px] min-w-[78px]"
                   >
                     <option value="hours">ساعت</option>
                     <option value="minutes">دقیقه</option>
-                  </select>
+                  </AppSelect>
                   <button
                     type="submit"
                     disabled={savingBudget || isReadOnlyObserver}
@@ -2171,25 +2376,29 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       )}
 
       {/* =====================================================================
-          SMART COMPACT PLAN FORM MODAL (CENTERED WITH DROPDOWNS)
+          SMART COMPACT PLAN FORM MODAL (REORGANIZED WITH UNIFIED APPSELECT)
       ===================================================================== */}
       {showPlanForm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/60 p-3 sm:p-6">
-          <div className="mp-modal-surface w-full max-w-md rounded-[28px] max-h-[88dvh] flex flex-col overflow-hidden">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#120B33]/60 p-3 sm:p-5">
+          <div className="mp-modal-surface w-full max-w-md rounded-[26px] max-h-[88dvh] flex flex-col overflow-hidden">
             {/* Fixed Modal Header */}
-            <div className="shrink-0 flex items-center justify-between px-5 py-4 border-b border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/90 dark:bg-[var(--mp-surface)]/95">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3.5 border-b border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/90 dark:bg-[var(--mp-surface)]/95">
               <div className="min-w-0">
                 <h2 className="text-sm sm:text-base font-black text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap truncate">
                   {editingPlan ? 'ویرایش فعالیت برنامه‌ریزی‌شده' : 'ثبت فعالیت جدید'}
                 </h2>
-                <p className="text-xs text-[var(--mp-ink-secondary)] dark:text-slate-400 mt-0.5 whitespace-nowrap tabular-nums">
+                <p className="text-[11.5px] text-[var(--mp-ink-secondary)] dark:text-slate-400 mt-0.5 whitespace-nowrap tabular-nums">
                   تاریخ: {formatJalaliWeekdaySlash(editingPlan ? editingPlan.plan_date : selectedDate)}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowPlanForm(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center shrink-0"
+                aria-label="بستن فرم"
+                onClick={() => {
+                  setShowPlanForm(false);
+                  setEditingPlan(null);
+                }}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2197,287 +2406,379 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
             {/* Scrollable Form Body + Pinned Footer */}
             <form onSubmit={handlePlanFormSubmit} className="flex flex-col flex-1 min-h-0">
-<div className={isFormStudyActivity?'flex-1 overflow-y-auto p-3 space-y-2 [&_label]:!mb-1 [&_select]:!py-2 [&_input]:!py-2':'flex-1 overflow-y-auto p-5 space-y-3.5'}>
+              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
                 {formError && (
-                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3 text-xs text-rose-700 dark:text-rose-300">
+                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
                     {formError}
                   </div>
                 )}
 
-                {/* فیلد اول: عنوان فعالیت */}
-                <div>
-                  <label htmlFor="mp-plan-type" className="flex flex-wrap items-center gap-y-1 text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    ۱. نوع فعالیت
-                    {formGroup && (
-                      <span className="ms-2 inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--mp-ink-secondary)]">
-                        <span aria-hidden="true" data-activity-group={formGroup} className="mp-activity-header size-2.5 rounded-full" />
-                        {getActivityGroupLabel(formGroup)}
-                      </span>
-                    )}
-                  </label>
-                  <select
-                    id="mp-plan-type"
-                    value={formCategoryId}
-                    onChange={(e) => setFormCategoryId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
-                  >
-                    {categories.map((cat) => (
-                      <option key={cat.id} value={cat.id}>
-                        {cat.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* فیلدهای شرطی مربوط به درس */}
-                {isFormStudyActivity && (
-                  <div className="space-y-2 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/50 p-2">
-
+                {/* ردیف اول: نوع فعالیت + ساعت یادآوری داخل یک محدوده بصری هماهنگ */}
+                <div className="rounded-2xl bg-[var(--mp-surface-soft)]/85 dark:bg-slate-800/55 border border-[var(--mp-border)] p-2.5">
+                  <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                        ۲. نام درس
-                      </label>
-                      <select
-                        value={formSubjectId}
-                        onChange={(e) => {
-                          const newSubjId = e.target.value;
-                          setFormSubjectId(newSubjId);
-                          const subjObj = subjects.find((s) => s.id === newSubjId);
-                          if (subjObj) {
-                            setFormUnitId(subjObj.units[0]?.id || '');
-                            setFormSupplementaryBook(subjObj.supplementary_books?.[0] || '');
-                          }
-                        }}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                      <label
+                        htmlFor="mp-plan-type"
+                        className="flex items-center justify-between gap-1 text-xs font-bold text-slate-700 dark:text-slate-200 mb-1"
                       >
-                        {subjects.map((subj) => (
-                          <option key={subj.id} value={subj.id}>
-                            {subj.name} (پایه {subj.grade_level})
+                        <span className="truncate">نوع فعالیت</span>
+                        {formGroup && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--mp-ink-muted)] shrink-0">
+                            <span
+                              aria-hidden="true"
+                              data-activity-group={formGroup}
+                              className="mp-activity-header size-2 rounded-full"
+                            />
+                            <span className="hidden sm:inline">{getActivityGroupLabel(formGroup)}</span>
+                          </span>
+                        )}
+                      </label>
+                      <AppSelect
+                        id="mp-plan-type"
+                        value={formCategoryId}
+                        onChange={(val) => setFormCategoryId(val)}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white min-h-[38px]"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.title}
                           </option>
                         ))}
-                      </select>
+                      </AppSelect>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap truncate">
-                        ۳. فصل یا درس ({selectedSubjectObj?.unit_type_label || 'بخش'} کتاب{' '}
-                        {selectedSubjectObj?.name || ''})
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <label
+                          htmlFor="mp-plan-reminder"
+                          className="flex items-center gap-1 text-xs font-bold text-slate-700 dark:text-slate-200 truncate"
+                        >
+                          <Bell className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <span className="truncate">ساعت یادآوری</span>
+                        </label>
+                        {formReminderTime && (
+                          <button
+                            type="button"
+                            onClick={() => setFormReminderTime('')}
+                            className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                          >
+                            حذف
+                          </button>
+                        )}
+                      </div>
+                      <AppSelect
+                        id="mp-plan-reminder"
+                        value={formReminderTime}
+                        onChange={(val) => setFormReminderTime(val)}
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white min-h-[38px] tabular-nums"
+                      >
+                        <option value="">بدون یادآور</option>
+                        {Array.from(
+                          new Set(
+                            formReminderTime && !REMINDER_TIME_OPTIONS.includes(formReminderTime)
+                              ? [formReminderTime, ...REMINDER_TIME_OPTIONS]
+                              : REMINDER_TIME_OPTIONS
+                          )
+                        )
+                          .sort()
+                          .map((t) => (
+                            <option key={t} value={t}>
+                              ساعت {toPersianDigits(t)}
+                            </option>
+                          ))}
+                      </AppSelect>
+                    </div>
+                  </div>
+                </div>
+
+                {/* فیلدهای اختصاصی فعالیت درسی */}
+                {isFormStudyActivity ? (
+                  <div className="space-y-2.5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/50 p-2.5">
+                    {/* ردیف دوم: نام درس (سمت راست در RTL) و پایه تحصیلی (سمت چپ در RTL) */}
+                    <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
+                      <div>
+                        <label
+                          htmlFor="planner-form-subject-id"
+                          className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                        >
+                          نام درس
+                        </label>
+                        <AppSelect
+                          id="planner-form-subject-id"
+                          value={formSubjectId}
+                          disabled={subjectsForSelectedGrade.length === 0}
+                          onChange={(newSubjId) => {
+                            setFormSubjectId(newSubjId);
+                            const subjObj = subjectsForSelectedGrade.find((s) => s.id === newSubjId);
+                            if (subjObj) {
+                              setFormUnitId(subjObj.units[0]?.id || '');
+                              setFormSupplementaryBook(subjObj.supplementary_books?.[0] || '');
+                            }
+                          }}
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
+                        >
+                          {subjectsForSelectedGrade.length === 0 ? (
+                            <option value="">درسی برای این پایه ثبت نشده</option>
+                          ) : (
+                            subjectsForSelectedGrade.map((subj) => (
+                              <option key={subj.id} value={subj.id}>
+                                {subj.name}
+                              </option>
+                            ))
+                          )}
+                        </AppSelect>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="planner-form-grade-level"
+                          className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                        >
+                          پایه تحصیلی
+                        </label>
+                        <AppSelect
+                          id="planner-form-grade-level"
+                          value={formGradeLevel}
+                          onChange={(val) => handleFormGradeChange(val)}
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
+                        >
+                          {availableFormGrades.map((grade) => (
+                            <option key={grade} value={grade}>
+                              پایه {grade}
+                            </option>
+                          ))}
+                        </AppSelect>
+                      </div>
+                    </div>
+
+                    {subjectsForSelectedGrade.length === 0 && (
+                      <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl px-3 py-2">
+                        برای پایه «{formGradeLevel}» هنوز کتاب درسی وارد نشده است. از بخش تنظیمات ← ایجاد درس، کتاب‌های این پایه را اضافه کنید.
+                      </p>
+                    )}
+
+                    {/* ردیف سوم: فصل یا درس (بدون تکرار نام کتاب) */}
+                    <div>
+                      <label
+                        htmlFor="planner-form-unit-id"
+                        className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                      >
+                        فصل یا درس
                       </label>
                       {selectedSubjectObj && selectedSubjectObj.units.length > 0 ? (
-                        <select
+                        <AppSelect
+                          id="planner-form-unit-id"
                           value={formUnitId}
-                          onChange={(e) => setFormUnitId(e.target.value)}
-                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                          onChange={(val) => setFormUnitId(val)}
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
                         >
                           {selectedSubjectObj.units.map((u) => (
                             <option key={u.id} value={u.id}>
                               {u.title}
                             </option>
                           ))}
-                        </select>
+                        </AppSelect>
                       ) : (
                         <p className="text-xs text-amber-600 dark:text-amber-400">
-                          برای این درس هنوز فصل یا درسی تعریف نشده است. از منوی «تعریف درس‌ها» فصل‌های آن را اضافه کنید.
+                          برای این درس هنوز فصل یا درسی تعریف نشده است. از منوی «ایجاد درس» فصل‌های آن را اضافه کنید.
                         </p>
                       )}
                     </div>
 
-<div className="grid grid-cols-2 gap-2 [&_label]:!whitespace-normal [&_select]:!px-1 [&_select]:!text-xs [&>div]:min-w-0">                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                        ۴. نوع فعالیت درسی
-                      </label>
-                      <select
-                        value={formStudyTypeId}
-                        onChange={(e) => {
-                          const newStId = e.target.value;
-                          setFormStudyTypeId(newStId);
-                          const stObj = studyTypes.find((st) => st.id === newStId);
-                          const isRev =
-                            stObj && (stObj.id === 'st-revision' || stObj.title.trim() === 'مرور');
-                          if (isRev && !formSupplementaryBook) {
-                            setFormSupplementaryBook(
-                              selectedSubjectObj?.supplementary_books?.[0] || ''
-                            );
-                          }
-                        }}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
-                      >
-                        {studyTypes.map((st) => (
-                          <option key={st.id} value={st.id}>
-                            {st.title}
-                          </option>
-                        ))}
-                      </select>
+                    {/* ردیف چهارم: نوع فعالیت درسی و اهمیت */}
+                    <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
+                      <div>
+                        <label
+                          htmlFor="planner-form-study-type"
+                          className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                        >
+                          نوع فعالیت
+                        </label>
+                        <AppSelect
+                          id="planner-form-study-type"
+                          value={formStudyTypeId}
+                          onChange={(newStId) => {
+                            setFormStudyTypeId(newStId);
+                            const stObj = studyTypes.find((st) => st.id === newStId);
+                            const isRev =
+                              stObj && (stObj.id === 'st-revision' || stObj.title.trim() === 'مرور');
+                            if (isRev && !formSupplementaryBook) {
+                              setFormSupplementaryBook(
+                                selectedSubjectObj?.supplementary_books?.[0] || ''
+                              );
+                            }
+                          }}
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
+                        >
+                          {studyTypes.map((st) => (
+                            <option key={st.id} value={st.id}>
+                              {st.title}
+                            </option>
+                          ))}
+                        </AppSelect>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="planner-form-importance"
+                          className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                        >
+                          اهمیت
+                        </label>
+                        <AppSelect
+                          id="planner-form-importance"
+                          value={formPriorityCode}
+                          onChange={(val) => setFormPriorityCode(val)}
+                          className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white min-h-[38px] tabular-nums"
+                        >
+                          {priorities.map((p) => (
+                            <option key={p.code} value={p.code}>
+                              {formatImportanceOptionLabel(p.code, p.label)}
+                            </option>
+                          ))}
+                        </AppSelect>
+                      </div>
                     </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                    {isFormStudyActivity ? '۵. اولویت فعالیت' : '۲. اولویت انجام فعالیت'}
-                  </label>
-                  <select
-                    value={formPriorityCode}
-                    onChange={(e) => setFormPriorityCode(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
-                  >
-                    {priorities.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {p.code} — {stripPriorityCodeSuffix(p.label)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-</div>
 
                     {/* فیلدهای اختصاصی فعالیت درسی «مرور» */}
                     {isFormRevisionActivity && (
-                      <div className="space-y-3 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-indigo-200 dark:border-indigo-800/70 p-3">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                            کتاب کمک‌آموزشی ({selectedSubjectObj?.name || 'درس انتخاب‌شده'})
-                          </label>
-                          {availableSupplementaryBooks.length > 0 ? (
-                            <select
-                              value={formSupplementaryBook}
-                              onChange={(e) => setFormSupplementaryBook(e.target.value)}
-                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                      <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-indigo-200 dark:border-indigo-800/70 p-2.5">
+                        <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
+                          <div>
+                            <label
+                              htmlFor="planner-form-supp-book"
+                              className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 truncate"
                             >
-                              <option value="">— بدون انتخاب کتاب کمک‌آموزشی —</option>
-                              {availableSupplementaryBooks.map((bookName) => (
-                                <option key={bookName} value={bookName}>
-                                  {bookName}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
-                              برای درس «{selectedSubjectObj?.name || ''}» هنوز کتاب کمک‌آموزشی تعریف نشده است. از بخش «تعریف درس‌ها» می‌توانید کتاب‌های کمک‌آموزشی این درس را اضافه کنید.
-                            </p>
-                          )}
-                        </div>
+                              کتاب کمک‌آموزشی
+                            </label>
+                            {availableSupplementaryBooks.length > 0 ? (
+                              <AppSelect
+                                id="planner-form-supp-book"
+                                value={formSupplementaryBook}
+                                onChange={(val) => setFormSupplementaryBook(val)}
+                                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white min-h-[38px]"
+                              >
+                                <option value="">— بدون انتخاب —</option>
+                                {availableSupplementaryBooks.map((bookName) => (
+                                  <option key={bookName} value={bookName}>
+                                    {bookName}
+                                  </option>
+                                ))}
+                              </AppSelect>
+                            ) : (
+                              <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed pt-1">
+                                کتاب کمک‌آموزشی ثبت نشده است.
+                              </p>
+                            )}
+                          </div>
 
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                            شماره تست
-                          </label>
-                          <input
-                            type="text"
-                            value={formTestRange}
-                            onChange={(e) => setFormTestRange(e.target.value)}
-                            placeholder="مثلاً ۱۰-۲۰، ۲۵، ۳۰-۳۵"
-                            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
-                          />
+                          <div>
+                            <label
+                              htmlFor="planner-form-test-range"
+                              className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                            >
+                              شماره تست
+                            </label>
+                            <input
+                              id="planner-form-test-range"
+                              type="text"
+                              value={formTestRange}
+                              onChange={(e) => setFormTestRange(e.target.value)}
+                              placeholder="مثلاً ۱۰-۲۰، ۲۵"
+                              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none min-h-[38px]"
+                            />
+                          </div>
                         </div>
                       </div>
                     )}
                   </div>
+                ) : (
+                  /* اهمیت برای فعالیت‌های غیردرسی */
+                  <div>
+                    <label
+                      htmlFor="planner-form-importance-nonstudy"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                    >
+                      اهمیت
+                    </label>
+                    <AppSelect
+                      id="planner-form-importance-nonstudy"
+                      value={formPriorityCode}
+                      onChange={(val) => setFormPriorityCode(val)}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold text-slate-900 dark:text-white min-h-[38px] tabular-nums"
+                    >
+                      {priorities.map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {formatImportanceOptionLabel(p.code, p.label)}
+                        </option>
+                      ))}
+                    </AppSelect>
+                  </div>
                 )}
 
-                {/* اولویت انجام فعالیت */}
-{!isFormStudyActivity && (                <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                    {isFormStudyActivity ? '۵. اولویت انجام فعالیت' : '۲. اولویت انجام فعالیت'}
-                  </label>
-                  <select
-                    value={formPriorityCode}
-                    onChange={(e) => setFormPriorityCode(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
-                  >
-                    {priorities.map((p) => (
-                      <option key={p.code} value={p.code}>
-                        {p.code} — {stripPriorityCodeSuffix(p.label)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-)}
-
-                {/* زمان پیش‌بینی‌شده + هدف تست اختیاری */}
-<div className={isFormStudyActivity?'grid grid-cols-2 gap-2 [&_label]:!whitespace-normal [&_label]:!text-[11px]':'grid gap-3'}>
+                {/* زمان پیش‌بینی‌شده + هدف تمرین / تست (اختیاری) */}
+                <div className={isFormStudyActivity ? 'grid grid-cols-2 gap-2.5 [&>div]:min-w-0' : 'grid gap-2.5'}>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                      {isFormStudyActivity
-                        ? '۶. زمان پیش‌بینی‌شده (دقیقه)'
-                        : '۳. زمان پیش‌بینی‌شده (دقیقه)'}
+                    <label
+                      htmlFor="planner-form-predicted-minutes"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 truncate"
+                    >
+                      زمان پیش‌بینی‌شده (دقیقه)
                     </label>
-
-                      <input
-                        type="number"
-                        min={1}
-                        max={720}
-                        required
-                        value={formPredictedMinutes}
-                        onChange={(e) => setFormPredictedMinutes(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
-                        placeholder="مثلاً 60"
-                      />
-                    {editingPlan?.performance && <p className="mt-1 text-xs leading-5">مبنای گزارش قبلی {formatMinutesPersian(editingPlan.initial_predicted_minutes ?? editingPlan.predicted_minutes)} باقی می‌ماند.</p>}
+                    <input
+                      id="planner-form-predicted-minutes"
+                      type="number"
+                      min={1}
+                      max={720}
+                      required
+                      value={formPredictedMinutes}
+                      onChange={(e) => setFormPredictedMinutes(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums min-h-[38px]"
+                      placeholder="مثلاً ۶۰"
+                    />
+                    {editingPlan?.performance && (
+                      <p className="mt-1 text-[11px] text-[var(--mp-ink-secondary)] leading-5">
+                        مبنای گزارش قبلی{' '}
+                        {formatMinutesPersian(
+                          editingPlan.initial_predicted_minutes ?? editingPlan.predicted_minutes
+                        )}{' '}
+                        باقی می‌ماند.
+                      </p>
+                    )}
                   </div>
 
                   {isFormStudyActivity && (
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
+                      <label
+                        htmlFor="planner-form-target-exercises"
+                        className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 truncate"
+                      >
                         هدف تمرین / تست (اختیاری)
                       </label>
                       <input
+                        id="planner-form-target-exercises"
                         type="number"
                         min={0}
                         max={1000}
                         value={formTargetExercises}
                         onChange={(e) => setFormTargetExercises(e.target.value)}
-                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
-                        placeholder="مثلاً 20"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums min-h-[38px]"
+                        placeholder="مثلاً ۲۰"
                       />
                     </div>
                   )}
                 </div>
 
-                {/* ساعت یادآوری */}
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                      <Bell className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span className="whitespace-nowrap">
-                        {isFormStudyActivity ? '۷. ساعت یادآوری' : '۴. ساعت یادآوری'}
-                      </span>
-                    </label>
-                    {formReminderTime && (
-                      <button
-                        type="button"
-                        onClick={() => setFormReminderTime('')}
-                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        حذف یادآور
-                      </button>
-                    )}
-                  </div>
-
-                  <select
-                    value={formReminderTime}
-                    onChange={(e) => setFormReminderTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums"
-                  >
-                    <option value="">بدون یادآور</option>
-                    {Array.from(
-                      new Set(
-                        formReminderTime && !REMINDER_TIME_OPTIONS.includes(formReminderTime)
-                          ? [formReminderTime, ...REMINDER_TIME_OPTIONS]
-                          : REMINDER_TIME_OPTIONS
-                      )
-                    )
-                      .sort()
-                      .map((t) => (
-                        <option key={t} value={t}>
-                          ساعت {toPersianDigits(t)}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
                 {/* توضیحات تکمیلی */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 whitespace-nowrap">
-                    {isFormStudyActivity ? '۸. توضیحات تکمیلی (اختیاری)' : '۵. توضیحات تکمیلی (اختیاری)'}
+                  <label
+                    htmlFor="planner-form-description"
+                    className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1 whitespace-nowrap"
+                  >
+                    توضیحات تکمیلی (اختیاری)
                   </label>
                   <textarea
+                    id="planner-form-description"
                     rows={2}
                     value={formDescription}
                     onChange={(e) => setFormDescription(e.target.value)}
@@ -2486,24 +2787,27 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         ? 'مثلاً: حل تمرین‌های صفحه ۴۵ / مطالعه از کتاب کمک‌آموزشی...'
                         : 'مثلاً: استراحت عصرگاهی / بررسی پیام‌ها...'
                     }
-                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none resize-none"
                   />
                 </div>
               </div>
 
               {/* Pinned Modal Footer Buttons */}
-              <div className="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
+              <div className="shrink-0 flex items-center justify-end gap-2.5 px-4 py-3 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
                 <button
                   type="button"
-                  onClick={() => setShowPlanForm(false)}
-                  className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-bold cursor-pointer min-h-[40px]"
+                  onClick={() => {
+                    setShowPlanForm(false);
+                    setEditingPlan(null);
+                  }}
+                  className="mp-btn-surface rounded-xl px-4 py-2 text-xs font-bold cursor-pointer min-h-[38px]"
                 >
                   انصراف
                 </button>
                 <button
                   type="submit"
                   disabled={formSubmitting}
-                  className="mp-btn-primary rounded-xl px-5 py-2 text-xs font-extrabold cursor-pointer min-h-[40px]"
+                  className="mp-btn-primary rounded-xl px-5 py-2 text-xs font-extrabold cursor-pointer min-h-[38px]"
                 >
                   {formSubmitting
                     ? 'در حال ذخیره...'
