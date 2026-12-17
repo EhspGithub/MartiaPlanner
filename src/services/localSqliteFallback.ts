@@ -1,3 +1,4 @@
+import {checkPerformanceDate,protectLog,checkMinutes,checkCapacity,checkPlanned} from '../utils/dayBalance';
 import {decide,type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
 import { LOCAL_DATA_KEY as STORAGE_KEY, parseLocalData } from '../utils/updateSafety.ts';
@@ -522,6 +523,7 @@ export const localSQLiteFallback = {
     description: string;
   }): DailyPlanItem {
     const db = loadDB();
+    checkPlanned(db.plans,payload.plan_date,db.timeBudgets?.[payload.plan_date]?.budget_minutes,Number(payload.predicted_minutes));
     const cat = db.categories.find((c) => c.id === payload.category_id);
     if (!cat) throw new Error('عنوان فعالیت انتخاب‌شده معتبر نیست.');
 
@@ -609,6 +611,8 @@ export const localSQLiteFallback = {
     if (idx === -1) throw new Error('فعالیت یافت نشد.');
 
     const existing = db.plans[idx];
+    checkPlanned(db.plans,existing.plan_date,db.timeBudgets?.[existing.plan_date]?.budget_minutes,Number(payload.predicted_minutes??existing.predicted_minutes),id);
+    if(payload.category_id && payload.category_id!==existing.category_id)protectLog(hydratePlans(db,[existing])[0],"changeGroup");
     const hasPerf = db.performances.some((pf) => pf.plan_id === id);
     const cat = db.categories.find((c) => c.id === (payload.category_id ?? existing.category_id));
     const isStudy = cat ? (Number(cat.is_study) === 1 ? 1 : 0) : existing.is_study;
@@ -704,6 +708,7 @@ export const localSQLiteFallback = {
     const db=loadDB();
     const existing=db.plans.find(p=>p.id===id);
     if(!existing) throw Error('فعالیت پیدا نشد.');
+    if(decision.kind==='move' && decision.to)checkPlanned(db.plans,decision.to,db.timeBudgets?.[decision.to]?.budget_minutes,existing.predicted_minutes);
     const order=db.plans.reduce((n,p)=>p.plan_date===decision.to?Math.max(n,p.custom_sort_order):n,0)+1;
     const now=new Date().toISOString();
     const updated={...existing,...decide(hydratePlans(db,[existing])[0],decision,now,order)};
@@ -720,6 +725,7 @@ export const localSQLiteFallback = {
 
   deletePlan(id: string) {
     const db = loadDB();
+
     db.plans = db.plans.filter((p) => p.id !== id);
     db.planHistory = db.planHistory?.filter(row => row.plan_id !== id);
     db.performances = db.performances.filter((pf) => pf.plan_id !== id);
@@ -743,6 +749,7 @@ export const localSQLiteFallback = {
       exercises_count: number | null;
       learning_quality: any;
       completion_status: 'completed' | 'partial';
+      balance_json?: string;
       notes: string;
     }
   ): DailyPlanItem {
@@ -751,7 +758,13 @@ export const localSQLiteFallback = {
     if (!plan) throw new Error('فعالیت یافت نشد.');
 
     const now = new Date().toISOString();
+    checkPerformanceDate(plan.plan_date);
     const existingIdx = db.performances.findIndex((pf) => pf.plan_id === planId);
+    const day=hydratePlans(db,db.plans.filter(p=>p.plan_date===plan.plan_date));
+    protectLog(day.find(p=>p.id===planId)??null,'edit');
+    checkMinutes(Number(payload.actual_minutes),payload.completion_status==='completed',
+      day.reduce((n,p)=>p.id===planId?n:n+Number(p.performance?.actual_minutes||0),0),
+      db.performances[existingIdx]?.actual_minutes);
     const perfObj: PerformanceLog = {
       id: existingIdx >= 0 ? db.performances[existingIdx].id : uuid('perf'),
       plan_id: planId,
@@ -759,6 +772,7 @@ export const localSQLiteFallback = {
       exercises_count: Number(plan.is_study) === 1 ? Number(payload.exercises_count ?? 0) : null,
       learning_quality: Number(plan.is_study) === 1 ? payload.learning_quality : null,
       completion_status: payload.completion_status,
+      balance_json: payload.balance_json ?? db.performances[existingIdx]?.balance_json ?? null,
       notes: payload.notes || '',
       logged_at: existingIdx >= 0 ? db.performances[existingIdx].logged_at : now,
       updated_at: now,
@@ -781,6 +795,7 @@ export const localSQLiteFallback = {
     const plan = db.plans.find((p) => p.id === planId);
     if (!plan) throw new Error('فعالیت یافت نشد.');
     const now = new Date().toISOString();
+    protectLog(hydratePlans(db,[plan])[0],'remove');
     db.performances = db.performances.filter((pf) => pf.plan_id !== planId);
     plan.status = 'pending';
     plan.updated_at = now;
@@ -1718,6 +1733,8 @@ export const localSQLiteFallback = {
       payload.budget_minutes === null || Number(payload.budget_minutes) <= 0
         ? null
         : Math.min(1440, Math.max(15, Math.round(Number(payload.budget_minutes))));
+    checkCapacity(payload.plan_date,db.timeBudgets[payload.plan_date]?.budget_minutes,parsedMinutes,
+      hydratePlans(db,db.plans.filter(p=>p.plan_date===payload.plan_date)));
     const saved: DailyTimeBudgetConfig = {
       plan_date: payload.plan_date,
       budget_minutes: parsedMinutes,

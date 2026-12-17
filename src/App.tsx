@@ -8,8 +8,9 @@ import { UpdateNotice } from './components/UpdateNotice.tsx';
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
-import { Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays, KeyRound, Sparkles, ShieldCheck } from 'lucide-react';
+import { AlarmClock, Sun, Moon, Eye, CloudOff, Bell, BellOff, ChevronDown, CalendarDays, KeyRound, Sparkles, ShieldCheck } from 'lucide-react';
 import type { AppBootstrapData } from './types.ts';
+import {useXpJournal} from './services/xpJournal';
 import { api } from './services/api.ts';
 import {
   firebaseCloudSync,
@@ -45,6 +46,7 @@ import {
   type OnboardingCompleteOptions,
 } from './components/OnboardingAuthScreen.tsx';
 import {
+  StudyReminderManager,
   getSmartReminderEnabled,
   setSmartReminderEnabled,
   SMART_REMINDER_EVENT_NAME,
@@ -178,9 +180,15 @@ export default function App() {
     loadUserAccount()
   );
   const [reconnectToast, setReconnectToast] = useState<string | null>(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [plannerDay, setPlannerDay] = useState(getTodayISO);
+  const [reminderPlan, setReminderPlan] = useState<import('./types').DailyPlanItem|null>(null);
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
+  useXpJournal(bootstrapData && userAccount?.onboardingCompleted && !userAccount.isSignedOut
+    ? JSON.stringify([userAccount.accountId,cloudStatus.provider,cloudStatus.workspaceId]) : null,
+    todayIsoState,dataMutationTick);
   const androidParent = (userAccount?.userType === 'parent' || userAccount?.userType==='counselor') && !userAccount.isSignedOut &&
     /Android/i.test(navigator.userAgent) && Boolean(nativeInvoke());
   useEffect(() => {
@@ -751,6 +759,11 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <PWAInstallButton />
 
+            <button type="button" aria-haspopup="dialog" title="یادآور هوشمند زمان مطالعه" aria-label="یادآور هوشمند زمان مطالعه"
+              onClick={() => setReminderOpen(true)}
+              className="mp-header-control rounded-xl cursor-pointer size-[34px] md:size-9 flex items-center justify-center">
+              <AlarmClock className="size-4 md:size-[18px]"/>
+            </button>
             {/* Functional Smart Study Reminder Toggle */}
             <button
               type="button"
@@ -953,6 +966,13 @@ export default function App() {
 
             {!loading && bootstrapData && (
               <Suspense fallback={<SectionPageSkeleton menu={activeMenu} />}>
+                <StudyReminderManager key={userAccount.accountId}
+                  open={reminderOpen} onClose={()=>setReminderOpen(false)} refresh={dataMutationTick}
+                  selectedDate={activeMenu==='planner'?plannerDay:todayIsoState}
+                  onOpenPlan={plan=>{
+                    setReminderPlan(plan);
+                    if(activeMenu!=='planner') handleNavigateToPlanner();
+                  }}/>
                 <ReviewReminder account={userAccount.accountId} enabled={reminderEnabled && ['student','manager','super_admin'].includes(userAccount.userType)} refresh={dataMutationTick} go={()=>{review(Date.now());handleNavigateToPlanner()}}/>
                 {/* Unified Responsive Home Hub (Available on BOTH Desktop and Mobile) */}
                 {visitedMenus.has('home') && (
@@ -976,7 +996,11 @@ export default function App() {
                     <PlannerView
                       isActive={activeMenu === 'planner'}
                       resetNonce={menuVisitNonce}
+                      ledgerRevision={dataMutationTick}
                       reviewTick={reviewTick}
+                      onPlannerDay={setPlannerDay}
+                      reminderPlan={reminderPlan}
+                      onReminderHandled={()=>setReminderPlan(null)}
                       studentGrade={studentProfile.gradeLevel}
                       categories={bootstrapData.categories}
                       studyTypes={bootstrapData.studyTypes}

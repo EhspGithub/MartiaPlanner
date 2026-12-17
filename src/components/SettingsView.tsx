@@ -1022,10 +1022,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-sm font-black text-slate-900 dark:text-white leading-snug">
-                    نمایش بخش «یادآور هوشمند زمان مطالعه» در برنامه‌ریزی
+                    یادآور هوشمند زمان مطالعه
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed mp-prose-justify">
-                    با غیرفعال کردن این گزینه، آکاردئون یادآور هوشمند از صفحه برنامه‌ریزی پنهان می‌شود اما هیچ‌یک از تنظیمات یا ساعت‌های یادآوری ذخیره‌شده حذف نخواهند شد.
+                    برای دیدن یادآورها، روی ساعت کنار زنگ بالای صفحه بزن. با خاموش کردن یادآور، ساعت‌های ثبت‌شده حفظ می‌شوند.
                   </p>
                 </div>
               </div>

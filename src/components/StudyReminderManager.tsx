@@ -10,13 +10,20 @@ import {
   AlarmClock,
   X,
   Sparkles,
-  ChevronDown,
+
 } from 'lucide-react';
 import type { DailyPlanItem } from '../types.ts';
 import { getTodayISO, toPersianDigits, formatMinutesPersian } from '../utils/jalali.ts';
 
+import {PlannerDialog} from './ui/PlannerDialog';
+import {api} from '../services/api';
+import {closed} from '../utils/planDecision';
+import {formatJalaliWeekdaySlash} from '../utils/jalali';
+
 interface StudyReminderManagerProps {
-  plans: DailyPlanItem[];
+  open: boolean;
+  onClose: () => void;
+  refresh: number;
   selectedDate: string;
   onOpenPlan: (plan: DailyPlanItem) => void;
 }
@@ -110,14 +117,32 @@ function playStudyReminderChime() {
 }
 
 export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
-  plans,
+  open, onClose, refresh,
   selectedDate,
   onOpenPlan,
 }) => {
   const [smartReminderActive, setSmartReminderActive] = useState<boolean>(() =>
     getSmartReminderEnabled()
   );
-  const [isAccordionOpen, setIsAccordionOpen] = useState<boolean>(false);
+  const [records, setRecords] = useState<DailyPlanItem[]>([]);
+  const [status, setStatus] = useState<'loading'|'ready'|'error'>('loading');
+  const today = getTodayISO();
+  useEffect(() => {
+    if (!open && !smartReminderActive) {
+      setRecords([]);
+      return;
+    }
+    let stale = false;
+    setStatus('loading');
+    const dates = open && today !== selectedDate ? [today, selectedDate] : [today];
+    Promise.all(dates.map(date => api.getPlansByDate(date))).then(days => {
+      if (stale) return;
+      setRecords(days.flat().filter(p=>!closed(p)));
+      setStatus('ready');
+    }).catch(()=>{if(!stale)setStatus('error')});
+    return () => { stale = true };
+  }, [today, selectedDate, refresh, open, smartReminderActive]);
+  const plans = useMemo(()=>records.filter(p=>p.plan_date===selectedDate),[records,selectedDate]);
 
   useEffect(() => {
     const onReminderSettingChanged = (ev: Event) => {
@@ -222,6 +247,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
 
   // Check every 12 seconds with 5-minute trigger window, midnight-safe todayIso, and old-key pruning
   useEffect(() => {
+    if (!smartReminderActive && !open) return;
     const checkReminders = () => {
       const hhmm = getCurrentHHMM();
       setCurrentClock(hhmm);
@@ -250,7 +276,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
         }
       }
 
-      const todayPlans = plans.filter(
+      const todayPlans = records.filter(
         (p) =>
           p.plan_date === currentTodayIso &&
           p.status !== 'completed' &&
@@ -285,7 +311,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
     checkReminders();
     const timer = window.setInterval(checkReminders, 12000);
     return () => window.clearInterval(timer);
-  }, [plans, snoozedMap, smartReminderActive, dispatchReminderNotification]);
+  }, [records, snoozedMap, smartReminderActive, dispatchReminderNotification, open]);
 
   const scheduledPlansForDay = useMemo(
     () =>
@@ -432,59 +458,23 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
         </div>
       )}
 
-      {/* =====================================================================
-          SECTION 1: COLLAPSIBLE ACCORDION FOR SMART STUDY REMINDER
-      ===================================================================== */}
-      <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-900/60 bg-gradient-to-l from-indigo-50/90 via-white to-amber-50/50 dark:from-indigo-950/35 dark:via-slate-900 dark:to-slate-900 overflow-hidden transition-colors duration-150">
-        {/* Accordion Header */}
-        <button
-          type="button"
-          onClick={() => setIsAccordionOpen((prev) => !prev)}
-          aria-expanded={isAccordionOpen}
-          className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 text-right hover:bg-indigo-50/50 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-              <Bell className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-                  یادآور هوشمند زمان مطالعه
-                </span>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-lg bg-indigo-100/80 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 tabular-nums">
+      {open && <PlannerDialog title="یادآور هوشمند زمان مطالعه" onClose={onClose}>
+        <div className="px-4 py-3 text-xs font-bold space-y-2 bg-indigo-50 dark:bg-indigo-950/40">
+          <div className="flex flex-wrap gap-2 justify-between text-indigo-700 dark:text-indigo-200">
+            <span>{formatJalaliWeekdaySlash(selectedDate)}</span>
+            <span>
                   {pendingRemindersCount > 0
                     ? `${toPersianDigits(pendingRemindersCount)} یادآور فعال`
                     : 'بدون یادآور فعال'}
                 </span>
-              </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums truncate">
-                ساعت فعلی سیستم: {toPersianDigits(currentClock)} · صدای زنگ:{' '}
-                {soundEnabled ? 'روشن' : 'خاموش'}
-              </p>
-            </div>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden sm:inline-block text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-              {isAccordionOpen ? 'بستن جزئیات' : 'نمایش تنظیمات و یادآورها'}
-            </span>
-            <div
-              className={`w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-800 border border-indigo-200/70 dark:border-slate-700 flex items-center justify-center text-indigo-600 dark:text-indigo-400 transition-transform duration-200 ${
- isAccordionOpen ? 'rotate-180' : ''
- }`}
-            >
-              <ChevronDown className="w-4 h-4" />
-            </div>
-          </div>
-        </button>
-
-        {/* Accordion Body */}
-        {isAccordionOpen && (
-          <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-indigo-100/80 dark:border-indigo-900/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <p>ساعت فعلی سیستم <bdi>{toPersianDigits(currentClock)}</bdi></p>
+          {!smartReminderActive && <button type="button" className="text-indigo-600 dark:text-indigo-300 underline" onClick={()=>setSmartReminderEnabled(true)}>فعال کردن یادآور مطالعه</button>}
+        </div>
+        <div className="flex flex-col gap-4 p-4">
             {/* Scheduled Reminders List */}
             <div className="space-y-1.5">
-              {scheduledPlansForDay.length === 0 ? (
+              {status!=='ready' ? <p className="text-xs">{status==='loading'?'در حال دریافت یادآورها…':'دریافت یادآورها انجام نشد. دوباره باز کن.'}</p> : scheduledPlansForDay.length === 0 ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                   برای فعالیت‌های این روز هنوز ساعت یادآوری ثبت نشده است. هنگام «ثبت فعالیت جدید» یا «ویرایش»، ساعت یادآوری را تنظیم کن تا سر ساعت بهت خبر داده بشه!
                 </p>
@@ -505,7 +495,7 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
                       <button
                         key={plan.id}
                         type="button"
-                        onClick={() => onOpenPlan(plan)}
+                        onClick={() => {onClose(); onOpenPlan(plan)}}
                         className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-bold border transition-colors duration-150 cursor-pointer ${
  isDone
  ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 line-through opacity-75'
@@ -564,16 +554,15 @@ export const StudyReminderManager: React.FC<StudyReminderManagerProps> = ({
 
               <button
                 type="button"
-                onClick={handleTriggerInstantTest}
+                onClick={() => {onClose(); handleTriggerInstantTest()}}
                 className="flex items-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer min-h-[38px]"
               >
                 <BellRing className="w-3.5 h-3.5" />
                 <span>تست فوری زنگ و اعلان</span>
               </button>
             </div>
-          </div>
-        )}
-      </div>
+        </div>
+      </PlannerDialog>}
     </>
   );
 };

@@ -1,3 +1,5 @@
+import {getTodayISO} from './jalali';
+import {dayBalance,decision} from './dayBalance';
 import { hasStudyEffort, groupStudyPlans, plannedMinutes, uniquePlans } from './studyRecords.ts';
 /**
  * MartiaPlanner — Modular Performance Evaluation, Time Budget & Analytics Engine
@@ -688,6 +690,7 @@ export function calculateFinalDailyScoreS(
 // 7. COMPREHENSIVE DAILY EVALUATION & TIME BUDGET ENGINE (Section 5-9)
 // ============================================================================
 export interface DailyPerformanceEvaluation {
+  balance: ReturnType<typeof dayBalance>;
   dateIso: string;
   jalaliCompact: string;
   jalaliFull: string;
@@ -843,6 +846,18 @@ export function evaluateDayPerformance(params: {
     0
   );
   const restrictedEval = calculateRestrictedControlIndexC(restrictedPlans, categoriesMap);
+  // Historical logs predate the opportunity to declare an exception.
+  const legacy=dateIso<getTodayISO() && !restrictedPlans.some(p=>p.performance?.balance_json);
+  const balance=dayBalance(dayPlans,restrictedPlans,legacy?null:budgetConfig?.budget_minutes);
+  const capped=balance.limit!==null && (balance.overPlan || balance.actual>balance.limit);
+  if(balance.limit!==null && restrictedEval.items.length){
+    restrictedEval.totalOveruseMinutes=balance.unapproved;
+    if(restrictedEval.scoreC!==null){
+      restrictedEval.scoreC=capped
+        ? balance.unapproved ? Math.max(0,100-Math.ceil(100*balance.unapproved/Math.max(1,balance.limit))) : null
+        : calculateSingleRestrictedAdherenceCi(restrictedPlannedMinutes,balance.actual);
+    }
+  }
 
   // Essential activities calculations
   const essentialPlannedMinutes = essentialPlans.reduce(
@@ -855,11 +870,8 @@ export function evaluateDayPerformance(params: {
   );
 
   // Final Daily Score S
-  const finalDailyScoreS = calculateFinalDailyScoreS(
-    educationalCompositeE,
-    restrictedEval.scoreC,
-    weights
-  );
+  const baseScore=calculateFinalDailyScoreS(educationalCompositeE,capped?null:restrictedEval.scoreC,weights);
+  const finalDailyScoreS=baseScore===null?null:Math.max(0,Math.min(100,baseScore-balance.excessPenalty-balance.orderPenalty));
 
   // Daily Time Budget calculations (Section 9)
   const budgetMinutes =
@@ -940,7 +952,7 @@ export function evaluateDayPerformance(params: {
     essentialPlannedMinutes,
     essentialActualMinutes,
 
-    finalDailyScoreS,
+    finalDailyScoreS, balance,
     hasSufficientEducationalData,
 
     budgetMinutes,
@@ -1030,7 +1042,7 @@ function buildPeriodCacheKey(params: {
     mix(
       `${p.id}:${p.plan_date}:${p.status}:${p.is_study}:${p.category_id}:${p.category_title_snapshot || ''}:${p.activity_group_snapshot || ''}:${p.predicted_minutes}:${
         p.initial_predicted_minutes ?? p.predicted_minutes
-      }:${p.target_exercises || 0}:${perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'}|`
+      }:${p.target_exercises || 0}:${perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}:${perf.balance_json}:${perf.logged_at}` : '0'}|`
     );
   }
   for (const [k, b] of budgetsMap.entries()) {
@@ -1846,9 +1858,9 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
   let qualityPointSum = 0;
 
   for (const plan of uniquePlans(plans)) {
-    const isRestricted =
-      Number(plan.is_study) !== 1 && classifyPlanActivityGroup(plan) === 'restricted';
-    if (!isRestricted && (Number(plan.is_study) !== 1 || hasStudyEffort(plan))) {
+    if (!plan.performance || !hasStudyEffort(plan)) continue;
+    const isRestricted = classifyPlanActivityGroup(plan) === 'restricted';
+    if (!isRestricted) {
       if (plan.status === 'completed') {
         completedCount += 1;
       } else if (plan.status === 'partial') {
@@ -1856,7 +1868,7 @@ export function calculateXpFromPlans(plans: DailyPlanItem[]): XpBreakdown {
       }
     }
 
-    if (Number(plan.is_study) === 1 && plan.performance) {
+    if (!isRestricted && Number(plan.is_study) === 1 && plan.performance) {
       const mins = Math.max(0, Number(plan.performance.actual_minutes || 0));
       actualStudyMinutes += mins;
 
@@ -2022,6 +2034,7 @@ export interface XpLedgerHistoryEvent {
   stageAfterNameEn: string;
   stepAfterLabelFa: string;
   reasonFa: string;
+  sources?: { planId: string; performanceId: string|null; loggedAt: string|null; updatedAt: string|null; overuseMinutes?: number; reward?:XpBreakdown }[];
   streakDays?: number;
   multiplierR?: number;
   unfulfilledRatioM?: number;
@@ -2117,7 +2130,7 @@ function buildPlansSignature(plans: DailyPlanItem[], todayIso: string): string {
     }:${p.target_exercises || 0}:${p.subject_id || ''}:${p.subject_name_snapshot || ''}:${
       p.category_id || ''
     }:${p.category_title_snapshot || ''}:${p.activity_group_snapshot || ''}:${p.transferred_from_date || ''}:${
-      perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}` : '0'
+      perf ? `${perf.actual_minutes}:${perf.exercises_count}:${perf.learning_quality}:${perf.id}:${perf.balance_json}:${perf.logged_at}:${perf.updated_at}` : '0'
     }`;
     for (let j = 0; j < str.length; j++) {
       hash ^= str.charCodeAt(j);
@@ -2148,7 +2161,13 @@ export function summarizeRewards(ledger: GlobalXpLedgerResult, start: string, en
   return { ...rewards, penalty, net: roundXp2(rewards.totalXp - penalty) };
 }
 
+function xpSource(plan:DailyPlanItem) {
+  return {planId:plan.id, performanceId:plan.performance?.id ?? null,
+    loggedAt:plan.performance?.logged_at ?? null, updatedAt:plan.performance?.updated_at ?? null};
+}
+
 export function calculateRestrictedOverusePenaltyXp(dayPlans: DailyPlanItem[]): {
+  sources: NonNullable<XpLedgerHistoryEvent['sources']>;
   rawPenaltyXp: number;
   overuseMinutes: number;
   billableMinutes: number;
@@ -2162,13 +2181,20 @@ export function calculateRestrictedOverusePenaltyXp(dayPlans: DailyPlanItem[]): 
   const ratePer30 = Math.max(0, Number(coeffs.restrictedOverusePenaltyPer30Min || 0));
   const dailyCap = Math.max(0, Number(coeffs.restrictedOveruseDailyPenaltyCap || 0));
 
-  const restrictedEval = calculateRestrictedControlIndexC(dayPlans);
-  const overuseMinutes = Math.max(0, Math.round(restrictedEval.totalOveruseMinutes || 0));
+  // Each plan contributes only its own unauthorised excess. Apply the daily grace and cap once.
+  const restricted = uniquePlans(dayPlans).filter(p =>
+    classifyPlanActivityGroup(p)==='restricted' && decision(p).permission!==true);
+  const restrictedEval = calculateRestrictedControlIndexC(restricted);
+  const sources = restricted.flatMap(plan=>{
+    const overuseMinutes = Math.max(0, Number(plan.performance?.actual_minutes || 0)-plannedMinutes(plan));
+    return overuseMinutes>0 ? [{...xpSource(plan),overuseMinutes}] : [];
+  });
+  const overuseMinutes = Math.round(restrictedEval.totalOveruseMinutes);
   const billableMinutes = Math.max(0, overuseMinutes - graceMinutes);
 
   if (billableMinutes <= 0 || ratePer30 <= 0 || dailyCap <= 0) {
     return {
-      rawPenaltyXp: 0,
+      sources, rawPenaltyXp: 0,
       overuseMinutes,
       billableMinutes,
       graceMinutes,
@@ -2183,7 +2209,7 @@ export function calculateRestrictedOverusePenaltyXp(dayPlans: DailyPlanItem[]): 
   const rawPenaltyXp = roundXp2(Math.min(dailyCap, uncapped));
 
   return {
-    rawPenaltyXp,
+    sources, rawPenaltyXp,
     overuseMinutes,
     billableMinutes,
     graceMinutes,
@@ -2284,6 +2310,11 @@ export function evaluateGlobalXpLedger(
 
       historyEvents.push({
         id: `ev-gain-${dateIso}`,
+        sources: dayPlans.flatMap(p=>{
+          if(!p.performance) return [];
+          const reward=calculateXpFromPlans([p]);
+          return reward.totalXp>0 ? [{...xpSource(p),reward}] : [];
+        }),
         dateIso,
         jalaliDate,
         eventType,
@@ -2349,12 +2380,13 @@ export function evaluateGlobalXpLedger(
             ? ' (با اعمال سقف روزانه)'
             : '';
 
-        const entReasonFa = `تخطی ${formatDurationPrimePersian(entPenalty.overuseMinutes)} از سقف مجاز سرگرمی (${formatDurationPrimePersian(entPenalty.totalActualMinutes)} واقعی در برابر ${formatDurationPrimePersian(entPenalty.totalAllowedMinutes)} مجاز)${graceNote}.`;
+        const entReasonFa = `${formatDurationPrimePersian(entPenalty.overuseMinutes)} بیشتر از برنامهٔ سرگرمی بدون مجوز والدین${graceNote}.`;
 
         historyEvents.push({
           id: `ev-ent-pen-${dateIso}`,
           dateIso,
           jalaliDate,
+          sources: entPenalty.sources,
           eventType: entEventType,
           eventBadgeFa: entEventBadgeFa,
           categoryType: entCategoryType,
@@ -2534,6 +2566,7 @@ export function evaluateGlobalXpLedger(
 
     historyEvents.push({
       id: `ev-pen-${dateIso}`,
+      sources: studyPlans.map(xpSource),
       dateIso,
       jalaliDate,
       eventType,

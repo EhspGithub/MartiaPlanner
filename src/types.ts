@@ -102,6 +102,7 @@ export interface GradeDeleteResult {
 }
 
 export interface PerformanceLog {
+  balance_json?: string | null;
   id: string;
   plan_id: string;
   actual_minutes: number;

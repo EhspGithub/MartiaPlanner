@@ -1,3 +1,4 @@
+import {decision as balanceDecision} from '../utils/dayBalance';
 import {ReviewList,DecisionDialog,MiniResults} from './PlanReview';
 import {closed,unresolved,type Decision} from '../utils/planDecision';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
@@ -77,11 +78,8 @@ import {
 import { ANALYTICS_COEFFICIENTS_CHANGED_EVENT } from '../utils/analyticsCoefficients.ts';
 import { PerformanceModal } from './PerformanceModal.tsx';
 import { ShamsiDateField } from './ShamsiDateField.tsx';
-import {
-  StudyReminderManager,
-  getSmartReminderEnabled,
-  SMART_REMINDER_EVENT_NAME,
-} from './StudyReminderManager.tsx';
+import {PlannerXpCards,PlannerXpDetails} from './PlannerXp';
+import {uniquePlans} from '../utils/studyRecords';
 import { firebaseCloudSync } from '../services/firebaseCloudSync.ts';
 import {
   getMicroCelebrationsEnabled,
@@ -108,6 +106,10 @@ import { GRADE_CANONICAL_ORDER, normalizeGradeLevel } from '../config/iranianCur
 import { loadStudentProfile } from '../utils/studentProfile.ts';
 
 interface PlannerViewProps {
+  ledgerRevision: number;
+  onPlannerDay: (date:string)=>void;
+  reminderPlan: DailyPlanItem|null;
+  onReminderHandled: ()=>void;
   categories: ActivityCategory[];
   studyTypes: StudyActivityType[];
   priorities: PriorityLevel[];
@@ -183,6 +185,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   onInspectSubject,
   refreshTrigger = 0,
   reviewTick=0,
+  ledgerRevision, onPlannerDay, reminderPlan, onReminderHandled,
   isActive = true,
   resetNonce = 0,
 }) => {
@@ -216,10 +219,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     return unsub;
   }, []);
 
-  // Section 1, 2: Accordion, Smart Reminder & Micro-Celebration states
-  const [smartReminderEnabled, setSmartReminderEnabled] = useState<boolean>(() =>
-    getSmartReminderEnabled()
-  );
+  const [xpOpen,setXpOpen] = useState<'earned'|'deducted'|null>(null);
+  useEffect(()=>{if(isActive) onPlannerDay(selectedDate); else setXpOpen(null)},[isActive,selectedDate,onPlannerDay]);
   const [microCelebrationsEnabled, setMicroCelebrationsEnabled] = useState<boolean>(() =>
     getMicroCelebrationsEnabled()
   );
@@ -228,16 +229,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [budgetJustSaved, setBudgetJustSaved] = useState<boolean>(false);
 
   useEffect(() => {
-    const syncReminderSetting = () => {
-      setSmartReminderEnabled(getSmartReminderEnabled());
-    };
     const syncMotionSetting = () => {
       setMicroCelebrationsEnabled(getMicroCelebrationsEnabled());
     };
-    window.addEventListener(SMART_REMINDER_EVENT_NAME, syncReminderSetting);
     window.addEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionSetting);
     return () => {
-      window.removeEventListener(SMART_REMINDER_EVENT_NAME, syncReminderSetting);
       window.removeEventListener(MICRO_CELEBRATION_EVENT_NAME, syncMotionSetting);
     };
   }, []);
@@ -288,6 +284,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [dailyPlansLoadedDate, setDailyPlansLoadedDate] = useState<string | null>(null);
   const [allTimePlansForXp, setAllTimePlansForXp] = useState<DailyPlanItem[]>([]);
   const [xpCoeffTick, setXpCoeffTick] = useState<number>(0);
+  const [weeklyBudgets,setWeeklyBudgets]=useState<DailyTimeBudgetConfig[]>([]);
   const [weeklyGoals, setWeeklyGoals] = useState<DailyStudyGoalConfig[]>([]);
   const [weeklyPlans, setWeeklyPlans] = useState<DailyPlanItem[]>([]);
   const [dailyGoal, setDailyGoal] = useState<DailyStudyGoalConfig | null>(null);
@@ -368,6 +365,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [formSubmitting, setFormSubmitting] = useState<boolean>(false);
 
   const [activePerformancePlan, setActivePerformancePlan] = useState<DailyPlanItem | null>(null);
+  const openPerformance = (plan:DailyPlanItem) => {
+    if (plan.plan_date>getTodayISO()) {
+      window.alert('برنامهٔ این روز را می‌توانی ویرایش کنی. ثبت عملکرد از روز فعالیت امکان‌پذیر است.');
+      return;
+    }
+    setActivePerformancePlan(plan);
+  };
   const [deletingPlan, setDeletingPlan] = useState<DailyPlanItem | null>(null);
   const [transferringPlan, setTransferringPlan] = useState<DailyPlanItem | null>(null);
   useEffect(()=>{if(reviewTick){setSelectedDate(getTodayISO());setActiveTab('today');setActivePerformancePlan(null);setTransferringPlan(null)}},[reviewTick]);
@@ -389,6 +393,16 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setActiveTab('today');
     }
   }, [isActive, resetNonce]);
+
+  useEffect(()=>{
+    if(!isActive || !reminderPlan) return;
+    setSelectedDate(reminderPlan.plan_date);
+    setActiveTab('today');
+    if(dailyPlansLoadedDate!==reminderPlan.plan_date) return;
+    const target=dailyPlans.find(p=>p.id===reminderPlan.id);
+    if(target) openPerformance(target);
+    onReminderHandled();
+  },[isActive,reminderPlan,dailyPlansLoadedDate,dailyPlans,onReminderHandled]);
 
   useEffect(() => {
     if (!isActive || activeTab !== 'weekly') return;
@@ -463,12 +477,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setError(null);
       const start = weekDays[0].isoDate;
       const end = weekDays[6].isoDate;
-      const [data, goals] = await Promise.all([
+      const [data, goals, budgets] = await Promise.all([
         api.getPlansByRange(start, end),
         api.getDailyGoalsByRange(start, end),
+        api.getTimeBudgetsByRange(start,end),
       ]);
       if (seq !== weeklyRequestSeqRef.current) return;
       setWeeklyGoals(goals);
+      setWeeklyBudgets(budgets);
       setWeeklyPlans(data);
       hasLoadedOnceRef.current = true;
     } catch (err: any) {
@@ -507,7 +523,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [todayIso, refreshTrigger]);
+  }, [todayIso, refreshTrigger, ledgerRevision]);
 
   useEffect(() => {
     const onCoeffChanged = () => setXpCoeffTick((t) => t + 1);
@@ -656,6 +672,13 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       return;
     }
 
+    const datePlans = activeTab==='weekly' ? weeklyPlans : dailyPlans;
+    const capacity = activeTab==='weekly' ? weeklyBudgets.find(b=>b.plan_date===selectedDate) : timeBudget;
+    const allocated=uniquePlans(datePlans).reduce((n,p)=>
+      p.plan_date!==selectedDate || p.id===editingPlan?.id ? n : n+Number(p.predicted_minutes),0);
+    if(allocated+mins>(capacity?.budget_minutes||1440) && mins>Number(editingPlan?.predicted_minutes||0)){
+      setFormError('مجموع برنامه از ظرفیت آزاد روز بیشتر است. زمان فعالیت‌ها را بررسی کن.');return;
+    }
     if (isFormStudyActivity && (!formSubjectId || !formUnitId || !formStudyTypeId)) {
       setFormError('لطفاً نام درس، فصل/درس و نوع فعالیت درسی را انتخاب کنید.');
       return;
@@ -773,7 +796,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     };
 
     setDailyPlans((prev) =>
-      selectedDate === optimisticNewPlan.plan_date ? [...prev, optimisticNewPlan] : prev
+      dailyPlansLoadedDate === optimisticNewPlan.plan_date ? [...prev, optimisticNewPlan] : prev
     );
     setWeeklyPlans((prev) => [...prev, optimisticNewPlan]);
     setShowPlanForm(false);
@@ -796,8 +819,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         reminder_time: formReminderTime.trim() || null,
         description: formDescription.trim(),
       });
-      setDailyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
-      setWeeklyPlans((prev) => prev.map((p) => (p.id === tempId ? created : p)));
+      setDailyPlans((prev) => uniquePlans(prev.map((p) => (p.id === tempId ? created : p))));
+      setWeeklyPlans((prev) => uniquePlans(prev.map((p) => (p.id === tempId ? created : p))));
       onDataMutated();
     } catch (err: any) {
       setDailyPlans((prev) => prev.filter((p) => p.id !== tempId));
@@ -824,6 +847,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
     try {
       await api.deletePlan(planToDelete.id);
+      setAllTimePlansForXp(prev=>prev.filter(p=>p.id!==planToDelete.id));
       onDataMutated();
     } catch (err: any) {
       setError(err.message || 'خطا در حذف فعالیت');
@@ -863,6 +887,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       actual_minutes: number;
       exercises_count: number | null;
       learning_quality: LearningQuality | null;
+      balance_json?: string;
       completion_status: 'completed' | 'partial';
       notes: string;
     }
@@ -890,6 +915,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             exercises_count: payload.exercises_count,
             learning_quality: normalizedQuality,
             completion_status: payload.completion_status,
+            balance_json: payload.balance_json,
             notes: payload.notes,
             logged_at: p.performance?.logged_at || nowIso,
             updated_at: nowIso,
@@ -905,6 +931,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
         ...payload,
         learning_quality: normalizedQuality,
       });
+      setAllTimePlansForXp(prev=>[...prev.filter(p=>p.id!==planId),savedPlan]);
       setDailyPlans((prev) =>
         prev.map((p) => (p.id === planId ? savedPlan : p))
       );
@@ -955,12 +982,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       );
 
     // Optimistic reset
+
     setDailyPlans((prev) => stripPerf(prev));
     setWeeklyPlans((prev) => stripPerf(prev));
 
     void api
       .deletePerformance(planId)
       .then(() => {
+        setAllTimePlansForXp(prev=>stripPerf(prev));
         onDataMutated();
       })
       .catch((err: any) => {
@@ -1035,7 +1064,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   // Selected-day XP earned & XP deducted from the canonical global XP ledger (never netted)
   const selectedDayXpSummary = useMemo(() => {
     const mergedPlans =
-      dailyPlansLoadedDate === selectedDate
+      activeTab==='weekly' && weeklyPlans.some(p=>p.plan_date===selectedDate)
+        ? [...allTimePlansForXp.filter(p=>p.plan_date!==selectedDate),...weeklyPlans.filter(p=>p.plan_date===selectedDate)]
+        : dailyPlansLoadedDate === selectedDate
         ? [
             ...allTimePlansForXp.filter((p) => p.plan_date !== selectedDate),
             ...dailyPlans,
@@ -1047,11 +1078,15 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     const ledger = evaluateGlobalXpLedger(mergedPlans, todayIso);
     const summary = summarizeRewards(ledger, selectedDate, selectedDate);
     return {
+      plans: ledger.dailyRewards.has(selectedDate) ? uniquePlans(mergedPlans).filter(p=>p.plan_date===selectedDate) : [],
       earnedXp: summary.totalXp,
       deductedXp: summary.penalty,
+      rewards: ledger.historyEvents.find(e=>e.dateIso===selectedDate && e.xpDelta>0)?.sources ?? [],
+      penalties: ledger.historyEvents.filter(e=>e.dateIso===selectedDate && e.xpDelta<0),
     };
   }, [
     allTimePlansForXp,
+    activeTab,weeklyPlans,
     dailyPlans,
     dailyPlansLoadedDate,
     selectedDate,
@@ -1059,13 +1094,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     xpCoeffTick,
   ]);
 
-  const formatBannerXp = (val: number): string => {
-    const rounded = Math.round(Math.max(0, val) * 10) / 10;
-    const raw = Number.isInteger(rounded)
-      ? String(rounded)
-      : rounded.toFixed(1).replace('.', '٫');
-    return toPersianDigits(raw);
-  };
+  const xpCards = <PlannerXpCards earnedXp={selectedDayXpSummary.earnedXp}
+    deductedXp={selectedDayXpSummary.deductedXp} onOpen={setXpOpen}/>;
 
   const isCurrentDayGoalReached = useMemo(
     () => isDailyGoalSatisfied(dailyPlans, dayEval),
@@ -1101,6 +1131,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {xpOpen && <PlannerXpDetails date={selectedDate} plans={selectedDayXpSummary.plans}
+        rewards={selectedDayXpSummary.rewards} penalties={selectedDayXpSummary.penalties} mode={xpOpen}
+        total={xpOpen==='earned'?selectedDayXpSummary.earnedXp:selectedDayXpSummary.deductedXp} onClose={()=>setXpOpen(null)}/>}
       {isReadOnlyObserver && (
         <div className="rounded-2xl border border-sky-200 dark:border-sky-800 bg-sky-50/90 dark:bg-sky-950/50 px-4 py-2.5 flex items-center gap-2.5 text-xs font-extrabold text-sky-900 dark:text-sky-200">
           <Eye className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
@@ -1167,37 +1200,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </div>
 
                   {/* Center Delicate Daily XP Earned / Deducted Column */}
-                  <div
-                    aria-label="وضعیت XP روز انتخاب‌شده"
-                    className="flex flex-col items-stretch justify-center gap-1.5 px-3 border-x border-white/15 shrink-0 min-w-[132px]"
-                  >
-                    <div className="flex items-center justify-between gap-2.5 rounded-lg bg-emerald-400/16 border border-emerald-300/30 px-2.5 py-1">
-                      <span className="text-[10.5px] font-bold text-emerald-100/95 whitespace-nowrap">
-                        XP کسب‌شده
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="text-xs font-black tabular-nums text-emerald-200 whitespace-nowrap"
-                      >
-                        {selectedDayXpSummary.earnedXp > 0
-                          ? `+${formatBannerXp(selectedDayXpSummary.earnedXp)}`
-                          : formatBannerXp(0)}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2.5 rounded-lg bg-rose-400/16 border border-rose-300/30 px-2.5 py-1">
-                      <span className="text-[10.5px] font-bold text-rose-100/95 whitespace-nowrap">
-                        XP کسرشده
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="text-xs font-black tabular-nums text-rose-200 whitespace-nowrap"
-                      >
-                        {selectedDayXpSummary.deductedXp > 0
-                          ? `−${formatBannerXp(selectedDayXpSummary.deductedXp)}`
-                          : formatBannerXp(0)}
-                      </span>
-                    </div>
-                  </div>
+                  {xpCards}
 
                   {/* Left Ring: امتیاز مستقیم آموزشی (E) */}
                   <div className="flex items-center gap-3">
@@ -1234,37 +1237,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     </span>
                   </div>
 
-                  <div
-                    aria-label="وضعیت XP روز انتخاب‌شده"
-                    className="flex flex-col items-stretch justify-center gap-1 px-1.5 shrink-0"
-                  >
-                    <div className="flex flex-col items-center rounded-lg bg-emerald-400/16 border border-emerald-300/30 px-2 py-1 leading-tight">
-                      <span className="text-[9px] font-bold text-emerald-100/95 whitespace-nowrap">
-                        XP کسب‌شده
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="text-[11px] font-black tabular-nums text-emerald-200 whitespace-nowrap mt-0.5"
-                      >
-                        {selectedDayXpSummary.earnedXp > 0
-                          ? `+${formatBannerXp(selectedDayXpSummary.earnedXp)}`
-                          : formatBannerXp(0)}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center rounded-lg bg-rose-400/16 border border-rose-300/30 px-2 py-1 leading-tight">
-                      <span className="text-[9px] font-bold text-rose-100/95 whitespace-nowrap">
-                        XP کسرشده
-                      </span>
-                      <span
-                        dir="ltr"
-                        className="text-[11px] font-black tabular-nums text-rose-200 whitespace-nowrap mt-0.5"
-                      >
-                        {selectedDayXpSummary.deductedXp > 0
-                          ? `−${formatBannerXp(selectedDayXpSummary.deductedXp)}`
-                          : formatBannerXp(0)}
-                      </span>
-                    </div>
-                  </div>
+                  {xpCards}
 
                   <div className="flex flex-col items-center text-center gap-1 min-w-0">
                     <CircularScoreRing
@@ -1472,7 +1445,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           <span>{isReadOnlyObserver ? 'حالت مشاهده (فقط‌خواندنی)' : 'ثبت فعالیت جدید'}</span>
         </button>
 
-        {activeTab==='today'&&<ReviewList date={selectedDate} plans={dailyPlans} open={setTransferringPlan} log={setActivePerformancePlan} readOnly={isReadOnlyObserver} focus={reviewTick}/>}
+        {activeTab==='today'&&<ReviewList date={selectedDate} plans={dailyPlans} open={setTransferringPlan} log={openPerformance} readOnly={isReadOnlyObserver} focus={reviewTick}/>}
         {/* ===================================================================
             3. UNIFIED 8 PASTEL 3D KPI CARDS (2×4 Mobile, 4×2 Desktop)
                Row 1 (Primary Fulfillment): Q, T, L, C
@@ -1726,18 +1699,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       ===================================================================== */}
       {activeTab !== 'weekly' && (
         <div className="space-y-3.5">
-          {/* =================================================================
-              SECTION 1: SMART STUDY REMINDER ACCORDION (Conditionally Shown)
-          ================================================================= */}
-          {smartReminderEnabled && (
-            <StudyReminderManager
-              plans={dailyPlans.filter(p=>!closed(p))}
-              selectedDate={selectedDate}
-              onOpenPlan={(plan) => setActivePerformancePlan(plan)}
-            />
-          )}
-
-          {/* =================================================================
+          {(dayEval.balance.permissions>0||dayEval.balance.orderPenalty>0||dayEval.balance.excessPenalty>0||dayEval.balance.overPlan) &&
+            <p className="text-xs font-bold leading-6 text-center">
+              {dayEval.balance.overPlan && 'برنامهٔ سرگرمی از سهم روز بیشتر است. '}
+              {dayEval.balance.permissions>0 && 'با مجوز والدین: '+toPersianDigits(dayEval.balance.permissions)+' مورد. '}
+              {dayEval.balance.excessPenalty>0 && 'سرگرمی بیش از سقف: '+toPersianDigits(dayEval.balance.excessPenalty)+' امتیاز کسر. '}
+              {dayEval.balance.orderPenalty>0 && 'تعویق مکرر: '+toPersianDigits(dayEval.balance.orderPenalty)+' امتیاز کسر.'}
+            </p>}
+            {/* =================================================================
               SECTION 2: DAILY TIME BUDGET (ظرفیت زمانی روز — Simple Inline Form)
               + Unified Circular Dual-Ring Capacity Donut Chart
           ================================================================= */}
@@ -1754,6 +1723,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                     <h2 className="text-xs sm:text-sm font-extrabold text-[var(--mp-ink-primary)] dark:text-white whitespace-nowrap">
                       ظرفیت زمانی روز
+                      <span className="block text-[10px] font-normal">زمان آزاد بعد از خواب، مدرسه و کارهای ثابت</span>
                     </h2>
                     {formattedRegisteredBudgetTitle && (
                       <span className="text-[11px] font-bold text-[var(--mp-ink-muted)] tabular-nums whitespace-nowrap">
@@ -1820,6 +1790,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             </div>
 
             {/* Unified Dual-Ring Daily Capacity Donut Chart */}
+            {!!dayEval.actualOverBudgetMinutes && <p role="status" className="text-xs font-bold text-amber-700 dark:text-amber-300">
+              زمان واقعی {formatClockPrime(dayEval.totalActualAllMinutes)} از ظرفیت {formattedRegisteredBudgetTitle} روز،
+              {' '}{formatClockPrime(dayEval.actualOverBudgetMinutes)} بیشتر است.
+            </p>}
             <DailyCapacityDonutChart dayEval={dayEval} plans={dailyPlans} />
           </div>
 
@@ -1951,7 +1925,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 return (
                   <div
                     key={plan.id}
-                    onClick={() => setActivePerformancePlan(plan)}
+                    onClick={() => openPerformance(plan)}
                     className={`mp-card-interactive group relative rounded-[24px] overflow-hidden cursor-pointer flex flex-col justify-between`}
                   >
                     {/* Localized Card Micro-Celebration (1.35s soft confetti/petal fall inside card) */}
@@ -1967,6 +1941,9 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                         {/* Right: Icon + Title + Activity Type Pill */}
                         <div className="flex items-center gap-2 min-w-[128px] flex-1">
                           {priorityBadge(plan.priority_code)}
+                          {activityGroup==='restricted' && balanceDecision(plan).permission!==undefined && <span className="text-[10px] font-bold">
+                            {balanceDecision(plan).permission?'با مجوز والدین':'بدون مجوز والدین'}
+                          </span>}
                           <div className="w-7 h-7 rounded-xl bg-white/20 hidden sm:flex items-center justify-center text-white shrink-0">
                             <ThemeIcon className="w-4 h-4" />
                           </div>
@@ -2308,7 +2285,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {weekDays.map((day) => {
-              const dayPlans = weeklyPlans
+              const dayPlans = uniquePlans(weeklyPlans)
                 .filter((p) => p.plan_date === day.isoDate)
                 .sort((a, b) => (a.priority_rank ?? 99) - (b.priority_rank ?? 99));
 
@@ -2324,9 +2301,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 dateIso: day.isoDate,
                 plans: dayPlans,
                 categoriesMap,
+                budgetConfig: weeklyBudgets.find(b=>b.plan_date===day.isoDate),
                 goalConfig: weeklyGoals.find(goal => goal.goal_date === day.isoDate),
               });
-              const reward = calculateXpFromPlans(dayPlans).totalXp;
+              const reward = day.isoDate>todayIso ? 0 : calculateXpFromPlans(dayPlans).totalXp;
               return (
                 <div
                   key={day.isoDate}
@@ -2391,7 +2369,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                           return (
                             <div
                               key={plan.id}
-                              onClick={() => setActivePerformancePlan(plan)}
+                              onClick={() => openPerformance(plan)}
                               className="relative rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden hover:border-indigo-400 transition-colors cursor-pointer"
                             >
                               <CardMicroConfettiOverlay
@@ -2413,6 +2391,11 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                       : `${plan.category_title_snapshot}`}
                                   </span>
                                 </div>
+                                {!isReadOnlyObserver && <button type="button" title="حذف فعالیت" aria-label="حذف فعالیت"
+                                  className="shrink-0 p-1.5 text-white rounded-full hover:bg-white/20"
+                                  onClick={e=>{e.stopPropagation();setDeletingPlan(plan)}}>
+                                  <Trash2 className="size-4"/>
+                                </button>}
                                 {isStudy && plan.study_type_title_snapshot && (
                                   <span className="text-[10px] font-bold text-white/95 bg-black/20 px-1.5 py-0.5 rounded-md shrink-0">
                                     {plan.study_type_title_snapshot}
@@ -2911,6 +2894,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
       <PerformanceModal
         plan={activePerformancePlan}
+        categoriesMap={categoriesMap}
+        capacity={(activeTab==='weekly'?weeklyBudgets.find(b=>b.plan_date===activePerformancePlan?.plan_date):timeBudget)?.budget_minutes}
         dayPlans={
           activePerformancePlan
             ? activeTab === 'weekly'
@@ -2938,7 +2923,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   ? `${deletingPlan.subject_name_snapshot} (${deletingPlan.unit_title_snapshot})`
                   : deletingPlan.category_title_snapshot}
               </strong>
-              » مطمئن هستید؟
+              » مطمئن هستید؟ عملکرد این فعالیت هم حذف می‌شود و امتیازها دوباره محاسبه می‌شوند.
             </p>
             <div className="flex items-center justify-end gap-2.5 mt-5">
               <button

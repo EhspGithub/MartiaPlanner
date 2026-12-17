@@ -1,3 +1,4 @@
+import {dayBalance, decision, dueBefore} from '../utils/dayBalance';
 import {unresolved} from '../utils/planDecision';
 import { formatDurationPrimePersian } from '../utils/jalali.ts';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -15,7 +16,7 @@ import {
 import type { DailyPlanItem, LearningQuality } from '../types.ts';
 import {
   toPersianDigits,
-  formatHoursAndMinutesPersian,
+  getTodayISO, formatHoursAndMinutesPersian,
   formatJalaliCompact,
   addDaysISO,
 } from '../utils/jalali.ts';
@@ -29,6 +30,8 @@ import { useBackHandler } from '../utils/backNavigationManager.ts';
 interface PerformanceModalProps {
   plan: DailyPlanItem | null;
   dayPlans?: DailyPlanItem[];
+  capacity?:number|null;
+  categoriesMap?: Map<string,import('../types').ActivityCategory>;
   onClose: () => void;
   onSave: (
     planId: string,
@@ -37,6 +40,7 @@ interface PerformanceModalProps {
       exercises_count: number | null;
       learning_quality: LearningQuality | null;
       completion_status: 'completed' | 'partial';
+      balance_json?:string;
       notes: string;
     }
   ) => Promise<void>;
@@ -68,6 +72,8 @@ function getPriorityGroupLetter(priorityCode: string | undefined | null): 'A' | 
 export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   plan,
   dayPlans = [],
+  capacity,
+  categoriesMap,
   onClose,
   onSave,
   onResetPerformance,
@@ -77,6 +83,9 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   const [exercisesCount, setExercisesCount] = useState<string>('0');
   const [learningQualityScore, setLearningQualityScore] = useState<number | null>(null);
   const [completionStatus, setCompletionStatus] = useState<'completed' | 'partial'>('completed');
+  const [permission,setPermission]=useState<boolean|undefined>();
+  const [relaxed,setRelaxed]=useState(false);
+  const [exception,setException]=useState(false);
   const [notes, setNotes] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,6 +106,9 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
   useEffect(() => {
     if (plan) {
       setShowPriorityWarning(false);
+      setPermission(decision(plan).permission);
+      setException(!!decision(plan).exception);
+      setRelaxed(dayBalance(dayPlans,[]).light);
       if (plan.performance) {
         setActualMinutes(String(plan.performance.actual_minutes));
         setExercisesCount(
@@ -191,11 +203,21 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
 
   if (!plan) return null;
 
-  const activityGroup = classifyPlanActivityGroup(plan);
+  const activityGroup = classifyPlanActivityGroup(plan,categoriesMap);
   const isEducational = activityGroup === 'educational' && Number(plan.is_study) === 1;
   const predictedMins = plan.initial_predicted_minutes ?? plan.predicted_minutes;
   const currentActualNum = actualMinutes === '' ? 0 : Number(actualMinutes) || 0;
   const diffMins = currentActualNum - predictedMins;
+  const others=dayPlans.filter(p=>p.id!==plan.id && p.plan_date===plan.plan_date);
+  const restricted=activityGroup==='restricted';
+  const balance=dayBalance([...others,plan],[...others,plan].filter(p=>classifyPlanActivityGroup(p,categoriesMap)==='restricted'),capacity,relaxed);
+  const total=(onlyFun:boolean)=>currentActualNum+others.reduce((n,p)=>
+    n+(!onlyFun||classifyPlanActivityGroup(p,categoriesMap)==='restricted'?Number(p.performance?.actual_minutes||0):0),0);
+  const needsPermission=restricted && (currentActualNum>predictedMins ||
+    (balance.limit!==null && (balance.overPlan || total(true)>balance.limit)));
+  const deferred=decision(plan).deferred ?? (plan.performance || activityGroup==='essential' ? [] :
+    dueBefore(plan,higherPriorityPendingInfo.pendingItems.filter(p=>classifyPlanActivityGroup(p,categoriesMap)!=='essential')));
+  const checkBalance=restricted||deferred.length>0;
 
   const selectedActivityTitle = isEducational
     ? `${plan.subject_name_snapshot || 'درس'}${
@@ -210,7 +232,13 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
     : `${plan.category_title_snapshot} · اولویت ${plan.priority_code}`;
 
   const validateForm = (): { mins: number; exCount: number | null } | null => {
+    if(plan.plan_date>getTodayISO()){setError('ثبت عملکرد برای روز آینده ممکن نیست.');return null;}
     const mins = Number(actualMinutes);
+    if(completionStatus==='completed' && mins===0){setError('برای تکمیل فعالیت، زمان واقعی را وارد کن.');return null;}
+    if(total(false)>1440 && mins>Number(plan.performance?.actual_minutes||0)){
+      setError('مجموع زمان واقعی نمی‌تواند بیش از ۲۴ ساعت باشد.');return null;
+    }
+    if(needsPermission && permission===undefined){setError('یکی از دو گزینهٔ مجوز والدین را انتخاب کن.');return null;}
     if (
       actualMinutes === '' ||
       !Number.isFinite(mins) ||
@@ -252,6 +280,10 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
           isEducational && learningQualityScore !== null ? String(learningQualityScore) : null,
         completion_status: completionStatus,
         notes: notes.trim(),
+        balance_json: JSON.stringify({
+          ...(restricted?{capacity:balance.available,relaxed,restricted,permission:needsPermission?permission:undefined}:{}),
+          deferred,exception:deferred.length>0 && exception
+        }),
       });
       onClose();
     } catch (err: any) {
@@ -660,6 +692,26 @@ export const PerformanceModal: React.FC<PerformanceModalProps> = ({
                 </div>
               )}
 
+              {balance.available>0 && total(false)>balance.available && <p className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                زمان واقعی {formatHoursAndMinutesPersian(total(false)-balance.available)} بیشتر از ظرفیت روز است.
+              </p>}
+              {checkBalance && <div className="space-y-2 text-xs leading-6">
+                {restricted && <>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={relaxed}
+                    onChange={e=>setRelaxed(e.target.checked)}/>روز تعطیل، کم‌تکلیف یا نیاز به استراحت بیشتر</label>
+                  {balance.limit===null ? <p>برای سنجش سهم سرگرمی، ظرفیت آزاد روز را ثبت کن.</p> : <p>سقف سرگرمی امروز {toPersianDigits(balance.limit)} دقیقه است. مجوز، ظرفیت کل روز را تغییر نمی‌دهد.</p>}
+                  {needsPermission && <div className="flex flex-wrap gap-3">
+                    {[true,false].map(value=><label key={String(value)} className="flex items-center gap-1">
+                      <input type="radio" name="leisurePermission" checked={permission===value} onChange={()=>setPermission(value)}/>
+                      {value?'با مجوز والدین':'بدون مجوز والدین'}
+                    </label>)}
+                  </div>}
+                </>}
+                {deferred.length>0 && <label className="flex items-start gap-2">
+                  <input type="checkbox" className="mt-1" checked={exception} onChange={e=>setException(e.target.checked)}/>
+                  تغییر ترتیب به‌دلیل بیماری، وابستگی کارها، شرایط خاص یا هماهنگی با والد یا مشاور
+                </label>}
+              </div>}
               {/* 1.8 Compact Additional Notes */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">

@@ -509,7 +509,7 @@ CREATE OR REPLACE FUNCTION public.martia_create_workspace_atomic(
   p_creator_role TEXT DEFAULT 'student',
   p_invite_role TEXT DEFAULT 'parent',
   p_invite_can_edit BOOLEAN DEFAULT FALSE,
-  p_invite_expires_hours INTEGER DEFAULT 720,
+  p_invite_expires_hours INTEGER DEFAULT 0,
   p_invite_max_uses INTEGER DEFAULT 1
 )
 RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
@@ -802,7 +802,7 @@ CREATE OR REPLACE FUNCTION public.martia_rotate_workspace_invite_atomic(
   p_new_invite_code TEXT,
   p_suggested_role TEXT,
   p_can_edit_plans BOOLEAN DEFAULT FALSE,
-  p_expires_hours INTEGER DEFAULT 720,
+  p_expires_hours INTEGER DEFAULT 0,
   p_max_uses INTEGER DEFAULT 1,
   p_revoke_previous BOOLEAN DEFAULT FALSE,
   p_op_id TEXT DEFAULT 'inv-rot',

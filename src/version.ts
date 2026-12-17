@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.53.1';
+export const APP_VERSION = '1.54.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,18 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.54.0',
+    tag: 'v1.54.0',
+    title: 'حساب سکه‌ها، مدیریت زمان و یادآور مطالعه',
+    changes: [
+      'نمایش ریز پاداش‌ها و کسرهای XP در برنامه‌ریزی و اصلاح محاسبهٔ اضافه‌زمان سرگرمی بدون مجوز والدین',
+      'تفکیک ظرفیت روز از زمان واقعی، ثبت مجوز والدین برای سرگرمی و ارزیابی تعویق‌های مکرر با در نظر گرفتن استثناها',
+      'امکان حذف فعالیت همراه با عملکرد و محاسبهٔ دوبارهٔ امتیازها، جلوگیری از ثبت عملکرد آینده و حفظ امکان برنامه‌ریزی برای آن',
+      'انتقال یادآور مطالعه به هدر و نمایش تک‌خطی کارت‌های XP در گوشی و دسکتاپ',
+      'اعتبار نامحدود پیش‌فرض دعوت‌نامه با امکان محدود کردن مدت یا لغو دعوت',
+    ],
+  },
   {
     version: '1.53.1',
     tag: 'v1.53.1',

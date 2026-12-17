@@ -184,7 +184,7 @@ export const DailyCapacityDonutChart: React.FC<DailyCapacityDonutChartProps> = R
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-orange-500/12 border border-orange-400/40 px-3 py-1 text-[11px] font-extrabold text-orange-700 dark:text-orange-300 tabular-nums">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#f97316] shrink-0" />
                 <span>
-                  حلقه دوم · اضافه‌برنامه‌ریزی: +{formatDurationPrimePersian(breakdown.outerRingOverMinutes)} (
+                  حلقه دوم · مازاد بر ظرفیت: +{formatDurationPrimePersian(breakdown.outerRingOverMinutes)} (
                   {toPersianDigits(breakdown.outerRingPctOfCapacity)}٪ ظرفیت)
                 </span>
               </div>
@@ -237,7 +237,7 @@ export const DailyCapacityDonutChart: React.FC<DailyCapacityDonutChartProps> = R
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="w-3 h-3 rounded-full bg-[#f97316] shrink-0" />
                     <span className="text-[11.5px] font-extrabold text-orange-800 dark:text-orange-200 truncate">
-                      اضافه‌برنامه‌ریزی (حلقه دوم)
+                      مازاد بر ظرفیت با احتساب برنامهٔ باقی‌مانده
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">

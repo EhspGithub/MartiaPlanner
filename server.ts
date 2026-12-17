@@ -1,3 +1,4 @@
+import {checkPerformanceDate,protectLog,checkMinutes,checkCapacity,checkPlanned} from './src/utils/dayBalance.ts';
 import {decide} from './src/utils/planDecision.ts';
 import { gatewayAccepted, SMS_UNCONFIRMED } from './src/utils/smsResponse.ts';
 import { backupHistoryError } from './src/utils/backupHistory.ts';
@@ -608,6 +609,7 @@ const HYDRATED_PLAN_SELECT_SQL = `
     pf.exercises_count AS perf_exercises_count,
     pf.learning_quality AS perf_learning_quality,
     pf.completion_status AS perf_completion_status,
+    pf.balance_json AS perf_balance,
     pf.notes AS perf_notes,
     pf.logged_at AS perf_logged_at,
     pf.updated_at AS perf_updated_at
@@ -623,6 +625,7 @@ function mapJoinedPlanRow(r: any) {
     perf_exercises_count,
     perf_learning_quality,
     perf_completion_status,
+    perf_balance,
     perf_notes,
     perf_logged_at,
     perf_updated_at,
@@ -639,6 +642,7 @@ function mapJoinedPlanRow(r: any) {
           exercises_count: perf_exercises_count,
           learning_quality: perf_learning_quality,
           completion_status: perf_completion_status,
+          balance_json: perf_balance,
           notes: perf_notes,
           logged_at: perf_logged_at,
           updated_at: perf_updated_at,
@@ -687,6 +691,10 @@ app.get('/api/plans', (req, res) => {
   }
 });
 
+function checkPlanCapacity(date:string,minutes:number,id?:string) {
+  const budget=db.prepare('SELECT budget_minutes FROM daily_time_budgets WHERE plan_date=?').get(date) as any;
+  checkPlanned(getHydratedPlansByDateRange(date,date),date,budget?.budget_minutes,minutes,id);
+}
 app.post('/api/plans', (req, res) => {
   try {
     const {
@@ -709,6 +717,7 @@ app.post('/api/plans', (req, res) => {
     }
 
     const predMins = Number(predicted_minutes);
+    checkPlanCapacity(plan_date,predMins);
     if (!predMins || predMins <= 0 || predMins > 720) {
       return res.status(400).json({ error: 'زمان پیش‌بینی‌شده باید عددی معتبر بین ۱ تا ۷۲۰ دقیقه باشد.' });
     }
@@ -882,6 +891,8 @@ app.put('/api/plans/:id', (req, res) => {
 
     const existingPerf = db.prepare('SELECT id FROM performance_logs WHERE plan_id = ?').get(id);
     const newPredictedMinutes = predMins;
+    checkPlanCapacity(existing.plan_date,predMins,id);
+    if(existingPerf && category_id!==existing.category_id)protectLog(getHydratedPlanById(id),'changeGroup');
     const newInitialPredictedMinutes = existingPerf
       ? existing.initial_predicted_minutes ?? existing.predicted_minutes : predMins;
 
@@ -994,6 +1005,7 @@ app.post(['/api/plans/:id/decision','/api/plans/:id/transfer-next-day'], (req,re
       const decision=req.path.endsWith('/transfer-next-day')
         ? {kind:'move',from:plan.plan_date,to:addDaysISO(plan.plan_date,1),reason:'تغییر برنامه'} : req.body;
       const order=db.prepare('SELECT COALESCE(MAX(custom_sort_order),0)+1 AS n FROM daily_plans WHERE plan_date=?').get(decision.to??null) as {n:number};
+      if(decision.kind==='move' && decision.to)checkPlanCapacity(decision.to,plan.predicted_minutes);
       const update=decide(plan,decision,new Date().toISOString(),order.n);
       db.prepare(`UPDATE daily_plans SET plan_date=@plan_date, transferred_from_date=@transferred_from_date,
         transfer_count=@transfer_count, transfer_history_json=@transfer_history_json,
@@ -1011,6 +1023,7 @@ app.delete('/api/plans/:id', (req, res) => {
   try {
     const { id } = req.params;
     const now = new Date().toISOString();
+    // Deleting the entire plan cascades to its performance and history.
     const delTx = db.transaction(() => {
       db.prepare('DELETE FROM daily_plans WHERE id = ?').run(id);
       db.prepare(
@@ -1044,7 +1057,14 @@ app.post('/api/plans/:id/performance', (req, res) => {
       notes = '',
     } = req.body;
 
+    try { checkPerformanceDate(plan.plan_date); }
+    catch (err:any) { return res.status(400).json({error:err.message}); }
     const actualMins = Number(actual_minutes);
+    const current=getHydratedPlanById(plan_id);
+    protectLog(current,'edit');
+    checkMinutes(actualMins,completion_status!=='partial',
+      getHydratedPlansByDateRange(plan.plan_date,plan.plan_date).reduce((n,p)=>p.id===plan_id?n:n+Number(p.performance?.actual_minutes||0),0),
+      current?.performance?.actual_minutes);
     if (isNaN(actualMins) || actualMins < 0 || actualMins > 720) {
       return res.status(400).json({ error: 'مدت زمان واقعی باید عددی معتبر بین ۰ تا ۷۲۰ دقیقه باشد.' });
     }
@@ -1078,16 +1098,17 @@ app.post('/api/plans/:id/performance', (req, res) => {
               exercises_count = ?,
               learning_quality = ?,
               completion_status = ?,
+              balance_json = COALESCE(?,balance_json),
               notes = ?,
               updated_at = ?
           WHERE plan_id = ?
-        `).run(actualMins, exercisesVal, qualityVal, validStatus, String(notes || '').trim(), now, plan_id);
+        `).run(actualMins, exercisesVal, qualityVal, validStatus, req.body.balance_json ?? null, String(notes || '').trim(), now, plan_id);
       } else {
         db.prepare(`
           INSERT INTO performance_logs (
             id, plan_id, actual_minutes, exercises_count, learning_quality,
-            completion_status, notes, logged_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            completion_status, balance_json, notes, logged_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(
           `perf-${crypto.randomUUID().slice(0, 8)}`,
           plan_id,
@@ -1095,6 +1116,7 @@ app.post('/api/plans/:id/performance', (req, res) => {
           exercisesVal,
           qualityVal,
           validStatus,
+          req.body.balance_json ?? null,
           String(notes || '').trim(),
           now,
           now
@@ -1119,6 +1141,7 @@ app.delete('/api/plans/:id/performance', (req, res) => {
   try {
     const { id: plan_id } = req.params;
     const now = new Date().toISOString();
+    protectLog(getHydratedPlanById(plan_id),'remove');
     const deletePerfTx = db.transaction(() => {
       db.prepare('DELETE FROM performance_logs WHERE plan_id = ?').run(plan_id);
       db.prepare("UPDATE daily_plans SET status = 'pending', updated_at = ? WHERE id = ?").run(now, plan_id);
@@ -1426,6 +1449,8 @@ app.post('/api/time-budgets', (req, res) => {
       budget_minutes === null || budget_minutes === '' || Number(budget_minutes) <= 0
         ? null
         : Math.min(1440, Math.max(15, Math.round(Number(budget_minutes))));
+    const oldBudget=db.prepare('SELECT budget_minutes FROM daily_time_budgets WHERE plan_date=?').get(plan_date) as any;
+    checkCapacity(plan_date,oldBudget?.budget_minutes,parsedMinutes,getHydratedPlansByDateRange(plan_date,plan_date));
     const validUnit = input_unit === 'minutes' ? 'minutes' : 'hours';
 
     db.prepare(`
@@ -1880,8 +1905,8 @@ app.post('/api/backup/import', (req, res) => {
       const insertPerf = db.prepare(`
         INSERT OR REPLACE INTO performance_logs (
           id, plan_id, actual_minutes, exercises_count, learning_quality,
-          completion_status, notes, logged_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          completion_status, balance_json, notes, logged_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const perf of payload.performance_logs || []) {
         if (!perf || !perf.id || !perf.plan_id) continue;
@@ -1892,6 +1917,7 @@ app.post('/api/backup/import', (req, res) => {
           perf.exercises_count !== undefined && perf.exercises_count !== null ? Number(perf.exercises_count) : null,
           perf.learning_quality ?? null,
           perf.completion_status === 'partial' ? 'partial' : 'completed',
+          perf.balance_json ?? null,
           perf.notes || '',
           perf.logged_at || new Date().toISOString(),
           perf.updated_at || new Date().toISOString()
@@ -2111,8 +2137,8 @@ app.post('/api/sample-data/seed', (_req, res) => {
       const insertPerf = db.prepare(`
         INSERT OR IGNORE INTO performance_logs (
           id, plan_id, actual_minutes, exercises_count, learning_quality,
-          completion_status, notes, logged_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          completion_status, balance_json, notes, logged_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const pf of generated.performances) {
@@ -2123,6 +2149,7 @@ app.post('/api/sample-data/seed', (_req, res) => {
           pf.exercises_count,
           pf.learning_quality,
           pf.completion_status,
+          null,
           pf.notes,
           pf.logged_at,
           pf.updated_at
@@ -2280,8 +2307,8 @@ app.post('/api/sample-data/seed-week', (req, res) => {
       const insertPerf = db.prepare(`
         INSERT OR REPLACE INTO performance_logs (
           id, plan_id, actual_minutes, exercises_count, learning_quality,
-          completion_status, notes, logged_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          completion_status, balance_json, notes, logged_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       for (const pf of generated.performances) {
@@ -2292,6 +2319,7 @@ app.post('/api/sample-data/seed-week', (req, res) => {
           pf.exercises_count,
           pf.learning_quality,
           pf.completion_status,
+          null,
           pf.notes,
           pf.logged_at,
           pf.updated_at

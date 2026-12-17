@@ -2609,7 +2609,7 @@ export const firebaseCloudSync = {
           ? options.inviteRole
           : 'parent';
       const inviteCanEdit = inviteRole === 'student' || Boolean(options?.inviteCanEdit);
-      const inviteExpiresHours = options?.inviteExpiresHours !== undefined ? options.inviteExpiresHours : 720;
+      const inviteExpiresHours = options?.inviteExpiresHours !== undefined ? options.inviteExpiresHours : 0;
       // Allow multiple parents (e.g. father + mother) and counselors to join with independent accounts
       const inviteMaxUses = options?.inviteMaxUses !== undefined ? options.inviteMaxUses : 1;
 
@@ -3648,7 +3648,7 @@ export const firebaseCloudSync = {
         : 'parent';
     const canEdit =
       safeRole === 'student' || safeRole === 'manager' || Boolean(options?.canEditPlans);
-    const expiresHours = options?.expiresHours !== undefined ? options.expiresHours : 720;
+    const expiresHours = options?.expiresHours !== undefined ? options.expiresHours : 0;
     const maxUses = options?.maxUses !== undefined ? options.maxUses : 1;
     const revokePrevious = Boolean(options?.revokePrevious);
     const inviteCode = generateRandomInviteCode(safeRole);

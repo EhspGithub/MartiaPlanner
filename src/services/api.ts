@@ -1,3 +1,4 @@
+import {decision as balanceDecision} from '../utils/dayBalance';
 import {type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError } from '../utils/backupHistory.ts';
 /**
@@ -89,7 +90,7 @@ const goalByDateCache = new Map<string, DailyStudyGoalConfig>();
 const dashboardMetricsCache = new Map<string, DashboardMetrics>();
 const inFlightRequests = new Map<string, Promise<any>>();
 const inFlightMutations = new Map<string, Promise<any>>();
-const recentCreatePlanFingerprints = new Map<string, { expiresAt: number; promise: Promise<DailyPlanItem> }>();
+const recentCreatePlanFingerprints = new Map<string, { expiresAt: number; promise: Promise<DailyPlanItem>; id?:string }>();
 const CREATE_PLAN_DEDUP_WINDOW_MS = 1500;
 
 export function invalidateApiCache(
@@ -390,8 +391,12 @@ export const api = {
       expiresAt: now + CREATE_PLAN_DEDUP_WINDOW_MS,
       promise,
     });
-    promise.catch(() => {
-      recentCreatePlanFingerprints.delete(fingerprint);
+    promise.then(created=>{
+      const entry=recentCreatePlanFingerprints.get(fingerprint);
+      if(entry?.promise===promise) entry.id=created.id;
+    },()=>{
+      if(recentCreatePlanFingerprints.get(fingerprint)?.promise===promise)
+        recentCreatePlanFingerprints.delete(fingerprint);
     });
     return promise;
   },
@@ -454,6 +459,9 @@ export const api = {
         { method: 'DELETE' },
         () => localSQLiteFallback.deletePlan(id)
       );
+      for(const [key,entry] of recentCreatePlanFingerprints){
+        if(entry.id===id) recentCreatePlanFingerprints.delete(key);
+      }
       invalidateApiCache('plans');
       return res;
     });
@@ -466,10 +474,12 @@ export const api = {
       exercises_count: number | null;
       learning_quality: string | null;
       completion_status: 'completed' | 'partial';
+      balance_json?: string;
       notes?: string;
     }
   ): Promise<DailyPlanItem> {
     assertPermission('canEditPerformances');
+    if(payload.completion_status==='completed' && !(payload.actual_minutes>0)) throw new Error('زمان واقعی انجام فعالیت را وارد کن.');
     const normalizedPayload = {
       ...payload,
       notes: payload.notes ?? '',
@@ -480,7 +490,7 @@ export const api = {
         { method: 'POST', body: JSON.stringify(normalizedPayload) },
         () => localSQLiteFallback.savePerformance(planId, normalizedPayload)
       );
-      firebaseCloudSync.recordPerformance(saved.performance);
+      if(balanceDecision(saved).permission===undefined) firebaseCloudSync.recordPerformance(saved.performance);
       invalidateApiCache('plans');
       return saved;
     });

@@ -137,7 +137,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
   // Invite Creation Controls (Owner Only)
   const [inviteRole, setInviteRole] = useState<WorkspaceMemberRole>('parent');
   const [inviteCanEdit, setInviteCanEdit] = useState<boolean>(false);
-  const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(720);
+  const [inviteExpiryHours, setInviteExpiryHours] = useState<number>(0);
   const [inviteMaxUses, setInviteMaxUses] = useState<number>(1);
   const [revokePrevOnRotate, setRevokePrevOnRotate] = useState<boolean>(false);
   const [showInviteAdvanced, setShowInviteAdvanced] = useState<boolean>(false);
@@ -280,7 +280,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
       migrateLocalData,
       inviteRole: 'parent',
       inviteCanEdit: false,
-      inviteExpiresHours: 720,
+      inviteExpiresHours: 0,
       inviteMaxUses: 1,
     });
     setBusyAction(null);
@@ -1553,7 +1553,7 @@ export const DatabaseConnectionView: React.FC<DatabaseConnectionViewProps> = ({
                           >
                             <option value="24">۲۴ ساعت</option>
                             <option value="168">۷ روز</option>
-                            <option value="720">۳۰ روز (پیشنهادی)</option>
+                            <option value="720">۳۰ روز</option>
                             <option value="0">بدون محدودیت زمانی</option>
                           </AppSelect>
                         </div>
