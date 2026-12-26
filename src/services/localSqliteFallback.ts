@@ -1,3 +1,4 @@
+import {checkSlot,checkWindow} from '../utils/timeline';
 import {checkPerformanceDate,protectLog,checkMinutes,checkCapacity,checkPlanned} from '../utils/dayBalance';
 import {decide,type Decision} from '../utils/planDecision.ts';
 import { backupHistoryError, type PlanHistory } from '../utils/backupHistory.ts';
@@ -519,10 +520,12 @@ export const localSQLiteFallback = {
     priority_code: string;
     predicted_minutes: number;
     target_exercises?: number | null;
+    scheduled_start?: number | null; // Minutes from the planning date, including next-day offsets
     reminder_time?: string | null;
     description: string;
   }): DailyPlanItem {
     const db = loadDB();
+    checkSlot(payload.plan_date,payload.scheduled_start,Number(payload.predicted_minutes),db.timeBudgets?.[payload.plan_date],db.plans);
     checkPlanned(db.plans,payload.plan_date,db.timeBudgets?.[payload.plan_date]?.budget_minutes,Number(payload.predicted_minutes));
     const cat = db.categories.find((c) => c.id === payload.category_id);
     if (!cat) throw new Error('عنوان فعالیت انتخاب‌شده معتبر نیست.');
@@ -577,6 +580,7 @@ export const localSQLiteFallback = {
         isStudy && payload.target_exercises !== undefined && payload.target_exercises !== null
           ? Number(payload.target_exercises)
           : null,
+      scheduled_start: payload.scheduled_start ?? null,
       reminder_time: payload.reminder_time || null,
       description: payload.description || '',
       status: 'pending',
@@ -602,6 +606,7 @@ export const localSQLiteFallback = {
       priority_code?: string;
       predicted_minutes?: number;
       target_exercises?: number | null;
+      scheduled_start?: number | null; // Minutes from the planning date, including next-day offsets
       reminder_time?: string | null;
       description?: string;
     }
@@ -611,6 +616,8 @@ export const localSQLiteFallback = {
     if (idx === -1) throw new Error('فعالیت یافت نشد.');
 
     const existing = db.plans[idx];
+    const scheduledStart=payload.scheduled_start===undefined ? existing.scheduled_start : payload.scheduled_start;
+    checkSlot(existing.plan_date,scheduledStart,Number(payload.predicted_minutes??existing.predicted_minutes),db.timeBudgets?.[existing.plan_date],db.plans,id);
     checkPlanned(db.plans,existing.plan_date,db.timeBudgets?.[existing.plan_date]?.budget_minutes,Number(payload.predicted_minutes??existing.predicted_minutes),id);
     if(payload.category_id && payload.category_id!==existing.category_id)protectLog(hydratePlans(db,[existing])[0],"changeGroup");
     const hasPerf = db.performances.some((pf) => pf.plan_id === id);
@@ -676,6 +683,7 @@ export const localSQLiteFallback = {
           : payload.target_exercises === undefined
           ? existing.target_exercises
           : payload.target_exercises,
+      scheduled_start:scheduledStart,
       reminder_time:
         payload.reminder_time === undefined ? existing.reminder_time : payload.reminder_time,
       description: payload.description ?? existing.description,
@@ -712,6 +720,7 @@ export const localSQLiteFallback = {
     const order=db.plans.reduce((n,p)=>p.plan_date===decision.to?Math.max(n,p.custom_sort_order):n,0)+1;
     const now=new Date().toISOString();
     const updated={...existing,...decide(hydratePlans(db,[existing])[0],decision,now,order)};
+    if(decision.kind==='move')checkSlot(updated.plan_date,updated.scheduled_start,updated.predicted_minutes,db.timeBudgets?.[updated.plan_date],db.plans,id);
     const next={...db,plans:db.plans.map(p=>p.id===id?updated:p)};
     if(decision.kind==='move') next.planHistory=[...(db.planHistory??[]),{
       id:crypto.randomUUID(),plan_id:id,previous_predicted_minutes:existing.predicted_minutes,
@@ -1724,6 +1733,7 @@ export const localSQLiteFallback = {
 
   saveTimeBudget(payload: {
     plan_date: string;
+    window_start?: number | null;
     budget_minutes: number | null;
     input_unit: 'hours' | 'minutes';
   }): DailyTimeBudgetConfig {
@@ -1733,10 +1743,13 @@ export const localSQLiteFallback = {
       payload.budget_minutes === null || Number(payload.budget_minutes) <= 0
         ? null
         : Math.min(1440, Math.max(15, Math.round(Number(payload.budget_minutes))));
+    const windowStart=payload.window_start===undefined ? db.timeBudgets[payload.plan_date]?.window_start??null : payload.window_start;
+    checkWindow(payload.plan_date,{window_start:windowStart,budget_minutes:parsedMinutes},db.plans);
     checkCapacity(payload.plan_date,db.timeBudgets[payload.plan_date]?.budget_minutes,parsedMinutes,
       hydratePlans(db,db.plans.filter(p=>p.plan_date===payload.plan_date)));
     const saved: DailyTimeBudgetConfig = {
       plan_date: payload.plan_date,
+      window_start:windowStart,
       budget_minutes: parsedMinutes,
       input_unit: payload.input_unit === 'minutes' ? 'minutes' : 'hours',
       updated_at: new Date().toISOString(),

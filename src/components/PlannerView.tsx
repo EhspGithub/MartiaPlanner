@@ -1,3 +1,5 @@
+import {DayTimeline} from './DayTimeline';
+import {clock,minute,resolveStart,durationTo,stamp,windowFor,checkSlot,checkWindow,type Slot} from '../utils/timeline';
 import {decision as balanceDecision} from '../utils/dayBalance';
 import {ReviewList,DecisionDialog,MiniResults} from './PlanReview';
 import {closed,unresolved,type Decision} from '../utils/planDecision';
@@ -205,6 +207,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [activeTab, setActiveTab] = useState<'today' | 'weekly'>('today');
   const [selectedDate, setSelectedDate] = useState<string>(todayIso);
   const [weekRefDate, setWeekRefDate] = useState<string>(todayIso);
+  const [timeline,setTimeline]=useState(true);
   const [sortBy, setSortBy] = useState<'priority' | 'custom'>('priority');
   const [isReadOnlyObserver, setIsReadOnlyObserver] = useState<boolean>(() =>
     firebaseCloudSync.isReadOnlyObserver()
@@ -291,6 +294,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
   const [timeBudget, setTimeBudget] = useState<DailyTimeBudgetConfig | null>(null);
   const [budgetUnit, setBudgetUnit] = useState<'hours' | 'minutes'>('hours');
   const [budgetInputValue, setBudgetInputValue] = useState<string>('6');
+  const [windowTime,setWindowTime]=useState('');
+  const [budgetError,setBudgetError]=useState('');
+  const [formTime,setFormTime]=useState('');
+  const budgetLength=Math.round(Number(budgetInputValue)*(budgetUnit==='hours'?60:1));
+  const formBudget=activeTab==='weekly'?weeklyBudgets.find(b=>b.plan_date===selectedDate):timeBudget;
+  const planningWindow=windowFor(formBudget);
+  const formStart=resolveStart(formTime,planningWindow);
+  const schedulePlans=useMemo(()=>{
+    const from=addDaysISO(selectedDate,-2),to=addDaysISO(selectedDate,2);
+    return [...(activeTab==='weekly'?weeklyPlans:dailyPlans).filter(p=>p.plan_date===selectedDate),
+      ...allTimePlansForXp.filter(p=>p.plan_date!==selectedDate&&p.scheduled_start!=null&&p.plan_date>=from&&p.plan_date<=to)];
+  },[activeTab,weeklyPlans,dailyPlans,selectedDate,allTimePlansForXp]);
   const [savingBudget, setSavingBudget] = useState<boolean>(false);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -442,6 +457,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setDailyPlansLoadedDate(dateStr);
       setDailyGoal(goalData);
       setTimeBudget(budgetData);
+      setWindowTime(budgetData?.window_start==null?'':clock(budgetData.window_start));
+      setBudgetError('');
       hasLoadedOnceRef.current = true;
       if (budgetData && budgetData.budget_minutes !== null && budgetData.budget_minutes > 0) {
         const bm = budgetData.budget_minutes;
@@ -537,15 +554,18 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     e.preventDefault();
     if (isReadOnlyObserver) return;
     const rawNum = Number(budgetInputValue);
-    if (budgetInputValue === '' || isNaN(rawNum) || rawNum < 0) return;
+    if (budgetInputValue === '' || isNaN(rawNum) || rawNum < 0) {setBudgetError('ظرفیت روز را وارد کن.');return;}
     const totalMins =
       budgetUnit === 'hours' ? Math.round(rawNum * 60) : Math.round(rawNum);
     if (totalMins > 1440) return;
 
     try {
+      setBudgetError('');
+      checkWindow(selectedDate,{window_start:minute(windowTime),budget_minutes:totalMins||null},dailyPlans);
       setSavingBudget(true);
       const saved = await api.saveTimeBudget({
         plan_date: selectedDate,
+        window_start:minute(windowTime),
         budget_minutes: totalMins > 0 ? totalMins : null,
         input_unit: budgetUnit,
       });
@@ -553,7 +573,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       setBudgetJustSaved(true);
       onDataMutated();
     } catch (err: any) {
-      setError(err.message || 'خطا در ذخیره ظرف زمانی روز');
+      setBudgetError(err.message || 'خطا در ذخیره ظرفیت زمانی روز');
     } finally {
       setSavingBudget(false);
     }
@@ -590,7 +610,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     return baseBooks;
   }, [selectedSubjectObj, formSupplementaryBook]);
 
-  const openCreateForm = (targetDate?: string) => {
+  const openCreateForm = (targetDate?: string,slot?:Slot) => {
     if (isReadOnlyObserver) return;
     if (targetDate && activeTab === 'weekly') {
       setSelectedDate(targetDate);
@@ -612,7 +632,8 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setFormSupplementaryBook(firstSubj?.supplementary_books?.[0] || '');
     setFormTestRange('');
     setFormPriorityCode('A1');
-    setFormPredictedMinutes('60');
+    setFormTime(slot?clock(slot.start):'');
+    setFormPredictedMinutes(slot?String(slot.end-slot.start):'60');
     setFormTargetExercises('');
     setFormReminderTime('17:30');
     setFormDescription('');
@@ -620,9 +641,10 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setShowPlanForm(true);
   };
 
-  const openEditForm = (plan: DailyPlanItem) => {
+  const openEditForm = (plan: DailyPlanItem,start=plan.scheduled_start) => {
     if (isReadOnlyObserver) return;
     setEditingPlan(plan);
+    setFormTime(start==null?'':clock(start));
     setFormCategoryId(plan.category_id);
     if (Number(plan.is_study) === 1) {
       const subj = subjects.find((s) => s.id === plan.subject_id);
@@ -667,13 +689,15 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
     setFormError(null);
 
     const mins = Number(formPredictedMinutes);
-    if (!mins || mins <= 0 || mins > 720) {
+    if (!Number.isInteger(mins) || mins <= 0 || mins > 720) {
       setFormError('زمان پیش‌بینی‌شده باید عددی بین ۱ تا ۷۲۰ دقیقه باشد.');
       return;
     }
 
     const datePlans = activeTab==='weekly' ? weeklyPlans : dailyPlans;
     const capacity = activeTab==='weekly' ? weeklyBudgets.find(b=>b.plan_date===selectedDate) : timeBudget;
+    try{checkSlot(selectedDate,formStart,mins,formBudget,schedulePlans,editingPlan?.id)}
+    catch(err:any){setFormError(err.message);return}
     const allocated=uniquePlans(datePlans).reduce((n,p)=>
       p.plan_date!==selectedDate || p.id===editingPlan?.id ? n : n+Number(p.predicted_minutes),0);
     if(allocated+mins>(capacity?.budget_minutes||1440) && mins>Number(editingPlan?.predicted_minutes||0)){
@@ -696,138 +720,37 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
       ? formTestRange.trim() || null
       : null;
 
-    const nowIso = new Date().toISOString();
-    const catObj = categories.find((c) => c.id === formCategoryId);
-    const subjObj = isFormStudyActivity ? subjects.find((s) => s.id === formSubjectId) : null;
-    const unitObj =
-      isFormStudyActivity && subjObj
-        ? subjObj.units.find((u) => u.id === formUnitId)
-        : null;
-    const stObj = isFormStudyActivity ? studyTypes.find((st) => st.id === formStudyTypeId) : null;
-    const prioObj = priorities.find((p) => p.code === formPriorityCode);
-
-    if (editingPlan) {
-      const targetId = editingPlan.id;
-      const optimisticUpdated: DailyPlanItem = {
-        ...editingPlan,
-        category_id: formCategoryId,
-        category_title_snapshot: catObj?.title || editingPlan.category_title_snapshot,
-        is_study: Number(catObj?.is_study ?? editingPlan.is_study),
-        activity_group_snapshot: catObj?.activity_group || editingPlan.activity_group_snapshot,
-        subject_id: isFormStudyActivity ? formSubjectId : null,
-        subject_name_snapshot: isFormStudyActivity ? subjObj?.name || null : null,
-        unit_id: isFormStudyActivity ? formUnitId : null,
-        unit_title_snapshot: isFormStudyActivity ? unitObj?.title || null : null,
-        study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-        study_type_title_snapshot: isFormStudyActivity ? stObj?.title || null : null,
-        supplementary_book_snapshot: suppBookPayload,
-        test_range: testRangePayload,
-        priority_code: formPriorityCode,
-        priority_rank: prioObj?.sort_rank ?? editingPlan.priority_rank,
-        predicted_minutes: mins,
-        initial_predicted_minutes: editingPlan.performance
-          ? editingPlan.initial_predicted_minutes ?? editingPlan.predicted_minutes
-          : mins,
-        target_exercises: parsedTargetEx,
-        reminder_time: formReminderTime.trim() || null,
-        description: formDescription.trim(),
-        updated_at: nowIso,
-      };
-
-      setDailyPlans((prev) => prev.map((p) => (p.id === targetId ? optimisticUpdated : p)));
-      setWeeklyPlans((prev) => prev.map((p) => (p.id === targetId ? optimisticUpdated : p)));
-      setShowPlanForm(false);
-      setEditingPlan(null);
-
-      // Persist in background without blocking UI
-      void api
-        .updatePlan(targetId, {
-          category_id: formCategoryId,
-          subject_id: isFormStudyActivity ? formSubjectId : null,
-          unit_id: isFormStudyActivity ? formUnitId : null,
-          study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-          supplementary_book_snapshot: suppBookPayload,
-          test_range: testRangePayload,
-          priority_code: formPriorityCode,
-          predicted_minutes: mins,
-          target_exercises: parsedTargetEx,
-          reminder_time: formReminderTime.trim() || null,
-          description: formDescription.trim(),
-        })
-        .then(() => {
-          onDataMutated();
-        })
-        .catch((err: any) => {
-          setError(err.message || 'خطا در ذخیره ویرایش فعالیت');
-          void loadDailyData(selectedDate);
-        });
-      return;
-    }
-
-    // Optimistic Create
-    const tempId = `temp-plan-${Date.now()}`;
-    const optimisticNewPlan: DailyPlanItem = {
-      id: tempId,
-      plan_date: selectedDate,
+    const payload={
       category_id: formCategoryId,
-      category_title_snapshot: catObj?.title || 'فعالیت',
-      is_study: Number(catObj?.is_study ?? 1),
-      activity_group_snapshot: catObj?.activity_group || 'educational',
       subject_id: isFormStudyActivity ? formSubjectId : null,
-      subject_name_snapshot: isFormStudyActivity ? subjObj?.name || null : null,
       unit_id: isFormStudyActivity ? formUnitId : null,
-      unit_title_snapshot: isFormStudyActivity ? unitObj?.title || null : null,
       study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-      study_type_title_snapshot: isFormStudyActivity ? stObj?.title || null : null,
       supplementary_book_snapshot: suppBookPayload,
       test_range: testRangePayload,
       priority_code: formPriorityCode,
-      priority_rank: prioObj?.sort_rank ?? 1,
-      initial_predicted_minutes: mins,
       predicted_minutes: mins,
       target_exercises: parsedTargetEx,
+      scheduled_start: formStart,
       reminder_time: formReminderTime.trim() || null,
       description: formDescription.trim(),
-      status: 'pending',
-      custom_sort_order: dailyPlans.length + 1,
-      created_at: nowIso,
-      updated_at: nowIso,
-      performance: null,
     };
-
-    setDailyPlans((prev) =>
-      dailyPlansLoadedDate === optimisticNewPlan.plan_date ? [...prev, optimisticNewPlan] : prev
-    );
-    setWeeklyPlans((prev) => [...prev, optimisticNewPlan]);
-    setShowPlanForm(false);
-    setEditingPlan(null);
-    formSubmittingRef.current = true;
+    // Keep the form and its input intact until the storage layer accepts the slot.
+    formSubmittingRef.current=true;
     setFormSubmitting(true);
-
     try {
-      const created = await api.createPlan({
-        plan_date: selectedDate,
-        category_id: formCategoryId,
-        subject_id: isFormStudyActivity ? formSubjectId : null,
-        unit_id: isFormStudyActivity ? formUnitId : null,
-        study_type_id: isFormStudyActivity ? formStudyTypeId : null,
-        supplementary_book_snapshot: suppBookPayload,
-        test_range: testRangePayload,
-        priority_code: formPriorityCode,
-        predicted_minutes: mins,
-        target_exercises: parsedTargetEx,
-        reminder_time: formReminderTime.trim() || null,
-        description: formDescription.trim(),
-      });
-      setDailyPlans((prev) => uniquePlans(prev.map((p) => (p.id === tempId ? created : p))));
-      setWeeklyPlans((prev) => uniquePlans(prev.map((p) => (p.id === tempId ? created : p))));
+      const saved=editingPlan ? await api.updatePlan(editingPlan.id,payload)
+        : await api.createPlan({...payload,plan_date:selectedDate});
+      const upsert=(list:DailyPlanItem[])=>list.some(p=>p.id===saved.id)
+        ? list.map(p=>p.id===saved.id?saved:p) : [...list,saved];
+      if(dailyPlansLoadedDate===saved.plan_date)setDailyPlans(upsert);
+      if(activeTab==='weekly')setWeeklyPlans(upsert);
+      setEditingPlan(null);
+      setShowPlanForm(false);
       onDataMutated();
-    } catch (err: any) {
-      setDailyPlans((prev) => prev.filter((p) => p.id !== tempId));
-      setWeeklyPlans((prev) => prev.filter((p) => p.id !== tempId));
-      setError(err.message || 'خطا در ثبت فعالیت جدید');
-    } finally {
-      formSubmittingRef.current = false;
+    }catch(err:any){
+      setFormError(err.message || 'ذخیرهٔ برنامه انجام نشد.');
+    }finally{
+      formSubmittingRef.current=false;
       setFormSubmitting(false);
     }
   };
@@ -1742,7 +1665,15 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 mr-auto">
+                <div className="flex flex-wrap items-center gap-2 mr-auto">
+                  <label className="flex items-center gap-1.5 text-xs font-bold">شروع روز
+                    <input type="time" aria-label="شروع بازه برنامه‌ریزی" value={windowTime} disabled={isReadOnlyObserver}
+                      onChange={e=>{setWindowTime(e.target.value);setBudgetJustSaved(false);setBudgetError('')}}
+                      className="mp-input rounded-xl px-2 min-h-9 w-28" dir="ltr"/>
+                  </label>
+                  {windowTime&&budgetLength>0&&<span className="font-bold text-xs">تا {stamp(minute(windowTime)!+budgetLength)}</span>}
+                </div>
+                <div className="flex items-center flex-wrap gap-1.5">
                   <input
                     type="number"
                     min={0}
@@ -1750,7 +1681,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                     step={budgetUnit === 'hours' ? '0.5' : '15'}
                     value={budgetInputValue}
                     onChange={(e) => {
-                      setBudgetInputValue(e.target.value);
+                      setBudgetInputValue(e.target.value);setBudgetError('');
                       if (budgetJustSaved) setBudgetJustSaved(false);
                     }}
                     placeholder={budgetUnit === 'hours' ? 'مثلاً ۶' : 'مثلاً ۳۶۰'}
@@ -1787,6 +1718,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </button>
                 </div>
               </form>
+              {budgetError&&<p role="alert" className="text-xs mt-2 text-rose-600 dark:text-rose-300">{budgetError}</p>}
             </div>
 
             {/* Unified Dual-Ring Daily Capacity Donut Chart */}
@@ -1800,7 +1732,14 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
           {/* =================================================================
               SECTION 6: COMPACT PILL SORT BUTTONS (Matches Desktop Planning Image 1)
           ================================================================= */}
-          <div className="flex items-center justify-end gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div className="flex gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+              {['تایم‌لاین','کارت‌ها'].map((label,i)=><button key={label} type="button" aria-pressed={timeline===(i===0)}
+                onClick={()=>setTimeline(i===0)} className={'flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold '+(timeline===(i===0)?'mp-btn-primary':'text-[var(--mp-ink-secondary)]')}>
+                {i===0?<Clock size={15}/>:<Calendar size={15}/>}{label}
+              </button>)}
+            </div>
+            {!timeline&&<div className="flex gap-2">
             <button
               type="button"
               onClick={() => setSortBy('priority')}
@@ -1819,6 +1758,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             >
               ترتیب دلخواه
             </button>
+            </div>}
           </div>
 
           {/* Daily Goal Achievement Spring Gift Badge & Compact Stats Modal */}
@@ -1864,6 +1804,12 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
 
           {loading ? (
             <PlannerCardsSkeleton count={4} />
+          ) : timeline ? (
+            <DayTimeline key={selectedDate+'-'+planningWindow.start+'-'+planningWindow.end}
+              date={selectedDate} plans={schedulePlans} budget={timeBudget} categories={categoriesMap}
+              readOnly={isReadOnlyObserver} create={slot=>openCreateForm(undefined,slot)} edit={openEditForm} log={openPerformance}
+              badge={priorityBadge} inspect={onInspectSubject}
+              convert={Number(defaultStudyCategory?.is_study)===1 ? p=>openEditForm({...p,category_id:defaultStudyCategory.id,is_study:1}) : undefined}/>
           ) : sortedDailyPlans.length === 0 ? (
             <div className="mp-card rounded-[26px] p-10 sm:p-12 text-center space-y-3">
               <div className="w-16 h-16 rounded-2xl bg-[var(--mp-surface-tint)] dark:bg-violet-950/60 text-[var(--mp-brand-700)] dark:text-violet-300 flex items-center justify-center mx-auto">
@@ -2023,6 +1969,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                                   هدف تست: {toPersianDigits(plan.target_exercises)} تست
                                 </span>
                               )}
+                            {plan.scheduled_start!=null&&<span className="flex gap-1 items-center text-xs font-bold"><Clock size={14}/>{stamp(plan.scheduled_start)} تا {stamp(plan.scheduled_start+plan.predicted_minutes)}</span>}
                             {plan.reminder_time && (
                               <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">
                                 <Bell className="w-3.5 h-3.5 text-amber-500" />
@@ -2478,12 +2425,6 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
             {/* Scrollable Form Body + Pinned Footer */}
             <form onSubmit={handlePlanFormSubmit} className="flex flex-col flex-1 min-h-0">
               <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
-                {formError && (
-                  <div className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
-                    {formError}
-                  </div>
-                )}
-
                 {/* ردیف اول: نوع فعالیت + ساعت یادآوری داخل یک محدوده بصری هماهنگ */}
                 <div className="rounded-2xl bg-[var(--mp-surface-soft)]/85 dark:bg-slate-800/55 border border-[var(--mp-border)] p-2.5">
                   <div className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0">
@@ -2787,6 +2728,31 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                   </div>
                 )}
 
+                <div className="rounded-2xl bg-[var(--mp-surface-soft)] dark:bg-slate-800 p-2.5 text-xs font-bold">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="min-w-0">ساعت شروع {formStart!=null&&formStart>=1440?'فردا':''}
+                      <input type="time" dir="ltr" aria-label="ساعت شروع فعالیت" value={formTime}
+                        className="mp-input block w-full min-w-0 rounded-xl px-2 min-h-10 mt-1"
+                        onChange={e=>{setFormTime(e.target.value);setFormError(null)}}/>
+                    </label>
+                    <label className="min-w-0">ساعت پایان {formStart!=null&&formStart+Number(formPredictedMinutes)>=1440?'فردا':''}
+                      <input type="time" dir="ltr" aria-label="ساعت پایان فعالیت" disabled={formStart==null}
+                        value={formStart==null||!Number(formPredictedMinutes)?'':clock(formStart+Number(formPredictedMinutes))}
+                        className="mp-input block w-full min-w-0 rounded-xl px-2 min-h-10 mt-1 disabled:opacity-50"
+                        onChange={e=>{
+                          const end=minute(e.target.value);
+                          if(formStart!=null&&end!=null)setFormPredictedMinutes(String(durationTo(formStart,end)));
+                          setFormError(null);
+                        }}/>
+                    </label>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px]">
+                    {formTime?<><span>بازهٔ روز {stamp(planningWindow.start)} تا {stamp(planningWindow.end)}</span>
+                      <button type="button" className="text-violet-600 dark:text-violet-300" onClick={()=>{setFormTime('');setFormError(null)}}>حذف ساعت</button></>
+                      :<span>اختیاری · ساعت یادآوری جداست.</span>}
+                  </div>
+                </div>
+
                 {/* زمان پیش‌بینی‌شده + هدف تمرین / تست (اختیاری) */}
                 <div className={isFormStudyActivity ? 'grid grid-cols-2 gap-2.5 [&>div]:min-w-0' : 'grid gap-2.5'}>
                   <div>
@@ -2803,7 +2769,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                       max={720}
                       required
                       value={formPredictedMinutes}
-                      onChange={(e) => setFormPredictedMinutes(e.target.value)}
+                      onChange={(e) => {setFormPredictedMinutes(e.target.value);setFormError(null)}}
                       className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white focus:border-indigo-600 focus:outline-none tabular-nums min-h-[38px]"
                       placeholder="مثلاً ۶۰"
                     />
@@ -2863,6 +2829,7 @@ export const PlannerView: React.FC<PlannerViewProps> = ({
                 </div>
               </div>
 
+              {formError&&<div role="alert" className="shrink-0 px-4 py-2 bg-rose-50 dark:bg-rose-950 text-xs leading-5 text-rose-700 dark:text-rose-200">{formError}</div>}
               {/* Pinned Modal Footer Buttons */}
               <div className="shrink-0 flex items-center justify-end gap-2.5 px-4 py-3 border-t border-[var(--mp-surface-tint)] dark:border-[var(--mp-border)] bg-white/92 dark:bg-[var(--mp-surface)]/95">
                 <button

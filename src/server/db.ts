@@ -185,6 +185,8 @@ export function initDatabase() {
   }
 
   const safeMigrations = [
+    'ALTER TABLE daily_plans ADD COLUMN scheduled_start INTEGER',
+    'ALTER TABLE daily_time_budgets ADD COLUMN window_start INTEGER',
     'ALTER TABLE daily_plans ADD COLUMN reminder_time TEXT',
     'ALTER TABLE daily_plans ADD COLUMN activity_group_snapshot TEXT',
     'ALTER TABLE performance_logs ADD COLUMN balance_json TEXT',

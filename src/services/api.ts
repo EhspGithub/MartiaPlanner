@@ -352,6 +352,7 @@ export const api = {
     priority_code: string;
     predicted_minutes: number;
     target_exercises?: number | null;
+    scheduled_start?: number | null; // Minutes from the planning date, including next-day offsets
     reminder_time?: string | null;
     description: string;
   }): Promise<DailyPlanItem> {
@@ -369,6 +370,7 @@ export const api = {
       payload.priority_code,
       payload.predicted_minutes,
       payload.target_exercises ?? '',
+      payload.scheduled_start ?? '',
       payload.reminder_time || '',
       (payload.description || '').trim(),
     ].join('|');
@@ -413,6 +415,7 @@ export const api = {
       priority_code?: string;
       predicted_minutes?: number;
       target_exercises?: number | null;
+      scheduled_start?: number | null; // Minutes from the planning date, including next-day offsets
       reminder_time?: string | null;
       description?: string;
     }
@@ -1161,6 +1164,7 @@ export const api = {
 
   async saveTimeBudget(payload: {
     plan_date: string;
+    window_start?: number | null;
     budget_minutes: number | null;
     input_unit: 'hours' | 'minutes';
   }): Promise<DailyTimeBudgetConfig> {

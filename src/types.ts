@@ -134,6 +134,7 @@ export interface DailyPlanItem {
   initial_predicted_minutes: number; // Immutable after first performance log!
   predicted_minutes: number; // Current predicted duration in minutes
   target_exercises?: number | null; // Optional target exercises/tests count for this study plan
+  scheduled_start?: number | null; // Minutes from the planning date, including next-day offsets
   reminder_time?: string | null; // Optional HH:MM reminder time (e.g., "16:30")
   transferred_from_date?: string | null; // ISO date from which the plan was transferred
   transfer_count?: number; // Number of times transferred to next day
@@ -160,6 +161,7 @@ export interface PlanHistoryAudit {
  */
 export interface DailyTimeBudgetConfig {
   plan_date: string; // YYYY-MM-DD
+  window_start?: number | null;
   budget_minutes: number | null; // null if not defined for this day
   input_unit: 'hours' | 'minutes';
   updated_at: string;

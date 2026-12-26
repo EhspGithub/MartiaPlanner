@@ -1,3 +1,4 @@
+import {checkSlot,checkWindow} from './src/utils/timeline.ts';
 import {checkPerformanceDate,protectLog,checkMinutes,checkCapacity,checkPlanned} from './src/utils/dayBalance.ts';
 import {decide} from './src/utils/planDecision.ts';
 import { gatewayAccepted, SMS_UNCONFIRMED } from './src/utils/smsResponse.ts';
@@ -691,6 +692,11 @@ app.get('/api/plans', (req, res) => {
   }
 });
 
+function validateSchedule(date:string,start:number|null|undefined,minutes:number,id?:string){
+  if(start==null)return;
+  const budget=db.prepare('SELECT * FROM daily_time_budgets WHERE plan_date=?').get(date) as any;
+  checkSlot(date,start,minutes,budget,getHydratedPlansByDateRange(addDaysISO(date,-2),addDaysISO(date,2)),id);
+}
 function checkPlanCapacity(date:string,minutes:number,id?:string) {
   const budget=db.prepare('SELECT budget_minutes FROM daily_time_budgets WHERE plan_date=?').get(date) as any;
   checkPlanned(getHydratedPlansByDateRange(date,date),date,budget?.budget_minutes,minutes,id);
@@ -717,6 +723,7 @@ app.post('/api/plans', (req, res) => {
     }
 
     const predMins = Number(predicted_minutes);
+    validateSchedule(plan_date,req.body.scheduled_start,predMins);
     checkPlanCapacity(plan_date,predMins);
     if (!predMins || predMins <= 0 || predMins > 720) {
       return res.status(400).json({ error: 'زمان پیش‌بینی‌شده باید عددی معتبر بین ۱ تا ۷۲۰ دقیقه باشد.' });
@@ -780,8 +787,8 @@ app.post('/api/plans', (req, res) => {
         subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
         study_type_id, study_type_title_snapshot, supplementary_book_snapshot, test_range, priority_code,
         initial_predicted_minutes, predicted_minutes, target_exercises, reminder_time, description, status,
-        custom_sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)
+        custom_sort_order, created_at, updated_at, scheduled_start
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
     `).run(
       id,
       plan_date,
@@ -805,7 +812,8 @@ app.post('/api/plans', (req, res) => {
       String(description || '').trim(),
       maxOrder + 1,
       now,
-      now
+      now,
+      req.body.scheduled_start ?? null
     );
 
     res.json(getHydratedPlanById(id));
@@ -891,6 +899,8 @@ app.put('/api/plans/:id', (req, res) => {
 
     const existingPerf = db.prepare('SELECT id FROM performance_logs WHERE plan_id = ?').get(id);
     const newPredictedMinutes = predMins;
+    const scheduledStart=req.body.scheduled_start===undefined ? existing.scheduled_start : req.body.scheduled_start;
+    validateSchedule(existing.plan_date,scheduledStart,predMins,id);
     checkPlanCapacity(existing.plan_date,predMins,id);
     if(existingPerf && category_id!==existing.category_id)protectLog(getHydratedPlanById(id),'changeGroup');
     const newInitialPredictedMinutes = existingPerf
@@ -945,6 +955,7 @@ app.put('/api/plans/:id', (req, res) => {
             initial_predicted_minutes = ?,
             predicted_minutes = ?,
             target_exercises = ?,
+            scheduled_start = ?,
             reminder_time = ?,
             description = ?,
             updated_at = ?
@@ -966,6 +977,7 @@ app.put('/api/plans/:id', (req, res) => {
         newInitialPredictedMinutes,
         newPredictedMinutes,
         finalTargetExercises,
+        scheduledStart,
         finalReminderTime,
         String(description || '').trim(),
         now,
@@ -1007,6 +1019,7 @@ app.post(['/api/plans/:id/decision','/api/plans/:id/transfer-next-day'], (req,re
       const order=db.prepare('SELECT COALESCE(MAX(custom_sort_order),0)+1 AS n FROM daily_plans WHERE plan_date=?').get(decision.to??null) as {n:number};
       if(decision.kind==='move' && decision.to)checkPlanCapacity(decision.to,plan.predicted_minutes);
       const update=decide(plan,decision,new Date().toISOString(),order.n);
+      if(decision.kind==='move')validateSchedule(update.plan_date,plan.scheduled_start,plan.predicted_minutes,id);
       db.prepare(`UPDATE daily_plans SET plan_date=@plan_date, transferred_from_date=@transferred_from_date,
         transfer_count=@transfer_count, transfer_history_json=@transfer_history_json,
         custom_sort_order=@custom_sort_order,updated_at=@updated_at WHERE id=@id`).run({...update,id});
@@ -1427,6 +1440,7 @@ app.get('/api/time-budgets', (req, res) => {
 
     res.json({
       plan_date: row.plan_date,
+      window_start: row.window_start,
       budget_minutes: row.budget_minutes !== null ? Number(row.budget_minutes) : null,
       input_unit: row.input_unit || 'hours',
       updated_at: row.updated_at,
@@ -1449,22 +1463,26 @@ app.post('/api/time-budgets', (req, res) => {
       budget_minutes === null || budget_minutes === '' || Number(budget_minutes) <= 0
         ? null
         : Math.min(1440, Math.max(15, Math.round(Number(budget_minutes))));
-    const oldBudget=db.prepare('SELECT budget_minutes FROM daily_time_budgets WHERE plan_date=?').get(plan_date) as any;
+    const oldBudget=db.prepare('SELECT * FROM daily_time_budgets WHERE plan_date=?').get(plan_date) as any;
+    const windowStart=req.body.window_start===undefined ? oldBudget?.window_start ?? null : req.body.window_start;
+    checkWindow(plan_date,{window_start:windowStart,budget_minutes:parsedMinutes},getHydratedPlansByDateRange(plan_date,plan_date));
     checkCapacity(plan_date,oldBudget?.budget_minutes,parsedMinutes,getHydratedPlansByDateRange(plan_date,plan_date));
     const validUnit = input_unit === 'minutes' ? 'minutes' : 'hours';
 
     db.prepare(`
-      INSERT INTO daily_time_budgets (plan_date, budget_minutes, input_unit, updated_at)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO daily_time_budgets (plan_date, budget_minutes, input_unit, updated_at, window_start)
+      VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(plan_date) DO UPDATE SET
+        window_start = excluded.window_start,
         budget_minutes = excluded.budget_minutes,
         input_unit = excluded.input_unit,
         updated_at = excluded.updated_at
-    `).run(String(plan_date), parsedMinutes, validUnit, now);
+    `).run(String(plan_date), parsedMinutes, validUnit, now, windowStart);
 
     res.json({
       plan_date: String(plan_date),
       budget_minutes: parsedMinutes,
+      window_start: windowStart,
       input_unit: validUnit,
       updated_at: now,
     });
@@ -1861,9 +1879,9 @@ app.post('/api/backup/import', (req, res) => {
           subject_id, subject_name_snapshot, unit_id, unit_title_snapshot,
           study_type_id, study_type_title_snapshot, supplementary_book_snapshot, test_range, priority_code,
           initial_predicted_minutes, predicted_minutes, target_exercises, reminder_time, description, status,
-          custom_sort_order, transferred_from_date, transfer_count, transfer_history_json,
+          scheduled_start, custom_sort_order, transferred_from_date, transfer_count, transfer_history_json,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const p of payload.daily_plans || []) {
         if (!p || !p.id || !p.plan_date) continue;
@@ -1889,6 +1907,7 @@ app.post('/api/backup/import', (req, res) => {
           p.reminder_time ?? null,
           p.description || '',
           p.status || 'pending',
+          p.scheduled_start ?? null,
           Number(p.custom_sort_order ?? 1),
           p.transferred_from_date ?? null,
           Number(p.transfer_count ?? 0),
@@ -1974,8 +1993,8 @@ app.post('/api/backup/import', (req, res) => {
 
       if (budgetsList.length > 0) {
         const upsertBudget = db.prepare(`
-          INSERT OR REPLACE INTO daily_time_budgets (plan_date, budget_minutes, input_unit, updated_at)
-          VALUES (?, ?, ?, ?)
+          INSERT OR REPLACE INTO daily_time_budgets (plan_date, budget_minutes, input_unit, updated_at, window_start)
+          VALUES (?, ?, ?, ?, ?)
         `);
         for (const b of budgetsList as any[]) {
           if (!b || !b.plan_date) continue;
@@ -1983,7 +2002,7 @@ app.post('/api/backup/import', (req, res) => {
             String(b.plan_date),
             b.budget_minutes !== undefined && b.budget_minutes !== null ? Number(b.budget_minutes) : null,
             b.input_unit === 'minutes' ? 'minutes' : 'hours',
-            b.updated_at || new Date().toISOString()
+            b.updated_at || new Date().toISOString(), b.window_start ?? null
           );
         }
       }
@@ -2713,7 +2732,7 @@ app.post('/api/sms/send', async (req, res) => {
 // 8. VITE DEV MIDDLEWARE / PRODUCTION STATIC SERVER
 // ============================================================================
 async function startServer() {
-  const PORT = 3000;
+  const PORT = process.env.NODE_ENV === 'production' ? 3000 : Number(process.env.MARTIA_DEV_PORT || 3000);
   const httpServer = createHttpServer(app);
 
   if (process.env.NODE_ENV !== 'production') {

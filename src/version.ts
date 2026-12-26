@@ -3,7 +3,7 @@
  * Bump this version whenever preparing a new GitHub Release (.exe / .apk).
  */
 
-export const APP_VERSION = '1.54.0';
+export const APP_VERSION = '1.55.0';
 export const APP_RELEASE_TAG = `v${APP_VERSION}`;
 
 export interface ReleaseNoteItem {
@@ -14,6 +14,17 @@ export interface ReleaseNoteItem {
 }
 
 export const RELEASE_HISTORY: ReleaseNoteItem[] = [
+  {
+    version: '1.55.0',
+    tag: 'v1.55.0',
+    title: 'تایم‌لاین تعاملی برنامه‌ریزی روزانه',
+    changes: [
+      'نمای پیش‌فرض تایم‌لاین با مقیاس‌های ۲۰، ۳۰ و ۶۰ دقیقه و نمایش زمان آزاد روز',
+      'انتخاب، جابه‌جایی و تغییر طول بازه با لمس یا ماوس و جلوگیری از هم‌پوشانی فعالیت‌ها',
+      'نمایش اولویت، یادآور، زمان، تست و کیفیت یادگیری با داده‌های مشترک نمای کارت‌ها',
+      'حفظ ساعت فعالیت و شروع بازهٔ روز در ذخیره‌سازی محلی، پشتیبان و همگام‌سازی',
+    ],
+  },
   {
     version: '1.54.0',
     tag: 'v1.54.0',

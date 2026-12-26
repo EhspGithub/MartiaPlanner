@@ -1,0 +1,102 @@
+.mp-drag {
+  position:absolute; display:grid; place-items:center; touch-action:none; pointer-events:auto;
+  color:#6d28d9;
+}
+.mp-drag:is(:hover,:active) > * { background:#0d9488; }
+.mp-time-block { container-type:size; }
+.mp-slot {
+  position:absolute; inset:0; padding-inline:9px 3px; display:flex;
+  flex-direction:column; justify-content:center; gap:3px; font-size:11px;
+  line-height:16px; font-variant-numeric:tabular-nums;
+}
+.mp-slot-head,.mp-slot-data,.mp-slot-results {
+  display:flex; align-items:center; gap:4px; min-width:0;
+}
+.mp-slot-head {height:28px;font-size:12px}
+.mp-slot-head > button[title]:not(.flex-1) {
+  width:26px;height:26px;display:grid;place-items:center;border-radius:8px;
+}
+.mp-slot-head > button[title]:hover { background:#ffffff35 }
+.mp-slot-data {flex-wrap:wrap;gap:1px 10px;overflow:hidden;max-height:16px;white-space:nowrap}
+.mp-slot-state,.mp-slot-mobile {font-size:10px;font-weight:800}
+.mp-slot-mobile,.mp-slot-results {display:none}
+.mp-slot [data-mini] {grid-template-columns:1fr auto;max-width:360px}
+.mp-slot [data-mini] > div:first-child > div {font-size:10px;line-height:13px;margin:0}
+.mp-slot [data-mini] > div:first-child > div > div {margin:0}
+.mp-slot [data-mini] .h-2 {height:4px}
+.mp-slot [data-mini] .size-10 {width:24px;height:24px;font-size:12px}
+.mp-slot [data-mini] bdi {display:none}
+.mp-slot-results {justify-content:space-between}
+@container (width < 330px) {
+  .mp-slot-state {display:none}
+  .mp-slot-mobile {display:inline}
+  .mp-slot-head {gap:1px}
+  .mp-slot-results {flex-wrap:wrap}
+  .mp-slot-results [data-mini] {max-width:100%}
+}
+@container (height < 47px) {
+  .mp-slot-data {display:none}
+  .mp-slot-head {height:100%}
+  .mp-slot .mp-help.mp-priority {width:20px;height:20px;font-size:10px;border-width:1px}
+}
+@container (height < 23px) {
+  .mp-slot-head {font-size:10px;line-height:12px}
+  .mp-slot-head > button[title]:not(.flex-1) {height:100%}
+}
+@container (height >= 68px) {
+  .mp-slot-data {max-height:33px}
+}
+@container (width >= 330px) and (height >= 105px) {
+  .mp-slot-results {display:flex}
+}
+@container (height >= 122px) and (width < 330px) {
+  .mp-slot-results {display:flex}
+}
+@container (height >= 140px) {
+  .mp-slot-data {max-height:50px}
+  .mp-slot {gap:5px}
+}
+@container (width >= 620px) {
+  .mp-slot {padding-inline:14px 10px;gap:5px;font-size:12px}
+  .mp-slot-head {font-size:14px;gap:10px}
+  .mp-slot-results {justify-content:flex-start;gap:20px}
+  .mp-slot [data-mini] {max-width:520px}
+  .mp-slot [data-mini] > div:first-child {display:flex;gap:18px}
+  .mp-slot [data-mini] > div:first-child > div {flex:1;font-size:12px;line-height:20px}
+  .mp-slot [data-mini] .h-2 {height:6px}
+  .mp-slot [data-mini] > div:last-child {display:flex;gap:12px}
+  .mp-slot [data-mini] bdi {display:block}
+}
+@container (width >= 620px) and (height >= 85px) {
+  .mp-slot-results {display:flex}
+}
+@container (width >= 620px) and (height < 85px) and (height >= 28px) {
+  .mp-slot {flex-direction:row;align-items:center}
+  .mp-slot-head {flex:1}
+  .mp-slot-data {display:flex;max-width:55%}
+}
+@container (width < 620px) and (height >= 92px) and (height < 125px) {
+  .mp-slot {gap:2px}
+  .mp-slot-results {display:flex}
+  .mp-slot-data {max-height:16px}
+  .mp-slot[data-study=true] .mp-slot-results button {display:none}
+}
+@container (width < 620px) and (height >= 125px) and (height < 155px) {
+  .mp-slot-data {max-height:33px}
+}
+@container (height < 18px) {
+  .mp-slot-head {height:100%;gap:3px}
+  .mp-slot-head > :not([title="جابه‌جایی"]):not(.flex-1),
+  .mp-slot-head .flex-1 span {display:none}
+  .mp-slot-head > button[title="جابه‌جایی"] {width:48px}
+  .mp-slot-head > button[title="جابه‌جایی"] svg {width:14px;height:14px}
+}
+@container (height < 13px) {
+  .mp-slot-head > .flex-1 {color:transparent}
+  .mp-slot-head > button[title="جابه‌جایی"] svg {display:none}
+  .mp-slot-head > button[title="جابه‌جایی"]::before {content:"";width:24px;height:3px;border-radius:5px;background:#7c3aed}
+}
+@container (width >= 800px) and (height >= 35px) and (height < 85px) {
+  .mp-slot[data-study=false] .mp-slot-results {display:flex}
+  .mp-slot[data-study=false] .mp-slot-results b {display:none}
+}
